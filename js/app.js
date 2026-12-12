@@ -6,11 +6,13 @@
 let currentDocId = null;
 let currentDocList = []; // Flattened list of all documents for prev/next
 let headingsList = []; // TOC headings for current document
+let loadRequestSeq = 0; // Sequence guard against concurrent navigation
 
 /* Cache & Pre-cache Configuration (LRU) */
 const DOC_CACHE_LIMIT = 20;
 const docRenderCache = new Map();
 const mermaidSvgCache = new Map();
+const docFetchInFlight = new Map();
 
 /* ==========================================================================
    1. UTILITIES & HTML ESCAPING
@@ -133,10 +135,11 @@ function renderInline(str)
     // Markdown Links [Text](URL)
     s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, function(match, text, url)
     {
-        // Handle internal doc jump
-        if (url.endsWith('.md'))
+        // Handle internal doc jump (.md or .html)
+        const lowerUrl = url.toLowerCase();
+        if (!lowerUrl.startsWith('http://') && !lowerUrl.startsWith('https://') && (lowerUrl.endsWith('.md') || lowerUrl.endsWith('.html') || lowerUrl.endsWith('.htm')))
         {
-            const cleanTarget = url.split('/').pop().replace('.md', '');
+            const cleanTarget = url.split('/').pop().replace(/\.(md|html|htm)$/i, '');
             return `<a href="javascript:void(0)" onclick="handleInternalLink('${cleanTarget}')" class="doc-internal-link">📄 ${text}</a>`;
         }
         return `<a href="${url}" target="_blank" rel="noopener noreferrer">${text}</a>`;
@@ -602,7 +605,7 @@ function buildIndexGridHtml(ctx, activeDocId)
         let btnText = '';
         let isSpecial = false;
 
-        if (fn.includes('index.md')) { btnText = 'Mục Lục'; isSpecial = true; }
+        if (fn.includes('index.md') || fn.includes('index.html')) { btnText = 'Mục Lục'; isSpecial = true; }
         else if (fn.includes('learn_summary')) { btnText = 'Tổng Quan'; isSpecial = true; }
         else if (fn.includes('frontmatter')) { btnText = 'Lời Tựa'; isSpecial = true; }
         else
@@ -625,13 +628,168 @@ function buildIndexGridHtml(ctx, activeDocId)
     return gridHtml;
 }
 
-function parseAndCacheDocument(meta, rawMarkdown)
+function fetchDocumentText(item)
 {
-    const wordCount = rawMarkdown.trim().split(/\s+/).length;
+    if (!item || !item.file)
+    {
+        return Promise.reject(new Error('Missing file path'));
+    }
+
+    if (docFetchInFlight.has(item.file))
+    {
+        return docFetchInFlight.get(item.file);
+    }
+
+    const version = (typeof window !== 'undefined' && window.DOCS_BUILD_VERSION) ? window.DOCS_BUILD_VERSION : '1';
+    const url = encodeURI(item.file) + '?v=' + encodeURIComponent(version);
+
+    const reqPromise = fetch(url)
+        .then(res =>
+        {
+            if (!res.ok)
+            {
+                throw new Error('HTTP ' + res.status + ' loading ' + item.file);
+            }
+            return res.text();
+        })
+        .finally(() =>
+        {
+            docFetchInFlight.delete(item.file);
+        });
+
+    docFetchInFlight.set(item.file, reqPromise);
+    return reqPromise;
+}
+
+function resolveRelativeDocAsset(rawUrl, baseDir)
+{
+    if (!rawUrl)
+    {
+        return rawUrl;
+    }
+    const trimmed = rawUrl.trim();
+    if (/^(https?:|data:|blob:|mailto:|tel:|javascript:|#|\/)/i.test(trimmed))
+    {
+        return trimmed;
+    }
+    if (!baseDir)
+    {
+        return trimmed;
+    }
+    const cleanRel = trimmed.replace(/^\.\//, '');
+    return baseDir + '/' + cleanRel;
+}
+
+function parseAndCacheHtmlDocument(meta, rawHtml)
+{
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(rawHtml || '', 'text/html');
+
+    // Remove standalone-only blocks intended for opening the file outside the web shell
+    doc.querySelectorAll('style[data-standalone-only], script[data-standalone-only]').forEach(el =>
+    {
+        el.remove();
+    });
+
+    // Collect document-scoped <style> blocks
+    const styleChunks = [];
+    doc.querySelectorAll('style').forEach(styleEl =>
+    {
+        if (styleEl.textContent && styleEl.textContent.trim())
+        {
+            styleChunks.push(styleEl.textContent);
+        }
+        styleEl.remove();
+    });
+
+    // Collect explicit interactive document scripts (<script data-doc-script>) and strip all <script> tags
+    const docScripts = [];
+    doc.querySelectorAll('script').forEach(scriptEl =>
+    {
+        if (scriptEl.hasAttribute('data-doc-script') && scriptEl.textContent.trim())
+        {
+            docScripts.push(scriptEl.textContent);
+        }
+        scriptEl.remove();
+    });
+
+    const bodyEl = doc.body || doc.documentElement;
+    const baseDir = meta.file && meta.file.includes('/')
+        ? meta.file.slice(0, meta.file.lastIndexOf('/'))
+        : '';
+
+    // Resolve relative assets (images, embedded objects, local links)
+    bodyEl.querySelectorAll('img[src], source[src]').forEach(el =>
+    {
+        el.setAttribute('src', resolveRelativeDocAsset(el.getAttribute('src'), baseDir));
+    });
+
+    bodyEl.querySelectorAll('a[href]').forEach(anchor =>
+    {
+        const href = anchor.getAttribute('href') || '';
+        const lowerHref = href.toLowerCase();
+        if (!/^(https?:|mailto:|tel:|javascript:|#)/i.test(href) && (lowerHref.endsWith('.md') || lowerHref.endsWith('.html') || lowerHref.endsWith('.htm')))
+        {
+            const cleanTarget = href.split('/').pop().replace(/\.(md|html|htm)$/i, '');
+            anchor.setAttribute('href', 'javascript:void(0)');
+            anchor.setAttribute('onclick', `handleInternalLink('${cleanTarget.replace(/'/g, '')}')`);
+            anchor.classList.add('doc-internal-link');
+        }
+    });
+
+    // Extract headings for Mobile TOC modal and assign stable IDs
+    const headings = [];
+    bodyEl.querySelectorAll('h1, h2, h3, h4').forEach(h =>
+    {
+        const level = parseInt(h.tagName.substring(1), 10) || 2;
+        const rawTitle = (h.textContent || '').trim();
+        if (!rawTitle)
+        {
+            return;
+        }
+        if (!h.id)
+        {
+            h.id = 'sec-' + slugify(rawTitle) + '-' + (headings.length + 1);
+        }
+        headings.push({
+            level: level,
+            title: rawTitle,
+            id: h.id
+        });
+    });
+
+    const plainText = (bodyEl.textContent || '').trim();
+    const wordCount = plainText ? plainText.split(/\s+/).length : 0;
+    const readMinutes = Math.max(1, Math.ceil(wordCount / 180));
+
+    const cacheEntry = {
+        meta: meta,
+        format: 'html',
+        bodyHtml: bodyEl.innerHTML,
+        scopedCss: styleChunks.join('\n'),
+        docScripts: docScripts,
+        headingsList: headings,
+        wordCount: wordCount,
+        readMinutes: readMinutes
+    };
+
+    setCachedDocument(meta.id, cacheEntry);
+    return cacheEntry;
+}
+
+function parseAndCacheDocument(meta, rawText)
+{
+    const isHtml = (meta.format === 'html') || (meta.file && /\.(html|htm)$/i.test(meta.file));
+    if (isHtml)
+    {
+        return parseAndCacheHtmlDocument(meta, rawText);
+    }
+
+    const wordCount = rawText.trim() ? rawText.trim().split(/\s+/).length : 0;
     const readMinutes = Math.max(1, Math.ceil(wordCount / 180));
 
     // Parse Markdown into HTML and capture headingsList
-    let bodyHtml = renderMarkdown(rawMarkdown);
+    let bodyHtml = renderMarkdown(rawText);
     const headings = Array.isArray(headingsList) ? [...headingsList] : [];
 
     // Prepend quick chapter palette on index/summary pages
@@ -643,7 +801,10 @@ function parseAndCacheDocument(meta, rawMarkdown)
 
     const cacheEntry = {
         meta: meta,
+        format: 'md',
         bodyHtml: bodyHtml,
+        scopedCss: '',
+        docScripts: [],
         headingsList: headings,
         wordCount: wordCount,
         readMinutes: readMinutes
@@ -656,14 +817,26 @@ function parseAndCacheDocument(meta, rawMarkdown)
 function applyDocumentToView(cacheEntry)
 {
     const meta = cacheEntry.meta;
+    const isHtml = cacheEntry.format === 'html';
 
     // Tag styling
-    const tagClass = meta.tag.toLowerCase().includes('linux') ? 'tag-linux' : 'tag-cpp';
+    const tagLower = (meta.tag || '').toLowerCase();
+    const tagClass = (tagLower.includes('linux') || tagLower.includes('tlpi') || tagLower.includes('eldd') || tagLower.includes('ldd3'))
+        ? 'tag-linux'
+        : 'tag-cpp';
     const tagEl = document.getElementById('doc-tag');
     if (tagEl)
     {
         tagEl.className = 'doc-tag ' + tagClass;
-        tagEl.textContent = meta.tag;
+        tagEl.textContent = meta.tag || 'DOC';
+    }
+
+    // Format badge (HTML/SVG vs MARKDOWN)
+    const fmtEl = document.getElementById('doc-format-badge');
+    if (fmtEl)
+    {
+        fmtEl.className = 'doc-format-badge ' + (isHtml ? 'badge-format-html' : 'badge-format-md');
+        fmtEl.textContent = isHtml ? 'HTML / SVG' : 'MARKDOWN';
     }
 
     // Word count & Read time calculation
@@ -680,11 +853,39 @@ function applyDocumentToView(cacheEntry)
         titleEl.textContent = meta.title;
     }
 
+    // Apply document-scoped CSS cleanly without leaking across documents
+    let scopedStyleEl = document.getElementById('doc-scoped-style');
+    if (!scopedStyleEl)
+    {
+        scopedStyleEl = document.createElement('style');
+        scopedStyleEl.id = 'doc-scoped-style';
+        document.head.appendChild(scopedStyleEl);
+    }
+    scopedStyleEl.textContent = cacheEntry.scopedCss || '';
+
     // Body Render
     const bodyContainer = document.getElementById('markdown-body');
     if (bodyContainer)
     {
+        bodyContainer.classList.toggle('html-doc-mode', isHtml);
         bodyContainer.innerHTML = cacheEntry.bodyHtml;
+    }
+
+    // Execute optional document scripts safely inside container scope
+    if (bodyContainer && Array.isArray(cacheEntry.docScripts) && cacheEntry.docScripts.length > 0)
+    {
+        cacheEntry.docScripts.forEach(code =>
+        {
+            try
+            {
+                const runner = new Function('root', code);
+                runner(bodyContainer);
+            }
+            catch (err)
+            {
+                console.error('Lỗi thực thi script trong tài liệu HTML:', err);
+            }
+        });
     }
 
     // Sync Table of Contents
@@ -697,17 +898,15 @@ function applyDocumentToView(cacheEntry)
     // Render Bottom Prev / Next Navigation
     renderFooterNav(meta.id);
 
-    // Render All Mermaid Schematics in Current Document
-    renderAllMermaidDiagrams();
+    // Render Mermaid Schematics if present in DOM
+    if (document.querySelector('.mermaid-render-target'))
+    {
+        renderAllMermaidDiagrams();
+    }
 }
 
 function precacheAdjacentChapters(currentId)
 {
-    if (typeof DOCS_CONTENT === 'undefined')
-    {
-        return;
-    }
-
     // Prioritize current book chapter sequence
     const ctx = getCurrentBookContext(currentId);
     let sequence = [];
@@ -756,6 +955,10 @@ function precacheAdjacentChapters(currentId)
         return;
     }
 
+    const scheduleIdle = (typeof window !== 'undefined' && window.requestIdleCallback)
+        ? (cb) => window.requestIdleCallback(cb, { timeout: 2000 })
+        : (cb) => setTimeout(() => cb({ timeRemaining: () => 15, didTimeout: true }), 60);
+
     const idleProcessor = (deadline) =>
     {
         while ((deadline.timeRemaining() > 6 || deadline.didTimeout) && tasks.length > 0)
@@ -763,11 +966,15 @@ function precacheAdjacentChapters(currentId)
             const item = tasks.shift();
             if (item && !docRenderCache.has(item.id))
             {
-                const rawText = DOCS_CONTENT[item.id];
-                if (rawText)
-                {
-                    parseAndCacheDocument(item, rawText);
-                }
+                fetchDocumentText(item)
+                    .then(rawText =>
+                    {
+                        if (!docRenderCache.has(item.id))
+                        {
+                            parseAndCacheDocument(item, rawText);
+                        }
+                    })
+                    .catch(() => {});
             }
         }
 
@@ -776,10 +983,6 @@ function precacheAdjacentChapters(currentId)
             scheduleIdle(idleProcessor);
         }
     };
-
-    const scheduleIdle = (typeof window !== 'undefined' && window.requestIdleCallback)
-        ? (cb) => window.requestIdleCallback(cb, { timeout: 2000 })
-        : (cb) => setTimeout(() => cb({ timeRemaining: () => 15, didTimeout: true }), 40);
 
     if (typeof requestAnimationFrame !== 'undefined')
     {
@@ -794,7 +997,7 @@ function precacheAdjacentChapters(currentId)
     }
 }
 
-function loadDocument(docId)
+async function loadDocument(docId)
 {
     const targetItem = currentDocList.find(d => d.id === docId);
     if (!targetItem)
@@ -803,53 +1006,14 @@ function loadDocument(docId)
         return;
     }
 
+    const reqSeq = ++loadRequestSeq;
     currentDocId = docId;
 
     // Update active book card in sidebar without destroying DOM
     updateSidebarActiveState();
 
-    // 1. Try In-Memory LRU Cache
-    const cached = getCachedDocument(docId);
-    if (cached)
-    {
-        applyDocumentToView(cached);
-    }
-    else
-    {
-        // Content retrieval (from embedded DOCS_CONTENT or fetch fallback)
-        let rawText = (typeof DOCS_CONTENT !== 'undefined' && DOCS_CONTENT[docId]) ? DOCS_CONTENT[docId] : null;
-
-        if (rawText)
-        {
-            const entry = parseAndCacheDocument(targetItem, rawText);
-            applyDocumentToView(entry);
-        }
-        else
-        {
-            // Fallback fetch
-            fetch(targetItem.file)
-                .then(res => res.text())
-                .then(text =>
-                {
-                    const entry = parseAndCacheDocument(targetItem, text);
-                    applyDocumentToView(entry);
-                })
-                .catch(err =>
-                {
-                    document.getElementById('markdown-body').innerHTML = `
-                        <div class="callout-box callout-caution">
-                            <div class="callout-header">⚠️ LỖI NẠP TÀI LIỆU</div>
-                            <p>Không thể tải file: <code>${targetItem.file}</code>. Vui lòng kiểm tra lại kết nối hoặc chạy lại sync.py.</p>
-                        </div>
-                    `;
-                });
-        }
-    }
-
-    // 2. Instant scroll reset (prevents layout thrashing on 48,000px documents)
+    // Instant scroll reset & close mobile drawers
     window.scrollTo(0, 0);
-
-    // Close Mobile Drawer upon selection
     closeSidebar();
     closeTocModal();
 
@@ -857,13 +1021,67 @@ function loadDocument(docId)
     window.location.hash = '#/doc/' + docId;
     localStorage.setItem('techdocs_last_doc', docId);
 
-    // 3. Background Pre-caching for 2 previous & 2 next chapters during idle time
-    precacheAdjacentChapters(docId);
+    // 1. Try In-Memory LRU Cache
+    const cached = getCachedDocument(docId);
+    if (cached)
+    {
+        applyDocumentToView(cached);
+        precacheAdjacentChapters(docId);
+        return;
+    }
+
+    // 2. Lazy-load from static content chunk
+    const bodyContainer = document.getElementById('markdown-body');
+    const titleEl = document.getElementById('doc-main-title');
+    if (titleEl)
+    {
+        titleEl.textContent = targetItem.title;
+    }
+    if (bodyContainer)
+    {
+        bodyContainer.innerHTML = `
+            <div class="doc-loading-state">
+                <span class="mermaid-spinner"></span>
+                <span>Đang nạp tài liệu...</span>
+            </div>
+        `;
+    }
+
+    try
+    {
+        const rawText = await fetchDocumentText(targetItem);
+        if (reqSeq !== loadRequestSeq)
+        {
+            return;
+        }
+        const entry = parseAndCacheDocument(targetItem, rawText);
+        applyDocumentToView(entry);
+        precacheAdjacentChapters(docId);
+    }
+    catch (err)
+    {
+        if (reqSeq !== loadRequestSeq)
+        {
+            return;
+        }
+        console.error('Failed loading document:', err);
+        if (bodyContainer)
+        {
+            bodyContainer.innerHTML = `
+                <div class="callout-box callout-caution">
+                    <div class="callout-header">⚠️ LỖI NẠP TÀI LIỆU</div>
+                    <div class="callout-content">
+                        <p>Không thể tải file: <code>${escapeHtml(targetItem.file)}</code>. Vui lòng kiểm tra kết nối mạng hoặc chạy lại <code>python tools/sync.py</code>.</p>
+                    </div>
+                </div>
+            `;
+        }
+    }
 }
 
-function renderDocumentView(meta, rawMarkdown)
+function renderDocumentView(meta, rawText)
 {
-    const entry = parseAndCacheDocument(meta, rawMarkdown);
+    const entry = parseAndCacheDocument(meta, rawText);
     applyDocumentToView(entry);
 }
 
@@ -901,7 +1119,7 @@ function extractShortChapterLabel(item)
         return '';
     }
     const fn = item.file.toLowerCase();
-    if (fn.includes('index.md'))
+    if (fn.includes('index.md') || fn.includes('index.html'))
     {
         return 'Mục Lục (Index)';
     }
@@ -922,7 +1140,7 @@ function extractShortChapterLabel(item)
     const m2 = fn.match(/(\d{2})_/);
     if (m2)
     {
-        return `Module ${parseInt(m2[1], 10)}`;
+        return item.format === 'html' ? `Bài ${parseInt(m2[1], 10)}` : `Module ${parseInt(m2[1], 10)}`;
     }
     return item.title;
 }
@@ -1084,7 +1302,7 @@ function renderChapterGrid()
         let btnText = '';
         let isSpecial = false;
 
-        if (fn.includes('index.md'))
+        if (fn.includes('index.md') || fn.includes('index.html'))
         {
             btnText = 'Mục Lục';
             isSpecial = true;
@@ -1151,7 +1369,7 @@ function initSwipeGestures()
         }
         const target = e.target;
         // Bỏ qua cử chỉ vuốt nếu thao tác trong vùng cuộn ngang, modal hoặc phần tử tương tác
-        if (target.closest('pre, code, .ascii-art, .table-wrapper, .chapter-modal, .sidebar, .toc-modal, button, a, input, select, textarea'))
+        if (target.closest('pre, code, svg, .svg-card, .diagram-scroll, details, summary, .interactive-widget, .ascii-art, .table-wrapper, .chapter-modal, .sidebar, .toc-modal, button, a, input, select, textarea'))
         {
             touchStartX = 0;
             return;
@@ -1643,7 +1861,7 @@ function renderBookCards()
             <div class="book-menu-card ${isActive ? 'active' : ''}" data-book-id="${cat.id}" onclick="selectBook('${cat.id}')">
                 <div class="book-card-header">
                     <span class="book-card-icon">${cat.icon}</span>
-                    <span class="book-card-badge">${totalItems} ${cat.id === 'cpp' ? 'tài liệu' : 'chương'}</span>
+                    <span class="book-card-badge">${totalItems} ${(cat.id === 'tlpi' || cat.id === 'eldd' || cat.id === 'ldd3') ? 'chương' : 'tài liệu'}</span>
                 </div>
                 <div class="book-card-title">${cat.category}</div>
                 <div class="book-card-desc">${cat.desc}</div>
@@ -1730,7 +1948,8 @@ function filterDocs(query)
     const matches = currentDocList.filter(item =>
         item.title.toLowerCase().includes(q) ||
         item.id.toLowerCase().includes(q) ||
-        item.tag.toLowerCase().includes(q)
+        item.tag.toLowerCase().includes(q) ||
+        (item.keywords && item.keywords.toLowerCase().includes(q))
     );
 
     let html = `

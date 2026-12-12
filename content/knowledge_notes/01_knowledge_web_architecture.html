@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kiến trúc Hệ thống Tri thức TechDocs v2 (HTML+SVG &amp; Junction Sync)</title>
+    <meta name="doc-title" content="01. Kiến trúc Hệ thống Tri thức TechDocs v2 (HTML+SVG &amp; Junction Sync)">
+    <meta name="doc-tag" content="ARCHITECTURE">
+    <meta name="description" content="Thiết kế pipeline đồng bộ tri thức từ Obsidian Vault và NTFS Junction sang Web Reader Lazy-load trên Vercel.">
+    <meta name="keywords" content="obsidian vault junction symlink html svg lazy load vercel architecture">
+    <style data-standalone-only>
+        :root {
+            --bg-base: #121316;
+            --bg-surface: #1a1b20;
+            --bg-card: #1f2127;
+            --bg-card-subtle: #17181d;
+            --border-subtle: #2d3039;
+            --border-medium: #454955;
+            --text-primary: #f9fafb;
+            --text-secondary: #d1d5db;
+            --text-tertiary: #9ca3af;
+            --accent-blue: #38bdf8;
+            --accent-blue-bg: rgba(56, 189, 248, 0.12);
+            --accent-emerald: #34d399;
+            --accent-emerald-bg: rgba(52, 211, 153, 0.12);
+            --accent-amber: #f59e0b;
+            --accent-amber-bg: rgba(245, 158, 11, 0.12);
+            --code-bg: #18191e;
+            --code-header-bg: #202228;
+            --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+            --font-mono: 'JetBrains Mono', Consolas, monospace;
+            --radius-sm: 4px;
+            --radius-md: 6px;
+            --radius-full: 9999px;
+        }
+        body {
+            font-family: var(--font-sans);
+            background: var(--bg-base);
+            color: var(--text-primary);
+            max-width: 860px;
+            margin: 0 auto;
+            padding: 28px 20px;
+            line-height: 1.75;
+        }
+        h1, h2, h3 { color: var(--text-primary); }
+        p { color: var(--text-secondary); }
+        code { font-family: var(--font-mono); background: var(--code-bg); padding: 2px 6px; border-radius: 4px; }
+        .svg-card, details.doc-accordion, .mem-map { border: 1.5px solid var(--border-medium); border-radius: 6px; margin: 18px 0; overflow: hidden; }
+        .svg-card-header { padding: 8px 14px; background: var(--code-header-bg); font-family: var(--font-mono); font-size: 0.8rem; }
+        .diagram-scroll { padding: 16px; overflow-x: auto; }
+        .diagram-caption { padding: 8px 14px; text-align: center; font-size: 0.85rem; color: var(--text-tertiary); border-top: 1px solid var(--border-subtle); }
+        .compare-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin: 18px 0; }
+        .info-card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 6px; padding: 14px; }
+        .info-card-title { font-weight: 800; margin-bottom: 6px; }
+        .mem-row { display: grid; grid-template-columns: 120px 1fr; border-bottom: 1px solid var(--border-subtle); font-family: var(--font-mono); font-size: 0.85rem; }
+        .mem-addr { padding: 10px; background: var(--code-header-bg); color: var(--text-tertiary); }
+        .mem-cell { padding: 10px; background: var(--code-bg); display: flex; justify-content: space-between; gap: 8px; }
+        .pill { font-family: var(--font-mono); font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--accent-blue); color: var(--accent-blue); }
+        details.doc-accordion summary { padding: 12px 16px; cursor: pointer; font-weight: 700; background: var(--bg-card-subtle); }
+        details.doc-accordion .accordion-body { padding: 14px 16px; }
+    </style>
+</head>
+<body>
+
+<h1>Kiến trúc Hệ thống Tri thức TechDocs v2</h1>
+
+<p>Hệ thống kết nối trực tiếp kho ghi chú <strong>Obsidian Vault</strong> (cùng các thư mục ngoài được ánh xạ qua <strong>Windows NTFS Junction</strong>) tới giao diện đọc đa thiết bị trên <strong>Vercel</strong>. Toàn bộ nội dung mới được khuyến nghị viết bằng <strong>Semantic HTML + Inline SVG</strong> nhằm tối ưu mật độ biểu diễn đồ họa trên mỗi token, đồng thời vẫn duy trì khả năng đọc toàn bộ kho sách Markdown hiện có.</p>
+
+<h2>1. Luồng xử lý dữ liệu (End-to-End Pipeline)</h2>
+
+<div class="svg-card">
+    <div class="svg-card-header">
+        <span>📐 PIPELINE TỰ ĐỘNG HÓA TRI THỨC (DEREFERENCE &amp; LAZY-LOAD)</span>
+        <span class="pill pill-emerald">Theme-Aware SVG</span>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 760 210" width="760" height="210" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sơ đồ luồng đồng bộ từ Obsidian Vault sang Vercel">
+            <defs>
+                <marker id="arrow-v2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-blue)" />
+                </marker>
+            </defs>
+
+            <!-- Node 1: External Sources -->
+            <rect x="14" y="24" width="155" height="68" rx="6" fill="var(--bg-card)" stroke="var(--border-medium)" stroke-width="1.5" />
+            <text x="91" y="50" text-anchor="middle" fill="var(--text-primary)" font-size="13" font-weight="700">Thư mục Ngoài</text>
+            <text x="91" y="70" text-anchor="middle" fill="var(--text-tertiary)" font-size="11">D:\, Downloads\...</text>
+
+            <!-- Node 2: Obsidian Vault -->
+            <rect x="14" y="122" width="155" height="68" rx="6" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.5" />
+            <text x="91" y="148" text-anchor="middle" fill="var(--text-primary)" font-size="13" font-weight="700">Obsidian Vault</text>
+            <text x="91" y="168" text-anchor="middle" fill="var(--accent-blue)" font-size="11">00_Knowledge_Web/</text>
+
+            <!-- Junction Arrow -->
+            <line x1="91" y1="92" x2="91" y2="120" stroke="var(--accent-blue)" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arrow-v2)" />
+            <text x="100" y="110" fill="var(--accent-amber)" font-size="10" font-weight="700">mklink /J</text>
+
+            <!-- Node 3: sync.py -->
+            <rect x="220" y="68" width="165" height="84" rx="6" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.5" />
+            <text x="302" y="96" text-anchor="middle" fill="var(--accent-emerald)" font-size="13" font-weight="700">tools/sync.py</text>
+            <text x="302" y="116" text-anchor="middle" fill="var(--text-secondary)" font-size="11">Dereference Junction</text>
+            <text x="302" y="134" text-anchor="middle" fill="var(--text-tertiary)" font-size="10.5">HTML Meta + MD Index</text>
+
+            <line x1="169" y1="156" x2="218" y2="120" stroke="var(--accent-blue)" stroke-width="1.8" marker-end="url(#arrow-v2)" />
+
+            <!-- Node 4: Static Output -->
+            <rect x="436" y="34" width="155" height="148" rx="6" fill="var(--code-bg)" stroke="var(--border-medium)" stroke-width="1.5" />
+            <text x="513" y="58" text-anchor="middle" fill="var(--text-primary)" font-size="12.5" font-weight="700">tech_docs_web/</text>
+            <rect x="450" y="72" width="127" height="36" rx="4" fill="var(--bg-surface)" stroke="var(--accent-blue)" stroke-width="1" />
+            <text x="513" y="94" text-anchor="middle" fill="var(--accent-blue)" font-size="11" font-weight="700">js/manifest.js</text>
+            <rect x="450" y="118" width="127" height="48" rx="4" fill="var(--bg-surface)" stroke="var(--border-subtle)" stroke-width="1" />
+            <text x="513" y="138" text-anchor="middle" fill="var(--text-secondary)" font-size="11">content/*.html</text>
+            <text x="513" y="155" text-anchor="middle" fill="var(--text-tertiary)" font-size="10.5">content/*.md</text>
+
+            <line x1="385" y1="110" x2="434" y2="110" stroke="var(--accent-blue)" stroke-width="1.8" marker-end="url(#arrow-v2)" />
+
+            <!-- Node 5: Vercel Edge -->
+            <rect x="636" y="68" width="110" height="84" rx="6" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.5" />
+            <text x="691" y="98" text-anchor="middle" fill="var(--accent-amber)" font-size="13" font-weight="700">Vercel CDN</text>
+            <text x="691" y="118" text-anchor="middle" fill="var(--text-secondary)" font-size="11">PC / Mobile</text>
+            <text x="691" y="135" text-anchor="middle" fill="var(--text-tertiary)" font-size="10">Lazy-Fetch</text>
+
+            <line x1="591" y1="110" x2="634" y2="110" stroke="var(--accent-blue)" stroke-width="1.8" marker-end="url(#arrow-v2)" />
+        </svg>
+    </div>
+    <div class="diagram-caption">Hình 1: Mọi liên kết NTFS Junction được giải tham chiếu (dereference) thành file tĩnh trước khi đẩy lên GitHub/Vercel.</div>
+</div>
+
+<h2>2. Lý do chọn HTML + Inline SVG thay cho thuần Markdown</h2>
+
+<div class="compare-grid">
+    <div class="info-card">
+        <div class="info-card-title"><span class="pill pill-emerald">HTML + Inline SVG</span></div>
+        <p><strong>Biểu đồ chuẩn xác tuyệt đối:</strong> Inline <code>&lt;svg viewBox&gt;</code> vẽ sơ đồ khối, thanh ghi, timeline bằng tọa độ hình học — không vỡ khung trên màn hình điện thoại hẹp và không cần runtime JS ngoài.</p>
+        <p><strong>Mật độ token cao:</strong> Một khối SVG hoặc CSS Grid biểu diễn sơ đồ bộ nhớ ít token hơn nhiều so với căn khoảng trắng ASCII Art.</p>
+    </div>
+    <div class="info-card">
+        <div class="info-card-title"><span class="pill pill-blue">Hybrid Markdown Legacy</span></div>
+        <p><strong>Bảo toàn kho cũ:</strong> Toàn bộ 131+ tài liệu sách Linux Kernel (TLPI, ELDD, LDD3) và C++ ở định dạng <code>.md</code> vẫn được nạp qua cùng một thanh tìm kiếm, mục lục TOC và cử chỉ vuốt mobile.</p>
+        <p><strong>Tải lười (Lazy-Load):</strong> Chỉ tải nội dung bài đang mở và nạp ngầm ±2 bài lân cận khi trình duyệt rảnh.</p>
+    </div>
+</div>
+
+<h2>3. Tối ưu Payload Khởi Động (Memory / Network Footprint)</h2>
+
+<div class="mem-map">
+    <div class="mem-row">
+        <div class="mem-addr">v1 (Cũ)</div>
+        <div class="mem-cell">
+            <span><code>js/docs_data.js</code> (Monolithic JS chứa toàn bộ văn bản)</span>
+            <span class="pill pill-red">~8.07 MB</span>
+        </div>
+    </div>
+    <div class="mem-row">
+        <div class="mem-addr">v2 (Mới)</div>
+        <div class="mem-cell">
+            <span><code>js/manifest.js</code> (Chỉ mục + tiêu đề + đường dẫn)</span>
+            <span class="pill pill-emerald">&lt; 50 KB</span>
+        </div>
+    </div>
+    <div class="mem-row">
+        <div class="mem-addr">On-Demand</div>
+        <div class="mem-cell">
+            <span><code>content/&lt;collection&gt;/&lt;file&gt;</code> (Fetch theo yêu cầu + LRU 20 bài)</span>
+            <span class="pill pill-blue">5–80 KB / bài</span>
+        </div>
+    </div>
+</div>
+
+<h2>4. Tra cứu nhanh lệnh CLI đồng bộ</h2>
+
+<details class="doc-accordion">
+    <summary>📌 Bộ lệnh sync.py (Đồng bộ, Gắn Junction, Đăng ký nhánh, Deploy)</summary>
+    <div class="accordion-body">
+        <p>Chạy các lệnh sau từ thư mục gốc <code>tech_docs_web</code>:</p>
+        <ul>
+            <li><code>python tools/sync.py</code> — Quét Vault và tái tạo <code>js/manifest.js</code> + <code>content/</code>.</li>
+            <li><code>python tools/sync.py --link "D:\MyDocs" --name "my_docs" --title "My Docs" --deploy</code> — Tạo NTFS Junction vào <code>00_Knowledge_Web\my_docs</code>, đồng bộ và push lên Vercel.</li>
+            <li><code>python tools/sync.py --register "10_Embedded_Systems/STM32" --id "stm32" --title "STM32 Architecture"</code> — Đăng ký một thư mục có sẵn trong Vault vào <code>tools/sources.json</code>.</li>
+            <li><code>python tools/sync.py --deploy -m "docs: update notes"</code> — Đồng bộ, commit và push <code>origin/main</code>.</li>
+        </ul>
+    </div>
+</details>
+
+</body>
+</html>

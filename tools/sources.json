@@ -1,0 +1,71 @@
+{
+  "vault_root": "c:\\Users\\vuman\\Documents\\Obsidian Vault",
+  "auto_discover": {
+    "enabled": true,
+    "root": "00_Knowledge_Web",
+    "default_collection": {
+      "id": "knowledge_notes",
+      "category": "🧠 Tri Thức Kỹ Thuật (HTML/SVG)",
+      "icon": "🧠",
+      "tag": "HTML/SVG",
+      "desc": "Kho tri thức chuyên sâu định dạng HTML + Inline SVG tự động đồng bộ từ Vault",
+      "sort": "numeric"
+    }
+  },
+  "collections": [
+    {
+      "id": "tlpi",
+      "category": "1. The Linux Programming Interface (TLPI)",
+      "icon": "🐧",
+      "tag": "TLPI",
+      "desc": "Lập trình hệ thống Linux chuyên sâu (Michael Kerrisk)",
+      "source_dir": "10_Embedded_Systems/Embedded_Linux/linux_programming_interface_book",
+      "sort": "chapter",
+      "recursive": false,
+      "skip_files": []
+    },
+    {
+      "id": "eldd",
+      "category": "2. Essential Linux Device Drivers (ELDD)",
+      "icon": "🔌",
+      "tag": "ELDD",
+      "desc": "Kiến trúc & Lập trình Driver Thiết bị Linux (Sreekrishnan Venkateswaran)",
+      "source_dir": "10_Embedded_Systems/Embedded_Linux/essential_linux_device_drivers_book",
+      "sort": "chapter",
+      "recursive": false,
+      "skip_files": [
+        "EssentialLinuxDeviceDrivers.md"
+      ]
+    },
+    {
+      "id": "ldd3",
+      "category": "3. Linux Device Drivers 3rd Edition (LDD3)",
+      "icon": "🛠️",
+      "tag": "LDD3",
+      "desc": "Kinh điển Nhân & Driver Linux (Jonathan Corbet, Greg KH)",
+      "source_dir": "10_Embedded_Systems/Embedded_Linux/linux_device_drivers_3rd_book",
+      "sort": "chapter",
+      "recursive": false,
+      "skip_files": []
+    },
+    {
+      "id": "cpp",
+      "category": "4. C++ Core & Embedded Architecture",
+      "icon": "⚡",
+      "tag": "C++ Core",
+      "desc": "C++11/14/17/20, Modern Memory Model, Concurrency, Automotive ECU",
+      "source_dir": "20_Languages_Dev/C++/knowledge_summary/knowledge",
+      "sort": "numeric",
+      "recursive": false,
+      "skip_files": [],
+      "extra_files": [
+        {
+          "path": "20_Languages_Dev/C++/knowledge_summary/learn_summary.md",
+          "id": "cpp_summary",
+          "tag": "C++ Master",
+          "prepend": true
+        }
+      ]
+    }
+  ]
+}

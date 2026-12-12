@@ -10,3 +10,10 @@ Thumbs.db
 # Node / Scratch
 node_modules/
 *.log
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Legacy monolithic bundle
+js/docs_data.js

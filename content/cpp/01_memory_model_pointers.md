@@ -77,8 +77,8 @@
 │ 0x2000_0000 ├────────────────────────────────────────────────────────────┤  │
 │      ▲      │ [!] VƯỢT BIÊN STACK 8KB! Con trỏ SP ghi đè vùng nhớ dưới:  │  │
 │      │      ├────────────────────────────────────────────────────────────┤  │
-│      │      │ FreeRTOS Kernel Data & Task Control Blocks (TCB)          │   │
-│      └──────┴──▶ Ghi đè con trỏ OS ──▶ Bắn ngắt vi xử lý HardFault!       │ │
+│      │      │ FreeRTOS Kernel Data & Task Control Blocks (TCB)           │  │
+│      └──────┴──▶ Ghi đè con trỏ OS ──▶ Bắn ngắt vi xử lý HardFault!      │  │
 │ Địa chỉ thấp ▼                                                              │
 └─────────────────────────────────────────────────────────────────────────────┘
 ```
