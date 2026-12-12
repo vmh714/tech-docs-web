@@ -1,19 +1,26 @@
-# OS & Editor files
+# Dependencies & Build Artifacts
+node_modules/
+dist/
+.astro/
+.vercel/
+coverage/
+.tsbuildinfo
+
+# Logs & Environment
+.env
+.env.*
+!.env.example
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+
+# OS & Editor Artifacts
 .DS_Store
 Thumbs.db
+desktop.ini
 *.swp
-*.bak
-*~
-.vscode/
-.idea/
-
-# Node / Scratch
-node_modules/
-*.log
-
-# Python cache
-__pycache__/
-*.py[cod]
-
-# Legacy monolithic bundle
-js/docs_data.js
+*.swo
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json

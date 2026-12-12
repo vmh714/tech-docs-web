@@ -1,0 +1,76 @@
+# AGENTS.md — TechDocs v4 Context Engineering Contract
+
+Tài liệu này là **nguồn ngữ cảnh cấp hệ thống (Context Root)** bắt buộc đối với mọi tác vụ phát triển trên repository `tech_docs_web`. Mọi phiên làm việc AI và kiểm duyệt kỹ sư đều phải tuân thủ các quy tắc dưới đây.
+
+---
+
+## 1. Quy trình làm việc: Spec-Driven AI-Native SDLC (6 bước)
+
+Không viết mã ứng dụng theo lối "vibe coding". Mọi thay đổi kiến trúc hoặc tính năng đều phải đi qua chu trình khép kín với điểm chốt của con người (**Human-in-the-loop Gate**):
+
+1. **Plan & Intent (`specs/01-intent.md` hoặc `specs/intents/NNN-*.md`)**
+   - Chuyển đổi nhu cầu thực tế thành mục tiêu, ràng buộc, phân tích trường hợp biên (edge cases) và tiêu chí nghiệm thu định lượng (Acceptance Criteria).
+   - **🚧 Human Gate #1:** Phê duyệt `01-intent.md` (và Golden Sample nếu liên quan giao diện/biên dịch) trước khi thiết kế kỹ thuật.
+2. **Design & Spec (`specs/02-spec.md` + `specs/03-implementation-plan.md`)**
+   - Chốt kiến trúc tổng thể, lược đồ dữ liệu (Zod Schemas), hợp đồng **Canonical HTML**, Design Tokens và chia nhỏ công việc thành các **Atomic Tasks** độc lập kèm danh sách test cho từng task.
+   - **🚧 Human Gate #2:** Phê duyệt đặc tả và kế hoạch triển khai trước khi cho phép viết bất kỳ dòng code ứng dụng nào.
+3. **AI-Augmented Build (Theo từng Atomic Task)**
+   - Chỉ triển khai đúng phạm vi của một Atomic Task tại một thời điểm, tuân thủ quy ước code và rào chắn tự động (Guardrails).
+4. **AI-Assisted Testing**
+   - Viết Unit Test / Integration Test / Contract Test song song với code trong từng Atomic Task; sửa lỗi dựa trên log cho đến khi toàn bộ test suite vượt qua.
+5. **Review & Deploy (2 tầng)**
+   - **Tầng 1 (Agent Audit):** Đối chiếu từng tiêu chí nghiệm thu trong `specs/`, chạy full `tsc --noEmit`, linter, contract validator, production build và broken-link audit.
+   - **Tầng 2 (Human Review):** Kiểm tra trực quan trải nghiệm đọc thực tế trên Desktop & Mobile trước khi merge và deploy Vercel.
+6. **Monitor & Maintain**
+   - Mọi lỗi phát sinh hoặc nhu cầu nâng cấp v2 phải được tổng hợp thành một `intent` mới và quay lại Bước 1, không vá chắp trực tiếp vào code.
+
+---
+
+## 2. Ba nguyên tắc bất biến
+
+1. **Context Engineering > Prompt Engineering:** Kiến trúc, schema, quy ước đặt tên, bảng màu và giới hạn thư viện phải nằm trong repository (`AGENTS.md`, `specs/`), không dựa vào trí nhớ hội thoại.
+2. **Tách biệt Plan và Build:** Phiên thiết kế/phê duyệt đặc tả và phiên triển khai mã nguồn phải tách bạch; AI không tự duyệt cổng kiến trúc của chính mình.
+3. **Atomic Tasks:** Chia nhỏ tác vụ có đầu vào/đầu ra tường minh và kiểm chứng được ngay bằng kiểm thử tự động trước khi chuyển bước.
+
+---
+
+## 3. Kiến trúc & Tech Stack chuẩn hóa
+
+Hệ thống chia làm **2 tầng độc lập** giao tiếp qua hợp đồng dữ liệu `compiled/`:
+
+- **Tầng 1 — Content Compiler CLI (`packages/compiler/`):**
+  - Ngôn ngữ: **TypeScript (strict mode)** chạy trên Node.js.
+  - Chuẩn hóa Markdown (Obsidian Preprocessor) → AST pipeline (`unified` + `remark-parse` + `remark-gfm` + `remark-math` + `remark-rehype` + `rehype-katex` + Shiki build-time) → Contract Validator (**Zod**).
+  - Kiểm thử: **Vitest** (unit tests cho từng rule chuẩn hóa, parser edge cases, schema validation, broken links).
+- **Tầng 2 — Static Web Reader (`packages/web/`):**
+  - Framework: **Custom Astro Static Site** + TypeScript + CSS Design Tokens thuần (không phụ thuộc CSS framework nặng hay runtime framework thừa).
+  - Tìm kiếm toàn văn: **Pagefind** (index tĩnh lúc build).
+  - Triển khai: **Vercel** (100% static output từ `compiled/` đã kiểm định và commit lên Git).
+
+---
+
+## 4. Rào chắn bắt buộc (Hard Guardrails & Forbidden Patterns)
+
+Các hành vi sau bị **NGHIÊM CẤM** trong toàn bộ codebase:
+
+1. **Cấm Markdown Parser bằng Regex tự chế:** Không lặp lại lỗi của `md_compiler.py` cũ; mọi phân tích cú pháp Markdown/HTML phải qua AST (`unified`/`remark`/`rehype`).
+2. **Cấm dùng `<iframe>` cho bài đọc chuẩn (`mode: "article"`):** Nội dung bài học biên dịch từ Markdown hoặc HTML ngữ nghĩa phải render trực tiếp vào DOM của Astro để cuộn tự nhiên, tìm kiếm toàn văn 100% và không nhấp nháy. `mode: "standalone"` chỉ dùng cho các trang HTML+SVG tương tác có script riêng.
+3. **Cấm nhốt nội dung phi-mã-nguồn vào hộp code (`<pre><code>`):**
+   - Thẻ fenced code (` ``` `) và `<pre><code>` chỉ dành cho **mã nguồn thực thụ** (C++, Rust, C, Python, Bash/Shell script, TOML, CMake, Makefile, JSON/YAML config...).
+   - Sơ đồ ASCII (memory layout, kiến trúc, luồng dữ liệu) phải chuyển đổi hoặc gắn directive để vẽ thành **Inline SVG** theme-aware (hoặc Mermaid).
+   - Cây thư mục (`├──`, `└──`) dùng component `.file-tree`.
+   - Nhật ký terminal / đầu ra console dùng component `.terminal-block`.
+4. **Cấm sửa trực tiếp file nguồn trong Obsidian Vault:** Tầng 1 chỉ đọc nguồn (kể cả qua Windows NTFS Junction) và xuất kết quả chuẩn hóa sang `compiled/`, trừ khi có lệnh phê duyệt chỉnh sửa file nguồn rõ ràng.
+5. **Cấm vượt qua Guardrails:** Một Atomic Task chỉ được coi là hoàn thành khi đạt đồng thời:
+   - `tsc --noEmit` (0 lỗi)
+   - Linter/Formatter pass (0 lỗi)
+   - `vitest run` pass 100%
+   - Contract Validator pass trên `compiled/` (0 broken links, schema hợp lệ).
+
+---
+
+## 5. Quy ước lập trình & Giao tiếp kỹ thuật
+
+- **Formatting Code:** Áp dụng **Allman brace style** (dấu `{` xuống dòng mới) cho TypeScript/JavaScript/CSS/C++/Rust theo quy ước nhất quán của hệ sinh thái dự án (trừ cấu hình bắt buộc bởi AST template hoặc tool chuẩn).
+- **Naming:** `snake_case` cho tên file biên dịch/ID bộ sưu tập, `camelCase` cho biến/hàm TypeScript, `PascalCase` cho Type/Interface/Astro Component, `kebab-case` cho CSS class và Design Tokens.
+- **Văn phong tài liệu (`specs/`):** Trực diện, kỹ thuật, súc tích, không dùng đại từ nhân xưng ngôi thứ nhất và thứ hai.
