@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cấu Trúc Dữ Liệu và Giải Thuật trong C++</title>
+    <meta name="doc-title" content="Cấu Trúc Dữ Liệu và Giải Thuật trong C++">
+    <meta name="doc-tag" content="C++ Slide">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">C++ Slide</span>
+                <span class="doc-read-time">⏱️ ~19 phút đọc (3,308 từ)</span>
+            </div>
+            <h1 class="doc-main-title">Cấu Trúc Dữ Liệu và Giải Thuật trong C++</h1>
+        </header>
+        <article class="doc-body">
+<h1 id="sec-cấu-trúc-dữ-liệu-và-giải-thuật-trong-c-1">Cấu Trúc Dữ Liệu và Giải Thuật trong C++</h1>
+<hr>
+<h2 id="sec-mục-tiêu-bài-học-lesson-objectives-2">Mục tiêu bài học (Lesson Objectives)</h2>
+<ul class="md-list">
+<li><strong>Cấu trúc dữ liệu (Data Structures)</strong></li>
+<li><strong>Tập hợp (Collections)</strong></li>
+<li><strong>Phân tích giải thuật (Analyzing an Algorithm)</strong></li>
+<li><strong>Cấu trúc dữ liệu phi sơ cấp (Non-primitive Data Structures):</strong></li>
+<li>Mảng (Arrays)</li>
+<li>Danh sách liên kết (Linked Lists)</li>
+<li>Cây nhị phân (Binary Tree)</li>
+<li>Cây tổng quát (General Tree)</li>
+<li>Đống (Heaps)</li>
+<li>Hàng đợi (Queues)</li>
+<li>Ngăn xếp (Stacks)</li>
+<li><strong>Các giải thuật sắp xếp (Sorting Algorithms)</strong></li>
+<li><strong>Các giải thuật tìm kiếm (Searching Algorithms)</strong></li>
+</ul>
+<hr>
+<h2 id="sec-phần-1-cấu-trúc-dữ-liệu-data-structures-3">Phần 1: Cấu trúc dữ liệu (Data Structures)</h2>
+<h3 id="sec-giới-thiệu-chung-4">Giới thiệu chung</h3>
+<blockquote class="md-quote"><em>&quot;Một khi bạn đã viết thành công các chương trình cho các thuật toán phức tạp, chúng thường chạy cực kỳ nhanh. Máy tính không cần hiểu thuật toán, nhiệm vụ của nó chỉ là thực thi chương trình.&quot;</em></blockquote>
+<p>Một chương trình tốt cần đáp ứng các tiêu chuẩn sau:</p>
+<ul class="md-list">
+<li>Chạy chính xác (<strong>correctly</strong>)</li>
+<li>Chạy hiệu quả (<strong>efficiently</strong>)</li>
+<li>Dễ đọc và dễ hiểu (<strong>easy to read and understand</strong>)</li>
+<li>Dễ gỡ lỗi (<strong>easy to debug</strong>)</li>
+<li>Dễ sửa đổi và bảo trì (<strong>easy to modify</strong>)</li>
+</ul>
+<h3 id="sec-cấu-trúc-dữ-liệu-là-gì-5">Cấu trúc dữ liệu là gì?</h3>
+<ul class="md-list">
+<li>Là một mô hình tổ chức các phần thông tin có liên quan với nhau.</li>
+<li>Là cách thức tổ chức các tập hợp dữ liệu trong một hệ thống cụ thể.</li>
+<li>Là một tập hợp có tổ chức của các mục dữ liệu.</li>
+<li>Là một định dạng mà máy tính có thể hiểu được, dùng để lưu trữ, truy cập, truyền tải và lưu trữ dữ liệu.</li>
+<li>Là cách dữ liệu được tổ chức để đảm bảo xử lý hiệu quả (như danh sách, mảng, ngăn xếp, hàng đợi, cây...).</li>
+<li>Cụ thể: <strong>Cấu trúc dữ liệu là một định dạng chuyên biệt để tổ chức và lưu trữ dữ liệu, giúp truy cập và thao tác với dữ liệu theo các cách phù hợp nhằm tối ưu hóa hiệu năng chương trình.</strong></li>
+</ul>
+<h3 id="sec-phân-loại-cấu-trúc-dữ-liệu-6">Phân loại Cấu trúc Dữ liệu</h3>
+<p>Cấu trúc dữ liệu được chia thành hai nhóm chính:</p>
+<ol class="md-ol">
+<li><strong>Cấu trúc dữ liệu sơ cấp (Primitive data structures):</strong></li>
+</ol>
+<ul class="md-list">
+<li>Có thể thao tác trực tiếp bằng các lệnh máy (machine instructions).</li>
+<li>Trong ngôn ngữ C, đây là các kiểu dữ liệu có sẵn như: <code class="inline-code">int</code>, <code class="inline-code">float</code>, <code class="inline-code">char</code>, <code class="inline-code">double</code>.</li>
+</ul>
+<ol class="md-ol">
+<li><strong>Cấu trúc dữ liệu phi sơ cấp (Non-primitive data structures):</strong></li>
+</ol>
+<ul class="md-list">
+<li>Không thể thao tác trực tiếp bằng các lệnh máy.</li>
+<li>Ví dụ: Mảng (Arrays), Danh sách liên kết (Linked lists), Tệp tin (Files)...</li>
+<li>Được chia nhỏ thành: <strong>Cấu trúc dữ liệu tuyến tính (Linear)</strong> và <strong>Phi tuyến tính (Non-linear)</strong>.</li>
+</ul>
+<h3 id="sec-các-khía-cạnh-thiết-kế-cấu-trúc-dữ-liệu-7">Các khía cạnh thiết kế Cấu trúc Dữ liệu</h3>
+<p>$$\text{Cấu trúc Dữ liệu} = \text{Dữ liệu được tổ chức} + \text{Các phép toán cho phép}$$</p>
+<p>Mỗi cấu trúc dữ liệu gồm 2 phần thiết kế chính:</p>
+<ul class="md-list">
+<li><strong>Phần Giao diện (Interface):</strong> Là các hàm/phương thức công khai (public). Bao gồm các thao tác như tạo mới, hủy bỏ, thêm, xóa phần tử, gán giá trị...</li>
+<li><strong>Phần Cài đặt (Implementation):</strong> Việc cài đặt bên trong phải độc lập với giao diện. Chi tiết cài đặt cần được ẩn đi (encapsulation) đối với người dùng cuối.</li>
+</ul>
+<hr>
+<h2 id="sec-tập-hợp-collections-8">Tập hợp (Collections)</h2>
+<p>Chương trình thường xuyên phải xử lý các tập hợp phần tử. Dù được biểu diễn dưới nhiều dạng cấu trúc chương trình khác nhau, về mặt trừu tượng, mọi tập hợp đều hỗ trợ các thao tác cơ bản:</p>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Thao tác</th><th>Mô tả</th></tr></thead><tbody><tr><td><strong><code class="inline-code">create</code></strong></td><td>Tạo một tập hợp mới</td></tr><tr><td><strong><code class="inline-code">add</code></strong></td><td>Thêm một phần tử vào tập hợp</td></tr><tr><td><strong><code class="inline-code">delete</code></strong></td><td>Xóa một phần tử khỏi tập hợp</td></tr><tr><td><strong><code class="inline-code">find</code></strong></td><td>Tìm kiếm phần tử thỏa mãn tiêu chí trong tập hợp</td></tr><tr><td><strong><code class="inline-code">destroy</code></strong></td><td>Hủy bỏ tập hợp</td></tr></tbody></table></div>
+<hr>
+<h2 id="sec-phần-2-phân-tích-giải-thuật-analyzing-an-algorithm-9">Phần 2: Phân tích Giải thuật (Analyzing an Algorithm)</h2>
+<p>Độ phức tạp thời gian (Time Complexity - Big O) của một số đoạn mã phổ biến:</p>
+<ul class="md-list">
+<li><strong>Chuỗi lệnh đơn giản:</strong></li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-1">  s1; s2; ...; sk;</code></pre></div>
+<p>$\rightarrow$ Độ phức tạp là <span class="complexity-badge">O(1)</span> (với $k$ là hằng số).</p>
+<ul class="md-list">
+<li><strong>Vòng lặp đơn:</strong></li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-2">  <span class="tok-kw">for</span> (i = <span class="tok-num">0</span>; i &lt; n; i++) { s; } <span class="tok-comment">// với s có độ phức tạp O(1)</span></code></pre></div>
+<p>$\rightarrow$ Độ phức tạp là $n \cdot O(1) = O(n)$.</p>
+<ul class="md-list">
+<li><strong>Vòng lặp với bước nhảy không tuyến tính:</strong></li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-3">  h = <span class="tok-num">1</span>;
+  <span class="tok-kw">while</span> (h &lt;= n) { 
+      s; 
+      h = <span class="tok-num">2</span> * h; 
+  }</code></pre></div>
+<p>$\rightarrow$ Độ phức tạp là <span class="complexity-badge">O(\log n)</span>.</p>
+<ul class="md-list">
+<li><strong>Vòng lặp lồng nhau:</strong></li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-4', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-4">  <span class="tok-kw">for</span> (i = <span class="tok-num">0</span>; i &lt; n; i++) {
+      <span class="tok-kw">for</span> (j = <span class="tok-num">0</span>; j &lt; n; j++) { 
+          s; 
+      }
+  }</code></pre></div>
+<p>$\rightarrow$ Độ phức tạp là $n \cdot O(n) = O(n^2)$.</p>
+<hr>
+<h2 id="sec-phần-3-cấu-trúc-dữ-liệu-phi-sơ-cấp-non-primitive-data-structures-10">Phần 3: Cấu trúc Dữ liệu Phi Sơ cấp (Non-Primitive Data Structures)</h2>
+<h3 id="sec-1-mảng-arrays-11">1. Mảng (Arrays)</h3>
+<p>Mảng là dạng đơn giản nhất để cài đặt một tập hợp:</p>
+<ul class="md-list">
+<li>Mỗi đối tượng trong mảng gọi là một phần tử mảng (<strong>array element</strong>).</li>
+<li>Tất cả phần tử đều có <strong>cùng kiểu dữ liệu</strong>.</li>
+<li>Truy cập phần tử thông qua chỉ số (<strong>index</strong>) thuộc khoảng số nguyên liên tục.</li>
+</ul>
+<h4 id="sec-mảng-1-chiều-vector-12">Mảng 1 chiều (Vector):</h4>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-5', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-5"><span class="tok-kw">int</span> A[<span class="tok-num">10</span>];
+<span class="tok-kw">for</span> (i = <span class="tok-num">0</span>; i &lt; <span class="tok-num">10</span>; i++) {
+    A[i] = i + <span class="tok-num">1</span>;
+}</code></pre></div>
+<h4 id="sec-mảng-đa-chiều-multi-dimensional-array-13">Mảng đa chiều (Multi-dimensional Array):</h4>
+<p>Một mảng $n$ chiều truy cập các phần tử thông qua $n$ chỉ số. Ví dụ: <code class="inline-code">x[i][j]</code> để truy cập phần tử ở hàng $i$, cột $j$.</p>
+<h4 id="sec-hạn-chế-của-mảng-14">Hạn chế của Mảng:</h4>
+<ul class="md-list">
+<li>Đơn giản, truy cập nhanh nhưng <strong>phải cố định kích thước</strong> khi khởi tạo.</li>
+<li>Thao tác <strong>chèn/xóa</strong> phần tử tại vị trí bất kỳ đòi hỏi phải dịch chuyển các phần tử còn lại để tạo không gian hoặc lấp khoảng trống.</li>
+<li>Trung bình phải dịch chuyển $n/2$ phần tử.</li>
+<li>Trường hợp xấu nhất (chèn vào vị trí đầu tiên): phải dịch chuyển tất cả $n$ phần tử.</li>
+<li>Chi phí sao chép dữ liệu lớn (đặc biệt là với chuỗi ký tự hoặc đối tượng phức tạp).</li>
+<li>Mảng không thể tự động mở rộng; muốn mở rộng phải cấp phát mảng mới và sao chép dữ liệu cũ sang.</li>
+</ul>
+<hr>
+<h3 id="sec-2-danh-sách-liên-kết-linked-lists-15">2. Danh sách liên kết (Linked Lists)</h3>
+<p>Danh sách liên kết là một cấu trúc dữ liệu động rất linh hoạt:</p>
+<ul class="md-list">
+<li>Cấp phát bộ nhớ động cho từng phần tử khi cần.</li>
+<li>Mỗi phần tử chứa dữ liệu và <strong>con trỏ</strong> trỏ đến phần tử kế tiếp.</li>
+<li>Số lượng phần tử chỉ bị giới hạn bởi dung lượng bộ nhớ khả dụng.</li>
+</ul>
+<h4 id="sec-cấu-trúc-một-node-16">Cấu trúc một Node:</h4>
+<ul class="md-list">
+<li>Phần dữ liệu (<strong>Data item</strong>).</li>
+<li>Con trỏ trỏ đến Node tiếp theo (<strong>Next pointer</strong>).</li>
+<li>Node cuối cùng chứa con trỏ <code class="inline-code">NULL</code> để đánh dấu kết thúc danh sách (Tail).</li>
+</ul>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-6', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-6">[ Head ] ---&gt; [ Data | Next ] ---&gt; [ Data | Next ] ---&gt; [ Data | NULL ] (Tail)</code></pre></div>
+<h4 id="sec-cài-đặt-cơ-bản-bằng-c-17">Cài đặt cơ bản bằng C:</h4>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-7', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-7"><span class="tok-preproc">#include &lt;stdio.h&gt;</span>
+<span class="tok-preproc">#include &lt;stdlib.h&gt;</span>
+
+<span class="tok-preproc">#define TRUE 1</span>
+<span class="tok-preproc">#define FALSE 0</span>
+
+<span class="tok-kw">struct</span> t_node {
+    <span class="tok-kw">void</span> *item;
+    <span class="tok-kw">struct</span> t_node *next;
+};
+<span class="tok-kw">typedef</span> <span class="tok-kw">struct</span> t_node* Node;
+
+<span class="tok-kw">struct</span> collection {
+    Node head;
+};
+<span class="tok-kw">typedef</span> <span class="tok-kw">struct</span> collection* Collection;
+
+<span class="tok-comment">// Thêm vào đầu danh sách - Độ phức tạp O(1)</span>
+<span class="tok-kw">int</span> AddToCollection(Collection c, <span class="tok-kw">void</span> *item) {
+    Node new_node = (Node)malloc(<span class="tok-kw">sizeof</span>(<span class="tok-kw">struct</span> t_node));
+    <span class="tok-kw">if</span> (new_node == NULL) <span class="tok-kw">return</span> FALSE;
+    
+    new_node-&gt;item = item;
+    new_node-&gt;next = c-&gt;head;
+    c-&gt;head = new_node;
+    <span class="tok-kw">return</span> TRUE;
+}
+
+<span class="tok-comment">// Tìm kiếm trong danh sách - Độ phức tạp O(n)</span>
+<span class="tok-kw">void</span>* FindInCollection(Collection c, <span class="tok-kw">void</span> *key) {
+    Node n = c-&gt;head;
+    <span class="tok-kw">while</span> (n != NULL) {
+        <span class="tok-kw">if</span> (KeyCmp(ItemKey(n-&gt;item), key) == <span class="tok-num">0</span>) {
+            <span class="tok-kw">return</span> n-&gt;item;
+        }
+        n = n-&gt;next;
+    }
+    <span class="tok-kw">return</span> NULL;
+}
+
+<span class="tok-comment">// Xóa một phần tử khỏi danh sách</span>
+<span class="tok-kw">void</span>* DeleteFromCollection(Collection c, <span class="tok-kw">void</span> *key) {
+    Node n = c-&gt;head;
+    Node prev = NULL;
+    
+    <span class="tok-kw">while</span> (n != NULL) {
+        <span class="tok-kw">if</span> (KeyCmp(ItemKey(n-&gt;item), key) == <span class="tok-num">0</span>) {
+            <span class="tok-kw">if</span> (prev == NULL) {
+                c-&gt;head = n-&gt;next;
+            } <span class="tok-kw">else</span> {
+                prev-&gt;next = n-&gt;next;
+            }
+            <span class="tok-kw">void</span> *item = n-&gt;item;
+            free(n);
+            <span class="tok-kw">return</span> item;
+        }
+        prev = n;
+        n = n-&gt;next;
+    }
+    <span class="tok-kw">return</span> NULL;
+}</code></pre></div>
+<h4 id="sec-các-biến-thể-của-danh-sách-liên-kết-18">Các biến thể của Danh sách liên kết:</h4>
+<ul class="md-list">
+<li><strong>Sử dụng con trỏ Tail:</strong> Quản lý cả con trỏ đầu (<code class="inline-code">head</code>) và cuối (<code class="inline-code">tail</code>) giúp hỗ trợ cả cơ chế LIFO (Last-In-First-Out) và FIFO (First-In-First-Out).</li>
+<li><strong>Danh sách liên kết vòng (Circularly Linked List):</strong> Con trỏ <code class="inline-code">next</code> của <code class="inline-code">tail</code> trỏ ngược về <code class="inline-code">head</code>.</li>
+<li><strong>Danh sách liên kết đôi (Doubly Linked List):</strong> Mỗi node có 2 con trỏ <code class="inline-code">prev</code> và <code class="inline-code">next</code>, cho phép duyệt danh sách theo cả 2 chiều.</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-8', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-8"><span class="tok-kw">struct</span> t_node {
+    <span class="tok-kw">void</span> *item;
+    <span class="tok-kw">struct</span> t_node *prev;
+    <span class="tok-kw">struct</span> t_node *next;
+};</code></pre></div>
+<hr>
+<h3 id="sec-3-cây-nhị-phân-binary-tree-19">3. Cây nhị phân (Binary Tree)</h3>
+<p>Cây nhị phân bao gồm:</p>
+<ul class="md-list">
+<li>Nút gốc (<strong>ROOT</strong>).</li>
+<li>Cây con bên trái (<strong>Left sub-tree</strong>) và Cây con bên phải (<strong>Right sub-tree</strong>).</li>
+<li>Các cây con đều là cây nhị phân (Định nghĩa đệ quy).</li>
+<li>Các nút ở cấp thấp nhất (không có cây con) gọi là nút lá (<strong>Leaves</strong>).</li>
+</ul>
+<h4 id="sec-cây-nhị-phân-tìm-kiếm-ordered-binary-search-tree-20">Cây nhị phân tìm kiếm (Ordered Binary Search Tree):</h4>
+<ul class="md-list">
+<li>Khóa của tất cả các nút thuộc cây con bên trái <strong>nhỏ hơn</strong> khóa của nút gốc.</li>
+<li>Khóa của tất cả các nút thuộc cây con bên phải <strong>lớn hơn</strong> khóa của nút gốc.</li>
+<li>Các cây con bên trái và bên phải cũng là các cây nhị phân tìm kiếm.</li>
+</ul>
+<h4 id="sec-thuật-ngữ-trên-cây-21">Thuật ngữ trên Cây:</h4>
+<ul class="md-list">
+<li>Nếu $A$ là gốc và $B$ là gốc của cây con trái/phải của $A$, thì $A$ là <strong>cha (father)</strong> của $B$, $B$ là <strong>con (son)</strong> của $A$.</li>
+<li>Hai nút có cùng nút cha gọi là <strong>anh em (brothers/siblings)</strong>.</li>
+<li>Nút $n_1$ là <strong>tổ tiên (ancestor)</strong> của $n_2$ ($n_2$ là <strong>hậu duệ - descendant</strong> của $n_1$) nếu $n_1$ là cha của $n_2$ hoặc là cha của một tổ tiên nào đó của $n_2$.</li>
+<li><strong>Strictly Binary Tree:</strong> Mỗi nút phi-lá đều có đủ 2 cây con trái và phải (không rỗng).</li>
+<li><strong>Mức (Level):</strong> Nút gốc có mức 0. Mức của một nút bằng mức của nút cha + 1.</li>
+<li><strong>Độ sâu (Depth):</strong> Mức lớn nhất của các nút lá trong cây.</li>
+<li>Mức $l$ chứa tối đa $2^l$ nút.</li>
+<li>Tổng số nút của một cây nhị phân có độ sâu $d$ là $2^{d+1} - 1$.</li>
+</ul>
+<h4 id="sec-cài-đặt-và-tìm-kiếm-trên-cây-nhị-phân-22">Cài đặt và Tìm kiếm trên Cây Nhị phân:</h4>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-9', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-9"><span class="tok-kw">struct</span> t_node {
+    <span class="tok-kw">void</span> *item;
+    <span class="tok-kw">struct</span> t_node *left;
+    <span class="tok-kw">struct</span> t_node *right;
+};
+<span class="tok-kw">typedef</span> <span class="tok-kw">struct</span> t_node *Node;
+
+<span class="tok-kw">struct</span> t_collection {
+    Node root;
+};
+
+<span class="tok-comment">// Hàm tìm kiếm đệ quy - Độ phức tạp trung bình O(log n)</span>
+<span class="tok-kw">void</span>* FindInTree(Node t, <span class="tok-kw">void</span> *key) {
+    <span class="tok-kw">if</span> (t == NULL) <span class="tok-kw">return</span> NULL;
+    
+    <span class="tok-kw">int</span> res = KeyCmp(key, ItemKey(t-&gt;item));
+    <span class="tok-kw">if</span> (res &lt; <span class="tok-num">0</span>) 
+        <span class="tok-kw">return</span> FindInTree(t-&gt;left, key);   <span class="tok-comment">// Tìm bên trái</span>
+    <span class="tok-kw">else</span> <span class="tok-kw">if</span> (res &gt; <span class="tok-num">0</span>) 
+        <span class="tok-kw">return</span> FindInTree(t-&gt;right, key);  <span class="tok-comment">// Tìm bên phải</span>
+    <span class="tok-kw">else</span> 
+        <span class="tok-kw">return</span> t-&gt;item;                   <span class="tok-comment">// Tìm thấy</span>
+}</code></pre></div>
+<h4 id="sec-các-phương-pháp-duyệt-cây-traversing-23">Các phương pháp Duyệt Cây (Traversing):</h4>
+<ol class="md-ol">
+<li><strong>PreOrder (Tiền thứ tự / Depth-first):</strong> Gốc $\rightarrow$ Cây con trái $\rightarrow$ Cây con phải.</li>
+<li><strong>InOrder (Trung thứ tự / Symmetric order):</strong> Cây con trái $\rightarrow$ Gốc $\rightarrow$ Cây con phải (Cho kết quả theo thứ tự tăng dần trên BST).</li>
+<li><strong>PostOrder (Hậu thứ tự):</strong> Cây con trái $\rightarrow$ Cây con phải $\rightarrow$ Gốc.</li>
+</ol>
+<hr>
+<h3 id="sec-4-cây-tổng-quát-general-tree-24">4. Cây tổng quát (General Tree)</h3>
+<ul class="md-list">
+<li>Cây là một tập hợp hữu hạn khác rỗng các phần tử, trong đó có một phần tử gốc (<strong>ROOT</strong>) và các phần tử còn lại được phân chia thành $m \ge 0$ tập hợp rời nhau, mỗi tập hợp lại là một cây.</li>
+<li>Các biến thể nâng cao: Cây $n$-ary, Cây Đỏ-Đen (Red-Black tree), Cây cân bằng AVL.</li>
+</ul>
+<hr>
+<h3 id="sec-5-đống-heaps-25">5. Đống (Heaps)</h3>
+<p>Heap dựa trên khái niệm <strong>Cây nhị phân hoàn chỉnh (Complete Binary Tree)</strong>:</p>
+<ul class="md-list">
+<li>Tất cả các mức (trừ mức cuối) đều đầy đủ các nút. Các nút ở mức cuối được điền từ trái sang phải.</li>
+<li><strong>Tính chất Heap (Max-Heap):</strong> Khóa tại nút gốc luôn lớn hơn khóa của các nút con, và tính chất này đúng với mọi cây con.</li>
+</ul>
+<h4 id="sec-ứng-dụng-làm-hàng-đợi-ưu-tiên-priority-queue-26">Ứng dụng làm Hàng đợi ưu tiên (Priority Queue):</h4>
+<ul class="md-list">
+<li>Phần tử có độ ưu tiên cao nhất luôn nằm ở gốc (<span class="complexity-badge">O(1)</span> để lấy ra).</li>
+<li>Thao tác xóa gốc hoặc thêm phần tử mới đều duy trì lại tính chất Heap với thời gian <span class="complexity-badge">O(\log n)</span>.</li>
+</ul>
+<hr>
+<h3 id="sec-so-sánh-các-cấu-trúc-dữ-liệu-27">So sánh các Cấu trúc Dữ liệu</h3>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Cấu trúc Dữ liệu</th><th>Ưu / Nhược điểm</th><th>Thêm (Add)</th><th>Xóa (Delete)</th><th>Tìm kiếm (Find)</th></tr></thead><tbody><tr><td><strong>Mảng (Arrays)</strong></td><td>Đơn giản, nhanh nhưng không linh hoạt</td><td><span class="complexity-badge">O(1)</span> / <span class="complexity-badge">O(n)</span> nếu sắp xếp</td><td><span class="complexity-badge">O(n)</span></td><td><span class="complexity-badge">O(n)</span> (Tuyến tính)&lt;br&gt;<span class="complexity-badge">O(\log n)</span> (Nhị phân)</td></tr><tr><td><strong>Danh sách liên kết (Linked List)</strong></td><td>Đơn giản, kích thước linh hoạt</td><td><span class="complexity-badge">O(1)</span></td><td><span class="complexity-badge">O(1)</span> nếu biết vị trí&lt;br&gt;<span class="complexity-badge">O(n)</span> nếu theo khóa</td><td><span class="complexity-badge">O(n)</span></td></tr><tr><td><strong>Cây tìm kiếm (Trees)</strong></td><td>Cấu trúc linh hoạt, hiệu năng cao</td><td><span class="complexity-badge">O(\log n)</span></td><td><span class="complexity-badge">O(\log n)</span></td><td><span class="complexity-badge">O(\log n)</span></td></tr></tbody></table></div>
+<hr>
+<h3 id="sec-6-hàng-đợi-queues-28">6. Hàng đợi (Queues)</h3>
+<p>Hàng đợi là cấu trúc dữ liệu tập hợp động làm việc theo thứ tự:</p>
+<ul class="md-list">
+<li><strong>FIFO Queue (First-In-First-Out):</strong> Vào trước - Ra trước.</li>
+<li><strong>LIFO Queue (Last-In-First-Out):</strong> Vào sau - Ra trước (Bản chất giống Stack).</li>
+<li><strong>Priority Queue (Hàng đợi ưu tiên):</strong> Phần tử có độ ưu tiên cao nhất luôn được lấy ra trước.</li>
+</ul>
+<hr>
+<h3 id="sec-7-ngăn-xếp-stacks-29">7. Ngăn xếp (Stacks)</h3>
+<p>Ngăn xếp là một dạng tập hợp đặc biệt hoạt động theo cơ chế <strong>LIFO</strong> (Last-In-First-Out).</p>
+<h4 id="sec-các-phương-thức-chính-30">Các phương thức chính:</h4>
+<ul class="md-list">
+<li><code class="inline-code">int push(Stack s, void *item)</code>: Thêm phần tử vào đỉnh ngăn xếp.</li>
+<li><code class="inline-code">void* pop(Stack s)</code>: Lấy và xóa phần tử ở đỉnh ngăn xếp.</li>
+<li><code class="inline-code">int IsEmpty(Stack s)</code>: Kiểm tra ngăn xếp có rỗng hay không.</li>
+<li><code class="inline-code">void* Top(Stack s)</code>: Xem phần tử ở đỉnh ngăn xếp mà không xóa.</li>
+</ul>
+<h4 id="sec-ứng-dụng-31">Ứng dụng:</h4>
+<p>Ngăn xếp đóng vai trò cốt lõi trong <strong>Đệ quy (Recursion)</strong> và quản lý lời gọi hàm (Call Stack) trong các ngôn ngữ lập trình.</p>
+<hr>
+<h2 id="sec-phần-4-các-giải-thuật-sắp-xếp-sorting-algorithms-32">Phần 4: Các Giải thuật Sắp xếp (Sorting Algorithms)</h2>
+<p>Một tệp dữ liệu được gọi là <strong>đã sắp xếp</strong> theo một khóa nếu $i &lt; j \implies k[i] \le k[j]$.</p>
+<h3 id="sec-1-sắp-xếp-chèn-insertion-sort-33">1. Sắp xếp Chèn (Insertion Sort)</h3>
+<ul class="md-list">
+<li><strong>Ý tưởng:</strong> Giống như sắp xếp bài trên tay. Duyệt qua từng phần tử, chèn phần tử đó vào đúng vị trí trong đoạn đã sắp xếp trước đó.</li>
+<li><strong>Độ phức tạp:</strong> <span class="complexity-badge">O(n^2)</span>.</li>
+</ul>
+<h3 id="sec-2-sắp-xếp-nổi-bọt-bubble-sort-34">2. Sắp xếp Nổi bọt (Bubble Sort)</h3>
+<ul class="md-list">
+<li><strong>Ý tưởng:</strong> So sánh từng cặp phần tử kề nhau, nếu ngược thứ tự thì đổi chỗ. Sau mỗi lượt, phần tử lớn nhất sẽ &quot;nổi&quot; về cuối dãy.</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-10', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-10"><span class="tok-preproc">#define SWAP(a, b) { int t = a; a = b; b = t; }</span>
+
+<span class="tok-kw">void</span> bubble_sort(<span class="tok-kw">int</span> a[], <span class="tok-kw">int</span> n) {
+    <span class="tok-kw">int</span> i, j;
+    <span class="tok-kw">for</span> (i = <span class="tok-num">0</span>; i &lt; n; i++) {
+        <span class="tok-kw">for</span> (j = <span class="tok-num">1</span>; j &lt; (n - i); j++) {
+            <span class="tok-kw">if</span> (a[j - <span class="tok-num">1</span>] &gt; a[j]) {
+                SWAP(a[j - <span class="tok-num">1</span>], a[j]);
+            }
+        }
+    }
+}</code></pre></div>
+<ul class="md-list">
+<li><strong>Độ phức tạp:</strong> <span class="complexity-badge">O(n^2)</span>.</li>
+</ul>
+<h3 id="sec-3-sắp-xếp-chọn-selection-sort-35">3. Sắp xếp Chọn (Selection Sort)</h3>
+<ul class="md-list">
+<li><strong>Ý tưởng:</strong> Ở bước $i$, tìm phần tử nhỏ nhất từ vị trí $i$ đến $n-1$, sau đó đổi chỗ phần tử nhỏ nhất đó với phần tử tại vị trí $i$.</li>
+<li><strong>Độ phức tạp:</strong> <span class="complexity-badge">O(n^2)</span>.</li>
+</ul>
+<h3 id="sec-4-sắp-xếp-nhanh-quick-sort-36">4. Sắp xếp Nhanh (Quick Sort)</h3>
+<ul class="md-list">
+<li>Thuật toán điển hình áp dụng chiến lược <strong>Chia để trị (Divide and Conquer)</strong>.</li>
+<li><strong>Các bước:</strong></li>
+</ul>
+<ol class="md-ol">
+<li>Chọn một phần tử làm chốt (<strong>Pivot</strong>).</li>
+<li>Phân hoạch dãy thành 2 phần: phần nhỏ hơn Pivot và phần lớn hơn Pivot.</li>
+<li>Đệ quy sắp xếp 2 phần đó.</li>
+</ol>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-11', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-11"><span class="tok-kw">void</span> quicksort(<span class="tok-kw">int</span> a[], <span class="tok-kw">int</span> low, <span class="tok-kw">int</span> high) {
+    <span class="tok-kw">if</span> (high &gt; low) {
+        <span class="tok-kw">int</span> pivot = partition(a, low, high);
+        quicksort(a, low, pivot - <span class="tok-num">1</span>);
+        quicksort(a, pivot + <span class="tok-num">1</span>, high);
+    }
+}</code></pre></div>
+<ul class="md-list">
+<li><strong>Độ phức tạp:</strong> Trung bình <span class="complexity-badge">O(n \log n)</span>, Trường hợp xấu nhất <span class="complexity-badge">O(n^2)</span>.</li>
+</ul>
+<h3 id="sec-5-sắp-xếp-đống-heap-sort-37">5. Sắp xếp Đống (Heap Sort)</h3>
+<ul class="md-list">
+<li>Xây dựng Max-Heap từ dữ liệu đầu vào.</li>
+<li>Lần lượt lấy phần tử ở gốc (lớn nhất) ra và tái cấu trúc lại Heap.</li>
+<li><strong>Độ phức tạp:</strong> <span class="complexity-badge">O(n \log n)</span> trong mọi trường hợp.</li>
+</ul>
+<h3 id="sec-bảng-so-sánh-các-giải-thuật-sắp-xếp-38">Bảng so sánh các Giải thuật Sắp xếp</h3>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Thuật toán</th><th>Trường hợp Trung bình</th><th>Trường hợp Xấu nhất</th><th>Ghi chú</th></tr></thead><tbody><tr><td><strong>Insertion Sort</strong></td><td><span class="complexity-badge">O(n^2)</span></td><td><span class="complexity-badge">O(n^2)</span></td><td>Tốt khi dữ liệu gần như đã sắp xếp</td></tr><tr><td><strong>Bubble Sort</strong></td><td><span class="complexity-badge">O(n^2)</span></td><td><span class="complexity-badge">O(n^2)</span></td><td>Đơn giản, hiệu năng kém</td></tr><tr><td><strong>Selection Sort</strong></td><td><span class="complexity-badge">O(n^2)</span></td><td><span class="complexity-badge">O(n^2)</span></td><td>Số lần đổi chỗ ít</td></tr><tr><td><strong>Heap Sort</strong></td><td><span class="complexity-badge">O(n \log n)</span></td><td><span class="complexity-badge">O(n \log n)</span></td><td>Đảm bảo hiệu năng ổn định</td></tr><tr><td><strong>Quick Sort</strong></td><td><span class="complexity-badge">O(n \log n)</span></td><td><span class="complexity-badge">O(n^2)</span></td><td>Thực tế chạy rất nhanh</td></tr></tbody></table></div>
+<hr>
+<h2 id="sec-phần-5-các-giải-thuật-tìm-kiếm-searching-algorithms-39">Phần 5: Các Giải thuật Tìm kiếm (Searching Algorithms)</h2>
+<h3 id="sec-1-tìm-kiếm-tuần-tự-sequential-linear-search-40">1. Tìm kiếm Tuần tự (Sequential / Linear Search)</h3>
+<p>Duyệt qua lần lượt từng phần tử trong tập dữ liệu cho đến khi tìm thấy phần tử cần tìm.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-12', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-12"><span class="tok-comment">// Tìm kiếm trên danh sách liên kết có Sentinel (Lính gác)</span>
+node find(list l, <span class="tok-kw">int</span> k) {
+    node z = list_end(l);
+    node_setKey(z, k); <span class="tok-comment">// Lính gác</span>
+    
+    node n = list_start(l);
+    <span class="tok-kw">while</span> (node_getKey(n) != k) {
+        n = node_next(n);
+    }
+    
+    <span class="tok-kw">if</span> (n == z) <span class="tok-kw">return</span> NULL; <span class="tok-comment">// Không tìm thấy</span>
+    <span class="tok-kw">return</span> n;
+}</code></pre></div>
+<ul class="md-list">
+<li><strong>Độ phức tạp thời gian:</strong></li>
+<li>Tốt nhất: <span class="complexity-badge">O(1)</span></li>
+<li>Xấu nhất: <span class="complexity-badge">O(n)</span></li>
+<li>Trung bình: $\frac{n+1}{2}$ lần so sánh $\rightarrow O(n)$.</li>
+<li><strong>Cải tiến:</strong></li>
+<li><strong>Static caching:</strong> Đưa các phần tử hay được truy cập lên các vị trí đầu tiên.</li>
+<li><strong>Dynamic caching:</strong> Mỗi lần truy cập thành công một phần tử, chuyển phần tử đó lên đầu danh sách.</li>
+</ul>
+<hr>
+<h3 id="sec-2-tìm-kiếm-nhị-phân-binary-search-41">2. Tìm kiếm Nhị phân (Binary Search)</h3>
+<p>Yêu cầu tập dữ liệu <strong>phải được sắp xếp</strong> theo khóa.</p>
+<h4 id="sec-ý-tưởng-42">Ý tưởng:</h4>
+<ol class="md-ol">
+<li>So sánh khóa tìm kiếm với phần tử nằm ở vị trí giữa (<strong>mid</strong>).</li>
+<li>Nếu trùng khớp $\rightarrow$ Trả về kết quả.</li>
+<li>Nếu khóa nhỏ hơn $\rightarrow$ Tiếp tục tìm kiếm đệ quy ở nửa bên trái.</li>
+<li>Nếu khóa lớn hơn $\rightarrow$ Tiếp tục tìm kiếm đệ quy ở nửa bên phải.</li>
+</ol>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-13', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-13"><span class="tok-kw">static</span> <span class="tok-kw">void</span>* bin_search(collection c, <span class="tok-kw">int</span> low, <span class="tok-kw">int</span> high, <span class="tok-kw">void</span> *key) {
+    <span class="tok-kw">if</span> (low &gt; high) <span class="tok-kw">return</span> NULL; <span class="tok-comment">// Điều kiện dừng</span>
+    
+    <span class="tok-kw">int</span> mid = (low + high) / <span class="tok-num">2</span>;
+    <span class="tok-kw">int</span> res = memcmp(ItemKey(c-&gt;items[mid]), key, c-&gt;size);
+    
+    <span class="tok-kw">if</span> (res == <span class="tok-num">0</span>) 
+        <span class="tok-kw">return</span> c-&gt;items[mid]; <span class="tok-comment">// Tìm thấy</span>
+    <span class="tok-kw">else</span> <span class="tok-kw">if</span> (res &gt; <span class="tok-num">0</span>) 
+        <span class="tok-kw">return</span> bin_search(c, low, mid - <span class="tok-num">1</span>, key); <span class="tok-comment">// Nửa bên trái</span>
+    <span class="tok-kw">else</span> 
+        <span class="tok-kw">return</span> bin_search(c, mid + <span class="tok-num">1</span>, high, key); <span class="tok-comment">// Nửa bên phải</span>
+}
+
+<span class="tok-kw">void</span>* FindInCollection(collection c, <span class="tok-kw">void</span> *key) {
+    <span class="tok-kw">int</span> low = <span class="tok-num">0</span>;
+    <span class="tok-kw">int</span> high = c-&gt;item_cnt - <span class="tok-num">1</span>;
+    <span class="tok-kw">return</span> bin_search(c, low, high, key);
+}</code></pre></div>
+<ul class="md-list">
+<li><strong>Độ phức tạp thời gian:</strong> <span class="complexity-badge">O(\log n)</span>.</li>
+</ul>
+<hr>
+<h3 id="sec-so-sánh-tìm-kiếm-nhị-phân-vs-tìm-kiếm-tuần-tự-43">So sánh Tìm kiếm Nhị phân vs Tìm kiếm Tuần tự</h3>
+<ul class="md-list">
+<li><strong>Tìm kiếm tuần tự (<span class="complexity-badge">O(n)</span>):</strong> Đơn giản, áp dụng được cho cả dữ liệu chưa sắp xếp và danh sách liên kết.</li>
+<li><strong>Tìm kiếm nhị phân (<span class="complexity-badge">O(\log n)</span>):</strong> Phức tạp hơn, yêu cầu dữ liệu phải được sắp xếp và truy cập ngẫu nhiên (như mảng). Tuy nhiên, tốc độ vượt trội hơn rất nhiều khi quy mô dữ liệu $n$ lớn.</li>
+</ul>
+<hr>
+<h2 id="sec-cảm-ơn-bạn-đã-theo-dõi-qa-44">Cảm ơn bạn đã theo dõi! (Q&amp;A)</h2>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bài giảng 5: Gỡ lỗi chương trình C++ (Debugging C++ Program)</title>
+    <meta name="doc-title" content="Bài giảng 5: Gỡ lỗi chương trình C++ (Debugging C++ Program)">
+    <meta name="doc-tag" content="C++ Slide">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">C++ Slide</span>
+                <span class="doc-read-time">⏱️ ~11 phút đọc (1,933 từ)</span>
+            </div>
+            <h1 class="doc-main-title">Bài giảng 5: Gỡ lỗi chương trình C++ (Debugging C++ Program)</h1>
+        </header>
+        <article class="doc-body">
+<p>Dưới đây là nội dung bài giảng đã được chuyển đổi toàn bộ sang định dạng <strong>Markdown</strong> chuẩn, đẹp mắt và biên dịch/dịch thuật chuẩn xác bằng tiếng Việt sư phạm.</p>
+<hr>
+<h1 id="sec-bài-giảng-5-gỡ-lỗi-chương-trình-c-debugging-c-program-1">Bài giảng 5: Gỡ lỗi chương trình C++ (Debugging C++ Program)</h1>
+<hr>
+<h2 id="sec-slide-1-tổng-quan-bài-học-2">Slide 1: Tổng quan bài học</h2>
+<ul class="md-list">
+<li><strong>Nội dung chính:</strong></li>
+<li>Lỗi cú pháp, Lỗi logic và Lỗi thực thi (Syntax, Logic, Runtime Errors).</li>
+<li>Quy trình gỡ lỗi (Debugging Process).</li>
+</ul>
+<hr>
+<h2 id="sec-slide-2-phân-loại-lỗi-trong-lập-trình-error-classification-3">Slide 2: Phân loại lỗi trong lập trình (Error Classification)</h2>
+<p>Chương trình C++ có thể gặp các loại lỗi sau:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-1">                          CÁC LOẠI LỖI (ERRORS)
+                                   │
+         ┌─────────────────────────┴─────────────────────────┐
+         ▼                                                   ▼
+Lỗi lúc biên dịch (Compile-time)                  Lỗi lúc chạy (Running-time)
+         │                                                   │
+         ▼                                         ┌─────────┴─────────┐
+  Lỗi cú pháp (Syntax)                             ▼                   ▼
+                                            Lỗi thực thi        Lỗi logic
+                                             (Runtime)           (Logic)</code></pre></div>
+<hr>
+<h2 id="sec-slide-3-lỗi-cú-pháp-khái-niệm-syntax-errors-definition-4">Slide 3: Lỗi cú pháp: Khái niệm (Syntax Errors: Definition)</h2>
+<ul class="md-list">
+<li><strong>Định nghĩa:</strong> Lỗi cú pháp xảy ra khi các quy tắc của ngôn ngữ bị sử dụng sai, tức là vi phạm quy tắc ngữ pháp của C++.</li>
+<li><strong>Ví dụ:</strong></li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-2">  <span class="tok-kw">int</span> a, b <span class="tok-comment">// Thiếu dấu chấm phẩy ';' ở cuối câu lệnh</span></code></pre></div>
+<ul class="md-list">
+<li><strong>Tác hại:</strong> Trình biên dịch <strong>không thể</strong> dịch chương trình thành mã máy có thể thực thi (<code class="inline-code">.exe</code>) nếu còn tồn tại dù chỉ một lỗi cú pháp.</li>
+</ul>
+<hr>
+<h2 id="sec-slide-4-lỗi-cú-pháp-cách-phát-hiện-và-giải-pháp-5">Slide 4: Lỗi cú pháp: Cách phát hiện và Giải pháp</h2>
+<ul class="md-list">
+<li><strong>Phát hiện:</strong> Trình biên dịch (Compiler) sẽ tự động phát hiện và báo lỗi ngay khi bạn thực hiện biên dịch chương trình.</li>
+<li><strong>Giải pháp:</strong> Quan sát các dòng mã được trình biên dịch đánh dấu báo lỗi (Compiler&#x27;s flagged lines), tìm đến đúng dòng đó và tiến hành sửa lỗi.</li>
+</ul>
+<hr>
+<h2 id="sec-slide-5-lỗi-cú-pháp-các-ví-dụ-thường-gặp-phần-1-6">Slide 5: Lỗi cú pháp: Các ví dụ thường gặp (Phần 1)</h2>
+<ol class="md-ol">
+<li><strong>Thiếu dấu chấm phẩy (Missing Semicolon):</strong></li>
+</ol>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-3">   <span class="tok-kw">int</span> x = <span class="tok-num">10</span> <span class="tok-comment">// Error: expected ';' after expression</span></code></pre></div>
+<ol class="md-ol">
+<li><strong>Tên biến chưa được khai báo hoặc đặt tên sai (Undeclared / Incorrect Variable Name):</strong></li>
+</ol>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-4', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-4">   <span class="tok-kw">int</span> count = <span class="tok-num">5</span>;
+   cout &lt;&lt; cuont; <span class="tok-comment">// Error: 'cuont' was not declared in this scope</span></code></pre></div>
+<hr>
+<h2 id="sec-slide-6-lỗi-cú-pháp-các-ví-dụ-thường-gặp-phần-2-7">Slide 6: Lỗi cú pháp: Các ví dụ thường gặp (Phần 2)</h2>
+<ol class="md-ol">
+<li><strong>Biến chưa khai báo do thiếu dấu <code class="inline-code">;</code> ở câu lệnh phía trước:</strong></li>
+</ol>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-5', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-5">   <span class="tok-kw">int</span> a = <span class="tok-num">5</span>
+   <span class="tok-kw">int</span> b = <span class="tok-num">10</span>; <span class="tok-comment">// Lỗi sẽ bị báo ở dòng này do dòng trên thiếu ';'</span></code></pre></div>
+<ol class="md-ol">
+<li><strong>Biến chưa khai báo do thiếu không gian tên (Namespace) hoặc thư viện (<code class="inline-code">#include</code>):</strong></li>
+</ol>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-6', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-6">   <span class="tok-comment">// Thiếu: #include &lt;iostream&gt; hoặc using namespace std;</span>
+   cout &lt;&lt; "Hello World"; <span class="tok-comment">// Error: 'cout' was not declared in this scope</span></code></pre></div>
+<hr>
+<h2 id="sec-slide-7-lỗi-cú-pháp-các-ví-dụ-thường-gặp-phần-3-8">Slide 7: Lỗi cú pháp: Các ví dụ thường gặp (Phần 3)</h2>
+<ol class="md-ol">
+<li><strong>Sử dụng biến cục bộ ngoài phạm vi (Out of Scope):</strong></li>
+</ol>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-7', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-7">   <span class="tok-kw">if</span> (<span class="tok-kw">true</span>) {
+       <span class="tok-kw">int</span> temp = <span class="tok-num">100</span>;
+   }
+   cout &lt;&lt; temp; <span class="tok-comment">// Error: 'temp' was not declared in this scope</span></code></pre></div>
+<ol class="md-ol">
+<li><strong>Không tìm thấy hàm (Sử dụng hàm nhưng chưa khai báo/định nghĩa):</strong></li>
+</ol>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-8', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-8">   <span class="tok-kw">int</span> main() {
+       display(); <span class="tok-comment">// Error: 'display' was not declared in this scope</span>
+   }</code></pre></div>
+<hr>
+<h2 id="sec-slide-8-lỗi-cú-pháp-các-ví-dụ-thường-gặp-phần-4-9">Slide 8: Lỗi cú pháp: Các ví dụ thường gặp (Phần 4)</h2>
+<ol class="md-ol">
+<li><strong>Không đóng/mở ngoặc tương ứng (Unmatched Parentheses/Braces):</strong></li>
+</ol>
+<ul class="md-list">
+<li>Thiếu <code class="inline-code">)</code>, <code class="inline-code">}</code>, <code class="inline-code">]</code> trong các biểu thức hoặc khối lệnh.</li>
+</ul>
+<ol class="md-ol">
+<li><strong>Chuỗi ký tự chưa đóng ngoặc kép (Unterminated Strings):</strong></li>
+</ol>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-9', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-9">   cout &lt;&lt; "Hello World; <span class="tok-comment">// Thiếu dấu " ở cuối chuỗi</span></code></pre></div>
+<ol class="md-ol">
+<li><strong>Vế trái của phép gán không phải là L-Value (Left-Hand Side does not contain an L-Value):</strong></li>
+</ol>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-10', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-10">   <span class="tok-num">10</span> = x; <span class="tok-comment">// Error: lvalue required as left operand of assignment</span></code></pre></div>
+<hr>
+<h2 id="sec-slide-9-10-lỗi-cú-pháp-các-ví-dụ-thường-gặp-phần-5-10">Slide 9 &amp; 10: Lỗi cú pháp: Các ví dụ thường gặp (Phần 5)</h2>
+<ol class="md-ol">
+<li><strong>Truyền tham số cho hàm không chính xác (Incorrect Parameters):</strong></li>
+</ol>
+<ul class="md-list">
+<li>Sai kiểu dữ liệu của tham số truyền vào.</li>
+<li>Sai số lượng tham số mà hàm yêu cầu.</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-11', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-11">    <span class="tok-kw">void</span> printAge(<span class="tok-kw">int</span> age);
+
+    printAge("twenty"); <span class="tok-comment">// Error: không thể chuyển 'const char*' thành 'int'</span>
+    printAge();         <span class="tok-comment">// Error: thiếu tham số truyền vào</span></code></pre></div>
+<hr>
+<h2 id="sec-slide-11-lỗi-cú-pháp-lỗi-không-tìm-thấy-tập-tin-header-11">Slide 11: Lỗi cú pháp: Lỗi không tìm thấy tập tin header</h2>
+<ul class="md-list">
+<li><strong>Lỗi <code class="inline-code">No such file or directory</code>:</strong></li>
+<li><strong>Nguyên nhân:</strong> Tên file include không chính xác hoặc chưa cấu hình đường dẫn thư mục include (Include Path).</li>
+<li><strong>Cách khắc phục:</strong></li>
+</ul>
+<ol class="md-ol">
+<li>Kiểm tra lại tên file được <code class="inline-code">#include</code> xem đã gõ đúng chưa.</li>
+<li>Nếu sử dụng các file header bổ sung ngoài thư mục mặc định, kiểm tra xem đã cấu hình đường dẫn (Additional Include Directories) trong dự án chưa.</li>
+</ol>
+<ul class="md-list">
+<li><strong>Demo trên Visual Studio:</strong> (Thực hành thiết lập Include Directories trong Project Properties).</li>
+</ul>
+<hr>
+<h2 id="sec-slide-12-lỗi-thời-gian-chạy-các-ví-dụ-thường-gặp-runtime-errors-part-1-12">Slide 12: Lỗi thời gian chạy: Các ví dụ thường gặp (Runtime Errors - Part 1)</h2>
+<p>Lỗi thời gian chạy (Runtime Error) là lỗi xảy ra khi chương trình <strong>đang chạy</strong>, khiến chương trình bị treo hoặc kết thúc đột ngột (crash).</p>
+<ol class="md-ol">
+<li><strong>Phép chia cho số 0 (Division by Zero):</strong></li>
+</ol>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-12', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-12">   <span class="tok-kw">int</span> a = <span class="tok-num">10</span>;
+   <span class="tok-kw">int</span> b = <span class="tok-num">0</span>;
+   <span class="tok-kw">int</span> c = a / b; <span class="tok-comment">// Runtime Error: Crash chương trình</span></code></pre></div>
+<ol class="md-ol">
+<li><strong>Truy cập chỉ số vượt quá phạm vi mảng/vector (Accessing Index Out of Range):</strong></li>
+</ol>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-13', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-13">   <span class="tok-kw">int</span> arr[<span class="tok-num">5</span>] = {<span class="tok-num">1</span>, <span class="tok-num">2</span>, <span class="tok-num">3</span>, <span class="tok-num">4</span>, <span class="tok-num">5</span>};
+   cout &lt;&lt; arr[<span class="tok-num">10</span>]; <span class="tok-comment">// Runtime Error: Undefined Behavior / Segmentation Fault</span></code></pre></div>
+<hr>
+<h2 id="sec-slide-13-lỗi-thời-gian-chạy-các-ví-dụ-thường-gặp-runtime-errors-part-2-13">Slide 13: Lỗi thời gian chạy: Các ví dụ thường gặp (Runtime Errors - Part 2)</h2>
+<ol class="md-ol">
+<li><strong>Truy cập con trỏ Null (Accessing a Null Pointer):</strong></li>
+</ol>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-14', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-14">   <span class="tok-kw">int</span>* ptr = <span class="tok-kw">nullptr</span>;
+   *ptr = <span class="tok-num">10</span>; <span class="tok-comment">// Runtime Error: Segmentation fault</span></code></pre></div>
+<ol class="md-ol">
+<li><strong>Giải phóng vùng nhớ không phải do cấp phát động (Delete Non-Dynamic Pointer):</strong></li>
+</ol>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-15', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-15">   <span class="tok-kw">int</span> x = <span class="tok-num">10</span>;
+   <span class="tok-kw">int</span>* ptr = &amp;x;
+   <span class="tok-kw">delete</span> ptr; <span class="tok-comment">// Runtime Error: Freeing invalid pointer</span></code></pre></div>
+<hr>
+<h2 id="sec-slide-14-lỗi-logic-logical-errors-14">Slide 14: Lỗi Logic (Logical Errors)</h2>
+<ul class="md-list">
+<li><strong>Định nghĩa:</strong> Lỗi xảy ra trong quá trình thực thi chương trình sau khi <strong>biên dịch thành công</strong>, nhưng đầu ra (output) <strong>không đúng với kết quả mong đợi</strong>.</li>
+<li><strong>Đặc điểm:</strong></li>
+<li>Hoàn toàn phụ thuộc vào tư duy logic của lập trình viên.</li>
+<li>Có thể dễ dàng phát hiện nếu chúng ta theo dõi từng dòng lệnh thực thi và xác định lý do tại sao chương trình lại chạy theo luồng đó.</li>
+<li>Cần phải rà soát lại mã nguồn (Source code) để tìm ra điểm bất hợp lý.</li>
+</ul>
+<hr>
+<h2 id="sec-slide-15-lỗi-logic-các-ví-dụ-thường-gặp-phần-1-15">Slide 15: Lỗi Logic: Các ví dụ thường gặp (Phần 1)</h2>
+<ol class="md-ol">
+<li><strong>Vòng lặp vô tận (Infinite Loop):</strong></li>
+</ol>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-16', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-16">   <span class="tok-kw">for</span> (<span class="tok-kw">int</span> i = <span class="tok-num">0</span>; i &lt; <span class="tok-num">10</span>; i--) { <span class="tok-comment">// Lỗi logic: i liên tục giảm nên luôn &lt; 10</span>
+       <span class="tok-comment">// Code...</span>
+   }</code></pre></div>
+<ol class="md-ol">
+<li><strong>Hiểu sai độ ưu tiên của toán tử (Misunderstanding of Operator Precedence):</strong></li>
+</ol>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-17', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-17">   <span class="tok-kw">float</span> average = a + b + c / <span class="tok-num">3.0</span>; <span class="tok-comment">// Lỗi: Đúng ra phải là (a + b + c) / 3.0</span></code></pre></div>
+<hr>
+<h2 id="sec-slide-16-lỗi-logic-các-ví-dụ-thường-gặp-phần-2-16">Slide 16: Lỗi Logic: Các ví dụ thường gặp (Phần 2)</h2>
+<ol class="md-ol">
+<li><strong>Lỗi <code class="inline-code">Else</code> lơ lửng (Dangling Else):</strong> Nhầm lẫn nhánh <code class="inline-code">else</code> thuộc về câu lệnh <code class="inline-code">if</code> nào khi không sử dụng cặp dấu <code class="inline-code">{}</code>.</li>
+<li><strong>Thiếu câu lệnh <code class="inline-code">break</code> trong cấu trúc <code class="inline-code">switch...case</code>:</strong></li>
+</ol>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-18', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-18">   <span class="tok-kw">switch</span> (option) {
+       <span class="tok-kw">case</span> <span class="tok-num">1</span>:
+           doTask1();
+           <span class="tok-comment">// Thiếu break; dẫn đến chạy tiếp sang case 2</span>
+       <span class="tok-kw">case</span> <span class="tok-num">2</span>:
+           doTask2();
+           <span class="tok-kw">break</span>;
+   }</code></pre></div>
+<hr>
+<h2 id="sec-slide-17-lỗi-logic-các-ví-dụ-thường-gặp-phần-3-17">Slide 17: Lỗi Logic: Các ví dụ thường gặp (Phần 3)</h2>
+<ol class="md-ol">
+<li><strong>Nhầm lẫn toán tử gán (<code class="inline-code">=</code>) với toán tử so sánh (<code class="inline-code">==</code>) trong điều kiện:</strong></li>
+</ol>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-19', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-19">   <span class="tok-kw">if</span> (x = <span class="tok-num">5</span>) { <span class="tok-comment">// Lỗi logic: Luôn luôn đúng vì đây là phép gán</span>
+       <span class="tok-comment">// Code...</span>
+   }</code></pre></div>
+<ol class="md-ol">
+<li><strong>Khai báo biến nhưng không khởi tạo giá trị ban đầu (Uninitialized Variable):</strong></li>
+</ol>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-20', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-20">   <span class="tok-kw">int</span> sum; <span class="tok-comment">// Giá trị của sum là rác (garbage value)</span>
+   sum += <span class="tok-num">10</span>; <span class="tok-comment">// Kết quả không xác định</span></code></pre></div>
+<hr>
+<h2 id="sec-slide-18-lỗi-logic-cách-phòng-tránh-18">Slide 18: Lỗi Logic: Cách phòng tránh</h2>
+<ul class="md-list">
+<li><strong>Kiểm tra cảnh báo khi biên dịch (Warnings):</strong> Bật tất cả cảnh báo của trình biên dịch bằng cờ <code class="inline-code">-Wall</code>.</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">BASH</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-21', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-21">  g++<span class="tok-type"> -Wall</span> main.cpp<span class="tok-type"> -o</span> main</code></pre></div>
+<ul class="md-list">
+<li><strong>Sử dụng cờ <code class="inline-code">-Werror</code>:</strong> Chuyển tất cả cảnh báo (warnings) thành lỗi (errors). Chương trình sẽ không được biên dịch nếu còn bất kỳ cảnh báo nào.</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">BASH</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-22', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-22">  g++<span class="tok-type"> -Wall</span><span class="tok-type"> -Werror</span> main.cpp<span class="tok-type"> -o</span> main</code></pre></div>
+<hr>
+<h2 id="sec-slide-19-gỡ-lỗi-khái-niệm-mục-đích-debugging-basic-and-purpose-19">Slide 19: Gỡ lỗi: Khái niệm &amp; Mục đích (Debugging: Basic and Purpose)</h2>
+<ul class="md-list">
+<li><strong>Khái niệm:</strong> Gỡ lỗi (Debugging) là quá trình tìm kiếm, xác định vị trí và sửa chữa các lỗi thời gian chạy (runtime errors) và lỗi logic (logical errors).</li>
+<li><strong>Mục đích:</strong> Đảm bảo phần mềm/chương trình hoạt động chính xác và ổn định theo đúng yêu cầu thiết kế.</li>
+</ul>
+<hr>
+<h2 id="sec-slide-20-chiến-lược-gỡ-lỗi-debugging-strategy-20">Slide 20: Chiến lược gỡ lỗi (Debugging Strategy)</h2>
+<p>Các phương pháp để gỡ lỗi một chương trình:</p>
+<ol class="md-ol">
+<li><strong>Rà soát mã nguồn:</strong> Đọc lại code và kiểm tra kỹ logic của từng câu lệnh.</li>
+<li><strong>Tái hiện sự cố (Reproduce Issue):</strong> Chạy lại chương trình để tìm ra điều kiện chính xác khiến lỗi xảy ra, từ đó thu hẹp phạm vi đoạn code gây lỗi. Khi nghi ngờ một vùng code, có thể dùng <code class="inline-code">comment</code> để xác nhận.</li>
+<li><strong>In giá trị biến (Print Debugging):</strong> Dùng <code class="inline-code">std::cout</code> để in giá trị của các biến tại các thời điểm chạy khác nhau.</li>
+<li><strong>Ghi log ra file (Logging):</strong> Ghi thông tin của biến/sự kiện vào file log nếu không thể theo dõi trực tiếp khi chương trình đang chạy.</li>
+<li><strong>Sử dụng công cụ Gỡ lỗi (Debugger):</strong> Sử dụng các công cụ chuyên dụng như <code class="inline-code">gdb</code> hoặc trình gỡ lỗi tích hợp sẵn trên các IDE.</li>
+</ol>
+<hr>
+<h2 id="sec-slide-21-gỡ-lỗi-ghi-log-ra-file-write-log-to-file-21">Slide 21: Gỡ lỗi: Ghi Log ra File (Write Log to File)</h2>
+<ul class="md-list">
+<li><strong>Giải pháp thay thế:</strong> Bên cạnh việc gỡ lỗi bằng tiền xử lý (preprocessor), gửi thông tin gỡ lỗi ra file log là một giải pháp rất hiệu quả.</li>
+<li><strong>File Log là gì?</strong> Là file ghi lại các sự kiện diễn ra trong quá trình phần mềm hoạt động. Quá trình này gọi là <strong>Logging</strong>.</li>
+<li><strong>Ứng dụng:</strong> Hầu hết các ứng dụng và hệ điều hành đều ghi file log để chẩn đoán sự cố khi có lỗi xảy ra.</li>
+<li><strong>Thực hiện:</strong> Có thể tự viết hàm ghi log hoặc sử dụng thư viện bên thứ ba (Ví dụ: thư viện <code class="inline-code">plog</code>).</li>
+</ul>
+<hr>
+<h2 id="sec-slide-22-debugger-công-cụ-gỡ-lỗi-có-thể-giúp-gì-22">Slide 22: Debugger: Công cụ gỡ lỗi có thể giúp gì?</h2>
+<p>Công cụ Debugger cung cấp các tính năng mạnh mẽ:</p>
+<ol class="md-ol">
+<li><strong>Theo dõi luồng thi hành (Execution Flow):</strong> Chạy từng dòng lệnh (Step-by-step).</li>
+<li><strong>Theo dõi vết gọi hàm (Call Stack):</strong> Biết chính xác hàm nào đang gọi hàm nào.</li>
+<li><strong>Kiểm tra giá trị biến (Inspect Variables):</strong> Xem trực tiếp giá trị của các biến tại thời điểm thời gian chạy.</li>
+<li><strong>Lấy vết ngăn xếp (Stack Trace):</strong> Thu thập thông tin khi ứng dụng bị ngắt đột ngột (crash).</li>
+<li><strong>Chẩn đoán ứng dụng bị treo (Investigate Hangs):</strong> Tìm nguyên nhân khiến chương trình bị rơi vào vòng lặp vô tận hoặc deadlock.</li>
+</ol>
+<hr>
+<h2 id="sec-slide-23-hướng-dẫn-sử-dụng-debugger-23">Slide 23: Hướng dẫn sử dụng Debugger</h2>
+<ul class="md-list">
+<li><strong>Sử dụng Debugger được tích hợp trong IDE (Ví dụ: Visual Studio):</strong></li>
+<li>Tài liệu hướng dẫn: <a href="https://docs.microsoft.com/en-us/visualstudio/debugger/getting-started-with-the-debugger-cpp?view=vs-2019" target="_blank" rel="noopener noreferrer">Getting started with Visual Studio Debugger</a></li>
+<li><strong>Sử dụng <code class="inline-code">gdb</code> qua giao diện dòng lệnh (Command Line):</strong></li>
+<li>Hướng dẫn debug chương trình với GDB: <a href="https://mathhoang.blogspot.com/2010/12/huong-dan-debug-chuong-trinh-voi-gdb.html" target="_blank" rel="noopener noreferrer">GDB Tutorial MathHoang</a></li>
+<li>Danh sách lệnh GDB: <a href="http://www.gdbtutorial.com/gdb_commands" target="_blank" rel="noopener noreferrer">GDB Commands Reference</a></li>
+</ul>
+<hr>
+<h2 id="sec-slide-24-cảm-ơn-bạn-đã-theo-dõi-thank-you-24">Slide 24: Cảm ơn bạn đã theo dõi! (Thank You)</h2>
+<blockquote class="md-quote"><strong>Cố gắng thực hành debug thường xuyên để nâng cao kỹ năng lập trình C++!</strong></blockquote>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

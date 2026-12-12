@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chương 18: Driver TTY (TTY Drivers)</title>
+    <meta name="doc-title" content="Chương 18: Driver TTY (TTY Drivers)">
+    <meta name="doc-tag" content="LDD3">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">LDD3</span>
+                <span class="doc-read-time">⏱️ ~4 phút đọc (567 từ)</span>
+            </div>
+            <h1 class="doc-main-title">Chương 18: Driver TTY (TTY Drivers)</h1>
+        </header>
+        <article class="doc-body">
+<h1 id="sec-chương-18-driver-tty-tty-drivers-1">Chương 18: Driver TTY (TTY Drivers)</h1>
+<p>Tên gọi thiết bị <code class="inline-code">tty</code> xuất phát từ chữ viết tắt rất xưa của <em>teletypewriter</em> (máy điện báo in chữ) và ban đầu chỉ gắn liền với kết nối terminal vật lý hoặc ảo tới một máy tính Unix. Theo thời gian, tên gọi này còn dùng để chỉ bất kỳ thiết bị nào thuộc kiểu cổng nối tiếp (serial port), bởi các kết nối terminal cũng có thể được thiết lập thông qua loại kết nối này. Một số ví dụ về thiết bị <code class="inline-code">tty</code> vật lý là cổng nối tiếp, bộ chuyển đổi USB-sang-serial, và một số loại modem cần xử lý đặc biệt để hoạt động bình thường (như các thiết bị kiểu Win-Modem truyền thống). Các thiết bị <code class="inline-code">tty</code> ảo hỗ trợ các console ảo được sử dụng để đăng nhập vào máy tính từ bàn phím, qua kết nối mạng, hoặc thông qua một phiên làm việc <code class="inline-code">xterm</code>.</p>
+<p>Lõi trình điều khiển <code class="inline-code">tty</code> (tty driver core) trong Linux nằm ngay bên dưới tầng trình điều khiển ký tự chuẩn (standard character driver level), cung cấp hàng loạt tính năng tập trung vào việc cung cấp giao diện cho các thiết bị kiểu terminal sử dụng. Lõi này chịu trách nhiệm kiểm soát cả luồng dữ liệu truyền qua thiết bị <code class="inline-code">tty</code> lẫn định dạng của dữ liệu đó. Điều này giúp các trình điều khiển <code class="inline-code">tty</code> tập trung hoàn toàn vào việc xử lý dữ liệu gửi/nhận với phần cứng, thay vì phải bận tâm đến cách quản lý tương tác với không gian người dùng (<code class="inline-code">user space</code>) sao cho nhất quán. Để kiểm soát luồng dữ liệu, có nhiều quy tắc đường truyền (<code class="inline-code">line discipline</code>) khác nhau có thể được &quot;gắn&quot; (plug) ảo vào bất kỳ thiết bị <code class="inline-code">tty</code> nào. Việc này do các trình điều khiển <code class="inline-code">tty</code> line discipline khác nhau đảm nhiệm.</p>
+<p>Như thể hiện trong Hình 18-1, lõi <code class="inline-code">tty</code> nhận dữ liệu từ ứng dụng người dùng cần gửi tới một thiết bị <code class="inline-code">tty</code>. Sau đó, nó chuyển dữ liệu này tới trình điều khiển <code class="inline-code">tty</code> line discipline, rồi trình điều khiển này tiếp tục chuyển đến trình điều khiển <code class="inline-code">tty</code> (<code class="inline-code">tty driver</code>). Trình điều khiển <code class="inline-code">tty</code> chuyển đổi dữ liệu thành định dạng mà phần cứng có thể hiểu và gửi đi. Ngược lại, dữ liệu nhận được từ phần cứng <code class="inline-code">tty</code> sẽ truyền ngược lên thông qua trình điều khiển <code class="inline-code">tty</code>, đi vào trình điều khiển <code class="inline-code">tty</code> line discipline, rồi tới lõi <code class="inline-code">tty</code> — nơi không gian người dùng có thể truy xuất dữ liệu đó. Đôi khi, trình điều khiển <code class="inline-code">tty</code> giao tiếp trực tiếp với lõi <code class="inline-code">tty</code> và lõi <code class="inline-code">tty</code> gửi dữ liệu trực tiếp đến trình điều khiển <code class="inline-code">tty</code>, nhưng thông thường <code class="inline-code">tty</code> line discipline sẽ có cơ hội can thiệp/chỉnh sửa dữ liệu được truyền giữa hai tầng này.</p>
+<p>Trình điều khiển <code class="inline-code">tty</code> không bao giờ tương tác trực tiếp hay nhìn thấy <code class="inline-code">tty</code> line discipline. Trình điều khiển không thể giao tiếp trực tiếp với line discipline, và thậm chí cũng không hề nhận thức được sự hiện diện của nó. Nhiệm vụ của trình điều khiển chỉ là định dạng dữ liệu được truyền tới theo cách phần cứng hiểu được, và tiếp nhận dữ liệu từ phần cứng. Trong khi đó, nhiệm vụ của <code class="inline-code">tty</code> line discipline là định dạng dữ liệu...</p>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

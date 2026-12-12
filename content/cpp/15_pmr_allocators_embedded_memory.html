@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PMR, Arena Allocator &amp; Bounded Containers cho ECU</title>
+    <meta name="doc-title" content="PMR, Arena Allocator &amp; Bounded Containers cho ECU">
+    <meta name="doc-tag" content="C++ Core">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">C++ Core</span>
+                <span class="doc-read-time">⏱️ ~6 phút đọc (960 từ)</span>
+            </div>
+            <h1 class="doc-main-title">PMR, Arena Allocator &amp; Bounded Containers cho ECU</h1>
+        </header>
+        <article class="doc-body">
+<h1 id="sec-pmr-arena-allocator-bounded-containers-cho-ecu-1">PMR, Arena Allocator &amp; Bounded Containers cho ECU</h1>
+<h2 id="sec-1-cơ-chế-mức-thấp-2">1. Cơ chế mức thấp</h2>
+<p><code class="inline-code">std::pmr</code> tách chính sách cấp phát khỏi kiểu container: container lưu một <code class="inline-code">memory_resource*</code> (8B) và gọi ảo <code class="inline-code">do_allocate()</code> — cho phép <strong>đổi backing store lúc runtime mà không đổi kiểu</strong>. <code class="inline-code">monotonic_buffer_resource</code> cấp phát bằng cách tăng con trỏ trên một buffer stack/<code class="inline-code">.bss</code> cho trước và <strong>không bao giờ giải phóng lẻ</strong> (<code class="inline-code">deallocate</code> là no-op), nên chi phí là <span class="complexity-badge">O(1)</span> tất định và phân mảnh ngoài bằng 0. Đây là cơ chế thay thế hợp pháp cho <code class="inline-code">new</code>/<code class="inline-code">malloc</code> trong tác vụ real-time.</p>
+<h2 id="sec-2-bố-cục-bộ-nhớ-3">2. Bố cục bộ nhớ</h2>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-1">┌─────────────────────────────────────────────────────────────────────────────┐
+│  ARENA STACK-BASED — monotonic_buffer_resource                              │
+├─────────────────────────────────────────────────────────────────────────────┤
+│  std::array&lt;std::byte, 4096&gt; buf;        &lt;── nằm trên STACK hoặc .bss        │
+│                                                                             │
+│  ┌────────┬────────┬────────┬───────────────────────────────────────────┐   │
+│  │ obj A  │ obj B  │ obj C  │ ░░░ vùng chưa dùng ░░░                    │   │
+│  └────────┴────────┴────────┴───────────────────────────────────────────┘   │
+│           ▲                 ▲                                               │
+│           │                 └── m_current (bump pointer, tăng đơn điệu)      │
+│           └── align padding theo alignof(T)                                 │
+│                                                                             │
+│  allocate(n): p = align_up(m_current, a); m_current = p + n; return p;       │
+│               ==&gt; 2 lệnh ALU, KHÔNG khóa, KHÔNG free-list, WCET O(1)         │
+│  deallocate(): no-op. Toàn arena thu hồi 1 lần khi hết scope.                │
+└─────────────────────────────────────────────────────────────────────────────┘</code></pre></div>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-2">   SO SÁNH 3 CHIẾN LƯỢC QUẢN LÝ HÀNG ĐỢI PHÁT NHẠC
+   ─────────────────────────────────────────────────────────────────────────
+   (1) std::list&lt;Song&gt;            : 1 malloc / node
+       node = [prev 8B][next 8B][Song ~64B] + malloc header 16B ≈ 96B
+       ──▶ rải rác heap, ~90% cache miss khi duyệt, phân mảnh ngoài tăng dần
+
+   (2) std::pmr::list&lt;Song&gt; + arena
+       node cùng layout NHƯNG liền kề trong arena
+       ──▶ 0 malloc runtime, cache locality tốt, vẫn còn 16B ptr overhead/node
+
+   (3) BoundedFifo&lt;32&gt; (oke/PlayerContext.h)   ◀── LỰA CHỌN CỦA ASW
+       std::array&lt;SongId,32&gt; + 3 size_t = 32*4 + 24 = 152B, toàn bộ in-struct
+       ──▶ 0 heap tuyệt đối, O(1) push/pop, WCET hằng số
+       ──▶ ĐÁNH ĐỔI: mất xóa phần tử giữa &amp; kéo-thả đổi thứ tự</code></pre></div>
+<h2 id="sec-3-mã-nguồn-allman-4">3. Mã nguồn (Allman)</h2>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-3"><span class="tok-preproc">#include &lt;array&gt;</span>
+<span class="tok-preproc">#include &lt;memory_resource&gt;</span>
+<span class="tok-preproc">#include &lt;vector&gt;</span>
+
+<span class="tok-comment">// Tác vụ chu kỳ: dựng danh sách tạm hoàn toàn trên stack, 0 malloc</span>
+<span class="tok-kw">void</span> BuildSmartPlaylistCycle(<span class="tok-kw">const</span> SongArena&amp; arena, SongId seed) <span class="tok-kw">noexcept</span>
+{
+    <span class="tok-type">std::array</span>&lt;<span class="tok-type">std::byte</span>, <span class="tok-num">4096</span>&gt; stackBuffer{};
+    <span class="tok-type">std::pmr::monotonic_buffer_resource</span> pool
+    {
+        stackBuffer.data(),
+        stackBuffer.size(),
+        <span class="tok-type">std::pmr::null_memory_resource</span>() <span class="tok-comment">// Hết arena =&gt; ném bad_alloc, KHÔNG âm thầm rơi về heap</span>
+    };
+
+    <span class="tok-type">std::pmr::vector</span>&lt;SongId&gt; playlist{&amp;pool};
+    playlist.reserve(<span class="tok-num">32U</span>);
+
+    <span class="tok-comment">// ... thuật toán BFS ghi vào playlist ...</span>
+    <span class="tok-comment">// Ra khỏi scope: pool hủy, toàn bộ vùng nhớ thu hồi 1 lần. 0 free().</span>
+}</code></pre></div>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-4', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-4"><span class="tok-comment">// Pool cố định cho đối tượng đồng kích cỡ, có tái sử dụng (khác monotonic)</span>
+<span class="tok-kw">class</span> FixedBlockPool
+{
+<span class="tok-kw">public</span>:
+    <span class="tok-kw">static</span> <span class="tok-kw">constexpr</span> <span class="tok-type">std::size_t</span> kBlockSize = <span class="tok-num">64U</span>;
+    <span class="tok-kw">static</span> <span class="tok-kw">constexpr</span> <span class="tok-type">std::size_t</span> kBlockCount = <span class="tok-num">128U</span>;
+
+    FixedBlockPool() <span class="tok-kw">noexcept</span>
+    {
+        <span class="tok-kw">for</span> (<span class="tok-type">std::size_t</span> i = <span class="tok-num">0U</span>; i + <span class="tok-num">1U</span> &lt; kBlockCount; ++i)
+        {
+            NextOf(i) = <span class="tok-kw">static_cast</span>&lt;<span class="tok-type">std::uint16_t</span>&gt;(i + <span class="tok-num">1U</span>);
+        }
+        NextOf(kBlockCount - <span class="tok-num">1U</span>) = kInvalidIndex;
+        m_freeHead = <span class="tok-num">0U</span>;
+    }
+
+    [[nodiscard]] <span class="tok-kw">void</span>* Allocate() <span class="tok-kw">noexcept</span>
+    {
+        <span class="tok-kw">if</span> (m_freeHead == kInvalidIndex)
+        {
+            <span class="tok-kw">return</span> <span class="tok-kw">nullptr</span>; <span class="tok-comment">// Cạn pool: trả nullptr, KHÔNG throw (tuân thủ -fno-exceptions)</span>
+        }
+        <span class="tok-kw">const</span> <span class="tok-type">std::uint16_t</span> index = m_freeHead;
+        m_freeHead = NextOf(index);
+        <span class="tok-kw">return</span> &amp;m_storage[index * kBlockSize];
+    }
+
+    <span class="tok-kw">void</span> Deallocate(<span class="tok-kw">void</span>* ptr) <span class="tok-kw">noexcept</span>
+    {
+        <span class="tok-kw">if</span> (ptr == <span class="tok-kw">nullptr</span>)
+        {
+            <span class="tok-kw">return</span>;
+        }
+        <span class="tok-kw">const</span> <span class="tok-kw">auto</span> offset = <span class="tok-kw">static_cast</span>&lt;<span class="tok-type">std::size_t</span>&gt;(
+            <span class="tok-kw">static_cast</span>&lt;<span class="tok-type">std::byte</span>*&gt;(ptr) - m_storage.data());
+        <span class="tok-kw">const</span> <span class="tok-kw">auto</span> index = <span class="tok-kw">static_cast</span>&lt;<span class="tok-type">std::uint16_t</span>&gt;(offset / kBlockSize);
+        NextOf(index) = m_freeHead;
+        m_freeHead = index;
+    }
+
+<span class="tok-kw">private</span>:
+    <span class="tok-kw">static</span> <span class="tok-kw">constexpr</span> <span class="tok-type">std::uint16_t</span> kInvalidIndex = 0xFFFFU;
+
+    [[nodiscard]] <span class="tok-type">std::uint16_t</span>&amp; NextOf(<span class="tok-type">std::size_t</span> index) <span class="tok-kw">noexcept</span>
+    {
+        <span class="tok-comment">// Free-list nhúng trong chính block đang rỗi ==&gt; 0 byte metadata phụ</span>
+        <span class="tok-kw">return</span> *<span class="tok-kw">reinterpret_cast</span>&lt;<span class="tok-type">std::uint16_t</span>*&gt;(&amp;m_storage[index * kBlockSize]);
+    }
+
+    <span class="tok-kw">alignas</span>(<span class="tok-num">64</span>) <span class="tok-type">std::array</span>&lt;<span class="tok-type">std::byte</span>, kBlockSize * kBlockCount&gt; m_storage{};
+    <span class="tok-type">std::uint16_t</span> m_freeHead{kInvalidIndex};
+};
+
+<span class="tok-kw">static_assert</span>(<span class="tok-kw">sizeof</span>(FixedBlockPool) &lt;= <span class="tok-num">8256U</span>, "Pool vuot han muc SRAM cho phep");</code></pre></div>
+<h2 id="sec-4-bảng-chi-phí-5">4. Bảng chi phí</h2>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Cấu trúc</th><th>Alloc</th><th>Dealloc</th><th>Heap runtime</th><th>Phân mảnh ngoài</th><th>WCET tất định</th></tr></thead><tbody><tr><td><code class="inline-code">std::list</code></td><td><span class="complexity-badge">O(1)</span> amortized*</td><td><span class="complexity-badge">O(1)</span>*</td><td>Có</td><td>Tăng dần</td><td>Không</td></tr><tr><td><code class="inline-code">std::pmr::list</code> + monotonic</td><td><span class="complexity-badge">O(1)</span></td><td>no-op</td><td>Không</td><td>0</td><td>Có</td></tr><tr><td><code class="inline-code">FixedBlockPool</code></td><td><span class="complexity-badge">O(1)</span></td><td><span class="complexity-badge">O(1)</span></td><td>Không</td><td>0</td><td>Có</td></tr><tr><td><code class="inline-code">BoundedFifo&lt;N&gt;</code></td><td>—</td><td>—</td><td>Không</td><td>0</td><td>Có</td></tr></tbody></table></div>
+<p>\* Phụ thuộc <code class="inline-code">malloc</code> của libc → không tất định (best-fit / bin search).</p>
+<h2 id="sec-5-cạm-bẫy-6">5. Cạm bẫy</h2>
+<ol class="md-ol">
+<li><strong>Upstream mặc định là heap:</strong> <code class="inline-code">monotonic_buffer_resource(buf, size)</code> khi cạn sẽ gọi <code class="inline-code">new_delete_resource()</code> — âm thầm cấp phát heap. Luôn truyền <code class="inline-code">null_memory_resource()</code> để lỗi nổ ra ở test.</li>
+<li><strong><code class="inline-code">std::pmr::vector</code> không so sánh được với <code class="inline-code">std::vector</code>:</strong> khác kiểu allocator → khác kiểu. Cần API biên thì nhận <code class="inline-code">std::span&lt;const T&gt;</code>.</li>
+<li><strong>Allocator không lan truyền qua copy:</strong> copy <code class="inline-code">pmr::vector</code> sang scope khác giữ allocator <strong>của đích</strong>, không của nguồn. Kiểm tra <code class="inline-code">get_allocator().resource()</code>.</li>
+<li><strong>Free-list nhúng đòi <code class="inline-code">kBlockSize &gt;= sizeof(index)</code></strong> và alignment đủ — bảo vệ bằng <code class="inline-code">static_assert</code>.</li>
+<li><strong><code class="inline-code">reinterpret_cast</code> trên <code class="inline-code">std::byte</code> buffer:</strong> hợp lệ cho ghi/đọc <code class="inline-code">uint16_t</code> free-list nhưng nếu dựng đối tượng thật phải dùng placement <code class="inline-code">new</code> + <code class="inline-code">std::launder</code>.</li>
+</ol>
+<h2 id="sec-6-ảnh-hưởng-ô-tô-7">6. Ảnh hưởng ô tô</h2>
+<p>Trên ECU với heap bị vô hiệu hoặc bị MISRA C++ cấm (<code class="inline-code">Rule A18-5-1</code>), mọi container động phải được gắn arena hoặc thay bằng bounded container. Dự án <code class="inline-code">oke/</code> chọn hướng cực đoan nhất cho đường dẫn nóng — <code class="inline-code">BoundedFifo&lt;32U&gt;</code> và <code class="inline-code">PlaybackHistory</code> ring buffer tĩnh — nên tác vụ <code class="inline-code">PlayNext()</code> có WCET đo được và không thể thất bại vì hết heap; đổi lại mất khả năng sửa hàng đợi ở giữa, được ghi rõ trong <code class="inline-code">doc/architecture.md</code> như một đánh đổi có chủ đích.</p>
+<h2 id="sec-tài-liệu-tham-khảo-8">Tài Liệu Tham Khảo</h2>
+<ul class="md-list">
+<li>cppreference — <a href="https://en.cppreference.com/w/cpp/memory/monotonic_buffer_resource" target="_blank" rel="noopener noreferrer"><code class="inline-code">std::pmr::monotonic_buffer_resource</code></a></li>
+<li>cppreference — <a href="https://en.cppreference.com/w/cpp/memory/memory_resource" target="_blank" rel="noopener noreferrer"><code class="inline-code">std::pmr::memory_resource</code></a></li>
+<li>cppreference — <a href="https://en.cppreference.com/w/cpp/memory/polymorphic_allocator" target="_blank" rel="noopener noreferrer"><code class="inline-code">std::pmr::polymorphic_allocator</code></a></li>
+<li>cppreference — <a href="https://en.cppreference.com/w/cpp/utility/launder" target="_blank" rel="noopener noreferrer"><code class="inline-code">std::launder</code></a></li>
+<li>GCC — <a href="https://gcc.gnu.org/onlinedocs/libstdc++/manual/memory.html#std.util.memory.allocator" target="_blank" rel="noopener noreferrer">libstdc++ Allocators</a></li>
+</ul>
+<h2 id="sec-7-cheatsheet-9">7. Cheatsheet</h2>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-5', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-5"><span class="tok-type">std::array</span>&lt;<span class="tok-type">std::byte</span>, N&gt; buf{};
+<span class="tok-type">std::pmr::monotonic_buffer_resource</span> pool{buf.data(), buf.size(),
+                                         <span class="tok-type">std::pmr::null_memory_resource</span>()};
+<span class="tok-type">std::pmr::vector</span>&lt;T&gt; v{&amp;pool};   <span class="tok-type">std::pmr::string</span> s{&amp;pool};   <span class="tok-type">std::pmr::list</span>&lt;T&gt; l{&amp;pool};
+<span class="tok-comment">// Tái sử dụng block  -&gt; unsynchronized_pool_resource (1 thread) / synchronized_pool_resource</span>
+<span class="tok-comment">// Bắt rơi về heap    -&gt; null_memory_resource() làm upstream</span></code></pre></div>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

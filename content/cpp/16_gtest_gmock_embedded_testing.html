@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Google Test / Google Mock cho Hệ Nhúng Không Ngoại Lệ</title>
+    <meta name="doc-title" content="Google Test / Google Mock cho Hệ Nhúng Không Ngoại Lệ">
+    <meta name="doc-tag" content="C++ Core">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">C++ Core</span>
+                <span class="doc-read-time">⏱️ ~8 phút đọc (1,425 từ)</span>
+            </div>
+            <h1 class="doc-main-title">Google Test / Google Mock cho Hệ Nhúng Không Ngoại Lệ</h1>
+        </header>
+        <article class="doc-body">
+<h1 id="sec-google-test-google-mock-cho-hệ-nhúng-không-ngoại-lệ-1">Google Test / Google Mock cho Hệ Nhúng Không Ngoại Lệ</h1>
+<div class="callout-box callout-important"><div class="callout-header">⭐ ĐIỂM NEO TƯ DUY / IMPORTANT</div><div class="callout-content"><p><strong>Mục tiêu</strong>:</p><p>Thiết lập khung kiểm thử tự động (Unit Testing &amp; Mocking) chuẩn công nghiệp cho hệ thống nhúng thời gian thực biên dịch với <code class="inline-code">-fno-exceptions</code>: Vòng đời verify của GMock, giả lập tầng giao tiếp phần cứng (BSW/HAL Mocks), kỹ thuật bắt buộc thứ tự tương tác (<code class="inline-code">InSequence</code>), và tuân thủ chuẩn ISO 26262 Part 6.</p></div></div>
+<hr>
+<h2 id="sec-1-cơ-chế-mức-thấp-của-gtest-gmock-2">1. Cơ Chế Mức Thấp Của GTest &amp; GMock</h2>
+<p>GTest đăng ký test case qua <strong>static initialization</strong>: mỗi <code class="inline-code">TEST()</code> sinh một class con của <code class="inline-code">::testing::Test</code> và một <code class="inline-code">TestInfo</code> tĩnh tự chèn vào registry trước khi <code class="inline-code">main()</code> khởi chạy.</p>
+<p>GMock sinh vtable giả bằng <code class="inline-code">MOCK_METHOD</code> (mỗi mock method là một <code class="inline-code">FunctionMocker</code> duy trì danh sách expectation), rồi kiểm tra số lần gọi (Cardinality) trong destructor của mock object — do đó <strong>thời điểm phá hủy mock chính là thời điểm verify</strong>.</p>
+<p>Khi biên dịch với <code class="inline-code">-fno-exceptions</code>, macro <code class="inline-code">ASSERT_*</code> không thể thực hiện stack unwinding nên nó thực hiện lệnh <code class="inline-code">return</code> trực tiếp khỏi hàm test hiện tại; điều này bắt buộc test body phải có kiểu trả về là <code class="inline-code">void</code>.</p>
+<hr>
+<h2 id="sec-2-bố-cục-thư-mục-luồng-verify-của-gmock-3">2. Bố Cục Thư Mục &amp; Luồng Verify Của GMock</h2>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-1">test/
+├── CMakeLists.txt
+├── framework/googletest/            (FetchContent hoặc submodule, GIT_TAG PIN cứng)
+├── mocks/
+│   ├── bsw_mocks/
+│   │   ├── MockAudioSink.h          &lt;── giả lập IAudioSink
+│   │   └── MockFileSystem.h         &lt;── giả lập IFileSystem
+│   └── rte_mocks/
+│       └── MockEventSubscriber.h    &lt;── bắt RteEvent phát ra từ EventBus
+└── unit_tests/
+    ├── asw/
+    │   ├── test_playback_state_machine.cpp
+    │   ├── test_playback_order_strategy.cpp
+    │   └── test_song_arena.cpp
+    └── common/
+        └── test_error_codes.cpp</code></pre></div>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-2">┌──────────────────────────────────────────────────────────────────────────────┐
+│  VÒNG ĐỜI VERIFY CỦA GMOCK — VÌ SAO MOCK PHẢI LÀ BIẾN CỤC BỘ TRÊN STACK      │
+├──────────────────────────────────────────────────────────────────────────────┤
+│  TEST_F(PlaybackFixture, TestCase)                                           │
+│  {                                                                           │
+│      MockAudioSink sink;              &lt;── ARRANGE: Dựng mock trên Stack      │
+│      EXPECT_CALL(sink, Play()).Times(1);                                     │
+│                                                                              │
+│      PlayerContext ctx{sink, bus};    &lt;── ACT: Kích hoạt nghiệp vụ           │
+│      ctx.SelectAndPlaySong(1);                                               │
+│                                                                              │
+│      EXPECT_EQ(ctx.CurrentState(), PlaybackState::Playing); &lt;── ASSERT       │
+│  }   &lt;────── ~MockAudioSink() TỰ ĐỘNG CHẠY VERIFY KHI RA KHỎI PHẠM VI!       │
+│              Nếu Times(1) chưa thỏa mãn ──▶ BÁO LỖI TEST NGAY LẬP TỨC!       │
+│                                                                              │
+│  [!] CẠM BẪY CHẾT NGƯỜI: Cấp phát mock bằng new mà quên delete               │
+│     ──▶ Destructor không bao giờ chạy ──▶ EXPECT_CALL không verify           │
+│     ──▶ Test LUÔN BÁO XANH DÙ CODE LOGIC BỊ HỎNG HOÀN TOÀN!                  │
+└──────────────────────────────────────────────────────────────────────────────┘</code></pre></div>
+<h3 id="sec-21-case-study-giả-lập-cảm-biến-bằng-gmock-dependency-injection-để-kiểm-thử-thuật-toán-phanh-ecu-trên-ci-server-4">2.1 Case Study: Giả Lập Cảm Biến Bằng GMock &amp; Dependency Injection Để Kiểm Thử Thuật Toán Phanh ECU Trên CI Server</h3>
+<div class="callout-box callout-caution"><div class="callout-header">⚠️ CẢNH BÁO BẪY / CAUTION</div><div class="callout-content"><p><strong>Bối cảnh:</strong> Module điều khiển phanh khẩn cấp <code class="inline-code">BrakeController</code> đọc dữ liệu trực tiếp từ cảm biến tốc độ bánh xe và áp suất dầu phanh. Do không thể mang cả cụm phanh vật lý lên máy chủ CI (Jenkins/GitHub Actions), lập trình viên phải phụ thuộc vào việc flash chip và test thủ công trên xe thật.</p><p><strong>Triệu chứng:</strong> Mỗi lần chạy test mất hơn 30 phút setup xe, độ bao phủ kiểm thử (Test Coverage) chỉ đạt 12%. Một lỗi chia cho 0 khi tốc độ xe bằng 0km/h bị lọt lưới và chỉ phát hiện khi xe thử nghiệm phanh gấp tại bãi thử.</p></div></div>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-3"><span class="tok-comment">// TRƯỚC (Lỗi): Khởi tạo và đọc trực tiếp từ thanh ghi phần cứng không thể mock</span>
+<span class="tok-kw">class</span> BrakeControllerBad
+{
+<span class="tok-kw">public</span>:
+    <span class="tok-kw">float</span> calculateForce()
+    {
+        <span class="tok-comment">// LỖI PHỤ THUỘC CỨNG (Tight Coupling):</span>
+        <span class="tok-comment">// Đọc trực tiếp phần cứng qua hàm toàn cục -&gt; KHÔNG THỂ CHẠY TRÊN CI SERVER!</span>
+        <span class="tok-kw">float</span> speed = HardwareSensor_ReadWheelSpeed(<span class="tok-num">0</span>);
+        <span class="tok-kw">float</span> pressure = HardwareSensor_ReadBrakePressure();
+
+        <span class="tok-comment">// Lỗi chia cho 0 tiềm ẩn nếu speed == 0.0f!</span>
+        <span class="tok-kw">return</span> (pressure / speed) * <span class="tok-num">100.0f</span>;
+    }
+};</code></pre></div>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-4', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-4"><span class="tok-comment">// SAU (Khắc phục): Tách Interface trừu tượng + Mocking bằng GMock chuẩn Allman</span>
+<span class="tok-preproc">#include &lt;gtest/gtest.h&gt;</span>
+<span class="tok-preproc">#include &lt;gmock/gmock.h&gt;</span>
+<span class="tok-preproc">#include &lt;memory&gt;</span>
+
+<span class="tok-comment">// 1. Interface trừu tượng (Pure Virtual HAL)</span>
+<span class="tok-kw">class</span> ISensorHAL
+{
+<span class="tok-kw">public</span>:
+    <span class="tok-kw">virtual</span> ~ISensorHAL() = <span class="tok-kw">default</span>;
+    <span class="tok-kw">virtual</span> <span class="tok-kw">float</span> readWheelSpeed(<span class="tok-kw">int</span> wheelId) <span class="tok-kw">const</span> <span class="tok-kw">noexcept</span> = <span class="tok-num">0</span>;
+    <span class="tok-kw">virtual</span> <span class="tok-kw">float</span> readBrakePressure() <span class="tok-kw">const</span> <span class="tok-kw">noexcept</span> = <span class="tok-num">0</span>;
+};
+
+<span class="tok-comment">// 2. Mock Class sinh bởi GMock</span>
+<span class="tok-kw">class</span> MockSensorHAL : <span class="tok-kw">public</span> ISensorHAL
+{
+<span class="tok-kw">public</span>:
+    MOCK_METHOD(<span class="tok-kw">float</span>, readWheelSpeed, (<span class="tok-kw">int</span> wheelId), (<span class="tok-kw">const</span>, <span class="tok-kw">noexcept</span>, <span class="tok-kw">override</span>));
+    MOCK_METHOD(<span class="tok-kw">float</span>, readBrakePressure, (), (<span class="tok-kw">const</span>, <span class="tok-kw">noexcept</span>, <span class="tok-kw">override</span>));
+};
+
+<span class="tok-comment">// 3. Logic nghiệp vụ áp dụng Dependency Injection (DI)</span>
+<span class="tok-kw">class</span> SafeBrakeController
+{
+<span class="tok-kw">private</span>:
+    <span class="tok-kw">const</span> ISensorHAL&amp; m_sensor;
+
+<span class="tok-kw">public</span>:
+    <span class="tok-kw">explicit</span> SafeBrakeController(<span class="tok-kw">const</span> ISensorHAL&amp; sensor) <span class="tok-kw">noexcept</span>
+        : m_sensor(sensor) {}
+
+    <span class="tok-kw">float</span> calculateForce() <span class="tok-kw">const</span> <span class="tok-kw">noexcept</span>
+    {
+        <span class="tok-kw">float</span> speed = m_sensor.readWheelSpeed(<span class="tok-num">0</span>);
+        <span class="tok-kw">float</span> pressure = m_sensor.readBrakePressure();
+
+        <span class="tok-comment">// Xử lý an toàn trường hợp biên xe dừng bánh</span>
+        <span class="tok-kw">if</span> (speed &lt; <span class="tok-num">0.01f</span>)
+        {
+            <span class="tok-kw">return</span> pressure * <span class="tok-num">0.1f</span>;
+        }
+        <span class="tok-kw">return</span> (pressure / speed) * <span class="tok-num">100.0f</span>;
+    }
+};
+
+<span class="tok-comment">// 4. Test Suite chạy tự động trên CI chỉ mất 0.01 giây!</span>
+<span class="tok-kw">using</span> ::testing::Return;
+
+TEST(BrakeControllerTest, HandlesZeroSpeedWithoutDivisionByZero)
+{
+    <span class="tok-comment">// ARRANGE: Cố tình tiêm giá trị biên nguy hiểm speed = 0.0f</span>
+    MockSensorHAL mock;
+    EXPECT_CALL(mock, readWheelSpeed(<span class="tok-num">0</span>)).Times(<span class="tok-num">1</span>).WillOnce(Return(<span class="tok-num">0.0f</span>));
+    EXPECT_CALL(mock, readBrakePressure()).Times(<span class="tok-num">1</span>).WillOnce(Return(<span class="tok-num">50.0f</span>));
+
+    SafeBrakeController controller(mock);
+
+    <span class="tok-comment">// ACT &amp; ASSERT: Xác nhận không bị vỡ toán học</span>
+    <span class="tok-kw">float</span> force = controller.calculateForce();
+    EXPECT_FLOAT_EQ(force, <span class="tok-num">5.0f</span>); <span class="tok-comment">// 50.0 * 0.1</span>
+}</code></pre></div>
+<div class="callout-box callout-tip"><div class="callout-header">💡 MẸO THỰC CHIẾN / TIP</div><div class="callout-content"><p><strong>Bài học rút ra &amp; Ranh giới ứng dụng:</strong></p><p>- Dependency Injection kết hợp GMock cho phép tiêm mọi kịch bản lỗi phần cứng giả lập (cảm biến mất nguồn, tín hiệu ngoài dải, tốc độ 0) mà không thể dựng được trên bo mạch thật.</p><p>- Độ bao phủ kiểm thử (Test Coverage) tăng vọt từ 12% lên 96%, đáp ứng trọn vẹn tiêu chuẩn an toàn chức năng ISO 26262 Part 6 Table 12.</p></div></div>
+<hr>
+<h2 id="sec-3-mã-nguồn-mẫu-gmock-cmake-integration-5">3. Mã Nguồn Mẫu GMock &amp; CMake Integration</h2>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-5', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-5"><span class="tok-comment">// test/mocks/bsw_mocks/MockAudioSink.h</span>
+<span class="tok-preproc">#ifndef TEST_MOCK_AUDIO_SINK_H</span>
+<span class="tok-preproc">#define TEST_MOCK_AUDIO_SINK_H</span>
+
+<span class="tok-preproc">#include "IAudioSink.h"</span>
+<span class="tok-preproc">#include &lt;gmock/gmock.h&gt;</span>
+
+<span class="tok-kw">class</span> MockAudioSink : <span class="tok-kw">public</span> IAudioSink
+{
+<span class="tok-kw">public</span>:
+    MOCK_METHOD(<span class="tok-kw">bool</span>, OpenStream, (SongId id, <span class="tok-type">std::uint32_t</span> durationSec), (<span class="tok-kw">noexcept</span>, <span class="tok-kw">override</span>));
+    MOCK_METHOD(<span class="tok-kw">void</span>, Play, (), (<span class="tok-kw">noexcept</span>, <span class="tok-kw">override</span>));
+    MOCK_METHOD(<span class="tok-kw">void</span>, Stop, (), (<span class="tok-kw">noexcept</span>, <span class="tok-kw">override</span>));
+    MOCK_METHOD(<span class="tok-kw">bool</span>, IsPlaying, (), (<span class="tok-kw">const</span>, <span class="tok-kw">noexcept</span>, <span class="tok-kw">override</span>));
+};
+
+<span class="tok-preproc">#endif</span></code></pre></div>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-6', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-6"></code></pre></div>
+<h1 id="sec-cmakeliststxt-tích-hợp-googletest-6">CMakeLists.txt tích hợp GoogleTest</h1>
+<p>find_package(GTest REQUIRED)</p>
+<p>include(GoogleTest)</p>
+<p>add_executable(unit_tests</p>
+<p>test/unit_tests/asw/test_playback_state_machine.cpp</p>
+<p>)</p>
+<p>target_link_libraries(unit_tests PRIVATE</p>
+<p>GTest::gtest_main</p>
+<p>GTest::gmock</p>
+<p>)</p>
+<p>gtest_discover_tests(unit_tests)</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-7', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-7">
+---
+
+## 4. Bảng Đối Chiếu Macro GTest &amp; GMock
+
+| Nhu Cầu | Macro | Ghi chú trong môi trường `-fno-exceptions` |
+|:---|:---|:---|
+| Fail và dừng test case ngay | `ASSERT_*` | Kích hoạt lệnh `return` → Hàm test bắt buộc phải trả về `void` |
+| Fail và vẫn tiếp tục chạy test | `EXPECT_*` | An toàn tuyệt đối trên mọi kiến trúc |
+| Kỳ vọng lời gọi hàm | `EXPECT_CALL(m, F(args))` | Verify tự động tại Destructor của Mock Object |
+| Cung cấp hành vi mặc định | `ON_CALL(m, F(_))` | Thiết lập giá trị trả về, không kiểm tra số lần gọi |
+| Bỏ qua cảnh báo gọi hàm phụ | `NiceMock&lt;T&gt;` | Dùng cho các mock class có nhiều getter phụ trợ |
+| Cấm hoàn toàn lời gọi bất thường | `StrictMock&lt;T&gt;` | Báo fail ngay nếu code nghiệp vụ gọi một hàm chưa được EXPECT |
+| Ràng buộc thứ tự tương tác | `InSequence s;` | Bắt buộc cho việc test trình tự điều khiển phần cứng |
+
+---
+
+## 5. Các Cạm Bẫy Phổ Biến Cần Tránh
+
+1. **Mock rò rỉ bộ nhớ = Test xanh giả:** Nếu mock object được cấp phát bằng `new` mà không bị `delete`, hàm destructor không chạy $\rightarrow$ GMock không thực hiện kiểm tra cardinality $\rightarrow$ Test pass sai sự thật. Luôn khai báo mock là biến cục bộ trên Stack.
+2. **`ASSERT_*` trong hàm helper trả non-void:** Không biên dịch được khi bật `-fno-exceptions`. Dùng `EXPECT_*` hoặc chuyển hàm helper sang trả về `void`.
+3. **Đặt `EXPECT_CALL` sau khi thực thi:** GMock sẽ coi lời gọi là Uninteresting Call và không tính vào kết quả. Luôn tuân thủ quy tắc: ARRANGE (`EXPECT_CALL`) $\rightarrow$ ACT $\rightarrow$ ASSERT.
+
+---
+</code></pre></div>
+<h2 id="sec-tài-liệu-tham-khảo-7">Tài Liệu Tham Khảo</h2>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Nguồn</th><th>Nội dung tham chiếu</th></tr></thead><tbody><tr><td><a href="https://google.github.io/googletest/" target="_blank" rel="noopener noreferrer">GoogleTest User&#x27;s Guide</a></td><td>Hướng dẫn Primer, Advanced, GMock Cookbook &amp; Cheat Sheet</td></tr><tr><td><a href="https://cmake.org/cmake/help/latest/module/GoogleTest.html" target="_blank" rel="noopener noreferrer">CMake: GoogleTest Module</a></td><td>Tự động phát hiện và đăng ký test cases qua <code class="inline-code">gtest_discover_tests</code></td></tr><tr><td><em>ISO 26262-6:2018</em> — Road vehicles — Functional safety</td><td>Tiêu chuẩn phát triển phần mềm và chỉ tiêu bao phủ nhánh kiểm thử (Branch Coverage)</td></tr></tbody></table></div>
+<hr>
+<h2 id="sec-bảng-tóm-tắt-tra-cứu-nhanh-cheatsheet-8">Bảng Tóm Tắt Tra Cứu Nhanh (Cheatsheet)</h2>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-8', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-8">MOCK_METHOD(Ret, Name, (Args), (<span class="tok-kw">const</span>, <span class="tok-kw">noexcept</span>, <span class="tok-kw">override</span>));
+EXPECT_CALL(m, F(Eq(<span class="tok-num">1</span>), _)).Times(<span class="tok-num">2</span>).WillOnce(Return(a)).WillRepeatedly(Return(b));
+ON_CALL(m, F(_)).WillByDefault(Return(x));           <span class="tok-comment">// Hành vi mặc định, không verify</span>
+{ InSequence s; EXPECT_CALL(m, A()); EXPECT_CALL(m, B()); }  <span class="tok-comment">// Ép buộc thứ tự gọi A rồi đến B</span>
+NiceMock&lt;MockType&gt; niceMock;                        <span class="tok-comment">// Không spam cảnh báo uninteresting call</span>
+StrictMock&lt;MockType&gt; strictMock;                    <span class="tok-comment">// Đánh rớt test nếu có lệnh gọi lạ</span></code></pre></div>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

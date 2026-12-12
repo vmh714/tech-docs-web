@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Khóa Học C++: Hàm và Truyền Biến Cho Hàm</title>
+    <meta name="doc-title" content="Khóa Học C++: Hàm và Truyền Biến Cho Hàm">
+    <meta name="doc-tag" content="C++ Slide">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">C++ Slide</span>
+                <span class="doc-read-time">⏱️ ~11 phút đọc (1,822 từ)</span>
+            </div>
+            <h1 class="doc-main-title">Khóa Học C++: Hàm và Truyền Biến Cho Hàm</h1>
+        </header>
+        <article class="doc-body">
+<p>Dưới đây là toàn bộ nội dung bài giảng đã được chuyển đổi sang định dạng Markdown chuẩn, được dịch thuật và biên soạn lại theo văn phong sư phạm rành mạch, chính xác.</p>
+<hr>
+<h1 id="sec-khóa-học-c-hàm-và-truyền-biến-cho-hàm-1">Khóa Học C++: Hàm và Truyền Biến Cho Hàm</h1>
+<h2 id="sec-mục-tiêu-bài-học-2">Mục Tiêu Bài Học</h2>
+<p>Sau khi hoàn thành bài học này, bạn sẽ:</p>
+<ul class="md-list">
+<li>Hiểu rõ khái niệm về <strong>Hàm (Function)</strong> và cách gọi hàm trong C++.</li>
+<li>Nắm vững các cơ chế truyền dữ liệu cho hàm: <strong>Truyền giá trị (Pass by Value)</strong>, <strong>Truyền tham chiếu (Pass by Reference)</strong> và <strong>Truyền địa chỉ (Pass by Address)</strong>.</li>
+<li>Hiểu cách trả về dữ liệu từ hàm: <strong>Trả về giá trị (Return by Value)</strong>, <strong>Trả về tham chiếu (Return by Reference)</strong> và <strong>Trả về địa chỉ (Return by Address)</strong>.</li>
+<li>Hiểu và biết cách sử dụng <strong>Con trỏ hàm (Function Pointer)</strong>.</li>
+</ul>
+<hr>
+<h2 id="sec-phần-1-hàm-và-cách-gọi-hàm-3">Phần 1: Hàm và Cách Gọi Hàm</h2>
+<h3 id="sec-nội-dung-chính-4">Nội Dung Chính</h3>
+<ul class="md-list">
+<li>Khái niệm về hàm (What is a function)</li>
+<li>Cấu trúc của một hàm (Structure of a function)</li>
+<li>Tham số (Parameters) và Đối số (Arguments)</li>
+<li>Khai báo hàm và Nguyên mẫu hàm (Function declaration &amp; Function prototypes)</li>
+</ul>
+<hr>
+<h2 id="sec-khái-niệm-phổ-biến-về-hàm-5">Khái Niệm Phổ Biến Về Hàm</h2>
+<ul class="md-list">
+<li><strong>Hàm (Function)</strong> là một đoạn chương trình độc lập thực hiện một nhiệm vụ cụ thể, được xác định rõ ràng.</li>
+<li>Hàm thường được sử dụng như một cách viết gọn cho một chuỗi các câu lệnh cần được thực thi nhiều lần.</li>
+<li><strong>Ưu điểm:</strong></li>
+<li>Giúp chương trình dễ viết và dễ hiểu hơn.</li>
+<li>Việc gỡ lỗi (debugging) trở nên dễ dàng hơn nhờ cấu trúc chương trình rõ ràng, mang tính mô-đun (modular form).</li>
+<li>Chương trình dễ bảo trì hơn, vì khi cần thay đổi hay sửa lỗi, bạn chỉ cần tập trung vào các hàm cụ thể.</li>
+</ul>
+<hr>
+<h2 id="sec-cấu-trúc-của-một-hàm-6">Cấu Trúc Của Một Hàm</h2>
+<p>Cú pháp tổng quát của một hàm trong C/C++ như sau:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-1">kieu_tra_ve ten_ham(danh_sach_tham_so) {
+    <span class="tok-comment">// Khối lệnh thực thi</span>
+    <span class="tok-kw">return</span> gia_tri; <span class="tok-comment">// (Nếu kiểu trả về khác void)</span>
+}</code></pre></div>
+<ul class="md-list">
+<li><strong>Kiểu trả về (<code class="inline-code">kieu_tra_ve</code>):</strong> Xác định kiểu dữ liệu của giá trị mà hàm sẽ trả về cho nơi gọi nó.</li>
+<li><strong>Tên hàm (<code class="inline-code">ten_ham</code>):</strong> Tên hợp lệ được đặt để định danh hàm.</li>
+<li><strong>Danh sách tham số (<code class="inline-code">danh_sach_tham_so</code>):</strong> Các tham số nằm trong dấu ngoặc đơn, còn được gọi là <strong>Tham số hình thức (Formal Parameters)</strong>.</li>
+</ul>
+<hr>
+<h2 id="sec-tham-số-parameters-và-đối-số-arguments-7">Tham Số (Parameters) và Đối Số (Arguments)</h2>
+<p>Cần phân biệt rõ hai khái niệm này:</p>
+<ul class="md-list">
+<li><strong>Tham số (Parameter):</strong> Là biến được định nghĩa trong khai báo hoặc định nghĩa của hàm (nơi nhận dữ liệu).</li>
+<li><strong>Đối số (Argument):</strong> Là dữ liệu thực tế (giá trị, biến, biểu thức) mà bạn truyền vào hàm khi gọi hàm đó.</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-2"><span class="tok-kw">void</span> xinChao(string name) { <span class="tok-comment">// 'name' là Tham số (Parameter)</span>
+    cout &lt;&lt; "Xin chào " &lt;&lt; name;
+}
+
+<span class="tok-kw">int</span> main() {
+    string ten = "Alice";
+    xinChao(ten); <span class="tok-comment">// 'ten' là Đối số (Argument)</span>
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<hr>
+<h2 id="sec-khai-báo-hàm-function-declaration-8">Khai Báo Hàm (Function Declaration)</h2>
+<ul class="md-list">
+<li>Việc khai báo hàm là <strong>bắt buộc</strong> khi bạn muốn sử dụng/gọi hàm đó <strong>trước</strong> khi nó được định nghĩa chi tiết.</li>
+<li>Nếu hàm <code class="inline-code">address()</code> được gọi trước khi định nghĩa, một số trình biên dịch C/C++ sẽ báo lỗi nếu không có khai báo trước.</li>
+<li>Việc gọi hàm chưa khai báo đôi khi được gọi là <strong>Khai báo ẩn (Implicit declaration)</strong> và nên tránh trong lập trình C++ hiện đại.</li>
+</ul>
+<hr>
+<h2 id="sec-nguyên-mẫu-hàm-function-prototypes-9">Nguyên Mẫu Hàm (Function Prototypes)</h2>
+<p>Nguyên mẫu hàm cho trình biên dịch biết tên hàm, kiểu trả về và các kiểu dữ liệu của tham số trước khi hàm thực sự được triển khai.</p>
+<p><strong>Ví dụ:</strong></p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-3"><span class="tok-comment">// Khai báo nguyên mẫu hàm (Function Prototype)</span>
+char abc(<span class="tok-kw">int</span> x, <span class="tok-kw">int</span> y);
+
+<span class="tok-kw">int</span> main() {
+    char result = abc(<span class="tok-num">5</span>, <span class="tok-num">10</span>); <span class="tok-comment">// Gọi hàm an toàn vì trình biên dịch đã biết hàm abc</span>
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}
+
+<span class="tok-comment">// Định nghĩa hàm (Function Definition)</span>
+char abc(<span class="tok-kw">int</span> x, <span class="tok-kw">int</span> y) {
+    <span class="tok-comment">// Xử lý mã nguồn</span>
+    <span class="tok-kw">return</span> <span class="tok-string">'A'</span>;
+}</code></pre></div>
+<hr>
+<h2 id="sec-phần-2-truyền-tham-số-cho-hàm-10">Phần 2: Truyền Tham Số Cho Hàm</h2>
+<h3 id="sec-nội-dung-chính-11">Nội Dung Chính</h3>
+<ul class="md-list">
+<li>Truyền theo giá trị (Pass by Value)</li>
+<li>Truyền theo tham chiếu (Pass by Reference)</li>
+<li>Truyền theo địa chỉ (Pass by Address)</li>
+</ul>
+<hr>
+<h2 id="sec-truyền-theo-giá-trị-pass-by-value-12">Truyền Theo Giá Trị (Pass by Value)</h2>
+<ul class="md-list">
+<li>Bạn có thể truyền một <strong>hằng số (literal)</strong>, <strong>giá trị của biến</strong> hoặc <strong>một biểu thức</strong> vào tham số của hàm.</li>
+<li>Một <strong>bản sao (copy)</strong> của đối số sẽ được tạo ra và truyền vào hàm.</li>
+<li><strong>Đặc điểm:</strong> Do hàm chỉ thao tác trên bản sao, nên hàm <strong>không thể làm thay đổi</strong> giá trị của biến gốc ở ngoài hàm.</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-4', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-4"><span class="tok-kw">void</span> tangGiaTri(<span class="tok-kw">int</span> x) {
+    x = x + <span class="tok-num">1</span>; <span class="tok-comment">// Chỉ thay đổi bản sao 'x' bên trong hàm</span>
+}</code></pre></div>
+<hr>
+<h2 id="sec-truyền-theo-tham-chiếu-pass-by-reference-13">Truyền Theo Tham Chiếu (Pass by Reference)</h2>
+<ul class="md-list">
+<li>Bạn truyền <strong>chính biến đó</strong> vào hàm (thông qua cơ chế tham chiếu của C++).</li>
+<li>Vì tham chiếu được xử lý hoàn toàn giống như chính bản thân biến đó, nên mọi thay đổi thực hiện trên tham chiếu <strong>sẽ trực tiếp làm thay đổi</strong> giá trị của đối số gốc ngoài hàm.</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-5', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-5"><span class="tok-kw">void</span> tangGiaTri(<span class="tok-kw">int</span> &amp;x) { <span class="tok-comment">// Sử dụng dấu &amp; để khai báo tham chiếu</span>
+    x = x + <span class="tok-num">1</span>; <span class="tok-comment">// Làm thay đổi trực tiếp biến gốc được truyền vào</span>
+}</code></pre></div>
+<hr>
+<h2 id="sec-truyền-theo-địa-chỉ-pass-by-address-14">Truyền Theo Địa Chỉ (Pass by Address)</h2>
+<ul class="md-list">
+<li>Truyền đối số theo địa chỉ là việc truyền <strong>địa chỉ ô nhớ</strong> của biến (sử dụng con trỏ) thay vì truyền bản thân biến đó.</li>
+<li><strong>Lưu ý quan trọng:</strong> Luôn luôn là thói quen tốt khi <strong>kiểm tra con trỏ khác <code class="inline-code">NULL</code> / <code class="inline-code">nullptr</code></strong> trước khi giải tham chiếu (dereference) để tránh lỗi đâm chương trình (crash).</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-6', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-6"><span class="tok-kw">void</span> tangGiaTri(<span class="tok-kw">int</span> *ptr) {
+    <span class="tok-kw">if</span> (ptr != <span class="tok-kw">nullptr</span>) { <span class="tok-comment">// Kiểm tra con trỏ hợp lệ</span>
+        *ptr = *ptr + <span class="tok-num">1</span>;  <span class="tok-comment">// Giải tham chiếu để sửa đổi giá trị tại địa chỉ đó</span>
+    }
+}</code></pre></div>
+<hr>
+<h2 id="sec-phần-3-trả-về-giá-trị-tham-chiếu-và-địa-chỉ-15">Phần 3: Trả Về Giá Trị, Tham Chiếu và Địa Chỉ</h2>
+<h3 id="sec-nội-dung-chính-16">Nội Dung Chính</h3>
+<ul class="md-list">
+<li>Trả về theo giá trị (Return by Value)</li>
+<li>Trả về theo địa chỉ (Return by Address)</li>
+<li>Trả về theo tham chiếu (Return by Reference)</li>
+</ul>
+<hr>
+<h2 id="sec-trả-về-theo-giá-trị-return-by-value-17">Trả Về Theo Giá Trị (Return by Value)</h2>
+<ul class="md-list">
+<li>Là kiểu trả về đơn giản và <strong>an toàn nhất</strong>.</li>
+<li>Khi một giá trị được trả về theo giá trị, một <strong>bản sao</strong> của giá trị đó sẽ được gửi lại cho nơi gọi hàm.</li>
+<li>Tương tự như truyền theo giá trị, bạn có thể trả về hằng số (ví dụ: <code class="inline-code">5</code>), biến (ví dụ: <code class="inline-code">x</code>), hoặc biểu thức (ví dụ: <code class="inline-code">x + 1</code>).</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-7', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-7"><span class="tok-kw">int</span> tinhTong(<span class="tok-kw">int</span> a, <span class="tok-kw">int</span> b) {
+    <span class="tok-kw">return</span> a + b; <span class="tok-comment">// Trả về bản sao kết quả của biểu thức</span>
+}</code></pre></div>
+<hr>
+<h2 id="sec-trả-về-theo-địa-chỉ-return-by-address-18">Trả Về Theo Địa Chỉ (Return by Address)</h2>
+<ul class="md-list">
+<li>Hàm sẽ trả về <strong>địa chỉ ô nhớ</strong> của một biến cho nơi gọi.</li>
+<li>Vì chỉ thực hiện sao chép một địa chỉ từ hàm về nơi gọi, cơ chế này có tốc độ thực thi <strong>rất nhanh</strong>.</li>
+<li><strong>Cảnh báo rủi ro:</strong> Khác với trả về giá trị, nếu bạn cố gắng trả về địa chỉ của một <strong>biến cục bộ (local variable)</strong> trong hàm, chương trình sẽ gặp lỗi <strong>Hành vi không xác định (Undefined Behavior)</strong> do biến cục bộ sẽ bị hủy ngay khi hàm kết thúc.</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-8', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-8"><span class="tok-kw">int</span>* taoSoNguyen() {
+    <span class="tok-kw">int</span> x = <span class="tok-num">10</span>;
+    <span class="tok-kw">return</span> &amp;x; <span class="tok-comment">// RẤT NGUY HIỂM! 'x' sẽ bị hủy sau khi hàm kết thúc -&gt; Con trỏ treo (Dangling Pointer)</span>
+}</code></pre></div>
+<hr>
+<h2 id="sec-trả-về-theo-tham-chiếu-return-by-reference-19">Trả Về Theo Tham Chiếu (Return by Reference)</h2>
+<ul class="md-list">
+<li>Trả về một tham chiếu trỏ tới biến được trả về.</li>
+<li>Nơi gọi hàm có thể tiếp tục sử dụng tham chiếu này để <strong>thay đổi giá trị của biến đó</strong>, điều này đôi khi rất hữu ích (ví dụ: nạp chồng toán tử <code class="inline-code">[]</code>).</li>
+<li>Tốc độ thực thi rất nhanh, hữu ích khi trả về các cấu trúc dữ liệu (<code class="inline-code">struct</code>) hoặc đối tượng (<code class="inline-code">class</code>) kích thước lớn.</li>
+<li><strong>Cảnh báo rủi ro:</strong> Giống như trả về địa chỉ, <strong>không bao giờ được trả về tham chiếu đến một biến cục bộ</strong>.</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-9', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-9"><span class="tok-kw">int</span>&amp; getElement(<span class="tok-kw">int</span> arr[], <span class="tok-kw">int</span> index) {
+    <span class="tok-kw">return</span> arr[index]; <span class="tok-comment">// An toàn vì mảng 'arr' tồn tại bên ngoài hàm</span>
+}</code></pre></div>
+<hr>
+<h2 id="sec-phần-4-con-trỏ-hàm-function-pointers-20">Phần 4: Con Trỏ Hàm (Function Pointers)</h2>
+<h2 id="sec-khái-niệm-con-trỏ-hàm-21">Khái Niệm Con Trỏ Hàm</h2>
+<ul class="md-list">
+<li><strong>Con trỏ hàm (Function Pointer)</strong> tương tự như con trỏ thông thường, ngoại trừ việc thay vì trỏ đến địa chỉ của một biến, nó <strong>trỏ đến địa chỉ vùng nhớ chứa mã lệnh của một hàm</strong>.</li>
+<li><strong>Các thao tác chính:</strong></li>
+</ul>
+<ol class="md-ol">
+<li>Định nghĩa con trỏ hàm.</li>
+<li>Gán địa chỉ của hàm cho con trỏ hàm.</li>
+<li>Gọi hàm thông qua con trỏ hàm.</li>
+</ol>
+<p><strong>Cú pháp định nghĩa:</strong></p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-10', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-10">kieu_tra_ve (*ten_con_tro)(kieu_tham_so_1, kieu_tham_so_2, ...);</code></pre></div>
+<p><strong>Ví dụ:</strong></p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-11', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-11"><span class="tok-kw">int</span> add(<span class="tok-kw">int</span> a, <span class="tok-kw">int</span> b) {
+    <span class="tok-kw">return</span> a + b;
+}
+
+<span class="tok-kw">int</span> main() {
+    <span class="tok-comment">// Khai báo con trỏ hàm 'funcPtr' trỏ tới hàm nhận 2 tham số int và trả về int</span>
+    <span class="tok-kw">int</span> (*funcPtr)(<span class="tok-kw">int</span>, <span class="tok-kw">int</span>) = add; 
+
+    <span class="tok-comment">// Gọi hàm thông qua con trỏ hàm</span>
+    <span class="tok-kw">int</span> result = funcPtr(<span class="tok-num">5</span>, <span class="tok-num">3</span>); <span class="tok-comment">// result = 8</span>
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<hr>
+<h2 id="sec-sử-dụng-con-trỏ-hàm-làm-tham-số-22">Sử Dụng Con Trỏ Hàm Làm Tham Số</h2>
+<p>Con trỏ hàm thường được truyền làm tham số cho hàm khác (kỹ thuật Callback), giúp chương trình cực kỳ linh hoạt.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-12', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-12"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+
+<span class="tok-kw">bool</span> ascending(<span class="tok-kw">int</span> a, <span class="tok-kw">int</span> b) { <span class="tok-kw">return</span> a &gt; b; }
+<span class="tok-kw">bool</span> descending(<span class="tok-kw">int</span> a, <span class="tok-kw">int</span> b) { <span class="tok-kw">return</span> a &lt; b; }
+
+<span class="tok-comment">// Hàm sắp xếp nhận một con trỏ hàm làm tiêu chí so sánh</span>
+<span class="tok-kw">void</span> customSort(<span class="tok-kw">int</span> arr[], <span class="tok-kw">int</span> size, <span class="tok-kw">bool</span> (*comparisonFunc)(<span class="tok-kw">int</span>, <span class="tok-kw">int</span>)) {
+    <span class="tok-kw">for</span> (<span class="tok-kw">int</span> i = <span class="tok-num">0</span>; i &lt; size - <span class="tok-num">1</span>; ++i) {
+        <span class="tok-kw">for</span> (<span class="tok-kw">int</span> j = i + <span class="tok-num">1</span>; j &lt; size; ++j) {
+            <span class="tok-kw">if</span> (comparisonFunc(arr[i], arr[j])) {
+                <span class="tok-type">std::swap</span>(arr[i], arr[j]);
+            }
+        }
+    }
+}</code></pre></div>
+<hr>
+<h2 id="sec-tài-liệu-tham-khảo-23">Tài Liệu Tham Khảo</h2>
+<ul class="md-list">
+<li><a href="https://www.tutorialspoint.com" target="_blank" rel="noopener noreferrer">TutorialsPoint - C++ Programming</a></li>
+<li><a href="https://www.learncpp.com/" target="_blank" rel="noopener noreferrer">Learn C++ - Free Online C++ Tutorial</a></li>
+</ul>
+<hr>
+<h2 id="sec-tóm-tắt-bài-học-24">Tóm Tắt Bài Học</h2>
+<ol class="md-ol">
+<li><strong>Hàm (Functions):</strong> Giúp chia nhỏ chương trình thành các khối mã tái sử dụng, dễ quản lý.</li>
+<li><strong>Truyền tham số (Passing to Functions):</strong></li>
+</ol>
+<ul class="md-list">
+<li><em>Pass by Value:</em> An toàn, không sửa biến gốc.</li>
+<li><em>Pass by Reference / Address:</em> Hiệu năng cao, cho phép sửa trực tiếp biến gốc.</li>
+</ul>
+<ol class="md-ol">
+<li><strong>Trả về dữ liệu (Return types):</strong> Chú ý không trả về Địa chỉ/Tham chiếu của biến cục bộ.</li>
+<li><strong>Con trỏ hàm (Function Pointers):</strong> Cho phép lưu trữ địa chỉ hàm và truyền hàm như một tham số (Callback).</li>
+</ol>
+<hr>
+<h2 id="sec-cảm-ơn-cảm-ơn-các-bạn-đã-theo-dõi-25">Cảm Ơn Cảm Ơn Các Bạn Đã Theo Dõi!</h2>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

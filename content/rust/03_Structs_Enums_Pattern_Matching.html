@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>03 Structs Enums Pattern Matching</title>
+    <meta name="doc-title" content="03 Structs Enums Pattern Matching">
+    <meta name="doc-tag" content="Rust">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">Rust</span>
+                <span class="doc-read-time">⏱️ ~5 phút đọc (748 từ)</span>
+            </div>
+            <h1 class="doc-main-title">03 Structs Enums Pattern Matching</h1>
+        </header>
+        <article class="doc-body">
+<hr>
+<p>tags:</p>
+<ul class="md-list">
+<li>rust</li>
+<li>structs</li>
+<li>enums</li>
+<li>pattern-matching</li>
+<li>option</li>
+</ul>
+<p>aliases:</p>
+<ul class="md-list">
+<li>Phần 3 - Structs, Enums &amp; Pattern Matching</li>
+</ul>
+<hr>
+<h1 id="sec-phần-3-tổ-chức-dữ-liệu-pattern-matching-chương-5-6-1">PHẦN 3: TỔ CHỨC DỮ LIỆU &amp; PATTERN MATCHING (CHƯƠNG 5 – 6)</h1>
+<blockquote class="md-quote">[!INFO] Liên kết Lộ trình</blockquote>
+<blockquote class="md-quote">Trước: [[02_Ownership_Borrowing_Slices]] | Mục lục: [[00_Rust_Master_Roadmap]] | Tiếp theo: [[04_Project_Architecture_Modules]]</blockquote>
+<hr>
+<h2 id="sec-1-structs-impl-blocks-2">1. Structs &amp; <code class="inline-code">impl</code> Blocks</h2>
+<h3 id="sec-11-ba-dạng-struct-3">1.1 Ba Dạng Struct</h3>
+<ol class="md-ol">
+<li><strong>Named-Field Struct</strong>: Tương đương <code class="inline-code">struct</code> trong C, nhưng <strong>compiler có quyền sắp xếp lại (reorder) thứ tự các field</strong> theo mặc định (<code class="inline-code">#[repr(Rust)]</code>) để tối thiểu hóa padding bytes. (Khi giao tiếp phần cứng/C, dùng <code class="inline-code">#[repr(C)]</code>).</li>
+<li><strong>Tuple Struct</strong>: Dùng cho <strong>Newtype Pattern</strong> — bọc một kiểu nguyên thủy để tạo sự khác biệt về ngữ nghĩa ở compile-time với chi phí runtime bằng <code class="inline-code">0</code>.</li>
+</ol>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-1">   <span class="tok-kw">struct</span> Milliseconds(<span class="tok-type">u32</span>);
+   <span class="tok-kw">struct</span> Hertz(<span class="tok-type">u32</span>);
+   <span class="tok-comment">// Không thể truyền nhầm Hertz vào hàm nhận Milliseconds -&gt; Type-safe Units!</span></code></pre></div>
+<ol class="md-ol">
+<li><strong>Unit-Like Struct</strong>: Kích thước <code class="inline-code">0</code> bytes (<code class="inline-code">size_of == 0</code>), dùng làm <strong>Type-State marker</strong> (vd: <code class="inline-code">struct Enabled;</code>, <code class="inline-code">struct Disabled;</code> cho chân GPIO lúc biên dịch) hoặc implement trait không cần dữ liệu.</li>
+</ol>
+<h3 id="sec-12-methods-receiver-self-mut-self-self-4">1.2 Methods &amp; Receiver (<code class="inline-code">&amp;self</code>, <code class="inline-code">&amp;mut self</code>, <code class="inline-code">self</code>)</h3>
+<p>Khối <code class="inline-code">impl</code> tách biệt hoàn toàn <strong>dữ liệu (data layout)</strong> khỏi <strong>hành vi (behavior)</strong>.</p>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Receiver</th><th>Ý nghĩa Ownership</th><th>Trường hợp Sử dụng</th></tr></thead><tbody><tr><td><code class="inline-code">&amp;self</code></td><td>Mượn bất biến (<code class="inline-code">self: &amp;Self</code>)</td><td>Đọc thuộc tính, tính toán, kiểm tra trạng thái</td></tr><tr><td><code class="inline-code">&amp;mut self</code></td><td>Mượn khả biến (<code class="inline-code">self: &amp;mut Self</code>)</td><td>Thay đổi trạng thái nội bộ (ghi thanh ghi, push buffer)</td></tr><tr><td><code class="inline-code">self</code></td><td>Chiếm quyền sở hữu (Move)</td><td>Tiêu thụ object (consume), chuyển đổi sang type khác (Builder / Type-state transition)</td></tr><tr><td>Không có <code class="inline-code">self</code></td><td>Associated Function (như <code class="inline-code">static</code> method C++)</td><td>Constructor quy ước tên <code class="inline-code">new(...)</code>, <code class="inline-code">from_bytes(...)</code></td></tr></tbody></table></div>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-2"><span class="tok-kw">struct</span> RingBuffer&lt;<span class="tok-kw">const</span> N: <span class="tok-type">usize</span>&gt;
+{
+    data: [<span class="tok-type">u8</span>; N],
+    head: <span class="tok-type">usize</span>,
+    tail: <span class="tok-type">usize</span>,
+}
+
+<span class="tok-kw">impl</span>&lt;<span class="tok-kw">const</span> N: <span class="tok-type">usize</span>&gt; RingBuffer&lt;N&gt;
+{
+    <span class="tok-kw">pub</span> <span class="tok-kw">fn</span> new() -&gt; <span class="tok-kw">Self</span>
+    {
+        <span class="tok-kw">Self</span>
+        {
+            data: [<span class="tok-num">0</span>; N],
+            head: <span class="tok-num">0</span>,
+            tail: <span class="tok-num">0</span>,
+        }
+    }
+
+    <span class="tok-kw">pub</span> <span class="tok-kw">fn</span> is_empty(&amp;<span class="tok-kw">self</span>) -&gt; <span class="tok-type">bool</span>
+    {
+        <span class="tok-kw">self</span>.head == <span class="tok-kw">self</span>.tail
+    }
+}</code></pre></div>
+<hr>
+<h2 id="sec-2-enums-algebraic-data-types-sum-types-5">2. Enums: Algebraic Data Types (Sum Types)</h2>
+<p>Trong C/C++, <code class="inline-code">enum</code> chỉ là các hằng số nguyên (<code class="inline-code">int</code>); muốn lưu dữ liệu đi kèm phải tự ghép <code class="inline-code">struct { enum Tag; union { ... }; }</code> (rất dễ đọc nhầm biến thể union không hoạt động).</p>
+<p><strong>Enum trong Rust là Tagged Union an toàn tuyệt đối</strong>: mỗi variant có thể mang kiểu dữ liệu và kích thước khác nhau; kích thước toàn bộ enum bằng <code class="inline-code">size(tag_discriminant) + max(size(variants)) + padding</code>.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-3"><span class="tok-kw">enum</span> CanFrame
+{
+    Data { id: <span class="tok-type">u32</span>, dlc: <span class="tok-type">u8</span>, payload: [<span class="tok-type">u8</span>; <span class="tok-num">8</span>] },
+    Remote { id: <span class="tok-type">u32</span> },
+    BusOffError(<span class="tok-type">u16</span>),
+}</code></pre></div>
+<hr>
+<h2 id="sec-3-optiont-loại-bỏ-null-pointer-ở-cấp-độ-ngôn-ngữ-6">3. <code class="inline-code">Option&lt;T&gt;</code>: Loại bỏ Null Pointer ở Cấp độ Ngôn ngữ</h2>
+<p>Rust <strong>không có <code class="inline-code">null</code> hay <code class="inline-code">nullptr</code></strong>. Mọi giá trị có thể vắng mặt bắt buộc biểu diễn qua <code class="inline-code">Option&lt;T&gt;</code>:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-4', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-4"><span class="tok-kw">enum</span> <span class="tok-type">Option</span>&lt;T&gt;
+{
+    Some(T),
+    None,
+}</code></pre></div>
+<ul class="md-list">
+<li><strong>An toàn kiểu</strong>: Không thể dùng trực tiếp <code class="inline-code">Option&lt;u32&gt;</code> như <code class="inline-code">u32</code> nếu chưa bóc tách kiểm tra <code class="inline-code">Some</code>/<code class="inline-code">None</code>.</li>
+<li><strong>Null Pointer Optimization (NPO)</strong>: Với các kiểu có giá trị bit không hợp lệ (non-null pointer như <code class="inline-code">&amp;T</code>, <code class="inline-code">&amp;mut T</code>, <code class="inline-code">Box&lt;T&gt;</code>, <code class="inline-code">NonNull&lt;T&gt;</code>), compiler dùng chính mẫu bit <code class="inline-code">0x0000...0000</code> để biểu diễn <code class="inline-code">None</code>.</li>
+<li>Hệ quả: <code class="inline-code">size_of::&lt;Option&lt;&amp;u32&gt;&gt;() == size_of::&lt;&amp;u32&gt;()</code> (không tốn thêm bất kỳ byte tag nào!).</li>
+</ul>
+<hr>
+<h2 id="sec-4-match-if-let-let-else-7">4. <code class="inline-code">match</code>, <code class="inline-code">if let</code> &amp; <code class="inline-code">let else</code></h2>
+<h3 id="sec-41-exhaustiveness-check-của-match-8">4.1 Exhaustiveness Check của <code class="inline-code">match</code></h3>
+<p><code class="inline-code">match</code> bắt buộc phải phủ kín <strong>100% mọi trường hợp có thể</strong> của kiểu dữ liệu (exhaustive). Nếu thêm một variant mới vào <code class="inline-code">enum</code>, mọi khối <code class="inline-code">match</code> chưa xử lý variant đó sẽ báo lỗi compile-time ngay lập tức — cực kỳ an toàn khi mở rộng state machine hoặc giao thức.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-5', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-5"><span class="tok-kw">fn</span> handle_frame(frame: CanFrame)
+{
+    <span class="tok-kw">match</span> frame
+    {
+        CanFrame::Data { id, dlc, payload } <span class="tok-kw">if</span> dlc &lt;= <span class="tok-num">8</span> =&gt;
+        {
+            println!("RX ID={:#X}, byte0={:#X}", id, payload[<span class="tok-num">0</span>]);
+        }
+        CanFrame::Data { .. } =&gt; println!("Invalid DLC"),
+        CanFrame::Remote { id } =&gt; println!("RTR ID={:#X}", id),
+        CanFrame::BusOffError(tec) =&gt; println!("Bus-off TEC={}", tec),
+    }
+}</code></pre></div>
+<h3 id="sec-42-if-let-và-let-else-9">4.2 <code class="inline-code">if let</code> và <code class="inline-code">let ... else</code></h3>
+<ul class="md-list">
+<li><strong><code class="inline-code">if let</code></strong>: Dùng khi chỉ quan tâm 1 nhánh duy nhất và bỏ qua các nhánh khác (tránh boilerplate <code class="inline-code">_ ➔ ()</code>).</li>
+<li><strong><code class="inline-code">let ... else</code></strong>: Dùng cho <strong>early return</strong> (giảm độ sâu thụt lề — shallow nesting).</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-6', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-6"><span class="tok-kw">fn</span> process_packet(opt: <span class="tok-type">Option</span>&lt;&amp;[<span class="tok-type">u8</span>]&gt;) -&gt; <span class="tok-type">usize</span>
+{
+    <span class="tok-kw">let</span> Some(bytes) = opt <span class="tok-kw">else</span>
+    {
+        <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+    };
+    bytes.len()
+}</code></pre></div>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

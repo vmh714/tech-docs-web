@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chương 9: PCMCIA và Compact Flash (PCMCIA and Compact Flash)</title>
+    <meta name="doc-title" content="Chương 9: PCMCIA và Compact Flash (PCMCIA and Compact Flash)">
+    <meta name="doc-tag" content="ELDD">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">ELDD</span>
+                <span class="doc-read-time">⏱️ ~38 phút đọc (6,707 từ)</span>
+            </div>
+            <h1 class="doc-main-title">Chương 9: PCMCIA và Compact Flash (PCMCIA and Compact Flash)</h1>
+        </header>
+        <article class="doc-body">
+<h1 id="sec-chương-9-pcmcia-và-compact-flash-pcmcia-and-compact-flash-1">Chương 9: PCMCIA và Compact Flash (PCMCIA and Compact Flash)</h1>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Trong Chương Này</th><th></th></tr></thead><tbody><tr><td>PCMCIA/CF là gì?</td><td>258</td></tr><tr><td>Hệ thống con Linux-PCMCIA</td><td>260</td></tr><tr><td>Trình điều khiển Host Controller</td><td>262</td></tr><tr><td>Nhân PCMCIA (PCMCIA Core)</td><td>263</td></tr><tr><td>Dịch vụ Trình điều khiển</td><td>263</td></tr><tr><td>Trình điều khiển Client</td><td>264</td></tr><tr><td>Kết nối các Thành phần</td><td>271</td></tr><tr><td>Bộ nhớ PCMCIA</td><td>272</td></tr><tr><td>PCMCIA Nối tiếp</td><td>272</td></tr><tr><td>Gỡ lỗi</td><td>273</td></tr><tr><td>Xem xét Mã nguồn</td><td>275</td></tr></tbody></table></div>
+<p>Các công nghệ phổ biến ngày nay như Ethernet không dây và có dây, <em>General Packet Radio Service</em> (GPRS), <em>Global Positioning System</em> (GPS), bộ nhớ thu nhỏ, và modem đang rất phổ biến dưới dạng yếu tố hình thức (form factor) của thẻ PCMCIA (viết tắt của <em>Personal Computer Memory Card International Association</em>) hoặc CF (<em>Compact Flash</em>). Hầu hết máy tính xách tay (laptop) và nhiều thiết bị nhúng (embedded device) đều hỗ trợ giao diện PCMCIA hoặc CF, do đó cho phép chúng tận dụng ngay lập tức các công nghệ này. Trên các hệ thống nhúng (embedded system), các khe cắm PCMCIA/CF cung cấp một lộ trình nâng cấp công nghệ mà không cần phải thiết kế lại bảng mạch (re-spin the board). Ví dụ, một phiên bản tiết kiệm chi phí của thiết bị hỗ trợ Internet có thể sử dụng modem quay số PCMCIA, trong khi phiên bản cao cấp hơn có thể tích hợp WiFi.</p>
+<p>Linux kernel hỗ trợ các thiết bị PCMCIA trên nhiều kiến trúc khác nhau. Trong chương này, chúng ta hãy cùng khám phá các cơ chế hỗ trợ có sẵn trong kernel dành cho các bộ điều khiển host (host adapter) và thiết bị client PCMCIA/CF.</p>
+<h2 id="sec-pcmciacf-là-gì-2">PCMCIA/CF là gì?</h2>
+<p>PCMCIA là một thông số kỹ thuật giao diện truyền dữ liệu 16-bit ban đầu được sử dụng cho các thẻ nhớ. Các thẻ CF có kích thước nhỏ hơn nhưng tương thích với PCMCIA, và thường được sử dụng trong các thiết bị cầm tay như PDA và máy ảnh kỹ thuật số. Thẻ CF chỉ có 50 chân nhưng có thể cắm vào khe cắm PCMCIA 68 chân của laptop thông qua một bộ chuyển đổi thụ động (passive adapter) từ CF sang PCMCIA. PCMCIA và CF chỉ giới hạn trong không gian máy tính xách tay và thiết bị cầm tay, và không thâm nhập được vào máy tính để bàn (desktop) cũng như các máy tính cao cấp khác.</p>
+<p>Thông số kỹ thuật PCMCIA giờ đây đã phát triển để bao gồm cả việc hỗ trợ tốc độ cao hơn dưới dạng thẻ <em>CardBus</em> 32-bit. Thuật ngữ <em>PC Card</em> được sử dụng khi đề cập đến các thiết bị PCMCIA hoặc CardBus. CardBus có cấu trúc gần gũi với bus PCI hơn, vì vậy kernel đã chuyển phần hỗ trợ cho các thiết bị CardBus từ tầng PCMCIA sang tầng PCI. Thông số kỹ thuật công nghệ mới nhất từ nhóm tiêu chuẩn công nghiệp PCMCIA là <em>ExpressCard</em>, tương thích với <em>PCI Express</em>—một công nghệ bus mới dựa trên các khái niệm của PCI. Chúng ta sẽ xem xét CardBus và ExpressCard khi thảo luận về PCI ở chương tiếp theo.</p>
+<p>Thẻ PC có ba loại theo thứ tự độ dày tăng dần: Loại I (3.3mm), Loại II (5mm) và Loại III (10.5mm).</p>
+<p>Hình 9.1 minh họa kết nối bus PCMCIA trên laptop, và Hình 9.2 minh họa PCMCIA trên một thiết bị nhúng. Như bạn có thể nhận thấy, bộ điều khiển host PCMCIA (PCMCIA host controller) làm cầu nối giữa thẻ PCMCIA và system bus. Laptop và các biến thể của chúng thường có một chip host controller PCMCIA được kết nối với bus PCI, trong khi một số bộ điều khiển nhúng tích hợp sẵn host controller PCMCIA trực tiếp bên trong silicon của chúng. Bộ điều khiển này thực hiện ánh xạ (map) bộ nhớ của thẻ vào các cửa sổ I/O và bộ nhớ của host, đồng thời định tuyến các ngắt (interrupt) do thẻ tạo ra đến một đường ngắt bộ xử lý phù hợp.</p>
+<p><strong>Hình 9.1. PCMCIA trên laptop.</strong></p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-1">                    +-----------+
+                    | Processor |
+                    +-----------+
+                          ^
+                          |                              +-------------+
+                          v                              | PCMCIA Card |
+                    +-------------+                      +-------------+
+                    | North Bridge|                             |
+                    +-------------+                             v
+                          ^                                 +--------+
+                          |                                 | Socket |
+                          |                                 +--------+
+                          v                                   |    |
+                    +-------------+                 +----------------------------------+
+                    | South Bridge|           ------| PCMCIA / CardBus Controller      |
+                    +-------------+           |     +----------------------------------+     
+                          |                   |
+                          |  PCI Bus          |
+                          |                   |
+        --------------------------------------|------------
+        |                         |                      |
+        v                         v                      v
+   +-----------+             +-----------+          +-----------+
+   | PCI Slot  |             | PCI Slot  |          |  ...      |
+   +-----------+             +-----------+          +-----------+
+</code></pre></div>
+<p><strong>Hình 9.2. PCMCIA trên hệ thống nhúng.</strong></p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-2">            Embedded Controller
+       +--------------------------------------------------+
+       |                                                  |
+       |          [ CPU Core ]                            |
+       |                |      Internal Local Bus         |
+       |      -------------------------------------       |
+       |        |             |                |          |
+       |  [ PCMCIA   ...   [ LCD                          |
+       |  Controller ]     Controller ]                   |
+       +--------------------------------------------------+
+                ^
+                |
+                v
+             [ Socket ]  &lt;--  [ PCMCIA Card ]</code></pre></div>
+<h2 id="sec-hệ-thống-con-linux-pcmcia-linux-pcmcia-subsystem-3">Hệ thống con Linux-PCMCIA (Linux-PCMCIA Subsystem)</h2>
+<p>Hỗ trợ Linux-PCMCIA có sẵn trên các dòng máy tính xách tay (laptop) dựa trên kiến trúc Intel cũng như trên các kiến trúc như ARM, MIPS và PowerPC. Hệ thống con (subsystem) PCMCIA bao gồm các trình điều khiển thiết bị (device driver) cho các bộ điều khiển host PCMCIA, các trình điều khiển client (client driver) cho các loại card khác nhau, một tiến trình nền (daemon) hỗ trợ cắm nóng (hotplugging), các tiện ích chế độ người dùng (user mode utilities), và một mô-đun <em>Card Services</em> tương tác với tất cả các thành phần này.</p>
+<p>Hình 9.3 minh họa sự tương tác giữa các mô-đun tạo nên hệ thống con Linux-PCMCIA.</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-3">========================= USER SPACE =========================
+
+                                +-----------------+                                      +------------------+
+                                |  pcmciautils    |                                      |  XX-Applications |
+                                +-----------------+                                      +------------------+
+                                         |                                                      ^
+                                         |                                                      |
+                                         v                                                      |
+========================= KERNEL SPACE =======================                                  |
+                                                                                                |
+                    +----------------------------------+                                        |
+                    |          PCMCIA Core             |                                        v
+                    |----------------------------------|                                 +------------------+
+                    |  CIS Routines                    |        +------------------+     | XX-Dependent     |
+                    |                                  |&lt;------&gt;| Driver Services  |     | Layers           |
+                    |  +----------------------------+  |        |      (ds)        |     +------------------+
+                    |  |      Card Services         |  |        +------------------+            ^
+                    |  |        (pccardd)           |  |                    ^                   |
+                    |  +----------------------------+  |                    |                   |
+                    |                                  |                    |                   |
+                    |  sysfs / udev Interface          |                    |                   |
+                    +----------------------------------+                    |                   |
+                           __________|_________                             |                   |
+                          |                   |                             |                   |
+                          v                   v                             |                   v
+        +----------------------+          +-------------------+             |             +---------+
+        | Host Controller      |          |      XX_cs        |&lt;------------|             | XX      |
+        | Driver               |&lt;--------&gt;| (Client Driver)   |&lt;-------------------------&gt;+---------+
+        +----------------------+          +-------------------+         IRQ, I/O, Mem         ^
+                 |                                      ^                                     |
+                 |                                      | CIS Space                           |
+                 |                                      |-----------------------------|       | Data
+=================|======= HARDWARE ============================                       |       |
+                 v                                                                    v       v
+   +------------------------------------------+     +----------------+          +----------------+
+   | PCMCIA/CardBus Host Controller Bridge    |-----| PCMCIA Socket  |&lt;---------| PCMCIA Card XX |   
+   +------------------------------------------+     +----------------+          +----------------+
+</code></pre></div>
+<p><strong>Hình 9.3. Hệ thống con Linux-PCMCIA.</strong></p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-4', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-4"></code></pre></div>
+<h2 id="sec-hệ-thống-con-linux-pcmcia-cũ-4">Hệ thống con Linux-PCMCIA cũ</h2>
+<p>Hệ thống con Linux-PCMCIA gần đây đã trải qua một đợt đại tu. Để làm cho PCMCIA hoạt động với các phiên bản kernel 2.6.13 trở lên, bạn cần có gói <em>pcmciautils</em> <a href="http://kernel.org/pub/linux/utils/kernel/pcmcia/howto.html" target="_blank" rel="noopener noreferrer">\(http://kernel.org/pub/linux/utils/kernel/pcmcia/howto.html\)</a>, gói này thay thế cho gói <em>pcmcia-cs</em> (<a href="http://pcmcia-cs.sourceforge.net" target="_blank" rel="noopener noreferrer">http://pcmcia-cs.sourceforge.net\)</a> được sử dụng với các kernel trước đó. Các giao diện lập trình kernel nội bộ và cấu trúc dữ liệu cũng đã thay đổi. Các kernel trước đây dựa vào một tiến trình nền (daemon) ở User Space có tên là <em>cardmgr</em> để hỗ trợ tính năng cắm nóng (hotplugging), nhưng việc triển khai PCMCIA mới xử lý cắm nóng (hotplug) bằng <em>udev</em>, giống như các hệ thống con bus khác. Vì vậy, với các thiết lập mới, bạn không cần <em>cardmgr</em> và phải đảm bảo rằng nó không được khởi động. Có một hướng dẫn di chuyển tại &lt;http://kernel.org/pub/linux/utils/kernel/pcmcia/cardmgr-to-pcmciautils.html&gt;.</p>
+<h3 id="sec-hình-93-bao-gồm-các-thành-phần-sau-5">Hình 9.3 bao gồm các thành phần sau:</h3>
+<ul class="md-list">
+<li>Các trình điều khiển thiết bị bộ điều khiển máy chủ (host controller device driver) thực hiện các tiến trình (routine) mức thấp để giao tiếp với bộ điều khiển máy chủ PCMCIA (PCMCIA host controller). Thiết bị cầm tay và máy tính xách tay của bạn có các bộ điều khiển máy chủ khác nhau và do đó, sử dụng các trình điều khiển bộ điều khiển máy chủ khác nhau. Mỗi khe cắm PCMCIA mà bộ điều khiển máy chủ hỗ trợ được gọi là một <em>socket</em>.</li>
+<li>Các trình điều khiển client PCMCIA (XX_cs trong Hình 9.3) phản hồi các sự kiện socket như cắm và rút thẻ. Đây là trình điều khiển mà bạn có nhiều khả năng phải triển khai nhất khi cố gắng kích hoạt Linux cho một thẻ PCMCIA. Trình điều khiển XX_cs thường hoạt động song song với một trình điều khiển chung (XX trong Hình 9.3) không dành riêng cho PCMCIA. Liên quan đến Hình 9.3, nếu thiết bị của bạn là ổ đĩa IDE PCMCIA, XX là trình điều khiển ổ đĩa IDE, XX_cs là trình điều khiển ide_cs, các tầng phụ thuộc vào XX là các tầng hệ thống tập trung (filesystem layer), và các ứng dụng XX là các chương trình truy cập các tệp dữ liệu. XX_cs cấu hình trình điều khiển chung (XX) với các tài nguyên như IRQ, địa chỉ cơ sở I/O (I/O base address), và cửa sổ bộ nhớ (memory window).</li>
+<li>Nhân PCMCIA (PCMCIA core) cung cấp các dịch vụ cho trình điều khiển bộ điều khiển máy chủ và trình điều khiển client. Nhân cung cấp một cơ sở hạ tầng giúp việc triển khai trình điều khiển trở nên đơn giản hơn và thêm một mức độ gián tiếp (indirection) giúp các trình điều khiển client độc lập với các bộ điều khiển máy chủ. Bất kể bạn đang sử dụng thẻ Bluetooth CF của mình trên thiết bị cầm tay dựa trên XScale hay máy tính xách tay dựa trên x86, các trình điều khiển client tương tự vẫn có thể được đưa vào sử dụng.</li>
+<li>Một mô-đun <em>driver services</em> (<em>ds</em>) cung cấp các giao diện đăng ký và các dịch vụ bus cho các trình điều khiển client.</li>
+<li>Gói <em>pcmciautils</em>, chứa các công cụ như <em>pccardctl</em> để điều khiển trạng thái của các socket PCMCIA và lựa chọn giữa các sơ đồ cấu hình thẻ khác nhau.</li>
+</ul>
+<p>Hình 9.4 kết nối các mô-đun kernel lên trên Hình 9.1 để minh họa cách hệ thống con Linux-PCMCIA tương tác với phần cứng trên hệ thống tương thích PC.</p>
+<p><strong>Hình 9.4. Liên hệ các thành phần trình điều khiển PCMCIA với phần cứng PC.</strong></p>
+<p>[Xem hình kích thước đầy đủ]</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-5', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-5">
++----------------------------+
+
+|  Higher Layers/Applications|
++----------------------------+
++-----------+              +---------------------+                             ^                               +-------------+
+
+| Processor |              | Host Controller     |&lt;----------------------------|------------------------------&gt;| PCMCIA Core |
++-----------+              | Driver              |                +------------+------------+                  +-------------+
+^                    +---------------------+                |         XX.ko           |&lt;----------------|      ^
+
+|                        ^                                  +------------+------------+                 |      |
+v                        | Interrupts that monitor                       ^                              |      |
++------------+                 | card status                         Device    |                   Resources  |      |
+
+| NorthBridge|                 |                                   Interrupts  |                              |      |
++------------+                 |                                               v                              |      v
+^                    +---------------------------+                     +----------------+             +-------------+
+
+|                    | PCMCIA / CardBus          |   +--------+&lt;-------| PCMCIA Card XX |&lt;-----------&gt;|  XX_cs.ko   |
+v                    | Controller                |---| Socket |        +----------------+             +-------------+
++------------+             +---------------------------+   +--------+
+
+| SouthBridge|                   |
++------------+-------------------|---------|------------------|----------
+PCI Bus         PCI Slot    |         PCI Slot |
+</code></pre></div>
+<p>Trong các phần tiếp theo, chúng ta hãy cùng tìm hiểu kỹ hơn về các thành phần cấu thành nên hệ thống con (subsystem) Linux-PCMCIA. Để hiểu rõ hơn về vai trò của các thành phần này và sự tương tác giữa chúng, chúng ta sẽ cắm một thẻ WiFi PCMCIA vào máy tính xách tay và theo dõi luồng mã nguồn (code flow) trong phần &quot;Kết nối các thành phần lại với nhau&quot; (&quot;Tying the Pieces Together&quot;).</p>
+<h2 id="sec-trình-điều-khiển-bộ-điều-khiển-host-host-controller-drivers-6">Trình điều khiển Bộ điều khiển Host (Host Controller Drivers)</h2>
+<p>Trong khi trình điều khiển thẻ tổng quát (generic card driver) (XX) chịu trách nhiệm xử lý các ngắt (interrupts) do chức năng của thẻ tạo ra (ví dụ: ngắt nhận khi thẻ mạng PCMCIA nhận được các gói dữ liệu), thì trình điều khiển bộ điều khiển host (host controller driver) chịu trách nhiệm xử lý các ngắt đặc thù của bus (bus-specific interrupts) được kích hoạt bởi các sự kiện như cắm và rút thẻ.</p>
+<p>Hình 9.2 cho thấy sơ đồ khối của một thiết bị nhúng (embedded device) được thiết kế xoay quanh một bộ điều khiển nhúng (embedded controller) có tích hợp sẵn hỗ trợ PCMCIA. Ngay cả khi bạn đang sử dụng một bộ điều khiển được hỗ trợ bởi tầng PCMCIA của kernel, bạn vẫn có thể cần phải tinh chỉnh trình điều khiển bộ điều khiển host (ví dụ: để cấu hình các đường GPIO dùng để phát hiện sự kiện cắm thẻ hoặc chuyển đổi nguồn điện cho socket), tùy thuộc vào thiết kế bo mạch (board) của bạn. Ví dụ, nếu bạn đang port (chuyển cảng) kernel sang một thiết bị cầm tay dựa trên kiến trúc StrongARM, hãy tùy chỉnh <em>drivers/pcmcia/sa1100\_assabet.c</em> cho phù hợp với phần cứng của bạn.</p>
+<p>Chương này không đề cập đến việc cài đặt các trình điều khiển thiết bị bộ điều khiển host (host controller device drivers).</p>
+<h2 id="sec-nhân-pcmcia-pcmcia-core-7">Nhân PCMCIA (PCMCIA Core)</h2>
+<p>Card Services (Dịch vụ Thẻ) là thành phần chính của nhân PCMCIA (PCMCIA core). Nó cung cấp một tập hợp các dịch vụ cho các trình điều khiển client (client drivers) và trình điều khiển bộ điều khiển host. Nó chứa một kernel thread (luồng nhân) có tên là <em>pccardd</em> để thực hiện polling (thăm dò) các sự kiện liên quan đến socket. Pccardd thông báo cho trình xử lý sự kiện Driver Services (được thảo luận trong phần tiếp theo) khi bộ điều khiển host báo cáo các sự kiện như cắm thẻ và rút thẻ.</p>
+<p>Một thành phần khác của nhân PCMCIA là một thư viện thao tác với <em>Cấu trúc Thông tin Thẻ</em> (<em>Card Information Structure</em> - CIS) vốn là một phần của các thẻ PCMCIA. Các thẻ PCMCIA/CF có hai vùng nhớ (memory spaces): Bộ nhớ <em>Thuộc tính</em> (<em>Attribute</em> memory) và Bộ nhớ <em>Chung</em> (<em>Common</em> memory). Bộ nhớ thuộc tính chứa CIS và các thanh ghi cấu hình thẻ. Ví dụ, bộ nhớ thuộc tính của một ổ đĩa cứng PCMCIA IDE chứa CIS của nó và các thanh ghi chỉ định số lượng cung từ (sector count) và số trụ (cylinder number). Bộ nhớ chung trong trường hợp này chứa mảng bộ nhớ lưu trữ dữ liệu ổ đĩa. Nhân PCMCIA cung cấp các hàm thao tác CIS như pccard\_get\_first\_tuple(), pccard\_get\_next\_tuple(), và pccard\_parse\_tuple() cho các trình điều khiển client. Liệt kê (Listing) 9.2 sử dụng sự hỗ trợ của một số hàm này.</p>
+<p>Nhân PCMCIA chuyển thông tin CIS sang user space (vùng người dùng) thông qua sysfs và udev. Các tiện ích như pccardctl, một phần của gói pcmciautils, phụ thuộc vào sysfs và udev để hoạt động. Điều này đơn giản hóa cách tiếp cận thiết kế trước đây vốn phụ thuộc vào một cơ sở hạ tầng tùy chỉnh khi các tiện ích này chưa có sẵn trong kernel.</p>
+<h2 id="sec-dịch-vụ-trình-điều-khiển-driver-services-8">Dịch vụ Trình điều khiển (Driver Services)</h2>
+<p>Driver Services cung cấp một cơ sở hạ tầng cung cấp các thành phần sau:</p>
+<ul class="md-list">
+<li>Một trình xử lý (handler) bắt các cảnh báo sự kiện được điều phối bởi luồng nhân pccardd. Trình xử lý này quét và xác thực không gian CIS của thẻ, đồng thời kích hoạt việc nạp (load) một trình điều khiển client phù hợp.</li>
+<li>Một tầng có nhiệm vụ giao tiếp với bus core (lõi bus) của kernel. Để đạt được mục đích này, Driver Services thực thi pcmcia\_bus\_type và các thao tác bus liên quan.</li>
+<li>Các hàm dịch vụ (service routines) như pcmcia\_register\_driver() mà các trình điều khiển client sử dụng để đăng ký chúng với nhân PCMCIA. Trình điều khiển mẫu trong Liệt kê 9.1 sử dụng một số hàm này.</li>
+</ul>
+<h2 id="sec-trình-điều-khiển-client-client-drivers-9">Trình điều khiển Client (Client Drivers)</h2>
+<p>Trình điều khiển thiết bị client (XX\_cs trong Hình 9.3) xem xét không gian CIS của thẻ và cấu hình thẻ tùy thuộc vào thông tin mà nó thu thập được.</p>
+<h2 id="sec-cấu-trúc-dữ-liệu-10">Cấu trúc dữ liệu</h2>
+<p>Trước khi tiến hành phát triển một trình điều khiển thiết bị (driver) client PCMCIA ví dụ, hãy tìm hiểu một số cấu trúc dữ liệu liên quan:</p>
+<p>Một thiết bị PCMCIA được định danh bằng cấu trúc pcmcia\_device\_id được định nghĩa trong <em>include/linux/mod\_devicetable.h</em>: <strong>1.</strong></p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-6', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-6">
+struct pcmcia_device_id {
+/* ... */
+__u16 manf_id; /* Manufacturer ID */
+__u16 card_id; /* Card ID */
+__u8 func_id; /* Function ID */
+/* ... */
+};
+</code></pre></div>
+<p>manf\_id, card\_id và func\_id lần lượt lưu trữ ID nhà sản xuất (manufacturer ID), ID thẻ (card ID) và ID chức năng (function ID) của thẻ. Nhân (Kernel) PCMCIA cung cấp một macro mang tên PCMCIA\_DEVICE\_MANF\_CARD() dùng để tạo một cấu trúc pcmcia\_device\_id từ các ID nhà sản xuất và ID thẻ được cung cấp cho nó. Một macro kernel khác có tên MODULE\_DEVICE\_TABLE() đánh dấu các pcmcia\_device\_id được hỗ trợ trong image của module (module image) để module có thể được tải theo yêu cầu (on demand) khi thẻ được cắm vào và hệ thống con (subsystem) PCMCIA thu thập các ID nhà sản xuất/thẻ/chức năng khớp với nhau từ vùng không gian CIS (CIS space) của thẻ. Chúng ta đã khám phá cơ chế này trong phần &quot;Module Autoload&quot; ở Chương 4, &quot;Đặt nền móng&quot; (Laying the Groundwork). Quy trình này tương tự như quy trình được sử dụng bởi các device driver cho hai bus I/O phổ biến khác hỗ trợ tính năng cắm nóng (hotplugging): PCI và USB. Bảng 9.1 cung cấp cái nhìn tổng quan về những điểm tương đồng giữa các driver cho ba công nghệ bus này. Đừng lo lắng nếu điều đó khó tiêu hóa; chúng ta sẽ có một cuộc thảo luận chi tiết về PCI và USB trong các chương tiếp theo.</p>
+<p><strong>Bảng 9.1. ID thiết bị và các phương thức cắm nóng (Hotplug) cho PCMCIA, PCI và USB</strong></p>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th></th><th>PCMCIA</th><th>PCI</th><th>USB</th></tr></thead><tbody><tr><td>Cấu trúc bảng&lt;br&gt;ID thiết bị</td><td>pcmcia_device_id</td><td>pci_device_id</td><td>usb_device_id</td></tr><tr><td>Macro để tạo&lt;br&gt;một ID thiết bị</td><td>PCMCIA_DEVICE_MANF_CARD() PCI_DEVICE()</td><td></td><td>USB_DEVICE()</td></tr><tr><td>Thể hiện&lt;br&gt;thiết bị</td><td>struct pcmcia_device</td><td>struct pci_dev</td><td>struct usb_device</td></tr><tr><td>Thể hiện&lt;br&gt;driver</td><td>struct pcmcia_driver</td><td></td><td>struct pci_driver struct usb_driver</td></tr><tr><td>Phương thức&lt;br&gt;cắm nóng</td><td>probe() và remove()</td><td>probe() và&lt;br&gt;remove()</td><td>probe() và&lt;br&gt;disconnect()</td></tr><tr><td>Phát hiện sự kiện&lt;br&gt;cắm nóng</td><td>pccardd kthread</td><td>Phụ thuộc&lt;br&gt;vào dòng PCI</td><td>khubd kthread</td></tr></tbody></table></div>
+<p>Các PCMCIA client driver cần liên kết bảng pcmcia\_device\_id của chúng với các phương thức probe() và remove(). Sự kết hợp này đạt được thông qua cấu trúc pcmcia\_driver: <strong>2.</strong></p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-7', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-7">
+struct pcmcia_driver {
+int (*probe)(struct pcmcia_device *dev); /* Probe
+method */
+void (*remove)(struct pcmcia_device *dev); /* Remove
+method */
+/* ... */
+struct pcmcia_device_id *id_table; /* Device ID
+table */
+/* ... */
+};
+</code></pre></div>
+<p>struct pcmcia\_device đại diện cho một thiết bị PCMCIA ở bên trong kernel và được định nghĩa như sau trong <em>drivers/pcmcia/ds.h</em>: <strong>3.</strong></p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-8', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-8">
+struct pcmcia_device {
+/* ... */
+io_req_t io; /* I/O attributes*/
+irq_req_t irq; /* IRQ settings */
+config_req_t conf; /* Configuration */
+/* ... */
+struct device dev; /* Connection to device model */
+/* ... */
+};
+</code></pre></div>
+<p>Các routines thao tác CIS sử dụng cấu trúc tuple\_t được định nghĩa trong <em>include/pcmcia/cistpl.h</em> để chứa một đơn vị thông tin CIS (CIS information unit). Ví dụ, một kiểu tuple CISTPL\_LONGLINK\_MFC chứa thông tin liên quan đến thẻ đa chức năng (multifunction card). Để có danh sách đầy đủ các tuple và mô tả của chúng, hãy xem <em>include/pcmcia/cistpl.h</em> và &lt;http://pcmcia-cs.sourceforge.net/ftp/doc/PCMCIA-PROG.html&gt;. <strong>4.</strong></p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-9', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-9">
+typedef struct tuple_t {
+/* ... */
+cisdata_t TupleCode; /* See
+include/pcmcia/cistpl.h */
+/* ... */
+cisdata_t DesiredTuple; /* Identity of the desired
+tuple */
+/* ... */
+cisdata_t *TupleData; /* Buffer space */
+};
+</code></pre></div>
+<p>CIS chứa các mục bảng cấu hình (configuration table entries) cho mỗi cấu hình mà thẻ hỗ trợ. cistpl\_cftable\_entry\_t, được định nghĩa trong <em>include/pcmcia/cistpl.h</em>, lưu giữ một mục như vậy: <strong>5.</strong></p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-10', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-10">
+typedef struct cistpl_cftable_entry_t {
+/* ... */
+cistpl_power_t vcc, vpp1, vpp2; /* Voltage level */
+cistpl_io_t io; /* I/O attributes */
+cistpl_irq_t irq; /* IRQ settings */
+cistpl_mem_t mem; /* Memory window */
+/* ... */
+};
+</code></pre></div>
+<p>cisparse\_t, cũng được định nghĩa trong <em>include/pcmcia/cistpl.h</em>, lưu giữ một tuple đã được phân tích cú pháp (parsed) bởi nhân PCMCIA: <strong>6.</strong></p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-11', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-11">
+typedef union cisparse_t {
+/* ... */
+cistpl_manfid_t manfid; /* Manf ID */
+/* ... */
+cistpl_cftable_entry_t cftable_entry; /* Configuration
+table entry */
+/* ... */
+} cisparse_t;
+</code></pre></div>
+<h2 id="sec-ví-dụ-về-thiết-bị-thẻ-pcmcia-pcmcia-card-11">Ví dụ về thiết bị: Thẻ PCMCIA (PCMCIA Card)</h2>
+<p>Hãy phát triển một trình điều khiển thiết bị (device driver) khách dạng khung (skeletal client device driver) — vì quá nhiều chi tiết sẽ làm cho nội dung trở nên quá tải — để tìm hiểu cách thức hoạt động của hệ thống con (subsystem) PCMCIA. Việc cài đặt mang tính tổng quát, vì vậy bạn có thể sử dụng nó làm mẫu (template) bất kể thẻ của bạn thực hiện tính năng mạng (networking), lưu trữ (storage), hay công nghệ nào khác. Chỉ có trình điều khiển <code class="inline-code">XX_cs</code> được cài đặt; trình điều khiển chung <code class="inline-code">XX</code> được giả định là đã có sẵn dưới dạng thương mại (off the shelf).</p>
+<p>Như đã đề cập trước đó, các trình điều khiển PCMCIA chứa các phương thức <code class="inline-code">probe()</code> và <code class="inline-code">remove()</code> để hỗ trợ tính năng cắm nóng (hotplugging). Liệt kê 9.1 (Listing 9.1) đăng ký phương thức <code class="inline-code">probe()</code>, phương thức <code class="inline-code">remove()</code>, và bảng <code class="inline-code">pcmcia_device_id</code> của trình điều khiển với lõi (core) PCMCIA. <code class="inline-code">XX_probe()</code> được gọi (invoked) khi thẻ PCMCIA tương ứng được cắm vào, và <code class="inline-code">XX_remove()</code> được gọi khi thẻ bị đẩy ra.</p>
+<p><strong>Liệt kê 9.1. Đăng ký một Trình điều khiển Khách (Client Driver)</strong></p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-12', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-12">
+<span class="tok-preproc">## include &lt;pcmcia/ds.h&gt; ___TOK_0___</span>
+
+<span class="tok-kw">static</span> <span class="tok-kw">struct</span> pcmcia_driver XX_cs_driver = {
+.owner = THIS_MODULE,
+.drv = {
+.name = "XX_cs", <span class="tok-comment">/* Name */</span>
+},
+.probe = XX_probe, <span class="tok-comment">/* Probe */</span>
+.remove = XX_remove, <span class="tok-comment">/* Release */</span>
+.id_table = XX_ids, <span class="tok-comment">/* ID table */</span>
+.suspend = XX_suspend, <span class="tok-comment">/* Power management */</span>
+.resume = XX_resume, <span class="tok-comment">/* Power management */</span>
+};
+
+<span class="tok-preproc">## define XX_MANFUFACTURER_ID 0xABCD ___TOK_7___</span>
+
+<span class="tok-preproc">## define XX_CARD_ID 0xCDEF ___TOK_8___</span>
+
+<span class="tok-comment">/* Identity of supported cards */</span>
+<span class="tok-kw">static</span> <span class="tok-kw">struct</span> pcmcia_device_id XX_ids[] = {
+PCMCIA_DEVICE_MANF_CARD(XX_MANFUFACTURER_ID, XX_CARD_ID),
+PCMCIA_DEVICE_NULL,
+};
+MODULE_DEVICE_TABLE(pcmcia, XX_ids); <span class="tok-comment">/* For module autoload */</span>
+<span class="tok-comment">/* Initialization */</span>
+<span class="tok-kw">static</span> <span class="tok-kw">int</span> __init
+init_XX_cs(<span class="tok-kw">void</span>)
+{
+<span class="tok-kw">return</span> pcmcia_register_driver(&amp;XX_cs_driver);
+}
+</code></pre></div>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-13', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-13">
+<span class="tok-comment">/* Probe Method */</span>
+<span class="tok-kw">static</span> <span class="tok-kw">int</span>
+XX_probe(<span class="tok-kw">struct</span> pcmcia_device *link)
+{
+<span class="tok-comment">/* Populate the pcmcia_device structure allotted for this card by
+the core. First fill in general information */</span>
+<span class="tok-comment">/* ... */</span>
+<span class="tok-comment">/* Fill in attributes related to I/O windows and
+interrupt levels */</span>
+XX_config(link); <span class="tok-comment">/* See Listing 9.2 */</span>
+}
+</code></pre></div>
+<p>Liệt kê 9.2 hiển thị hàm thủ tục (routine) cấu hình trình điều khiển thiết bị chung (<code class="inline-code">XX</code>) với các thông tin tài nguyên như địa chỉ cơ sở của cửa sổ I/O và bộ nhớ (I/O and memory window base addresses). Sau bước này, luồng dữ liệu đến và đi từ thẻ PCMCIA sẽ đi qua <code class="inline-code">XX</code> và trở nên trong suốt (transparent) đối với các tầng còn lại. Bất kỳ ngắt (interrupt) nào được tạo ra bởi thẻ PCMCIA, chẳng hạn như các ngắt liên quan đến việc nhận dữ liệu hoặc hoàn tất truyền dữ liệu đối với thẻ mạng, sẽ được xử lý bởi trình xử lý ngắt (interrupt handler) vốn là một phần của <code class="inline-code">XX</code>. Liệt kê 9.2 được xây dựng dựa trên <code class="inline-code">drivers/net/wireless/airo_cs.c</code>, trình điều khiển khách dành cho dòng thẻ PCMCIA WiFi Cisco Aironet 4500 và 4800. Liệt kê này sử dụng các dịch vụ của lõi PCMCIA để thực hiện các công việc sau:</p>
+<ul class="md-list">
+<li>Lấy một bộ dữ liệu (tuple) mục nhập bảng cấu hình phù hợp từ CIS của thẻ</li>
+<li>Phân tích cú pháp (parse) bộ dữ liệu đó</li>
+<li>Thu thập thông tin cấu hình thẻ như địa chỉ cơ sở I/O và các thiết lập nguồn điện từ bộ dữ liệu đã phân tích</li>
+<li>Yêu cầu cấp phát một đường ngắt (interrupt line)</li>
+</ul>
+<p>Sau đó, nó cấu hình trình điều khiển đặc thù cho chipset (<code class="inline-code">XX</code>) bằng thông tin đã thu được trước đó.</p>
+<h3 id="sec-liệt-kê-92-cấu-hình-trình-điều-khiển-thiết-bị-tổng-quát-generic-device-driver-12">Liệt kê 9.2. Cấu hình Trình điều khiển Thiết bị Tổng quát (Generic Device Driver)</h3>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-14', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-14">
+<span class="tok-preproc">## include &lt;pcmcia/cistpl.h&gt;</span>
+
+<span class="tok-preproc">## include &lt;pcmcia/ds.h&gt;</span>
+
+<span class="tok-preproc">## include &lt;pcmcia/cs.h&gt;</span>
+
+<span class="tok-preproc">## include &lt;pcmcia/cisreg.h&gt;</span>
+
+<span class="tok-comment">/* Điều này làm cho thiết bị XX khả dụng đối với hệ thống. XX_config()
+dựa trên airo_config(), được định nghĩa trong
+drivers/net/wireless/airo_cs.c */</span>
+<span class="tok-kw">static</span> <span class="tok-kw">int</span>
+XX_config(<span class="tok-kw">struct</span> pcmcia_device *link)
+{
+tuple_t tuple;
+cisparse_t parse;
+u_char buf[<span class="tok-num">64</span>];
+<span class="tok-comment">/* Điền thông tin nhận dạng của tuple mong muốn vào cấu trúc tuple_t.
+Trong trường hợp này, chúng ta đang tìm kiếm một mục
+mục cấu hình bảng (configuration table entry) */</span>
+tuple.DesiredTuple = CISTPL_CFTABLE_ENTRY;
+tuple.Attributes = <span class="tok-num">0</span>;
+tuple.TupleData = buf;
+tuple.TupleDataMax = <span class="tok-kw">sizeof</span>(buf);
+<span class="tok-comment">/* Quét không gian CIS để tìm tuple khớp và thu thập thông tin
+cấu hình thẻ như các địa chỉ cơ sở của cửa sổ I/O (I/O window base addresses) */</span>
+<span class="tok-comment">/* Lấy tuple đầu tiên */</span>
+CS_CHECK(GetFirstTuple, pcmcia_get_first_tuple(link, &amp;tuple));
+<span class="tok-kw">while</span> (<span class="tok-num">1</span>){
+cistpl_cftable_entry_t dflt = {<span class="tok-num">0</span>};
+cistpl_cftable_entry_t *cfg = &amp;(parse.cftable_entry);
+<span class="tok-comment">/* Đọc một tuple cấu hình từ không gian CIS của thẻ */</span>
+<span class="tok-kw">if</span> (pcmcia_get_tuple_data(link, &amp;tuple) != <span class="tok-num">0</span> ||
+pcmcia_parse_tuple(link, &amp;tuple, &amp;parse) != <span class="tok-num">0</span>) {
+<span class="tok-kw">goto</span> next_entry;
+}
+<span class="tok-comment">/* Chúng ta đã có một tuple khớp! */</span>
+<span class="tok-comment">/* Cấu hình các thiết lập nguồn trong pcmcia_device dựa trên
+những gì được tìm thấy trong mục tuple đã phân tích */</span>
+<span class="tok-kw">if</span> (cfg-&gt;vpp1.present &amp; (<span class="tok-num">1</span>&lt;&lt;CISTPL_POWER_VNOM))
+link-&gt;conf.Vpp = cfg-&gt;vpp1.param[CISTPL_POWER_VNOM]/<span class="tok-num">10000</span>;
+<span class="tok-comment">/* ... */</span>
+<span class="tok-comment">/* Cấu hình các thiết lập cửa sổ I/O trong pcmcia_device dựa trên
+những gì được tìm thấy trong mục tuple đã phân tích */</span>
+<span class="tok-kw">if</span> ((cfg-&gt;io.nwin &gt; <span class="tok-num">0</span>) || (dflt.io.nwin &gt; <span class="tok-num">0</span>)) {
+cistpl_io_t *io = (cfg-&gt;io.nwin) ? &amp;cfg-&gt;io : &amp;dflt.io;
+<span class="tok-comment">/* ... */</span>
+<span class="tok-kw">if</span> (!(io-&gt;flags &amp; CISTPL_IO_8BIT)) {
+link-&gt;io.Attributes1 = IO_DATA_PATH_WIDTH_16;
+}
+link-&gt;io.BasePort1 = io-&gt;win[<span class="tok-num">0</span>].base;
+<span class="tok-comment">/* ... */</span>
+}
+<span class="tok-comment">/* ... */</span>
+<span class="tok-kw">break</span>;
+next_entry:
+CS_CHECK(GetNextTuple, pcmcia_get_next_tuple(link, &amp;tuple);
+}
+<span class="tok-comment">/* Cấp phát IRQ */</span>
+<span class="tok-kw">if</span> (link-&gt;conf.Attributes &amp; CONF_ENABLE_IRQ) {
+CS_CHECK(RequestIRQ, pcmcia_request_irq(link, &amp;link-&gt;irq));
+}
+<span class="tok-comment">/* ... */</span>
+<span class="tok-comment">/* Gọi init_XX_card(), hàm này là một phần của trình điều khiển XX
+tổng quát (generic) (do đó không được hiển thị trong đoạn mã này), và truyền
+thông tin cơ sở I/O và IRQ thu được ở trên */</span>
+init_XX_card(link-&gt;irq.AssignedIRQ, link-&gt;io.BasePort1,
+<span class="tok-num">1</span>, &amp;handle_to_dev(link));
+</code></pre></div>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-15', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-15">
+<span class="tok-comment">/* Trình điều khiển đặc thù cho chip (không phụ thuộc vào form factor) đã sẵn sàng
+tiếp quản trách nhiệm của thẻ này từ thời điểm này trở đi! */</span>
+}
+</code></pre></div>
+<h2 id="sec-kết-nối-các-thành-phần-lại-với-nhau-13">Kết nối các thành phần lại với nhau</h2>
+<p>Như bạn đã thấy trong Hình 9.3, tầng (layer) PCMCIA bao gồm nhiều thành phần khác nhau. Đường đi dữ liệu (data-flow path) giữa các thành phần đôi khi có thể trở nên phức tạp. Hãy cùng theo dõi luồng mã nguồn (code path) từ thời điểm bạn cắm thẻ PCMCIA cho đến khi một ứng dụng bắt đầu truyền dữ liệu tới thẻ. Giả sử rằng thẻ Cisco Aironet PCMCIA được cắm vào một máy tính xách tay có bộ điều khiển máy chủ (host controller) PCMCIA tương thích với 82365:</p>
+<ul class="md-list">
+<li><strong>1.</strong> Trình điều khiển bộ điều khiển máy chủ PCMCIA (<em>drivers/pcmcia/yenta\_socket.c</em>) phát hiện sự kiện cắm thẻ thông qua routine dịch vụ ngắt (interrupt service routine) của nó và ghi nhận lại sự kiện này bằng cách sử dụng các cấu trúc dữ liệu phù hợp.</li>
+<li><strong>2.</strong> Luồng nhân (kernel thread) <code class="inline-code">pccardd</code> là một phần của Dịch vụ Thẻ (Card Services - <em>drivers/pcmcia/cs.c</em>) sẽ ngủ (sleep) trên hàng đợi chờ (wait queue) cho đến khi trình điều khiển bộ điều khiển máy chủ đánh thức nó dậy khi phát hiện ra sự kiện cắm thẻ ở Bước 1.</li>
+<li><strong>3.</strong> Dịch vụ Thẻ (Card Services) phân phối sự kiện cắm thẻ cho Dịch vụ Trình điều khiển (Driver Services - <em>drivers/pcmcia/ds.c</em>). Điều này kích hoạt việc thực thi bộ xử lý sự kiện (event handler) được đăng ký bởi Dịch vụ Trình điều khiển trong quá trình khởi tạo.</li>
+<li><strong>4.</strong> Dịch vụ Trình điều khiển xác thực không gian CIS của thẻ, xác định thông tin về thiết bị được cắm vào như ID nhà sản xuất (manufacturer ID) và ID thẻ (card ID), đồng thời đăng ký thiết bị với kernel. Trình điều khiển thiết bị khách (client device driver) phù hợp (<em>drivers/net/wireless/airo\_cs.c</em>) sau đó được tải vào. Hãy xem lại phần thảo luận trước đó của chúng tôi về <code class="inline-code">MODULE_DEVICE_TABLE()</code> để thấy cách thức này được thực hiện.</li>
+<li><strong>5.</strong> Trình điều khiển khách (<em>airo\_cs.c</em>) được tải ở Bước 4 sẽ tự khởi tạo và đăng ký bằng cách sử dụng <code class="inline-code">pcmcia_register_driver()</code>, như được hiển thị trong Liệt kê 9.1. Giao diện đăng ký này thiết lập ngầm định (internally) loại bus của thiết bị thành <code class="inline-code">pcmcia_bus_type</code>. Các thao tác trên bus PCMCIA như <code class="inline-code">probe()</code> và <code class="inline-code">remove()</code>, được định nghĩa bởi Dịch vụ Trình điều khiển (<em>ds.c</em>), cũng được đăng ký ngầm định bên trong.</li>
+<li><strong>6.</strong> Kernel gọi thao tác <code class="inline-code">probe()</code> của bus được đăng ký bởi Dịch vụ Trình điều khiển ở Bước 5. Thao tác này, lần lượt, gọi phương thức <code class="inline-code">probe()</code> thuộc về trình điều khiển khách phù hợp (<code class="inline-code">airo_probe()</code>), cũng được đăng ký ở Bước 5. Routine <code class="inline-code">probe()</code> của client điền các thiết lập như cửa sổ I/O và đường ngắt, đồng thời cấu hình trình điều khiển tổng quát đặc thù cho chipset (<em>drivers/net/wireless/airo.c</em>), như được minh họa trong Liệt kê 9.2.</li>
+<li><strong>7.</strong> Trình điều khiển chipset (<em>airo.c</em>) tạo ra một giao diện mạng (<code class="inline-code">ethX</code>) và chịu trách nhiệm cho hoạt động bình thường kể từ thời điểm này trở đi. Chính trình điều khiển này xử lý các ngắt do thẻ tạo ra để phản hồi lại việc nhận gói tin (packet reception) và hoàn tất truyền tin (transmit completion). Hình dạng kích thước vật lý (form factor) của thiết bị (ví dụ: đó là thẻ PCMCIA hay thẻ PCI) là hoàn toàn trong suốt (transparent) đối với trình điều khiển chipset cũng như đối với các ứng dụng hoạt động thông qua <code class="inline-code">ethX</code>.</li>
+</ul>
+<h2 id="sec-lưu-trữ-pcmcia-pcmcia-storage-14">Lưu trữ PCMCIA (PCMCIA Storage)</h2>
+<p>Hỗ trợ lưu trữ PCMCIA/CF hiện nay đạt mật độ dung lượng lên đến cấp độ gigabyte. Các thẻ lưu trữ có nhiều chủng loại khác nhau:</p>
+<ul class="md-list">
+<li>Các ổ đĩa cứng IDE thu nhỏ hoặc microdrive. Đây là những phiên bản thu nhỏ của ổ đĩa cứng cơ học sử dụng phương tiện lưu trữ từ tính. Tốc độ truyền dữ liệu của chúng thường cao hơn các thiết bị bộ nhớ thể rắn (solid-state memory devices), nhưng ổ đĩa IDE có độ trễ khởi động (spin-up) và tìm kiếm (seek latency) trước khi dữ liệu có thể được truyền đi. Trình điều khiển Dịch vụ Thẻ IDE (IDE Card Services driver) <em>ide\_cs</em>, kết hợp với các trình điều khiển IDE kế thừa (legacy IDE drivers), được sử dụng để giao tiếp với các thẻ nhớ như vậy.</li>
+<li>Các thẻ nhớ thể rắn (solid-state memory cards) giả lập IDE. Các thẻ này không có bộ phận chuyển động và thường dựa trên bộ nhớ flash (flash memory), điều này vốn trong suốt (transparent) đối với hệ điều hành nhờ vào việc giả lập IDE. Do các ổ đĩa này thực chất dựa trên nền tảng IDE, nên cùng một trình điều khiển Dịch vụ Thẻ IDE (<code class="inline-code">ide_cs</code>) có thể được sử dụng để giao tiếp với chúng.</li>
+<li>Các thẻ nhớ sử dụng bộ nhớ flash, nhưng không giả lập IDE. Trình điều khiển Dịch vụ Thẻ <em>memory\_cs</em> cung cấp các giao diện khối (block interfaces) và giao diện ký tự (character interfaces) cho các thẻ đó. Giao diện khối được sử dụng để đưa một hệ thống tập tin (filesystem) lên bộ nhớ của thẻ, trong khi giao diện ký tự được sử dụng để truy cập dữ liệu thô (raw data). Bạn cũng có thể sử dụng <code class="inline-code">memory_cs</code> để đọc vùng nhớ thuộc tính (attribute memory space) của bất kỳ thẻ PCMCIA nào.</li>
+</ul>
+<h2 id="sec-pcmcia-nối-tiếp-serial-pcmcia-15">PCMCIA nối tiếp (Serial PCMCIA)</h2>
+<p>Nhiều công nghệ mạng như <em>Dịch vụ vô tuyến gói chung</em> (General Packet Radio Service - GPRS), <em>Hệ thống toàn cầu cho truyền thông di động</em> (Global System for Mobile Communications - GSM), <em>Hệ thống định vị toàn cầu</em> (Global Positioning System - GPS) và Bluetooth sử dụng cơ chế truyền dữ liệu nối tiếp (serial transport mechanism) để giao tiếp với các hệ thống máy chủ (host systems). Trong phần này, chúng ta hãy cùng tìm hiểu cách tầng PCMCIA xử lý các thẻ có các công nghệ như vậy. Lưu ý rằng phần này chỉ nhằm giúp bạn hiểu phần giao diện bus của các thẻ GPRS, GSM và Bluetooth có form factor PCMCIA/CF. Bản thân các công nghệ này được thảo luận chi tiết trong Chương 16, &quot;Linux Không dây&quot; (Linux Without Wires).</p>
+<p>Trình điều khiển Dịch vụ Thẻ nối tiếp tổng quát (generic serial Card Services driver), <em>serial\_cs</em>, cho phép phần còn lại của hệ điều hành nhìn nhận thẻ PCMCIA/CF như một thiết bị nối tiếp (serial device). Thiết bị nối tiếp chưa sử dụng đầu tiên, <em>/dev/ttySX</em>, sẽ được cấp phát cho thẻ. Do đó, <code class="inline-code">serial_cs</code> giả lập một cổng nối tiếp (serial port) trên các thẻ GPRS, GSM và GPS. Nó cũng cho phép các thẻ Bluetooth PCMCIA/CF sử dụng phương thức truyền nối tiếp để chuyển các gói tin <em>Giao diện Điều khiển Máy chủ</em> (Host Control Interface - HCI) sang các tầng giao thức Bluetooth.</p>
+<p>Hình 9.5 minh họa cách các mô-đun nhân (kernel modules) thực thi các công nghệ mạng khác nhau tương tác với <code class="inline-code">serial_cs</code> để giao tiếp với các thẻ tương ứng của chúng.</p>
+<p><strong>Hình 9.5. Mạng với các thẻ PCMCIA/CF sử dụng phương thức truyền nối tiếp.</strong></p>
+<p>[Xem hình kích thước đầy đủ]</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-16', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-16">
+Không gian Người dùng (User Space)
+-----------------------------------------------------------------
+[ Mạng Bluetooth ]         [ Trình quay số điện thoại, Ứng dụng mạng ]
+[ (Duyệt WEP..)                    ]   [ Ứng dụng GPS ]
+^                             ^                                   ^
+
+|                             |                                   |
+v                             v                                   |
+[ Ngăn xếp Bluetooth BlueZ ]   [ Cấu hình GPRS/GSM ]                       |
+^                             ^                                   |
+
+|                             |                                   |
+v                             v                                   |
+[ Kỷ luật đường truyền HCI ]   [ Ngăn xếp PPP ]                            |
+^                             ^                                   |
+
+|                             |                                   |
+v                             v                                   |
+(Bluetooth)               [ Kỷ luật đường truyền PPP ]                |
+\                    ^                                     |
+\                  /                                      |
+\                /                                       |
+\              /                                        |
+\            /                                         |
+\          /     |------------------------------------|
+v        v      v
+[ Trình điều khiển Nối tiếp (Serial Driver) ]
+
+^  \
+|   \  IRQ, Cửa sổ I/O (I/O Windows)
+|    v
+|  [ serial_cs ]&lt;-------------------|
+|        ^                          |
+|        |                          |
+|        v                          |
+|   [ Nhân PCMCIA (PCMCIA Core) ]   |
+|                                   |
+v                                   |
+[ Thẻ PCMCIA Nối tiếp ]&lt;--------------------|
+
+|
+v
+[ Socket PCMCIA ]
+
+|
+|
+[ Cầu nối Bộ điều khiển Máy chủ PCMCIA/CardBus ]
+</code></pre></div>
+<p>Giao thức <em>Point-to-Point Protocol</em> (PPP) cho phép các giao thức mạng như TCP/IP chạy trên một liên kết nối tiếp (serial link). Trong bối cảnh của Hình 9.5, PPP giúp các ứng dụng TCP/IP chạy trên các kết nối quay số (dialup) GPRS và GSM. Tiến trình nền PPP daemon (<em>pppd</em>) kết nối thông qua các cổng nối tiếp ảo (virtual serial ports) được mô phỏng bởi serial\_cs. Các module nhân (kernel modules) của PPP—<em>ppp\_generic, ppp\_async</em>, và <em>slhc</em>—phải được nạp (load) để pppd có thể hoạt động. Hãy gọi (invoke) pppd như sau:</p>
+<h3 id="sec-bash-pppd-ttysx-call-connection-script-16">bash&gt; pppd ttySX call connection-script</h3>
+<p>trong đó <em>connection-script</em> là một tập tin chứa các chuỗi lệnh mà pppd trao đổi với nhà cung cấp dịch vụ để thiết lập một liên kết. Kịch bản kết nối này phụ thuộc vào thẻ (card) cụ thể đang được sử dụng. Một thẻ GPRS sẽ cần một chuỗi ngữ cảnh (context string) được gửi như một phần của kịch bản kết nối, trong khi một thẻ GSM có thể cần trao đổi mật khẩu. Một kịch bản kết nối ví dụ được mô tả trong phần &quot;GPRS&quot; ở Chương 16.</p>
+<h2 id="sec-gỡ-lỗi-debugging-17">Gỡ lỗi (Debugging)</h2>
+<p>Để gỡ lỗi hiệu quả cho các trình điều khiển khách (client drivers) PCMCIA/CF, bạn cần xem các thông báo gỡ lỗi được phát ra bởi nhân PCMCIA (PCMCIA core). Đối với việc này, hãy bật tùy chọn CONFIG\_PCMCIA\_DEBUG (<em>Bus options PCCARD support Enable PCCARD debugging</em>) trong quá trình cấu hình nhân (kernel configuration). Các mức độ chi tiết (verbosity levels) của đầu ra gỡ lỗi có thể được điều khiển thông qua tham số dòng lệnh nhân <code class="inline-code">pcmcia_core.pc_debug</code> hoặc sử dụng tham số nạp module <code class="inline-code">pc_debug</code>.</p>
+<p>Thông tin về các trình điều khiển khách PC Card có sẵn trong mục của hệ thống tập tin tiến trình (process filesystem), <em>/proc/bus/pccard/drivers</em>. Hãy xem tại */sys/bus/pcmcia/devices/\** để biết các thông tin cụ thể về thẻ như nhà sản xuất và ID của thẻ. Hãy kiểm tra bên trong <em>/proc/bus/pci/</em> để biết thêm chi tiết về bộ điều khiển máy chủ (host controller) PCMCIA của bạn nếu hệ thống sử dụng cầu nối PCI-to-PCMCIA. <em>/proc/interrupts</em> liệt kê các IRQ đang hoạt động trên hệ thống của bạn, bao gồm cả các IRQ được sử dụng bởi tầng PCMCIA.</p>
+<p>Có một danh sách thư điện tử (mailing list) dành riêng cho Linux-PCMCIA tại <a href="http://lists.infradead.org/mailman/listinfo/linux-pcmcia" target="_blank" rel="noopener noreferrer">http://lists.infradead.org/mailman/listinfo/linux-pcmcia.</a></p>
+<h2 id="sec-xem-xét-mã-nguồn-looking-at-the-sources-18">Xem xét mã nguồn (Looking at the Sources)</h2>
+<p>Trong cây mã nguồn Linux (Linux source tree), thư mục <em>drivers/pcmcia/</em> chứa mã nguồn cho Dịch vụ Thẻ (Card Services), Dịch vụ Trình điều khiển (Driver Services) và các trình điều khiển bộ điều khiển máy chủ (host controller drivers). Hãy xem <em>drivers/pcmcia/yenta\_socket.c</em> để biết trình điều khiển bộ điều khiển máy chủ chạy trên nhiều máy tính xách tay dựa trên kiến trúc x86. Các tập tin tiêu đề (header files) có trong <em>include/pcmcia/</em> chứa các định nghĩa cấu trúc liên quan đến PCMCIA.</p>
+<p>Các trình điều khiển khách (client drivers) nằm cùng với các trình điều khiển khác thuộc lớp thiết bị liên quan (associated device class). Do đó, bạn sẽ tìm thấy các trình điều khiển cho thẻ mạng PCMCIA bên trong <em>drivers/net/pcmcia/</em>. Trình điều khiển khách cho các thiết bị bộ nhớ PCMCIA mô phỏng IDE là <em>drivers/ide/legacy/ide-cs.c</em>. Hãy xem <em>drivers/serial/serial\_cs.c</em> đối với trình điều khiển khách được sử dụng bởi modem PCMCIA.</p>
+<p>Bảng 9.2 tóm tắt các cấu trúc dữ liệu chính được sử dụng trong chương này và vị trí của chúng trong cây nhân (kernel tree). Bảng 9.3 liệt kê các giao diện lập trình nhân (kernel programming interfaces) chính mà bạn đã sử dụng trong chương này cùng với vị trí các định nghĩa của chúng.</p>
+<p><strong>Bảng 9.2. Tóm tắt các cấu trúc dữ liệu</strong></p>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Cấu trúc dữ liệu</th><th>Vị trí</th><th>Mô tả</th></tr></thead><tbody><tr><td>pcmcia_device_id</td><td>include/linux/mod_devicetable.h Nhận diện của một thẻ PCMCIA.</td><td></td></tr><tr><td>pcmcia_device</td><td>include/pcmcia/ds.h</td><td>Sự thể hiện của một thiết bị&lt;br&gt;PCMCIA.</td></tr><tr><td>pcmcia_driver</td><td>include/pcmcia/ds.h</td><td>Sự thể hiện của một trình điều khiển&lt;br&gt;khách PCMCIA.</td></tr><tr><td>tuple_t</td><td>include/pcmcia/cistpl.h</td><td>Các hàm xử lý CIS sử dụng cấu&lt;br&gt;trúc tuple_t để lưu trữ thông tin.</td></tr><tr><td>cistpl_cftable_entry_t include/pcmcia/cistpl.h</td><td></td><td>Mục nhập bảng cấu hình trong&lt;br&gt;không gian CIS.</td></tr><tr><td>cisparse_t</td><td>include/pcmcia/cistpl.h</td><td>Một tuple CIS đã được phân tích cú pháp.</td></tr></tbody></table></div>
+<p><strong>Bảng 9.3. Tóm tắt các Giao diện Lập trình Nhân</strong></p>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Giao diện Nhân (Kernel Interface)</th><th>Vị trí</th><th>Mô tả</th></tr></thead><tbody><tr><td>pcmcia_register_driver()</td><td>drivers/pcmcia/ds.c</td><td>Đăng ký một driver với PCMCIA core&lt;br&gt;(lõi PCMCIA)</td></tr><tr><td>pcmcia_unregister_driver() drivers/pcmcia/ds.c</td><td></td><td>Hủy đăng ký một driver khỏi PCMCIA core&lt;br&gt;(lõi PCMCIA)</td></tr><tr><td>pcmcia_get_first_tuple()&lt;br&gt;pcmcia_get_tuple_data()&lt;br&gt;pcmcia_parse_tuple()</td><td>include/pcmcia/cistpl.c&lt;br&gt;drivers/pcmcia/cistpl.c</td><td>Các hàm thư viện để thao tác&lt;br&gt;trên CIS space (khu vực CIS)</td></tr><tr><td>pcmcia_request_irq()</td><td>drivers/pcmcia/pcmcia_resource.c Nhận một IRQ được gán cho một</td><td>Thẻ PCMCIA (PCMCIA card)</td></tr></tbody></table></div>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

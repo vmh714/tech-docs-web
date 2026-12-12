@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>08 Smart Pointers Fearless Concurrency</title>
+    <meta name="doc-title" content="08 Smart Pointers Fearless Concurrency">
+    <meta name="doc-tag" content="Rust">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">Rust</span>
+                <span class="doc-read-time">⏱️ ~5 phút đọc (845 từ)</span>
+            </div>
+            <h1 class="doc-main-title">08 Smart Pointers Fearless Concurrency</h1>
+        </header>
+        <article class="doc-body">
+<hr>
+<p>tags:</p>
+<ul class="md-list">
+<li>rust</li>
+<li>smart-pointers</li>
+<li>concurrency</li>
+<li>mutex</li>
+<li>send-sync</li>
+</ul>
+<p>aliases:</p>
+<ul class="md-list">
+<li>Phần 8 - Smart Pointers &amp; Concurrency</li>
+</ul>
+<hr>
+<h1 id="sec-phần-8-smart-pointers-fearless-concurrency-chương-15-16-1">PHẦN 8: SMART POINTERS &amp; FEARLESS CONCURRENCY (CHƯƠNG 15 – 16)</h1>
+<blockquote class="md-quote">[!INFO] Liên kết Lộ trình</blockquote>
+<blockquote class="md-quote">Trước: [[07_Functional_Closures_Iterators]] | Mục lục: [[00_Rust_Master_Roadmap]] | Tiếp theo: [[09_Sys_NoStd_BareMetal_MCU]]</blockquote>
+<hr>
+<h2 id="sec-1-smart-pointers-quản-lý-heap-interior-mutability-2">1. Smart Pointers: Quản lý Heap &amp; Interior Mutability</h2>
+<p>Smart pointers là các struct implement <code class="inline-code">Deref</code> (cho phép dùng như <code class="inline-code">&amp;T</code>) và <code class="inline-code">Drop</code> (tự giải phóng tài nguyên).</p>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Smart Pointer</th><th>Mô hình Ownership</th><th>Thread-Safe?</th><th>Kiểm tra Borrowing</th><th>Tương đương C++</th></tr></thead><tbody><tr><td><strong><code class="inline-code">Box&lt;T&gt;</code></strong></td><td>Single Owner trên Heap</td><td>Theo <code class="inline-code">T</code></td><td>Compile-time</td><td><code class="inline-code">std::unique_ptr&lt;T&gt;</code> (nhưng non-null)</td></tr><tr><td><strong><code class="inline-code">Rc&lt;T&gt;</code></strong></td><td>Multiple Owners (Reference Counting)</td><td><strong>Không</strong> (<code class="inline-code">!Send</code>, <code class="inline-code">!Sync</code>)</td><td>Compile-time (chỉ cấp <code class="inline-code">&amp;T</code>)</td><td><code class="inline-code">std::shared_ptr&lt;const T&gt;</code> (non-atomic counter)</td></tr><tr><td><strong><code class="inline-code">Arc&lt;T&gt;</code></strong></td><td>Multiple Owners (Atomic Ref Counting)</td><td><strong>Có</strong> (nếu <code class="inline-code">T: Send + Sync</code>)</td><td>Compile-time (chỉ cấp <code class="inline-code">&amp;T</code>)</td><td><code class="inline-code">std::shared_ptr&lt;const T&gt;</code> (atomic counter)</td></tr><tr><td><strong><code class="inline-code">RefCell&lt;T&gt;</code></strong></td><td>Single Owner + <strong>Interior Mutability</strong></td><td><strong>Không</strong> (<code class="inline-code">!Sync</code>)</td><td><strong>Runtime</strong> (panic nếu vi phạm <code class="inline-code">&amp;mut</code> XOR <code class="inline-code">&amp;</code>)</td><td>Không có (runtime borrow tracker)</td></tr><tr><td><strong><code class="inline-code">Mutex&lt;T&gt;</code></strong></td><td>Shared Mutual Exclusion + Interior Mutability</td><td><strong>Có</strong> (<code class="inline-code">Sync</code> nếu <code class="inline-code">T: Send</code>)</td><td><strong>Runtime blocking</strong> (lock OS/RTOS)</td><td><code class="inline-code">std::mutex</code> + dữ liệu được bọc trực tiếp bên trong</td></tr></tbody></table></div>
+<h3 id="sec-11-boxt-heap-allocation-recursive-types-3">1.1 <code class="inline-code">Box&lt;T&gt;</code> — Heap Allocation &amp; Recursive Types</h3>
+<ul class="md-list">
+<li>Dùng khi dữ liệu quá lớn cần tránh tràn Stack, cần kiểu đệ quy kích thước vô hạn tại compile-time (<code class="inline-code">enum Node { Val(i32, Box&lt;Node&gt;), Nil }</code>), hoặc tạo Trait Object trên Heap (<code class="inline-code">Box&lt;dyn Driver&gt;</code>).</li>
+<li>Trên stack chỉ tốn <strong>1 word</strong> (hoặc 2 words với <code class="inline-code">Box&lt;dyn Trait&gt;</code>).</li>
+</ul>
+<h3 id="sec-12-rct-refcellt-tránh-reference-cycle-weakt-4">1.2 <code class="inline-code">Rc&lt;T&gt;</code> + <code class="inline-code">RefCell&lt;T&gt;</code> &amp; Tránh Reference Cycle (<code class="inline-code">Weak&lt;T&gt;</code>)</h3>
+<ul class="md-list">
+<li><code class="inline-code">Rc&lt;T&gt;</code> tăng/giảm biến đếm tham chiếu bằng phép cộng CPU thường (không tốn lệnh atomic bus-lock), nên chỉ dùng được trong <strong>1 thread</strong>.</li>
+<li>Kết hợp <code class="inline-code">Rc&lt;RefCell&lt;T&gt;&gt;</code> cho phép nhiều cấu trúc (ví dụ cây DOM, đồ thị) cùng giữ quyền sở hữu và sửa đổi một nút tại runtime; nếu vi phạm quy tắc borrowing lúc chạy (đang <code class="inline-code">borrow_mut()</code> mà lại gọi <code class="inline-code">borrow()</code>), <code class="inline-code">RefCell</code> sẽ <strong>panic</strong> thay vì gây memory corruption.</li>
+<li>Dùng <code class="inline-code">Rc::downgrade()</code> → <strong><code class="inline-code">Weak&lt;T&gt;</code></strong> cho liên kết ngược (parent pointer) để phá vỡ vòng tham chiếu (<code class="inline-code">Rc</code> cycle) gây memory leak.</li>
+</ul>
+<hr>
+<h2 id="sec-2-fearless-concurrency-message-passing-shared-state-5">2. Fearless Concurrency: Message Passing &amp; Shared State</h2>
+<p>Rust bắt lỗi <strong>Data Race tại thời điểm biên dịch</strong> thông qua hệ thống Ownership và hai marker traits tự động (<code class="inline-code">auto traits</code>): <strong><code class="inline-code">Send</code></strong> và <strong><code class="inline-code">Sync</code></strong>.</p>
+<h3 id="sec-21-hai-marker-traits-nền-tảng-6">2.1 Hai Marker Traits Nền tảng</h3>
+<ul class="md-list">
+<li><strong><code class="inline-code">Send</code></strong>: Kiểu <code class="inline-code">T</code> an toàn để <strong>chuyển quyền sở hữu (move)</strong> sang một thread khác.</li>
+<li>Hầu hết kiểu đều <code class="inline-code">Send</code>, <strong>ngoại trừ</strong> <code class="inline-code">Rc&lt;T&gt;</code> (vì bộ đếm không atomic) và raw pointers <code class="inline-code"><em>const T</code>/<code class="inline-code"></em>mut T</code>.</li>
+<li><strong><code class="inline-code">Sync</code></strong>: Kiểu <code class="inline-code">T</code> an toàn để <strong>chia sẻ tham chiếu bất biến (<code class="inline-code">&amp;T</code>)</strong> đồng thời giữa nhiều thread (<code class="inline-code">T</code> là <code class="inline-code">Sync</code> khi và chỉ khi <code class="inline-code">&amp;T</code> là <code class="inline-code">Send</code>).</li>
+<li><code class="inline-code">RefCell&lt;T&gt;</code> và <code class="inline-code">Cell&lt;T&gt;</code> là <strong><code class="inline-code">!Sync</code></strong> vì cho phép sửa nội dung qua <code class="inline-code">&amp;self</code> mà không có khóa đồng bộ.</li>
+<li><code class="inline-code">Mutex&lt;T&gt;</code> biến một kiểu <code class="inline-code">T: Send</code> thành <strong><code class="inline-code">Sync</code></strong> nhờ cơ chế khóa.</li>
+</ul>
+<h3 id="sec-22-message-passing-channels-stdsyncmpsc-7">2.2 Message Passing: Channels (<code class="inline-code">std::sync::mpsc</code>)</h3>
+<p>Mô hình <em>&quot;Do not communicate by sharing memory; instead, share memory by communicating&quot;</em> — tương đồng hoàn toàn với <strong>FreeRTOS <code class="inline-code">xQueueSend</code> / <code class="inline-code">xQueueReceive</code></strong>, nhưng compiler kiểm soát Ownership:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-1"><span class="tok-kw">use</span> std::sync::mpsc;
+<span class="tok-kw">use</span> std::thread;
+
+<span class="tok-kw">fn</span> channel_pipeline()
+{
+    <span class="tok-kw">let</span> (tx, rx) = mpsc::channel::&lt;<span class="tok-type">Vec</span>&lt;<span class="tok-type">u8</span>&gt;&gt;();
+
+    thread::spawn(<span class="tok-kw">move</span> ||
+    {
+        <span class="tok-kw">let</span> packet = vec![<span class="tok-num">0xAA</span>, <span class="tok-num">0x55</span>, <span class="tok-num">0x01</span>];
+        tx.send(packet).unwrap();
+        <span class="tok-comment">// `packet` bị MOVE vào channel! Thread gửi KHÔNG THỂ sửa `packet` sau khi gửi.</span>
+    });
+
+    <span class="tok-kw">let</span> received = rx.recv().unwrap();
+    println!("Received {} bytes", received.len());
+}</code></pre></div>
+<h3 id="sec-23-shared-state-arcmutext-8">2.3 Shared State: <code class="inline-code">Arc&lt;Mutex&lt;T&gt;&gt;</code></h3>
+<p>Khác biệt chí mạng giữa Rust <code class="inline-code">Mutex&lt;T&gt;</code> và <code class="inline-code">pthread_mutex_t</code> / FreeRTOS <code class="inline-code">SemaphoreHandle_t</code>:</p>
+<ul class="md-list">
+<li>Trong C/RTOS, mutex <strong>đứng rời</strong> bên ngoài biến dữ liệu → lập trình viên rất dễ quên gọi <code class="inline-code">lock()</code> trước khi đọc/ghi biến dùng chung.</li>
+<li>Trong Rust, <strong><code class="inline-code">Mutex&lt;T&gt;</code> bọc lấy <code class="inline-code">T</code> bên trong nó</strong>. Không có bất kỳ con đường hợp lệ nào để chạm tới <code class="inline-code">T</code> nếu không gọi <code class="inline-code">.lock()</code> để nhận về <strong><code class="inline-code">MutexGuard&lt;&#x27;_, T&gt;</code></strong> (RAII guard: tự động <code class="inline-code">unlock()</code> khi guard ra khỏi scope, kể cả khi panic).</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-2"><span class="tok-kw">use</span> std::sync::{<span class="tok-type">Arc</span>, <span class="tok-type">Mutex</span>};
+<span class="tok-kw">use</span> std::thread;
+
+<span class="tok-kw">fn</span> shared_counter()
+{
+    <span class="tok-kw">let</span> counter = <span class="tok-type">Arc</span>::new(<span class="tok-type">Mutex</span>::new(0u32));
+    <span class="tok-kw">let</span> <span class="tok-kw">mut</span> handles = <span class="tok-type">Vec</span>::new();
+
+    <span class="tok-kw">for</span> _ <span class="tok-kw">in</span> <span class="tok-num">0</span>..<span class="tok-num">4</span>
+    {
+        <span class="tok-kw">let</span> c = <span class="tok-type">Arc</span>::clone(&amp;counter);
+        handles.push(thread::spawn(<span class="tok-kw">move</span> ||
+        {
+            <span class="tok-kw">let</span> <span class="tok-kw">mut</span> guard = c.lock().unwrap();
+            *guard += <span class="tok-num">1</span>;
+            <span class="tok-comment">// MutexGuard tự động drop và nhả khóa tại đây</span>
+        }));
+    }
+
+    <span class="tok-kw">for</span> h <span class="tok-kw">in</span> handles
+    {
+        h.join().unwrap();
+    }
+    println!("Final count = {}", *counter.lock().unwrap());
+}</code></pre></div>
+<div class="callout-box callout-warning"><div class="callout-header">🚨 CẢNH BÁO / WARNING</div><div class="callout-content"><p>Phạm vi Bảo vệ của Compiler</p><p>Borrow Checker + <code class="inline-code">Send</code>/<code class="inline-code">Sync</code> loại bỏ hoàn toàn <strong>Data Race</strong>, nhưng <strong>không ngăn được Deadlock</strong> (ví dụ Thread A khóa M1 chờ M2, Thread B khóa M2 chờ M1) hoặc <strong>Priority Inversion</strong> trong RTOS. Cần giữ thứ tự khóa nhất quán (lock ordering) và giảm thiểu thời gian giữ <code class="inline-code">MutexGuard</code> (drop thủ công bằng <code class="inline-code">drop(guard)</code> ngay khi xử lý xong vùng găng).</p></div></div>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chương 49: Ánh xạ bộ nhớ (Memory Mappings)</title>
+    <meta name="doc-title" content="Chương 49: Ánh xạ bộ nhớ (Memory Mappings)">
+    <meta name="doc-tag" content="TLPI">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">TLPI</span>
+                <span class="doc-read-time">⏱️ ~86 phút đọc (15,339 từ)</span>
+            </div>
+            <h1 class="doc-main-title">Chương 49: Ánh xạ bộ nhớ (Memory Mappings)</h1>
+        </header>
+        <article class="doc-body">
+<h1 id="sec-chương-49-ánh-xạ-bộ-nhớ-memory-mappings-1">Chương 49: Ánh xạ bộ nhớ (Memory Mappings)</h1>
+<p>Chương này thảo luận về việc sử dụng system call <code class="inline-code">mmap()</code> để tạo ra các ánh xạ bộ nhớ (memory mappings). Ánh xạ bộ nhớ có thể được sử dụng cho tiến trình liên lạc (IPC - Interprocess Communication), cũng như cho nhiều mục đích khác. Chúng ta bắt đầu với tổng quan về một số khái niệm cơ bản trước khi đi sâu xem xét <code class="inline-code">mmap()</code>.</p>
+<h2 id="sec-491-tổng-quan-2">49.1 Tổng quan</h2>
+<p>System call <code class="inline-code">mmap()</code> tạo ra một ánh xạ bộ nhớ mới trong không gian địa chỉ ảo (virtual address space) của tiến trình gọi. Một ánh xạ có thể thuộc hai loại:</p>
+<ul class="md-list">
+<li>Ánh xạ tệp (File mapping): Ánh xạ tệp ánh xạ trực tiếp một vùng của tệp vào bộ nhớ ảo của tiến trình gọi. Một khi tệp đã được ánh xạ, nội dung của nó có thể được truy cập thông qua các thao tác trên các byte trong vùng bộ nhớ tương ứng. Các trang (pages) của ánh xạ được tải (tự động) từ tệp khi cần thiết. Loại ánh xạ này còn được gọi là ánh xạ dựa trên tệp (file-based mapping) hoặc tệp được ánh xạ bộ nhớ (memory-mapped file).</li>
+<li>Ánh xạ ẩn (Anonymous mapping): Ánh xạ ẩn không có tệp tương ứng. Thay vào đó, các trang của ánh xạ được khởi tạo bằng 0.</li>
+</ul>
+<p>Một cách khác để hình dung về ánh xạ ẩn (và đây là một cách khá sát với thực tế) đó là nó là ánh xạ của một tệp ảo mà nội dung của nó luôn được khởi tạo bằng các số không.</p>
+<p>Bộ nhớ trong ánh xạ của một tiến trình có thể được chia sẻ với các ánh xạ trong các tiến trình khác (nghĩa là, các mục bảng trang - page-table entries của mỗi tiến trình trỏ đến cùng các trang RAM). Điều này có thể xảy ra theo hai cách:</p>
+<ul class="md-list">
+<li>Khi hai tiến trình ánh xạ cùng một vùng của tệp, chúng chia sẻ cùng các trang bộ nhớ vật lý.</li>
+<li>Một tiến trình con được tạo bởi <code class="inline-code">fork()</code> kế thừa các bản sao từ các ánh xạ của tiến trình cha, và các ánh xạ này tham chiếu đến cùng các trang bộ nhớ vật lý như các ánh xạ tương ứng ở tiến trình cha.</li>
+</ul>
+<p>Khi hai hoặc nhiều tiến trình chia sẻ cùng các trang, mỗi tiến trình có thể thấy các thay đổi đối với nội dung trang được thực hiện bởi các tiến trình khác hay không, tùy thuộc vào việc ánh xạ là riêng tư (private) hay được chia sẻ (shared):</p>
+<ul class="md-list">
+<li>Ánh xạ riêng tư (<code class="inline-code">MAP_PRIVATE</code>): Các sửa đổi đối với nội dung của ánh xạ không hiển thị đối với các tiến trình khác và, đối với ánh xạ tệp, không được ghi ngược lại tệp cơ sở (underlying file). Mặc dù các trang của ánh xạ riêng tư ban đầu được chia sẻ trong các trường hợp được mô tả ở trên, các thay đổi đối với nội dung của ánh xạ vẫn là riêng tư đối với từng tiến trình. Kernel thực hiện điều này bằng cách sử dụng kỹ thuật copy-on-write (ghi khi sao chép) (Mục 24.2.2). Điều này có nghĩa là bất cứ khi nào một tiến trình cố gắng sửa đổi nội dung của một trang, kernel trước tiên sẽ tạo ra một bản sao mới, riêng biệt của trang đó cho tiến trình (và điều chỉnh bảng trang của tiến trình). Vì lý do này, ánh xạ <code class="inline-code">MAP_PRIVATE</code> đôi khi được gọi là ánh xạ riêng tư, copy-on-write.</li>
+<li>Ánh xạ chia sẻ (<code class="inline-code">MAP_SHARED</code>): Các sửa đổi đối với nội dung của ánh xạ hiển thị đối với các tiến trình khác chia sẻ cùng ánh xạ đó và, đối với ánh xạ tệp, được ghi ngược lại tệp cơ sở.</li>
+</ul>
+<p>Hai thuộc tính ánh xạ được mô tả ở trên (tệp so với ẩn và riêng tư so với chia sẻ) có thể được kết hợp theo bốn cách khác nhau, như được tóm tắt trong <a href="#page-141-0" class="doc-anchor-link">Bảng 49-1</a>.</p>
+<p><strong>Bảng 49-1:</strong> Mục đích của các loại ánh xạ bộ nhớ khác nhau</p>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Khả năng hiển thị của</th><th>Loại ánh xạ</th><th></th></tr></thead><tbody><tr><td>các sửa đổi</td><td>Tệp</td><td>Ánh xạ ẩn</td></tr><tr><td>Riêng tư (Private)</td><td>Khởi tạo bộ nhớ từ nội dung của tệp</td><td>Cấp phát bộ nhớ</td></tr><tr><td>Chia sẻ (Shared)</td><td>I/O ánh xạ bộ nhớ; chia sẻ bộ nhớ&lt;br&gt;giữa các tiến trình (IPC)</td><td>Chia sẻ bộ nhớ giữa&lt;br&gt;các tiến trình (IPC)</td></tr></tbody></table></div>
+<p>Bốn loại ánh xạ bộ nhớ khác nhau được tạo và sử dụng như sau:</p>
+<ul class="md-list">
+<li>Ánh xạ tệp riêng tư (Private file mapping): Nội dung của ánh xạ được khởi tạo từ một vùng tệp. Nhiều tiến trình cùng ánh xạ một tệp ban đầu chia sẻ các trang bộ nhớ vật lý giống nhau, nhưng kỹ thuật copy-on-write được áp dụng, do đó các thay đổi đối với ánh xạ bởi một tiến trình sẽ không hiển thị với các tiến trình khác. Mục đích chính của loại ánh xạ này là khởi tạo một vùng bộ nhớ từ nội dung của tệp. Một số ví dụ phổ biến là khởi tạo các đoạn mã (text segments) và dữ liệu đã khởi tạo (initialized data segments) của tiến trình từ các phần tương ứng của tệp thực thi nhị phân (binary executable file) hoặc tệp thư viện chia sẻ (shared library file).</li>
+<li>Ánh xạ ẩn riêng tư (Private anonymous mapping): Mỗi lần gọi <code class="inline-code">mmap()</code> để tạo một ánh xạ ẩn riêng tư sẽ tạo ra một ánh xạ mới tách biệt với (nghĩa là không chia sẻ các trang vật lý với) các ánh xạ ẩn khác được tạo bởi cùng một tiến trình (hoặc tiến trình khác). Mặc dù tiến trình con kế thừa các ánh xạ của tiến trình cha, ngữ nghĩa copy-on-write đảm bảo rằng sau hàm <code class="inline-code">fork()</code>, tiến trình cha và con không nhìn thấy các thay đổi được thực hiện đối với ánh xạ bởi tiến trình kia. Mục đích chính của ánh xạ ẩn riêng tư là cấp phát bộ nhớ mới (đã được lấp đầy bằng số không) cho một tiến trình (ví dụ: <code class="inline-code">malloc()</code> sử dụng <code class="inline-code">mmap()</code> cho mục đích này khi cấp phát các khối bộ nhớ lớn).</li>
+</ul>
+<ul class="md-list">
+<li>Shared file mapping (Ánh xạ tệp chia sẻ): Tất cả các tiến trình (process) cùng ánh xạ (map) một vùng của một tệp sẽ chia sẻ chung các trang (page) bộ nhớ vật lý, được khởi tạo từ một vùng tệp đó. Các sửa đổi đối với nội dung của ánh xạ sẽ được phản ánh trực tiếp vào tệp. Loại ánh xạ này phục vụ hai mục đích. Thứ nhất, nó cho phép thực hiện I/O ánh xạ bộ nhớ (memory-mapped I/O). Điều này có nghĩa là một tệp được tải vào một vùng bộ nhớ ảo (virtual memory) của tiến trình, và các sửa đổi đối với vùng nhớ đó sẽ tự động được ghi vào tệp. Do đó, I/O ánh xạ bộ nhớ cung cấp một phương pháp thay thế cho việc sử dụng các hàm <code class="inline-code">read()</code> và <code class="inline-code">write()</code> khi thực hiện I/O tệp. Mục đích thứ hai của loại ánh xạ này là cho phép các tiến trình không có quan hệ họ hàng chia sẻ một vùng bộ nhớ nhằm thực hiện cơ chế IPC (Inter-Process Communication) (nhanh chóng) theo cách tương tự như các phân đoạn bộ nhớ chia sẻ System V (System V shared memory segments) (Chương <a href="#page-120-0" class="doc-anchor-link">48</a>).</li>
+<li>Shared anonymous mapping (Ánh xạ ẩn chia sẻ): Giống như ánh xạ ẩn riêng tư (private anonymous mapping), mỗi lời gọi <code class="inline-code">mmap()</code> để tạo một ánh xạ ẩn chia sẻ sẽ tạo ra một ánh xạ mới, hoàn toàn riêng biệt và không chia sẻ trang bộ nhớ với bất kỳ ánh xạ nào khác. Điểm khác biệt là các trang của ánh xạ này không áp dụng cơ chế sao chép khi ghi (copy-on-write). Điều này có nghĩa là khi một tiến trình con kế thừa ánh xạ sau một lời gọi <code class="inline-code">fork()</code>, tiến trình cha và tiến trình con sẽ chia sẻ chung các trang RAM, và các thay đổi được thực hiện đối với nội dung của ánh xạ bởi một tiến trình sẽ hiển thị đối với tiến trình còn lại. Ánh xạ ẩn chia sẻ cho phép thực hiện IPC theo cách tương tự như các phân đoạn bộ nhớ chia sẻ System V, nhưng chỉ giữa các tiến trình có quan hệ họ hàng.</li>
+</ul>
+<p>Chúng ta sẽ xem xét chi tiết hơn về từng loại ánh xạ này trong phần còn lại của chương này.</p>
+<p>Các ánh xạ sẽ bị mất khi một tiến trình thực hiện hàm <code class="inline-code">exec()</code>, nhưng sẽ được kế thừa bởi tiến trình con của hàm <code class="inline-code">fork()</code>. Loại ánh xạ (<code class="inline-code">MAP_PRIVATE</code> hoặc <code class="inline-code">MAP_SHARED</code>) cũng được kế thừa.</p>
+<p>Thông tin về tất cả các ánh xạ của một tiến trình có thể xem được trong tệp cụ thể của Linux <code class="inline-code">/proc/PID/maps</code>, mà chúng ta đã mô tả ở Mục <a href="#page-129-0" class="doc-anchor-link">48.5.</a></p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Một công dụng khác của <code class="inline-code">mmap()</code> là dùng với các đối tượng bộ nhớ chia sẻ POSIX (POSIX shared memory objects), cho phép một vùng bộ nhớ được chia sẻ giữa các tiến trình không có quan hệ họ hàng mà không cần phải tạo một tệp đĩa liên kết (như yêu cầu đối với ánh xạ tệp chia sẻ). Chúng ta sẽ mô tả các đối tượng bộ nhớ chia sẻ POSIX trong Chương 54.</p></div></div>
+<h2 id="sec-492-tạo-một-ánh-xạ-mmap-3">49.2 Tạo một ánh xạ: mmap()</h2>
+<p>System Call (System Call) <code class="inline-code">mmap()</code> tạo ra một ánh xạ mới trong không gian địa chỉ ảo (virtual address space) của tiến trình gọi.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-1"><span class="tok-preproc">## include &lt;sys/mman.h&gt;</span>
+<span class="tok-kw">void</span> *mmap(<span class="tok-kw">void</span> *addr, <span class="tok-type">size_t</span> length, <span class="tok-kw">int</span> prot, <span class="tok-kw">int</span> flags, <span class="tok-kw">int</span> fd, off_t offset);
+          Returns starting address of mapping on success, or MAP_FAILED on error</code></pre></div>
+<p>Tham số <code class="inline-code">addr</code> chỉ định địa chỉ ảo nơi ánh xạ sẽ được đặt. Nếu chúng ta chỉ định <code class="inline-code">addr</code> là <code class="inline-code">NULL</code>, kernel sẽ tự chọn một địa chỉ phù hợp cho ánh xạ. Đây là cách được ưu tiên để tạo một ánh xạ. Ngoài ra, chúng ta có thể chỉ định một giá trị khác <code class="inline-code">NULL</code> trong <code class="inline-code">addr</code>, giá trị này được kernel coi như một gợi ý về địa chỉ nên đặt ánh xạ. Trong thực tế, kernel sẽ tối thiểu là làm tròn địa chỉ đến ranh giới trang (page boundary) gần nhất. Dù ở trường hợp nào đi nữa, kernel cũng sẽ chọn một địa chỉ không xung đột với bất kỳ ánh xạ nào đang tồn tại. (Nếu giá trị <code class="inline-code">MAP_FIXED</code> được bao gồm trong <code class="inline-code">flags</code>, thì <code class="inline-code">addr</code> bắt buộc phải căn chỉnh theo trang (page-aligned). Chúng ta sẽ mô tả cờ này ở Mục <a href="#page-163-0" class="doc-anchor-link">49.10.</a>)</p>
+<p>Khi thành công, <code class="inline-code">mmap()</code> trả về địa chỉ bắt đầu của ánh xạ mới. Khi xảy ra lỗi, <code class="inline-code">mmap()</code> trả về <code class="inline-code">MAP_FAILED</code>.</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Trên Linux (và trên hầu hết các bản cài đặt UNIX khác), hằng số <code class="inline-code">MAP_FAILED</code> tương đương với <code class="inline-code">((void <em>) –1)</code>. Tuy nhiên, SUSv3 quy định cụ thể hằng số này vì các chuẩn C không thể đảm bảo rằng <code class="inline-code">((void </em>) –1)</code> khác biệt với giá trị trả về của một lần gọi <code class="inline-code">mmap()</code> thành công.</p></div></div>
+<p>Tham số <code class="inline-code">length</code> chỉ định kích thước của ánh xạ tính bằng byte. Mặc dù <code class="inline-code">length</code> không bắt buộc phải là một bội số của kích thước trang hệ thống (được trả về bởi <code class="inline-code">sysconf(_SC_PAGESIZE)</code>), kernel vẫn tạo các ánh xạ theo đơn vị kích thước này, do đó <code class="inline-code">length</code> trên thực tế sẽ được làm tròn lên thành bội số tiếp theo của kích thước trang.</p>
+<p>Tham số <code class="inline-code">prot</code> là một bit mask chỉ định quyền bảo vệ được thiết lập cho ánh xạ. Nó có thể là <code class="inline-code">PROT_NONE</code> hoặc sự kết hợp (dùng phép toán OR) của bất kỳ ba cờ nào khác được liệt kê trong <a href="#page-143-1" class="doc-anchor-link">Bảng 49-2</a>.</p>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Bảng 49-2: Các giá trị bảo vệ bộ nhớ</th><th></th><th></th></tr></thead><tbody></tbody></table></div>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Giá trị</th><th>Mô tả</th></tr></thead><tbody><tr><td>PROT_NONE</td><td>Vùng nhớ không được phép truy cập</td></tr><tr><td>PROT_READ</td><td>Nội dung của vùng nhớ có thể được đọc</td></tr><tr><td>PROT_WRITE</td><td>Nội dung của vùng nhớ có thể bị sửa đổi</td></tr><tr><td>PROT_EXEC</td><td>Nội dung của vùng nhớ có thể được thực thi</td></tr></tbody></table></div>
+<p>Tham số <code class="inline-code">flags</code> là một bit mask gồm các tùy chọn điều khiển các khía cạnh khác nhau của thao tác ánh xạ. Bắt buộc phải có đúng một trong các giá trị sau nằm trong mask này:</p>
+<h3 id="sec-map_private-4">MAP\_PRIVATE</h3>
+<p>Tạo một ánh xạ riêng tư (private mapping). Các sửa đổi đối với nội dung của vùng nhớ sẽ không hiển thị đối với các tiến trình khác sử dụng cùng ánh xạ đó, và trong trường hợp ánh xạ tệp, sẽ không được phản ánh vào tệp cơ sở bên dưới.</p>
+<h3 id="sec-map_shared-5">MAP\_SHARED</h3>
+<p>Tạo một ánh xạ chia sẻ (shared mapping). Các chỉnh sửa đối với nội dung của vùng nhớ sẽ hiển thị với các tiến trình khác đang ánh xạ cùng vùng nhớ đó với thuộc tính <code class="inline-code">MAP_SHARED</code> và trong trường hợp ánh xạ tệp (file mapping), các thay đổi sẽ được ghi xuống tệp cơ sở (underlying file). Các bản cập nhật cho tệp không được đảm bảo là sẽ diễn ra ngay lập tức; hãy xem phần thảo luận về System Call <code class="inline-code">msync()</code> tại Mục <a href="#page-154-0" class="doc-anchor-link">49.5</a>.</p>
+<p>Ngoài <code class="inline-code">MAP_PRIVATE</code> và <code class="inline-code">MAP_SHARED</code>, các giá trị cờ (flag) khác có thể được kết hợp bằng phép toán OR trong tham số <code class="inline-code">flags</code>. Chúng ta sẽ thảo luận về các cờ này tại Mục <a href="#page-156-0" class="doc-anchor-link">49.6</a> và <a href="#page-163-0" class="doc-anchor-link">49.10</a>.</p>
+<p>Các tham số còn lại, <code class="inline-code">fd</code> và <code class="inline-code">offset</code>, được sử dụng với các ánh xạ tệp (chúng bị bỏ qua đối với ánh xạ ẩn danh - anonymous mapping). Tham số <code class="inline-code">fd</code> là một File Descriptor định danh tệp cần ánh xạ. Tham số <code class="inline-code">offset</code> chỉ định điểm bắt buộc bắt đầu của ánh xạ trong tệp, và phải là một bội số của kích thước trang nhớ hệ thống (system page size). Để ánh xạ toàn bộ tệp, chúng ta sẽ chỉ định <code class="inline-code">offset</code> là 0 và <code class="inline-code">length</code> là kích thước của tệp. Chúng ta sẽ nói nhiều hơn về ánh xạ tệp tại Mục <a href="#page-154-0" class="doc-anchor-link">49.5</a>.</p>
+<h2 id="sec-chi-tiết-hơn-về-bảo-vệ-bộ-nhớ-memory-protection-6">Chi tiết hơn về bảo vệ bộ nhớ (Memory Protection)</h2>
+<p>Như đã lưu ý ở trên, tham số <code class="inline-code">prot</code> của <code class="inline-code">mmap()</code> chỉ định quyền bảo vệ trên một memory mapping mới. Nó có thể chứa giá trị <code class="inline-code">PROT_NONE</code>, hoặc một mặt nạ (mask) gồm một hoặc nhiều cờ <code class="inline-code">PROT_READ</code>, <code class="inline-code">PROT_WRITE</code>, và <code class="inline-code">PROT_EXEC</code>. Nếu một tiến trình cố gắng truy cập vào một vùng nhớ theo cách vi phạm quyền bảo vệ của vùng đó, kernel sẽ gửi tín hiệu <code class="inline-code">SIGSEGV</code> tới tiến trình đó.</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Mặc dù SUSv3 quy định rằng <code class="inline-code">SIGSEGV</code> nên được sử dụng để báo hiệu các trường hợp vi phạm bảo vệ bộ nhớ, nhưng trên một số tiến trình thực thi (implementation), <code class="inline-code">SIGBUS</code> lại được sử dụng thay thế.</p></div></div>
+<p>Một trường hợp sử dụng các trang nhớ được đánh dấu <code class="inline-code">PROT_NONE</code> là làm các trang bảo vệ (guard pages) ở đầu hoặc cuối của một vùng nhớ mà tiến trình đã cấp phát. Nếu tiến trình vô tình bước vào một trong các trang được đánh dấu <code class="inline-code">PROT_NONE</code>, kernel sẽ thông báo cho tiến trình biết thực tế đó bằng cách tạo ra một tín hiệu <code class="inline-code">SIGSEGV</code>.</p>
+<p>Các cơ chế bảo vệ bộ nhớ nằm trong các bảng bộ nhớ ảo riêng tư của tiến trình (process-private virtual memory tables). Do đó, các tiến trình khác nhau có thể ánh xạ cùng một vùng nhớ với các quyền bảo vệ khác nhau.</p>
+<p>Quyền bảo vệ bộ nhớ có thể được thay đổi bằng cách sử dụng System Call <code class="inline-code">mprotect()</code> (Mục 50.1).</p>
+<p>Trên một số tiến trình thực thi UNIX, các quyền thực tế được thiết lập trên các trang của một ánh xạ có thể không hoàn toàn giống với các quyền được chỉ định trong <code class="inline-code">prot</code>. Cụ thể, những hạn chế về độ chi tiết bảo vệ của phần cứng nền tảng (ví dụ: các kiến trúc x86-32 cũ) đồng nghĩa với việc trên nhiều tiến trình thực thi UNIX, <code class="inline-code">PROT_READ</code> đồng nghĩa với <code class="inline-code">PROT_EXEC</code> và ngược lại; và trên một số tiến trình thực thi, việc chỉ định <code class="inline-code">PROT_WRITE</code> đồng nghĩa với <code class="inline-code">PROT_READ</code>. Tuy nhiên, các ứng dụng không nên phụ thuộc vào hành vi này; <code class="inline-code">prot</code> luôn phải chỉ định chính xác các quyền bảo vệ bộ nhớ được yêu cầu.</p>
+<p>Các kiến trúc x86-32 hiện đại cung cấp hỗ trợ phần cứng để đánh dấu các bảng trang (page tables) là NX (no-execute), và kể từ kernel 2.6.8, Linux đã tận dụng tính năng này để tách biệt đúng đắn các quyền <code class="inline-code">PROT_READ</code> và <code class="inline-code">PROT_EXEC</code> trên Linux/x86-32.</p>
+<h2 id="sec-các-ràng-buộc-căn-chỉnh-được-quy-định-trong-tiêu-chuẩn-đối-với-offset-và-addr-7">Các ràng buộc căn chỉnh được quy định trong tiêu chuẩn đối với offset và addr</h2>
+<p>SUSv3 quy định rằng đối số <code class="inline-code">offset</code> của hàm mmap() phải được căn chỉnh theo trang (page-aligned), và đối số <code class="inline-code">addr</code> cũng phải được căn chỉnh theo trang nếu chỉ định cờ <code class="inline-code">MAP_FIXED</code>. Linux tuân thủ các yêu cầu này. Tuy nhiên, người ta sau đó nhận thấy rằng các yêu cầu của SUSv3 khác với các tiêu chuẩn trước đó, vốn áp đặt các yêu cầu lỏng lẻo hơn đối với các đối số này. Hệ quả từ câu chữ của SUSv3 là làm cho (một cách không cần thiết) một số triển động từng tuân thủ tiêu chuẩn trước đây trở thành không tuân thủ. SUSv4 quay trở lại với yêu cầu lỏng lẻo hơn:</p>
+<ul class="md-list">
+<li>Một bản triển khai (implementation) có thể yêu cầu <code class="inline-code">offset</code> phải là bội số của kích thước trang hệ thống (system page size).</li>
+<li>Nếu <code class="inline-code">MAP_FIXED</code> được chỉ định, thì bản triển khai có thể yêu cầu <code class="inline-code">addr</code> phải được căn chỉnh theo trang.</li>
+<li>Nếu <code class="inline-code">MAP_FIXED</code> được chỉ định và <code class="inline-code">addr</code> khác không, thì <code class="inline-code">addr</code> và <code class="inline-code">offset</code> phải có cùng phần dư khi chia cho kích thước trang hệ thống.</li>
+</ul>
+<p>Một tình huống tương tự phát sinh đối với đối số <code class="inline-code">addr</code> của các hàm mprotect(), msync(), và munmap(). SUSv3 quy định rằng đối số này phải được căn chỉnh theo trang. SUSv4 nêu rằng bản triển khai có thể yêu cầu đối số này phải được căn chỉnh theo trang.</p>
+<h2 id="sec-chương-trình-ví-dụ-8">Chương trình ví dụ</h2>
+<p><a href="#page-167-0" class="doc-anchor-link">Liệt kê 49-1</a> minh họa việc sử dụng hàm mmap() để tạo một ánh xạ tệp riêng tư (private file mapping). Chương trình này là một phiên bản đơn giản của lệnh cat(1). Nó ánh xạ (toàn bộ) tệp được chỉ định trong đối số dòng lệnh của nó, và sau đó ghi nội dung của vùng ánh xạ ra đầu ra chuẩn (standard output).</p>
+<p><strong>Liệt kê 49-1:</strong> Sử dụng mmap() để tạo một ánh xạ tệp riêng tư</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-2">–––––––––––––––––––––––––––––––––––––––––––––––––––––––––––– mmap/mmcat.c
+## include &lt;sys/mman.h&gt;
+## include &lt;sys/stat.h&gt;
+## include &lt;fcntl.h&gt;
+## include "tlpi_hdr.h"
+int
+main(int argc, char *argv[])
+{
+ char *addr;
+ int fd;
+ struct stat sb;
+ if (argc != 2 || strcmp(argv[1], "--help") == 0)
+ usageErr("%s file\n", argv[0]);
+ fd = open(argv[1], O_RDONLY);
+ if (fd == -1)
+ errExit("open");</code></pre></div>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-3"> /* Lấy kích thước của tệp và sử dụng nó để chỉ định kích thước
+ của vùng ánh xạ và kích thước của bộ đệm cần ghi */
+ if (fstat(fd, &amp;sb) == -1)
+ errExit("fstat");
+ addr = mmap(NULL, sb.st_size, PROT_READ, MAP_PRIVATE, fd, 0);
+ if (addr == MAP_FAILED)
+ errExit("mmap");
+ if (write(STDOUT_FILENO, addr, sb.st_size) != sb.st_size)
+ fatal("partial/failed write");
+ exit(EXIT_SUCCESS);
+}
+–––––––––––––––––––––––––––––––––––––––––––––––––––––––––––– mmap/mmcat.c</code></pre></div>
+<h2 id="sec-493-hủy-ánh-xạ-một-vùng-đã-ánh-xạ-munmap-9">49.3 Hủy ánh xạ một vùng đã ánh xạ: munmap()</h2>
+<p>System Call munmap() thực hiện thao tác ngược lại với mmap(), gỡ bỏ một ánh xạ khỏi không gian địa chỉ ảo (virtual address space) của tiến trình gọi (calling process).</p>
+<h2 id="sec-include-sysmmanh-10">include &lt;sys/mman.h&gt;</h2>
+<p>int munmap(void *addr, size_t length);</p>
+<p>Trả về 0 khi thành công, hoặc –1 khi lỗi</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-4', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-4">
+Đối số `addr` là địa chỉ bắt đầu của dải địa chỉ cần hủy ánh xạ. Nó phải được căn chỉnh theo biên trang (page boundary). (SUSv3 quy định rằng `addr` phải được căn chỉnh theo trang. SUSv4 nêu rằng bản triển khai có thể yêu cầu đối số này phải được căn chỉnh theo trang).
+
+Đối số `length` là một số nguyên không âm chỉ định kích thước (tính bằng byte) của vùng cần hủy ánh xạ. Dải địa chỉ lên đến bội số tiếp theo của kích thước trang hệ thống sẽ bị hủy ánh xạ.
+
+Thông thường, chúng ta hủy ánh xạ toàn bộ một vùng ánh xạ. Do đó, chúng ta chỉ định `addr` là địa chỉ được trả về bởi lời gọi mmap() trước đó, và chỉ định giá trị `length` giống như đã dùng trong lời gọi mmap(). Dưới đây là một ví dụ:
+</code></pre></div>
+<p>addr = mmap(NULL, length, PROT_READ | PROT_WRITE, MAP_PRIVATE, fd, 0);</p>
+<p>if (addr == MAP_FAILED)</p>
+<p>errExit(&quot;mmap&quot;);</p>
+<p>/<em> Mã nguồn làm việc với vùng được ánh xạ </em>/</p>
+<p>if (munmap(addr, length) == -1)</p>
+<p>errExit(&quot;munmap&quot;);</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-5', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-5">
+Ngoài ra, chúng ta có thể hủy ánh xạ một phần của vùng ánh xạ, trong trường hợp đó vùng ánh xạ sẽ bị thu nhỏ lại hoặc bị cắt đôi, tùy thuộc vào vị trí xảy ra việc hủy ánh xạ. Cũng có thể chỉ định một dải địa chỉ trải dài qua nhiều vùng ánh xạ, trong trường hợp đó tất cả các vùng ánh xạ đó sẽ bị hủy ánh xạ.
+
+Nếu không có vùng ánh xạ nào nằm trong dải địa chỉ được chỉ định bởi `addr` và `length`, thì munmap() không có tác dụng gì và trả về 0 (thành công).
+
+Trong quá trình hủy ánh xạ, kernel sẽ gỡ bỏ mọi khóa bộ nhớ (memory lock) mà tiến trình đang giữ cho dải địa chỉ được chỉ định. (Khóa bộ nhớ được thiết lập bằng cách sử dụng mlock() hoặc mlockall(), như được mô tả trong Mục 50.2).
+
+Tất cả các ánh xạ của một tiến trình sẽ tự động bị hủy ánh xạ khi tiến trình đó kết thúc (terminate) hoặc thực thi lời gọi exec().
+
+Để đảm bảo rằng nội dung của một ánh xạ tệp chia sẻ (shared file mapping) được ghi xuống tệp cơ sở (underlying file), cần thực hiện một lời gọi tới msync() (Mục [49.5](#page-154-0)) trước khi hủy ánh xạ bằng munmap().
+</code></pre></div>
+<h2 id="sec-494-ánh-xạ-tệp-file-mappings-11">49.4 Ánh xạ tệp (File Mappings)</h2>
+<p>Để tạo một ánh xạ tệp, chúng ta thực hiện các bước sau:</p>
+<ul class="md-list">
+<li>1. Lấy một bộ mô tả tệp (File Descriptor - fd) cho tệp, thường thông qua một lời gọi tới open().</li>
+<li>2. Truyền bộ mô tả tệp đó làm đối số <code class="inline-code">fd</code> trong lời gọi tới mmap().</li>
+</ul>
+<p>Kết quả của các bước này là mmap() ánh xạ nội dung của tệp đang mở vào không gian địa chỉ của tiến trình gọi. Một khi mmap() đã được gọi, chúng ta có thể đóng bộ mô tả tệp mà không ảnh hưởng đến vùng ánh xạ. Tuy nhiên, trong một số trường hợp, việc giữ cho bộ mô tả tệp này mở có thể hữu ích—ví dụ, hãy xem <a href="#page-167-0" class="doc-anchor-link">Liệt kê 49-1</a> và cả Chương 54.</p>
+<blockquote class="md-quote">Cũng giống như các tệp đĩa (disk file) thông thường, chúng ta có thể sử dụng hàm <code class="inline-code">mmap()</code> để ánh xạ (map) nội dung của các thiết bị thực và ảo khác nhau, chẳng hạn như ổ đĩa cứng, ổ đĩa quang, và <code class="inline-code">/dev/mem</code>.</blockquote>
+<p>Tệp được trỏ tới bởi bộ mô tả tệp (File Descriptor - fd) bắt buộc phải được mở với các quyền phù hợp với các giá trị được chỉ định trong <code class="inline-code">prot</code> và <code class="inline-code">flags</code>. Cụ thể, tệp luôn phải được mở ở chế độ đọc (reading), và nếu <code class="inline-code">PROT_WRITE</code> cùng với <code class="inline-code">MAP_SHARED</code> được chỉ định trong <code class="inline-code">flags</code>, thì tệp đó bắt buộc phải được mở ở cả hai chế độ đọc và ghi (reading and writing).</p>
+<p>Tham số <code class="inline-code">offset</code> chỉ định byte bắt đầu của vùng cần ánh xạ từ tệp, và bắt buộc phải là bội số của kích thước trang hệ thống (system page size). Việc chỉ định <code class="inline-code">offset</code> là 0 sẽ khiến tệp được ánh xạ từ điểm khởi đầu. Tham số <code class="inline-code">length</code> chỉ định số lượng byte cần ánh xạ. Sự kết hợp giữa hai tham số <code class="inline-code">offset</code> và <code class="inline-code">length</code> sẽ quyết định vùng nào của tệp được ánh xạ vào bộ nhớ (memory), như được minh họa trong Hình 49-1.</p>
+<blockquote class="md-quote">Trên Linux, các trang (page) của một ánh xạ tệp (file mapping) sẽ được đưa vào bộ nhớ (mapped in) ngay tại thời điểm truy cập đầu tiên. Điều này có nghĩa là nếu các thay đổi được thực hiện đối với một vùng tệp sau lệnh gọi <code class="inline-code">mmap()</code>, nhưng trước khi phần tương ứng (tức là trang) của ánh xạ được truy cập, thì các thay đổi đó có thể hiển thị đối với tiến trình (process), nếu trang đó chưa được tải vào bộ nhớ từ trước. Hành vi này phụ thuộc vào cài đặt cụ thể của hệ thống (implementation-dependent); các ứng dụng có khả năng diportable (portable) nên tránh việc phụ thuộc vào một hành vi kernel cụ thể trong trường hợp này.</blockquote>
+<h3 id="sec-4941-ánh-xạ-tệp-riêng-tư-private-file-mappings-12">49.4.1 Ánh xạ Tệp Riêng tư (Private File Mappings)</h3>
+<p>Hai mục đích phổ biến nhất của ánh xạ tệp riêng tư (private file mapping) bao gồm:</p>
+<p>Cho phép nhiều tiến trình (process) cùng thực thi một chương trình hoặc sử dụng chung một thư viện chia sẻ (shared library) để cùng chia sẻ một phân đoạn mã (text segment) (chỉ đọc), vốn được ánh xạ từ phần tương ứng của tệp thực thi hoặc tệp thư viện bên dưới.</p>
+<p>Mặc dù phân đoạn mã thực thi thông thường được bảo vệ để chỉ cho phép quyền đọc và thực thi (<code class="inline-code">PROT_READ | PROT_EXEC</code>), nó lại được ánh xạ bằng cách sử dụng <code class="inline-code">MAP_PRIVATE</code> thay vì <code class="inline-code">MAP_SHARED</code>. Lý do là một trình gỡ lỗi (debugger) hoặc một chương trình tự sửa đổi mã (self-modifying program) có thể thay đổi mã chương trình (sau khi đã thay đổi quyền bảo vệ trên bộ nhớ), và những thay đổi như vậy không được phép lan truyền ngược lại tệp gốc hoặc ảnh hưởng đến các tiến trình khác.</p>
+<p>Để ánh xạ phân đoạn dữ liệu đã được khởi tạo (initialized data segment) của một tệp thực thi hoặc thư viện chia sẻ. Các ánh xạ này được thiết lập ở chế độ riêng tư (private) nhằm đảm bảo mọi chỉnh sửa đối với nội dung của phân đoạn dữ liệu được ánh xạ sẽ không bị lan truyền ngược lại tệp gốc.</p>
+<p>Cả hai cách sử dụng <code class="inline-code">mmap()</code> này thông thường đều vô hình đối với một chương trình, bởi vì các ánh xạ này được tạo ra bởi trình nạp chương trình (program loader) và bộ liên kết động (dynamic linker). Ví dụ về cả hai loại ánh xạ có thể được quan sát trong phần đầu ra của <code class="inline-code">/proc/PID/maps</code> được trình bày tại Mục <a href="#page-129-0" class="doc-anchor-link">48.5.</a></p>
+<p>Một mục đích ít phổ biến hơn của ánh xạ tệp riêng tư là để đơn giản hóa logic đầu vào tệp (file input logic) của một chương trình. Điều này tương tự như việc sử dụng ánh xạ tệp chia sẻ cho cơ chế I/O ánh xạ bộ nhớ (memory-mapped I/O) (được mô tả ở phần tiếp theo), nhưng chỉ hỗ trợ cho phần đầu vào của tệp (file input).</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-6', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-6">
+Process virtual
+memory
+┌─────────┐
+▲         │         │
+│         ├─────────┤─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ -┐
+increasing    │         │
+memory address │ mapped  │                             │
+│         │ region  │
+│         │         │
+address ──────&gt;├─────────┤─ ─ ─ ─ ─ ─ -┐
+returned       │         │             │               │
+by mmap()      │         │             │
+└─────────┘             │               │
+│
+◄── offset ──┘ ◄── length ───┤│
+│
+┌───────────────┴───────────────┘
+│         │  mapped   │         │
+│         │  region   │         │
+└─────────┴───────────┴─────────┘
+Open file (fd)
+</code></pre></div>
+<p><strong>Hình 49-1:</strong> Tổng quan về tệp ánh xạ bộ nhớ (memory-mapped file)</p>
+<h3 id="sec-4942-vùng-nhớ-ánh-xạ-file-chia-sẻ-shared-file-mappings-13">49.4.2 Vùng nhớ ánh xạ file chia sẻ (Shared File Mappings)</h3>
+<p>Khi nhiều tiến trình (process) tạo các ánh xạ chia sẻ (shared mapping) của cùng một vùng file, tất cả chúng đều chia sẻ chung các trang (page) bộ nhớ vật lý. Ngoài ra, mọi sửa đổi đối với nội dung của vùng ánh xạ sẽ được phản ánh trực tiếp vào file. Trên thực tế, file được đối xử như một thiết bị lưu trữ phân trang (paging store) cho vùng bộ nhớ này, như được minh họa trong <a href="#page-149-1" class="doc-anchor-link">Hình 49-2</a>. (Chúng tôi đơn giản hóa sơ đồ này bằng cách lược bỏ chi tiết rằng các trang được ánh xạ thường không nằm liên tục trong bộ nhớ vật lý).</p>
+<p>Các vùng nhớ ánh xạ file chia sẻ phục vụ hai mục đích chính: I/O ánh xạ bộ nhớ (memory-mapped I/O) và IPC (Inter-Process Communication - Giao tiếp giữa các tiến trình). Chúng ta sẽ xem xét từng mục đích này dưới đây.</p>
+<div class="mermaid-card" id="card-code-snip-7"><div class="mermaid-card-header"><div class="mermaid-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="mermaid-lang-badge">📊 MERMAID</span></div><div class="mermaid-header-actions"><button class="btn-mermaid-toggle" onclick="toggleMermaidSource('code-snip-7', this)">Mã nguồn</button><button class="btn-copy-code" onclick="copyCode('code-snip-7', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div></div><div class="mermaid-body"><div class="mermaid-viewport" id="viewport-code-snip-7"><div class="mermaid-render-target" id="render-code-snip-7" data-snippet-id="code-snip-7"><div class="mermaid-loading"><span class="mermaid-spinner"></span><span>Đang dựng sơ đồ...</span></div></div></div><div class="mermaid-source-wrapper" id="source-code-snip-7" style="display: none;"><pre class="ascii-art"><code id="code-snip-7">
+graph LR
+subgraph PA["Bảng trang&lt;br/&gt;Tiến trình A&lt;br/&gt;(Process A page table)"]
+PA1[" "]
+PA2["Các mục PT&lt;br/&gt;cho vùng&lt;br/&gt;được ánh xạ"]
+PA3[" "]
+end
+
+subgraph PM["Bộ nhớ&lt;br/&gt;vật lý&lt;br/&gt;(Physical memory)"]
+PM1[" "]
+PM2["Các trang&lt;br/&gt;được ánh xạ"]
+PM3[" "]
+end
+
+subgraph PB["Bảng trang&lt;br/&gt;Tiến trình B&lt;br/&gt;(Process B page table)"]
+PB1[" "]
+PB2["Các mục PT&lt;br/&gt;cho vùng&lt;br/&gt;được ánh xạ"]
+PB3[" "]
+end
+
+subgraph OF["File mở&lt;br/&gt;(Open file)"]
+OF1[" "]
+OF2["Vùng của file&lt;br/&gt;được ánh xạ"]
+OF3[" "]
+end
+
+PA2 --&gt; PM2
+PB2 --&gt; PM2
+
+PM2 &lt;--&gt;|"I/O được quản lý&lt;br/&gt;bởi kernel"| OF2
+</code></pre></div></div></div>
+<p><strong>Hình 49-2:</strong> Hai tiến trình với một vùng ánh xạ chia sẻ của cùng một vùng file</p>
+<h2 id="sec-io-ánh-xạ-bộ-nhớ-memory-mapped-io-14">I/O ánh xạ bộ nhớ (Memory-mapped I/O)</h2>
+<p>Vì nội dung của vùng ánh xạ file chia sẻ được khởi tạo từ file, và bất kỳ sửa đổi nào đối với nội dung ánh xạ cũng được tự động cập nhật vào file, chúng ta có thể thực hiện file I/O đơn giản bằng cách truy cập các byte bộ nhớ, dựa vào kernel để đảm bảo rằng các thay đổi đối với bộ nhớ được truyền tải (propagate) đến file được ánh xạ. (Thông thường, một chương trình sẽ định nghĩa một kiểu dữ liệu có cấu trúc tương ứng với nội dung của file trên đĩa, sau đó sử dụng kiểu dữ liệu đó để ép kiểu (cast) nội dung của vùng ánh xạ). Kỹ thuật này được gọi là I/O ánh xạ bộ nhớ (memory-mapped I/O), và là một giải pháp thay thế cho việc sử dụng các System Call <code class="inline-code">read()</code> và <code class="inline-code">write()</code> để truy cập nội dung file.</p>
+<p>Memory-mapped I/O có hai ưu điểm tiềm năng:</p>
+<ul class="md-list">
+<li>Bằng cách thay thế các System Call <code class="inline-code">read()</code> và <code class="inline-code">write()</code> bằng các thao tác truy cập bộ nhớ, nó có thể đơn giản hóa logic của một số ứng dụng.</li>
+<li>Trong một số trường hợp, nó có thể mang lại hiệu năng tốt hơn so với file I/O thực hiện thông qua các System Call I/O thông thường.</li>
+</ul>
+<p>Lý do tại sao memory-mapped I/O có thể mang lại lợi ích về hiệu năng như sau:</p>
+<ul class="md-list">
+<li>Một thao tác <code class="inline-code">read()</code> hoặc <code class="inline-code">write()</code> thông thường liên quan đến hai lần chuyển dữ liệu (transfer): một lần giữa file và bộ đệm cache của kernel (kernel buffer cache), và lần thứ hai giữa buffer cache và bộ đệm không gian người dùng (user-space buffer). Việc sử dụng <code class="inline-code">mmap()</code> loại bỏ lần chuyển dữ liệu thứ hai này. Đối với dữ liệu đầu vào (input), dữ liệu sẵn sàng cho tiến trình người dùng (user process) ngay khi kernel ánh xạ các khối file tương ứng vào bộ nhớ. Đối với dữ liệu đầu ra (output), tiến trình người dùng chỉ cần sửa đổi nội dung bộ nhớ, sau đó có thể dựa vào trình quản lý bộ nhớ của kernel (kernel memory manager) để tự động cập nhật file gốc.</li>
+<li>Ngoài việc tiết kiệm một lần chuyển dữ liệu giữa không gian kernel (kernel space) và không gian người dùng (user space), <code class="inline-code">mmap()</code> còn có thể cải thiện hiệu năng bằng cách giảm nhu cầu sử dụng bộ nhớ. Khi sử dụng <code class="inline-code">read()</code> hoặc <code class="inline-code">write()</code>, dữ liệu được duy trì trong hai bộ đệm: một ở user space và một ở kernel space. Khi sử dụng <code class="inline-code">mmap()</code>, một bộ đệm duy nhất được chia sẻ giữa kernel space và user space. Hơn nữa, nếu nhiều tiến trình đang thực hiện I/O trên cùng một file, thì bằng cách sử dụng <code class="inline-code">mmap()</code>, tất cả chúng có thể chia sẻ chung một bộ đệm kernel, dẫn đến việc tiết kiệm bộ nhớ bổ sung.</li>
+</ul>
+<p>Lợi ích hiệu năng từ memory-mapped I/O có nhiều khả năng đạt được nhất khi thực hiện các thao tác truy cập ngẫu nhiên lặp đi lặp lại trên một file lớn. Nếu chúng ta thực hiện truy cập tuần tự (sequential access) vào một file, thì <code class="inline-code">mmap()</code> có lẽ sẽ mang lại ít hoặc không có sự cải thiện nào so với <code class="inline-code">read()</code> và <code class="inline-code">write()</code>, giả sử rằng chúng ta thực hiện I/O bằng các kích thước bộ đệm đủ lớn để tránh việc phải gọi một số lượng lớn các System Call I/O. Lý do có ít lợi ích về hiệu năng là bất kể chúng ta sử dụng kỹ thuật nào, toàn bộ nội dung của file sẽ được chuyển giữa đĩa và bộ nhớ đúng một lần, và hiệu quả đạt được từ việc loại bỏ một lần chuyển dữ liệu giữa user space và kernel space cũng như giảm việc sử dụng bộ nhớ thường không đáng kể so với thời gian cần thiết cho disk I/O.</p>
+<blockquote class="md-quote">Memory-mapped I/O cũng có thể có các nhược điểm. Đối với các thao tác I/O nhỏ, chi phí của memory-mapped I/O (ví dụ: khởi tạo ánh xạ, xử lý lỗi trang - page fault, hủy ánh xạ, và cập nhật bộ đệm chuyển đổi địa chỉ TLB - Translation Lookaside Buffer của đơn vị quản lý bộ nhớ phần cứng - MMU) thực tế có thể cao hơn so với một lệnh <code class="inline-code">read()</code> hoặc <code class="inline-code">write()</code> đơn giản. Thêm vào đó, đôi khi kernel có thể gặp khó khăn trong việc xử lý hiệu quả quá trình ghi lùi (write-back) đối với các vùng ánh xạ có quyền ghi (writable mapping) (việc sử dụng <code class="inline-code">msync()</code> hoặc <code class="inline-code">sync_file_range()</code> có thể giúp cải thiện hiệu quả trong trường hợp này).</blockquote>
+<h2 id="sec-ipc-sử-dụng-ánh-xạ-tệp-chia-sẻ-shared-file-mapping-15">IPC sử dụng ánh xạ tệp chia sẻ (shared file mapping)</h2>
+<p>Vì tất cả các process (tiến trình) có chung một ánh xạ tới cùng một vùng tệp đều chia sẻ chung các trang bộ nhớ vật lý (physical memory pages), nên công dụng thứ hai của ánh xạ tệp chia sẻ là dùng làm phương pháp IPC (Interprocess Communication - giao tiếp liên tiến trình) (tốc độ cao). Tính năng phân biệt loại vùng nhớ chia sẻ này với đối tượng System V shared memory (Bộ nhớ chia sẻ System V) (Chương <a href="#page-120-0" class="doc-anchor-link">48</a>) là các thay đổi đối với nội dung của vùng nhớ sẽ được ghi đồng bộ xuống tệp được ánh xạ ở bên dưới (underlying mapped file). Tính năng này rất hữu ích trong các ứng dụng yêu cầu nội dung bộ nhớ chia sẻ phải được duy trì (persist) qua các lần khởi động lại của ứng dụng hoặc hệ thống.</p>
+<h2 id="sec-chương-trình-ví-dụ-16">Chương trình ví dụ</h2>
+<p><a href="#page-167-1" class="doc-anchor-link">Listing 49-2</a> cung cấp một ví dụ đơn giản về việc sử dụng <code class="inline-code">mmap()</code> để tạo một ánh xạ tệp chia sẻ. Chương trình này bắt đầu bằng cách ánh xạ tệp được chỉ định trong đối số dòng lệnh (command-line argument) đầu tiên của nó. Sau đó, nó in ra giá trị của chuỗi nằm ở phần đầu của vùng được ánh xạ. Cuối cùng, nếu đối số dòng lệnh thứ hai được cung cấp, chuỗi đó sẽ được sao chép vào vùng nhớ chia sẻ.</p>
+<p>Nhật ký phiên shell sau đây minh họa việc sử dụng chương trình này. Chúng ta bắt đầu bằng cách tạo một tệp 1024 byte được điền các giá trị không (zeros):</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-8', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-8">
+$ dd if=/dev/zero of=s.txt bs=1 count=1024
+1024+0 records in
+1024+0 records out
+</code></pre></div>
+<p>Sau đó, chúng ta sử dụng chương trình của mình để ánh xạ tệp và sao chép một chuỗi vào vùng được ánh xạ:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-9', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-9">
+$ ./t_mmap s.txt hello
+Current string=
+Copied "hello" to shared memory
+</code></pre></div>
+<p>Chương trình không hiển thị gì cho chuỗi hiện tại vì giá trị ban đầu của tệp được ánh xạ bắt đầu bằng một byte null (tức là chuỗi có độ dài bằng không).</p>
+<p>Tiếp theo, chúng ta sử dụng lại chương trình để ánh xạ tệp và sao chép một chuỗi mới vào vùng được ánh xạ:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-10', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-10">
+$ ./t_mmap s.txt goodbye
+Current string=hello
+Copied "goodbye" to shared memory
+</code></pre></div>
+<p>Cuối cùng, chúng ta kết xuất (dump) nội dung của tệp, 8 ký tự trên mỗi dòng, để xác minh nội dung của nó:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-11', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-11">
+$ od -c -w8 s.txt
+0000000 g o o d b y e nul
+0000010 nul nul nul nul nul nul nul nul
+*
+0002000
+</code></pre></div>
+<p>Chương trình đơn giản của chúng ta không sử dụng bất kỳ cơ chế nào để đồng bộ hóa việc truy cập vào tệp được ánh xạ bởi nhiều process. Tuy nhiên, các ứng dụng thực tế thường cần đồng bộ hóa quyền truy cập vào các ánh xạ chia sẻ. Việc này có thể được thực hiện bằng nhiều kỹ thuật khác nhau, bao gồm semaphore (Chương <a href="#page-88-0" class="doc-anchor-link">47</a> và 53) và khóa tệp (file locking) (Chương 55).</p>
+<p>Chúng tôi giải thích về system call (lời hệ thống) <code class="inline-code">msync()</code> được sử dụng trong <a href="#page-167-1" class="doc-anchor-link">Listing 49-2</a> tại Mục <a href="#page-154-0" class="doc-anchor-link">49.5.</a></p>
+<p><strong>Listing 49-2:</strong> Sử dụng mmap() để tạo một ánh xạ tệp chia sẻ</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-12', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-12">
+––––––––––––––––––––––––––––––––––––––––––––––––––––––––––– mmap/t_mmap.c
+
+## include &lt;sys/mman.h&gt;
+
+## include &lt;fcntl.h&gt;
+
+## include "tlpi_hdr.h"
+
+## define MEM_SIZE 10
+
+int
+main(int argc, char *argv[])
+{
+char *addr;
+int fd;
+if (argc &lt; 2 || strcmp(argv[1], "--help") == 0)
+usageErr("%s file [new-value]\n", argv[0]);
+fd = open(argv[1], O_RDWR);
+if (fd == -1)
+errExit("open");
+</code></pre></div>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-13', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-13">
+addr = mmap(NULL, MEM_SIZE, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+if (addr == MAP_FAILED)
+errExit("mmap");
+if (close(fd) == -1) /* Không cần dùng 'fd' nữa */
+errExit("close");
+printf("Current string=%.*s\n", MEM_SIZE, addr);
+/* Thực hành bảo mật: xuất tối đa MEM_SIZE byte */
+if (argc &gt; 2) { /* Cập nhật nội dung của vùng nhớ */
+if (strlen(argv[2]) &gt;= MEM_SIZE)
+cmdLineErr("'new-value' quá lớn\n");
+memset(addr, 0, MEM_SIZE); /* Xóa sạch vùng nhớ về 0 */
+strncpy(addr, argv[2], MEM_SIZE - 1);
+if (msync(addr, MEM_SIZE, MS_SYNC) == -1)
+errExit("msync");
+printf("Đã sao chép \"%s\" vào bộ nhớ chia sẻ\n", argv[2]);
+}
+exit(EXIT_SUCCESS);
+}
+––––––––––––––––––––––––––––––––––––––––––––––––––––––––––– mmap/t_mmap.c
+</code></pre></div>
+<h3 id="sec-4943-các-trường-hợp-biên-boundary-cases-17">49.4.3 Các Trường Hợp Biên (Boundary Cases)</h3>
+<p>Trong nhiều trường hợp, kích thước của một vùng ánh xạ (mapping) là một bội số của kích thước trang hệ thống (system page size), và vùng ánh xạ này nằm hoàn toàn trong giới hạn của tệp được ánh xạ (mapped file). Tuy nhiên, điều này không phải lúc nào cũng xảy ra, và chúng ta sẽ xem xét điều gì xảy ra khi các điều kiện này không được thỏa mãn.</p>
+<p>Hình 49-3 mô tả trường hợp vùng ánh xạ nằm hoàn toàn trong giới hạn của tệp, nhưng kích thước của vùng này không phải là bội số của kích thước trang hệ thống (mà chúng ta giả định là 4096 byte cho mục đích thảo luận này).</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-14', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-14">
+mmap(0, 6000, prot, MAP_SHARED, fd, 0);
+
+byte offset:  0                           5999 6000    8191 8192
+┌─────────────────────────────────┬────────────┐
+Memory     │  requested size of mapping      │ remainder  │
+region     │                                 │  of page   │
+└─────────────────────────────────┴────────────┘
+◄─────────────────────────────────►◄────────────────────►
+│  accessible, mapped to file     │   references
+│                                 │   yield SIGSEGV
+│                                 │
+┌─────────────────────────────────┬────────┐
+Mapped file│   actual mapped region of file  │unmapped│
+(9500 bytes)│                                 │        │
+└─────────────────────────────────┴────────┘
+file offset: 0                           8191 8192    9499
+</code></pre></div>
+<p><strong>Hình 49-3:</strong> Ánh xạ bộ nhớ có chiều dài không phải là bội số của kích thước trang hệ thống</p>
+<p>Vì kích thước của vùng ánh xạ không phải là bội số của kích thước trang hệ thống, nó được làm tròn lên (rounded up) thành bội số tiếp theo của kích thước trang hệ thống. Do tệp lớn hơn kích thước sau khi được làm tròn này, các byte tương ứng của tệp được ánh xạ như minh họa trong Hình 49-3.</p>
+<p>Các cố gắng truy cập vào các byte vượt quá phần cuối của vùng ánh xạ sẽ dẫn đến việc tạo ra một tín hiệu <code class="inline-code">SIGSEGV</code> (giả sử rằng không có vùng ánh xạ nào khác tại vị trí đó). Hành vi mặc định đối với tín hiệu này là chấm dứt tiến trình (terminate the process) cùng với việc tạo tệp lõm (core dump).</p>
+<p>Khi vùng ánh xạ kéo dài vượt quá phần cuối của tệp cơ sở (xem <a href="#page-153-0" class="doc-anchor-link">Hình 49-4</a>), tình hình trở nên phức tạp hơn. Như trước đây, do kích thước của vùng ánh xạ không phải là bội số của kích thước trang hệ thống, nó được làm tròn lên. Tuy nhiên, trong trường hợp này, mặc dù các byte trong vùng được làm tròn lên (tức là từ byte 2200 đến 4095 trong sơ đồ) có thể truy cập được, nhưng chúng không được ánh xạ tới tệp cơ sở (vì không có byte tương ứng tồn tại trong tệp). Thay vào đó, chúng được khởi tạo về giá trị 0 (SUSv3 yêu cầu điều này). Dù vậy, các byte này vẫn sẽ được chia sẻ với các tiến trình khác đang ánh xạ tệp đó, nếu chúng chỉ định một đối số chiều dài (length argument) đủ lớn. Các thay đổi đối với các byte này không được ghi vào tệp.</p>
+<p>Nếu vùng ánh xạ bao gồm các trang vượt ra ngoài vùng được làm tròn lên (tức là từ byte 4096 trở đi trong <a href="#page-153-0" class="doc-anchor-link">Hình 49-4</a>), thì các cố gắng truy cập vào các địa chỉ trong các trang này sẽ dẫn đến việc tạo ra tín hiệu <code class="inline-code">SIGBUS</code>, cảnh báo tiến trình rằng không có vùng nào của tệp tương ứng với các địa chỉ này. Giống như trước, các cố gắng truy cập vào các địa chỉ vượt quá phần cuối của vùng ánh xạ sẽ dẫn đến việc tạo ra tín hiệu <code class="inline-code">SIGSEGV</code>.</p>
+<p>Từ mô tả trên, có vẻ như việc tạo ra một vùng ánh xạ có kích thước vượt quá kích thước của tệp cơ sở là vô nghĩa. Tuy nhiên, bằng cách mở rộng kích thước của tệp (ví dụ: sử dụng <code class="inline-code">ftruncate()</code> hoặc <code class="inline-code">write()</code>), chúng ta có thể làm cho các phần trước đây không thể truy cập được của một vùng ánh xạ như vậy trở nên khả dụng.</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-15', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-15">
+mmap(0, 8192, prot, MAP_SHARED, fd, 0);
+
+byte offset:  0      2199 2200    4095 4096              8191 8192
+┌─────────┬────────────┬─────────────────────────┐
+Memory     │         │ remainder  │                         │
+region     │         │of page (0s)│                         │
+└─────────┴────────────┴─────────────────────────┘
+◄─────────►◄───────────►◄────────────────────────►◄──────►
+│accessible│ accessible,│    references           references
+│ mapped   │ not mapped │    yield SIGBUS         yield SIGSEGV
+│ to file  │  to file   │
+│          │            │
+┌──────────┐
+Mapped file│          │
+(2200 bytes)│          │
+└──────────┘
+file offset: 0      2199
+</code></pre></div>
+<p><strong>Hình 49-4:</strong> Ánh xạ bộ nhớ kéo dài vượt quá phần cuối của tệp được ánh xạ</p>
+<h3 id="sec-4944-tương-tác-giữa-bảo-vệ-bộ-nhớ-và-chế-độ-truy-cập-file-18">49.4.4 Tương tác giữa Bảo vệ Bộ nhớ và Chế độ Truy cập File</h3>
+<p>Một điểm mà chúng ta chưa giải thích chi tiết cho đến nay là sự tương tác giữa cơ chế bảo vệ bộ nhớ (memory protection) được chỉ định trong tham số <code class="inline-code">prot</code> của hàm <code class="inline-code">mmap()</code> và chế độ mà file được ánh xạ (mapped file) được mở. Về nguyên tắc chung, chúng ta có thể nói rằng các quyền bảo vệ <code class="inline-code">PROT_READ</code> và <code class="inline-code">PROT_EXEC</code> yêu cầu file được ánh xạ phải được mở với cờ <code class="inline-code">O_RDONLY</code> hoặc <code class="inline-code">O_RDWR</code>, và quyền bảo vệ <code class="inline-code">PROT_WRITE</code> yêu cầu file được ánh xạ phải được mở với cờ <code class="inline-code">O_WRONLY</code> hoặc <code class="inline-code">O_RDWR</code>.</p>
+<p>Tuy nhiên, tình hình trở nên phức tạp do độ chi tiết (granularity) hạn chế của các cơ chế bảo vệ bộ nhớ được cung cấp bởi một số kiến trúc phần cứng (Mục <a href="#page-143-2" class="doc-anchor-link">49.2</a>). Đối với các kiến trúc như vậy, chúng ta rút ra các quan sát sau:</p>
+<ul class="md-list">
+<li>Tất cả các kết hợp bảo vệ bộ nhớ đều tương thích với việc mở file bằng cờ <code class="inline-code">O_RDWR</code>.</li>
+<li>Không có sự kết hợp nào giữa các quyền bảo vệ bộ nhớ—thậm chí ngay cả <code class="inline-code">PROT_WRITE</code>—tương thích với file được mở với cờ <code class="inline-code">O_WRONLY</code> (lỗi <code class="inline-code">EACCES</code> sẽ xảy ra). Điều này phù hợp với thực tế là một số kiến trúc phần cứng không cho phép chúng ta quyền truy cập chỉ-ghi (write-only) vào một trang (page). Như đã lưu ý trong Mục <a href="#page-143-2" class="doc-anchor-link">49.2</a>, <code class="inline-code">PROT_WRITE</code> ngầm bao gồm <code class="inline-code">PROT_READ</code> trên các kiến trúc đó, có nghĩa là nếu trang có thể được ghi, thì nó cũng có thể được đọc. Thao tác đọc không tương thích với <code class="inline-code">O_RDONLY</code>, vốn không được phép tiết lộ nội dung ban đầu của file. <em>(Lưu ý: phần dịch chuẩn theo ngữ cảnh kỹ thuật: O_WRONLY)</em></li>
+<li>Kết quả khi một file được mở với cờ <code class="inline-code">O_RDONLY</code> phụ thuộc vào việc chúng ta chỉ định <code class="inline-code">MAP_PRIVATE</code> hay <code class="inline-code">MAP_SHARED</code> khi gọi <code class="inline-code">mmap()</code>. Đối với một ánh xạ <code class="inline-code">MAP_PRIVATE</code>, chúng ta có thể chỉ định bất kỳ sự kết hợp bảo vệ bộ nhớ nào trong <code class="inline-code">mmap()</code>—vì các sửa đổi đối với nội dung của trang <code class="inline-code">MAP_PRIVATE</code> không bao giờ được ghi vào file, nên việc không thể ghi vào file không phải là vấn đề. Đối với một ánh xạ <code class="inline-code">MAP_SHARED</code>, các quyền bảo vệ bộ nhớ duy nhất tương thích với <code class="inline-code">O_RDONLY</code> là <code class="inline-code">PROT_READ</code> và <code class="inline-code">(PROT_READ | PROT_EXEC)</code>. Điều này là hợp logic, vì ánh xạ <code class="inline-code">PROT_WRITE, MAP_SHARED</code> cho phép cập nhật file được ánh xạ.</li>
+</ul>
+<h2 id="sec-495-đồng-bộ-hóa-vùng-được-ánh-xạ-msync-19">49.5 Đồng bộ hóa Vùng được Ánh xạ: msync()</h2>
+<p>Kernel tự động chuyển các sửa đổi nội dung của một ánh xạ <code class="inline-code">MAP_SHARED</code> xuống file cơ sở (underlying file), nhưng theo mặc định, không cung cấp đảm bảo nào về thời điểm quá trình đồng bộ hóa đó sẽ diễn ra. (SUSv3 không yêu cầu một bản cài đặt (implementation) phải cung cấp các đảm bảo như vậy).</p>
+<p>System call <code class="inline-code">msync()</code> cung cấp cho ứng dụng khả năng kiểm soát tường minh (explicit control) về thời điểm một ánh xạ chia sẻ (shared mapping) được đồng bộ hóa với file được ánh xạ. Việc đồng bộ hóa một ánh xạ với file cơ sở rất hữu ích trong các kịch bản khác nhau. Ví dụ, để đảm bảo tính toàn vẹn dữ liệu (data integrity), một ứng dụng cơ sở dữ liệu có thể gọi <code class="inline-code">msync()</code> để ép dữ liệu phải được ghi xuống ổ đĩa. Việc gọi <code class="inline-code">msync()</code> cũng cho phép ứng dụng đảm bảo rằng các cập nhật đối với một vùng nhớ ánh xạ có thể ghi được sẽ hiển thị đối với một tiến trình (process) khác thực hiện thao tác <code class="inline-code">read()</code> trên file đó.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-16', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-16">
+<span class="tok-preproc">## include &lt;sys/mman.h&gt;</span>
+
+<span class="tok-kw">int</span> msync(<span class="tok-kw">void</span> *addr, <span class="tok-type">size_t</span> length, <span class="tok-kw">int</span> flags);
+Trả về <span class="tok-num">0</span> khi thành công, hoặc –<span class="tok-num">1</span> nếu lỗi
+</code></pre></div>
+<p>Các tham số <code class="inline-code">addr</code> và <code class="inline-code">length</code> trong <code class="inline-code">msync()</code> chỉ định địa chỉ bắt đầu và kích thước của vùng nhớ cần đồng bộ hóa. Địa chỉ được chỉ định trong <code class="inline-code">addr</code> phải căn chỉnh theo trang (page-aligned), và <code class="inline-code">len</code> được làm tròn lên thành bội số tiếp theo của kích thước trang hệ thống (system page size). (SUSv3 quy định rằng <code class="inline-code">addr</code> phải được căn chỉnh theo trang. SUSv4 nêu rằng một bản cài đặt có thể yêu cầu tham số này phải được căn chỉnh theo trang).</p>
+<p>Các giá trị có thể có cho tham số <code class="inline-code">flags</code> bao gồm một trong các giá trị sau:</p>
+<p><code class="inline-code">MS_SYNC</code></p>
+<p>Thực hiện ghi file đồng bộ (synchronous file write). Lời gọi hàm sẽ chặn (block) cho đến khi tất cả các trang bị sửa đổi của vùng nhớ đã được ghi xuống ổ đĩa.</p>
+<p><code class="inline-code">MS_ASYNC</code></p>
+<p>Thực hiện ghi file bất đồng bộ (asynchronous file write). Các trang bị sửa đổi của vùng nhớ được ghi xuống ổ đĩa tại một thời điểm sau đó và ngay lập tức được làm cho hiển thị đối với các tiến trình khác đang thực hiện <code class="inline-code">read()</code> trên vùng file tương ứng.</p>
+<p>Một cách khác để phân biệt hai giá trị này là sau một thao tác <code class="inline-code">MS_SYNC</code>, vùng nhớ được đồng bộ hóa với ổ đĩa, trong khi sau một thao tác <code class="inline-code">MS_ASYNC</code>, vùng nhớ chỉ đơn giản là được đồng bộ hóa với bộ nhớ đệm bộ đệm của kernel (kernel buffer cache).</p>
+<blockquote class="md-quote">Nếu chúng ta không thực hiện hành động nào thêm sau một thao tác <code class="inline-code">MS_ASYNC</code>, thì các trang bị sửa đổi trong vùng nhớ cuối cùng sẽ được xả (flush) như một phần của quá trình xả bộ đệm tự động được thực hiện bởi tiến trình kernel <code class="inline-code">pdflush</code> (<code class="inline-code">kupdated</code> trong Linux 2.4 trở về trước). Trên Linux, có hai phương pháp (không chuẩn) để khởi ộng quá trình xuất dữ liệu sớm hơn. Chúng ta có thể theo sau lời gọi <code class="inline-code">msync()</code> bằng một lời gọi <code class="inline-code">fsync()</code> (hoặc <code class="inline-code">fdatasync()</code>) trên file descriptor tương ứng với ánh xạ đó. Lời gọi này sẽ chặn cho đến khi buffer cache được đồng bộ hóa với ổ đĩa. Hoặc cách khác, chúng ta có thể khởi động quá trình ghi bất đồng bộ các trang bằng cách sử dụng thao tác <code class="inline-code">posix_fadvise()</code> với <code class="inline-code">POSIX_FADV_DONTNEED</code>. (Các chi tiết đặc thù của Linux trong hai trường hợp này không được quy định bởi SUSv3).</blockquote>
+<p>Một giá trị khác có thể được chỉ định bổ sung cho <code class="inline-code">flags</code>:</p>
+<h3 id="sec-ms_invalidate-20">MS\_INVALIDATE</h3>
+<p>Vô hiệu hóa (invalidate) các bản sao được lưu trong bộ nhớ đệm (cached copy) của dữ liệu đã được ánh xạ (mapped data). Sau khi bất kỳ trang nào (page) đã bị sửa đổi trong vùng bộ nhớ (memory region) được đồng bộ hóa với tệp (file), tất cả các trang của vùng nhớ không đồng nhất với dữ liệu tệp cơ sở sẽ được đánh dấu là không hợp lệ (invalid). Khi được truy tham chiếu (reference) lần tiếp theo, nội dung của các trang sẽ được sao chép từ các vị trí tương ứng trong tệp. Kết quả là, bất kỳ cập nhật nào được thực hiện đối với tệp bởi một tiến trình (process) khác đều sẽ hiển thị trong vùng nhớ đó.</p>
+<p>Giống như nhiều hệ thống UNIX hiện đại khác, Linux cung cấp cái gọi là hệ thống bộ nhớ ảo hợp nhất (unified virtual memory system). Điều này có nghĩa là, khi có thể, các ánh xạ bộ nhớ (memory mapping) và các khối của bộ đệm (buffer cache) sẽ chia sẻ chung các trang bộ nhớ vật lý (physical memory). Do đó, góc nhìn về một tệp thu được thông qua ánh xạ và thông qua các System Call (lệnh gọi hệ thống) I/O (<code class="inline-code">read()</code>, <code class="inline-code">write()</code>, v.v.) luôn nhất quán, và mục đích duy nhất của <code class="inline-code">msync()</code> là buộc nội dung của một vùng được ánh xạ phải được ghi xuống đĩa (flush to disk).</p>
+<p>Tuy nhiên, hệ thống bộ nhớ ảo hợp nhất không bắt buộc phải có theo tiêu chuẩn SUSv3 và không được sử dụng trên tất cả các cài đặt UNIX. Trên các hệ thống như vậy, một lệnh gọi <code class="inline-code">msync()</code> là bắt buộc để làm cho các thay đổi đối với nội dung của một ánh xạ hiển thị đối với các tiến trình khác thực hiện <code class="inline-code">read()</code> trên tệp, và cờ <code class="inline-code">MS_INVALIDATE</code> là cần thiết để thực hiện thao tác ngược lại: làm cho các thao tác ghi vào tệp bởi một tiến trình khác hiển thị trong vùng được ánh xạ. Các ứng dụng đa tiến trình (multiprocess application) sử dụng cả <code class="inline-code">mmap()</code> và các System Call I/O để thao tác trên cùng một tệp cần được thiết kế để sử dụng <code class="inline-code">msync()</code> một cách thích hợp nếu muốn tính di động (portable) trên các hệ thống không có hệ thống bộ nhớ ảo hợp nhất.</p>
+<h2 id="sec-496-các-cờ-mmap-bổ-sung-21">49.6 Các cờ mmap() bổ sung</h2>
+<p>Ngoài <code class="inline-code">MAP_PRIVATE</code> và <code class="inline-code">MAP_SHARED</code>, Linux cho phép một số giá trị khác được bao gồm (thực hiện phép toán OR) trong tham số cờ (flags argument) của <code class="inline-code">mmap()</code>. <a href="#page-156-1" class="doc-anchor-link">Bảng 49-3</a> tóm tắt các giá trị này. Ngoại trừ <code class="inline-code">MAP_PRIVATE</code> và <code class="inline-code">MAP_SHARED</code>, chỉ có cờ <code class="inline-code">MAP_FIXED</code> được quy định trong SUSv3.</p>
+<p><strong>Bảng 49-3:</strong> Các giá trị mặt nạ bit (bit-mask) cho tham số cờ của mmap()</p>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Giá trị</th><th>Mô tả</th><th>SUSv3</th></tr></thead><tbody><tr><td>MAP_ANONYMOUS</td><td>Tạo một ánh xạ ẩn danh (anonymous mapping)</td><td></td></tr><tr><td>MAP_FIXED</td><td>Giải thích chính xác tham số addr (Mục 49.10)</td><td>•</td></tr><tr><td>MAP_LOCKED</td><td>Khóa các trang được ánh xạ vào bộ nhớ (từ Linux 2.6)</td><td></td></tr><tr><td>MAP_HUGETLB</td><td>Tạo ánh xạ sử dụng trang kích thước lớn - huge pages (từ Linux 2.6.32)</td><td></td></tr><tr><td>MAP_NORESERVE</td><td>Kiểm soát việc cấp trước dung lượng swap space (Mục 49.9)</td><td></td></tr><tr><td>MAP_PRIVATE</td><td>Các sửa đổi đối với dữ liệu được ánh xạ là riêng tư</td><td>•</td></tr><tr><td>MAP_POPULATE</td><td>Nạp sẵn các trang của ánh xạ (từ Linux 2.6)</td><td></td></tr><tr><td>MAP_SHARED</td><td>Các sửa đổi đối với dữ liệu được ánh xạ hiển thị với các tiến trình khác và được truyền lan đến tệp cơ sở (ngược lại với MAP_PRIVATE)</td><td>•</td></tr><tr><td>MAP_UNINITIALIZED</td><td>Không xóa sạch ánh xạ ẩn danh (từ Linux 2.6.33)</td><td></td></tr></tbody></table></div>
+<p>Danh sách sau đây cung cấp thêm chi tiết về các giá trị cờ được liệt kê trong <a href="#page-156-1" class="doc-anchor-link">Bảng 49-3</a> (ngoại trừ <code class="inline-code">MAP_PRIVATE</code> và <code class="inline-code">MAP_SHARED</code>, đã được thảo luận trước đó):</p>
+<h3 id="sec-map_anonymous-22">MAP\_ANONYMOUS</h3>
+<p>Tạo một ánh xạ ẩn danh (anonymous mapping) — nghĩa là một ánh xạ không được hậu thuẫn bởi một tệp nào. Chúng tôi sẽ mô tả cờ này chi tiết hơn ở Mục <a href="#page-157-0" class="doc-anchor-link">49.7</a>.</p>
+<h3 id="sec-map_fixed-23">MAP\_FIXED</h3>
+<p>Chúng tôi mô tả cờ này ở Mục <a href="#page-163-0" class="doc-anchor-link">49.10</a>.</p>
+<h3 id="sec-map_hugetlb-từ-linux-2632-24">MAP\_HUGETLB (từ Linux 2.6.32)</h3>
+<p>Cờ này có cùng mục đích đối với <code class="inline-code">mmap()</code> giống như cờ <code class="inline-code">SHM_HUGETLB</code> đối với các phân vùng bộ nhớ chia sẻ System V (System V shared memory segment). Xem Mục <a href="#page-121-1" class="doc-anchor-link">48.2</a>.</p>
+<h3 id="sec-map_locked-từ-linux-26-25">MAP\_LOCKED (từ Linux 2.6)</h3>
+<p>Nạp trước và khóa các trang được ánh xạ vào bộ nhớ theo cách thức của <code class="inline-code">mlock()</code>. Chúng tôi mô tả các đặc quyền (privilege) cần thiết để sử dụng cờ này cũng như các giới hạn chi phối hoạt động của nó ở Mục 50.2.</p>
+<h3 id="sec-map_noreserve-26">MAP\_NORESERVE</h3>
+<p>Cờ này được sử dụng để kiểm soát việc có thực hiện cấp trước (reserve) không gian swap space cho ánh xạ hay không. Xem Mục <a href="#page-161-1" class="doc-anchor-link">49.9</a> để biết thêm chi tiết.</p>
+<h3 id="sec-map_populate-từ-linux-26-27">MAP\_POPULATE (từ Linux 2.6)</h3>
+<p>Nạp sẵn (populate) các trang của một ánh xạ. Đối với ánh xạ tệp (file mapping), thao tác này sẽ thực hiện đọc trước (read-ahead) trên tệp. Điều này có nghĩa là các lần truy cập sau đó vào nội dung của ánh xạ sẽ không bị chặn (block) bởi các lỗi trang - page fault (giả định rằng áp lực bộ nhớ không làm cho các trang bị hoán đổi ra ngoài - swapped out trong khoảng thời gian đó).</p>
+<p>MAP\_UNINITIALIZED (từ Linux 2.6.33)</p>
+<p>Việc chỉ định cờ này ngăn chặn việc các trang của một ánh xạ ẩn danh bị gán về giá trị không (zeroed). Nó mang lại lợi ích về hiệu năng, nhưng đi kèm với rủi ro bảo mật, bởi vì các trang được cấp phát có thể chứa thông tin nhạy cảm để lại từ một tiến trình trước đó. Do đó, cờ này chỉ được thiết kế để sử dụng trên các hệ thống nhúng (embedded system), nơi hiệu năng mang tính sống còn và toàn bộ hệ thống nằm dưới sự kiểm soát của (các) ứng dụng nhúng. Cờ này chỉ được tôn trọng (honored) nếu kernel được cấu hình với tùy chọn <code class="inline-code">CONFIG_MMAP_ALLOW_UNINITIALIZED</code>.</p>
+<h2 id="sec-497-vùng-nhớ-ánh-xạ-vô-danh-anonymous-mappings-28">49.7 Vùng nhớ ánh xạ vô danh (Anonymous Mappings)</h2>
+<p>Vùng nhớ ánh xạ vô danh (anonymous mapping) là vùng nhớ không có tệp (file) tương ứng. Trong phần này, chúng ta sẽ tìm hiểu cách tạo các vùng nhớ ánh xạ vô danh và xem xét các mục đích sử dụng của vùng nhớ ánh xạ vô danh riêng tư (private) và chia sẻ (shared).</p>
+<h2 id="sec-map_anonymous-và-devzero-29">MAP\_ANONYMOUS và /dev/zero</h2>
+<p>Trên Linux, có hai phương pháp khác nhau nhưng tương đương để tạo một vùng nhớ ánh xạ vô danh bằng <code class="inline-code">mmap()</code>:</p>
+<p>Chỉ định <code class="inline-code">MAP_ANONYMOUS</code> trong tham số <code class="inline-code">flags</code> và truyền <code class="inline-code">fd</code> là <code class="inline-code">-1</code>. (Trên Linux, giá trị của <code class="inline-code">fd</code> sẽ bị bỏ qua khi <code class="inline-code">MAP_ANONYMOUS</code> được chỉ định. Tuy nhiên, một số hệ triển khai UNIX yêu cầu <code class="inline-code">fd</code> phải là <code class="inline-code">-1</code> khi sử dụng <code class="inline-code">MAP_ANONYMOUS</code>, và các ứng dụng tính di động cao (portable applications) nên đảm bảo tuân thủ điều này.)</p>
+<blockquote class="md-quote">Chúng ta phải định nghĩa macro kiểm tra tính năng (feature test macro) <code class="inline-code">_BSD_SOURCE</code> hoặc <code class="inline-code">_SVID_SOURCE</code> để lấy định nghĩa của <code class="inline-code">MAP_ANONYMOUS</code> từ <code class="inline-code">&lt;sys/mman.h&gt;</code>. Linux cung cấp hằng số <code class="inline-code">MAP_ANON</code> như một từ đồng nghĩa với <code class="inline-code">MAP_ANONYMOUS</code> để tương thích với một số hệ triển khai UNIX khác sử dụng tên thay thế này.</blockquote>
+<p>Mở tệp thiết bị <code class="inline-code">/dev/zero</code> và truyền file descriptor nhận được vào <code class="inline-code">mmap()</code>.</p>
+<p><code class="inline-code">/dev/zero</code> là một thiết bị ảo (virtual device) luôn trả về các byte số 0 khi chúng ta đọc từ nó. Các thao tác ghi vào thiết bị này sẽ luôn bị loại bỏ. Một ứng dụng phổ biến của <code class="inline-code">/dev/zero</code> là điền các giá trị số 0 vào một tệp (ví dụ: sử dụng lệnh <code class="inline-code">dd(1)</code>).</p>
+<p>Với cả hai kỹ thuật <code class="inline-code">MAP_ANONYMOUS</code> và <code class="inline-code">/dev/zero</code>, các byte của vùng nhớ ánh xạ tạo ra được khởi tạo bằng 0. Đối với cả hai kỹ thuật này, tham số <code class="inline-code">offset</code> sẽ bị bỏ qua (vì không có tệp cơ sở nào để chỉ định offset). Chúng ta sẽ xem các ví dụ cho từng kỹ thuật ngay sau đây.</p>
+<blockquote class="md-quote">Các kỹ thuật <code class="inline-code">MAP_ANONYMOUS</code> và <code class="inline-code">/dev/zero</code> không được quy định trong SUSv3, mặc dù hầu hết các hệ triển khai UNIX đều hỗ trợ một trong hai hoặc cả hai kỹ thuật này. Lý do tồn tại hai kỹ thuật khác nhau nhưng có cùng ngữ nghĩa là vì một kỹ thuật (<code class="inline-code">MAP_ANONYMOUS</code>) bắt nguồn từ BSD, trong khi kỹ thuật kia (<code class="inline-code">/dev/zero</code>) bắt nguồn từ System V.</blockquote>
+<h2 id="sec-vùng-nhớ-ánh-xạ-vô-danh-map_private-map_private-anonymous-mappings-30">Vùng nhớ ánh xạ vô danh MAP\_PRIVATE (MAP\_PRIVATE anonymous mappings)</h2>
+<p>Vùng nhớ ánh xạ vô danh <code class="inline-code">MAP_PRIVATE</code> được sử dụng để cấp phát các khối bộ nhớ riêng tư của tiến trình (process-private memory) được khởi tạo bằng 0. Chúng ta có thể sử dụng kỹ thuật <code class="inline-code">/dev/zero</code> để tạo một vùng nhớ ánh xạ vô danh <code class="inline-code">MAP_PRIVATE</code> như sau:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-17', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-17">
+fd = open("/dev/zero", O_RDWR);
+<span class="tok-kw">if</span> (fd == -<span class="tok-num">1</span>)
+errExit("open");
+addr = mmap(NULL, length, PROT_READ | PROT_WRITE, MAP_PRIVATE, fd, <span class="tok-num">0</span>);
+<span class="tok-kw">if</span> (addr == MAP_FAILED)
+errExit("mmap");
+</code></pre></div>
+<p>Thư viện glibc triển khai hàm <code class="inline-code">malloc()</code> sử dụng các vùng nhớ ánh xạ vô danh <code class="inline-code">MAP_PRIVATE</code> để cấp phát các khối bộ nhớ lớn hơn <code class="inline-code">MMAP_THRESHOLD</code> byte. Điều này giúp cho việc giải phóng các khối bộ nhớ đó trở nên hiệu quả hơn (thông qua <code class="inline-code">munmap()</code>) nếu sau đó chúng được chuyển cho <code class="inline-code">free()</code>. (Nó cũng làm giảm khả năng phân mảnh bộ nhớ (memory fragmentation) khi liên tục cấp phát và giải phóng các khối bộ nhớ lớn.) <code class="inline-code">MMAP_THRESHOLD</code> mặc định là 128 kB, nhưng tham số này có thể điều chỉnh thông qua hàm thư viện <code class="inline-code">mallopt()</code>.</p>
+<h3 id="sec-ánh-xạ-ẩn-danh-map_shared-map_shared-anonymous-mappings-31">Ánh xạ ẩn danh MAP\_SHARED (MAP\_SHARED anonymous mappings)</h3>
+<p>Một ánh xạ ẩn danh <code class="inline-code">MAP\_SHARED</code> cho phép các tiến trình có liên quan (ví dụ: tiến trình cha và tiến trình con) chia sẻ một vùng nhớ (memory region) mà không cần phải có một tệp được ánh xạ tương ứng.</p>
+<p>Ánh xạ ẩn danh <code class="inline-code">MAP\_SHARED</code> chỉ có sẵn từ phiên bản Linux 2.4 trở lên.</p>
+<p>Chúng ta có thể sử dụng kỹ thuật <code class="inline-code">MAP\_ANONYMOUS</code> để tạo một ánh xạ ẩn danh <code class="inline-code">MAP\_SHARED</code> như sau:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-18', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-18">
+addr = mmap(NULL, length, PROT_READ | PROT_WRITE,
+MAP_SHARED | MAP_ANONYMOUS, -<span class="tok-num">1</span>, <span class="tok-num">0</span>);
+<span class="tok-kw">if</span> (addr == MAP_FAILED)
+errExit("mmap");
+</code></pre></div>
+<p>Nếu đoạn mã trên được tiếp nối bằng một lời gọi hàm <code class="inline-code">fork()</code>, thì do tiến trình con được tạo ra bởi <code class="inline-code">fork()</code> kế thừa ánh xạ này, cả hai tiến trình sẽ cùng chia sẻ vùng nhớ đó.</p>
+<h2 id="sec-chương-trình-ví-dụ-example-program-32">Chương trình ví dụ (Example program)</h2>
+<p>Chương trình trong <a href="#page-167-2" class="doc-anchor-link">Liệt kê 49-3</a> minh họa việc sử dụng <code class="inline-code">MAP\_ANONYMOUS</code> hoặc <code class="inline-code">/dev/zero</code> để chia sẻ một vùng được ánh xạ giữa tiến trình cha và tiến trình con. Việc lựa chọn kỹ thuật nào được quyết định bởi việc <code class="inline-code">USE\_MAP\_ANON</code> có được định nghĩa (define) khi biên dịch chương trình hay không. Tiến trình cha khởi tạo một số nguyên (integer) trong vùng được chia sẻ thành giá trị 1 trước khi gọi <code class="inline-code">fork()</code>. Tiến trình con sau đó tăng giá trị của số nguyên được chia sẻ lên và thoát, trong khi tiến trình cha chờ tiến trình con kết thúc và sau đó in ra giá trị của số nguyên đó. Khi chúng ta chạy chương trình này, kết quả thu được như sau:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">BASH</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-19', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-19">
+$ ./anon_mmap
+Child started, value = 1
+In parent, value = 2
+</code></pre></div>
+<p><strong>Liệt kê 49-3:</strong> Chia sẻ một ánh xạ ẩn danh giữa tiến trình cha và tiến trình con</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-20', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-20">
+––––––––––––––––––––––––––––––––––––––––––––––––––––––––– mmap/anon_mmap.c
+
+<span class="tok-preproc">## ifdef USE_MAP_ANON</span>
+
+<span class="tok-preproc">## define _BSD_SOURCE ___TOK_0___</span>
+
+<span class="tok-preproc">## endif</span>
+
+<span class="tok-preproc">## include &lt;sys/wait.h&gt;</span>
+
+<span class="tok-preproc">## include &lt;sys/mman.h&gt;</span>
+
+<span class="tok-preproc">## include &lt;fcntl.h&gt;</span>
+
+<span class="tok-preproc">## include "tlpi_hdr.h"</span>
+
+<span class="tok-kw">int</span>
+main(<span class="tok-kw">int</span> argc, char *argv[])
+{
+<span class="tok-kw">int</span> *addr; <span class="tok-comment">/* Pointer to shared memory region */</span>
+
+<span class="tok-preproc">## ifdef USE_MAP_ANON ___TOK_2___</span>
+
+addr = mmap(NULL, <span class="tok-kw">sizeof</span>(<span class="tok-kw">int</span>), PROT_READ | PROT_WRITE,
+MAP_SHARED | MAP_ANONYMOUS, -<span class="tok-num">1</span>, <span class="tok-num">0</span>);
+<span class="tok-kw">if</span> (addr == MAP_FAILED)
+errExit("mmap");
+
+<span class="tok-preproc">## else ___TOK_3___</span>
+
+<span class="tok-kw">int</span> fd;
+fd = open("/dev/zero", O_RDWR);
+<span class="tok-kw">if</span> (fd == -<span class="tok-num">1</span>)
+errExit("open");
+addr = mmap(NULL, <span class="tok-kw">sizeof</span>(<span class="tok-kw">int</span>), PROT_READ | PROT_WRITE, MAP_SHARED, fd, <span class="tok-num">0</span>);
+<span class="tok-kw">if</span> (addr == MAP_FAILED)
+errExit("mmap");
+<span class="tok-kw">if</span> (close(fd) == -<span class="tok-num">1</span>) <span class="tok-comment">/* No longer needed */</span>
+errExit("close");
+
+<span class="tok-preproc">## endif</span>
+
+*addr = <span class="tok-num">1</span>; <span class="tok-comment">/* Initialize integer in mapped region */</span>
+<span class="tok-kw">switch</span> (fork()) { <span class="tok-comment">/* Parent and child share mapping */</span>
+<span class="tok-kw">case</span> -<span class="tok-num">1</span>:
+errExit("fork");
+<span class="tok-kw">case</span> <span class="tok-num">0</span>: <span class="tok-comment">/* Child: increment shared integer and exit */</span>
+printf("Child started, value = %d\n", *addr);
+(*addr)++;
+<span class="tok-kw">if</span> (munmap(addr, <span class="tok-kw">sizeof</span>(<span class="tok-kw">int</span>)) == -<span class="tok-num">1</span>)
+errExit("munmap");
+exit(EXIT_SUCCESS);
+<span class="tok-kw">default</span>: <span class="tok-comment">/* Parent: wait for child to terminate */</span>
+<span class="tok-kw">if</span> (wait(NULL) == -<span class="tok-num">1</span>)
+errExit("wait");
+printf("In parent, value = %d\n", *addr);
+</code></pre></div>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-21', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-21">
+<span class="tok-kw">if</span> (munmap(addr, <span class="tok-kw">sizeof</span>(<span class="tok-kw">int</span>)) == -<span class="tok-num">1</span>)
+errExit("munmap");
+exit(EXIT_SUCCESS);
+}
+}
+––––––––––––––––––––––––––––––––––––––––––––––––––––––––– mmap/anon_mmap.c
+</code></pre></div>
+<h2 id="sec-498-ánh-xạ-lại-một-vùng-đã-ánh-xạ-mremap-33">49.8 Ánh xạ lại một vùng đã ánh xạ: mremap()</h2>
+<p>Trên hầu hết các hệ thống UNIX, một khi ánh xạ đã được tạo, vị trí và kích thước của nó không thể thay đổi. Tuy nhiên, Linux cung cấp system call <code class="inline-code">mremap()</code> (không di động / phi chuẩn - nonportable), cho phép thực hiện các thay đổi này.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-22', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-22">
+<span class="tok-preproc">## define _GNU_SOURCE</span>
+
+<span class="tok-preproc">## include &lt;sys/mman.h&gt;</span>
+
+<span class="tok-kw">void</span> *mremap(<span class="tok-kw">void</span> *old_address, <span class="tok-type">size_t</span> old_size, <span class="tok-type">size_t</span> new_size, <span class="tok-kw">int</span> flags, ...);
+Trả về địa chỉ bắt đầu của vùng được ánh xạ lại khi thành công,
+hoặc MAP_FAILED khi có lỗi
+</code></pre></div>
+<p>Các tham số <code class="inline-code">old\_address</code> và <code class="inline-code">old\_size</code> chỉ định vị trí và kích thước của một ánh xạ hiện có mà chúng ta muốn mở rộng hoặc thu nhỏ. Địa chỉ được chỉ định trong <code class="inline-code">old\_address</code> phải được căn chỉnh theo trang (page-aligned), và thông thường là giá trị được trả về từ lời gọi <code class="inline-code">mmap()</code> trước đó. Kích thước mới mong muốn của ánh xạ được chỉ định trong <code class="inline-code">new\_size</code>. Các giá trị được chỉ định trong <code class="inline-code">old\_size</code> và <code class="inline-code">new\_size</code> đều được làm tròn lên thành bội số tiếp theo của kích thước trang hệ thống (system page size).</p>
+<p>Trong quá trình thực hiện ánh xạ lại, kernel có thể di dời ánh xạ trong không gian địa chỉ ảo (virtual address space) của tiến trình. Việc này có được phép hay không được điều khiển bởi tham số <code class="inline-code">flags</code>, đây là một mặt nạ bit (bit mask) có thể mang giá trị 0 hoặc bao gồm các giá trị sau:</p>
+<h3 id="sec-mremap_maymove-34">MREMAP\_MAYMOVE</h3>
+<p>Nếu cờ này được chỉ định, thì tùy theo yêu cầu về không gian bộ nhớ, kernel có thể di dời ánh xạ trong không gian địa chỉ ảo của tiến trình. Nếu cờ này không được chỉ định và không có đủ không gian để mở rộng ánh xạ tại vị trí hiện tại, thì lỗi <code class="inline-code">ENOMEM</code> sẽ xảy ra.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-23', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-23">
+MREMAP_FIXED (kể từ Linux <span class="tok-num">2.4</span>)
+</code></pre></div>
+<p>Cờ này chỉ có thể được sử dụng kết hợp với <code class="inline-code">MREMAP\_MAYMOVE</code>. Nó phục vụ cho <code class="inline-code">mremap()</code> một mục đích tương tự như mục đích mà <code class="inline-code">MAP_FIXED</code> phục vụ cho <code class="inline-code">mmap()</code> (Mục <a href="#page-163-0" class="doc-anchor-link">49.10</a>). Nếu cờ này được chỉ định, <code class="inline-code">mremap()</code> sẽ nhận thêm một tham số <code class="inline-code">void \*new_address</code>, chỉ định một địa chỉ đã căn chỉnh theo trang mà ánh xạ nên được chuyển đến. Bất kỳ ánh xạ trước đó nào nằm trong dải địa chỉ được chỉ định bởi <code class="inline-code">new_address</code> và <code class="inline-code">new_size</code> sẽ bị hủy ánh xạ (unmapped).</p>
+<p>Khi thành công, <code class="inline-code">mremap()</code> trả về địa chỉ bắt đầu của vùng nhớ ánh xạ (mapping). Vì (nếu cờ <code class="inline-code">MREMAP_MAYMOVE</code> được chỉ định) địa chỉ này có thể khác với địa chỉ bắt đầu trước đó, các con trỏ trỏ vào vùng nhớ này có thể không còn hiệu lực. Do đó, các ứng dụng sử dụng <code class="inline-code">mremap()</code> chỉ nên dùng các độ lệch (offset) (không phải con trỏ tuyệt đối) khi tham chiếu đến các địa chỉ trong vùng nhớ được ánh xạ (xem Mục <a href="#page-133-1" class="doc-anchor-link">48.6</a>).</p>
+<p>Trên Linux, hàm <code class="inline-code">realloc()</code> sử dụng <code class="inline-code">mremap()</code> để cấp phát lại một cách hiệu quả các khối nhớ lớn mà trước đó <code class="inline-code">malloc()</code> đã cấp phát bằng <code class="inline-code">mmap()</code> với cờ <code class="inline-code">MAP_ANONYMOUS</code>. (Chúng ta đã đề cập đến tính năng này của trình thực thi <code class="inline-code">malloc()</code> trong glibc tại Mục <a href="#page-157-0" class="doc-anchor-link">49.7</a>). Việc sử dụng <code class="inline-code">mremap()</code> cho tác vụ này giúp tránh được việc phải sao chép các byte dữ liệu trong quá trình cấp phát lại.</p>
+<h2 id="sec-499-map_noreserve-và-tính-năng-cấp-phát-vượt-mức-không-gian-swap-swap-space-overcommitting-35">49.9 MAP\_NORESERVE và tính năng cấp phát vượt mức không gian Swap (Swap Space Overcommitting)</h2>
+<p>Một số ứng dụng tạo ra các vùng nhớ ánh xạ lớn (thường là ánh xạ ẩn danh riêng tư - private anonymous mappings), nhưng chỉ sử dụng một phần nhỏ của vùng nhớ được ánh xạ đó. Ví dụ, một số loại ứng dụng khoa học cấp phát một mảng rất lớn, nhưng chỉ thao tác trên một vài phần tử cách xa nhau trong mảng đó (được gọi là mảng thưa - sparse array).</p>
+<p>Nếu kernel luôn cấp phát (hoặc dự trữ) đủ không gian swap cho toàn bộ các vùng nhớ ánh xạ như vậy, thì rất nhiều không gian swap có thể bị lãng phí. Thay vào đó, kernel có thể dự trữ không gian swap cho các trang (pages) của một vùng nhớ ánh xạ chỉ khi chúng thực sự cần thiết (tức là khi ứng dụng truy cập vào một trang). Cách tiếp cận này được gọi là dự trữ swap lười biếng (lazy swap reservation), và có ưu điểm là tổng bộ nhớ ảo (virtual memory) được sử dụng bởi các ứng dụng có thể vượt quá tổng dung lượng của RAM cộng với không gian swap.</p>
+<p>Nói cách khác, dự trữ swap lười biếng cho phép không gian swap bị cấp phát vượt mức (overcommitted). Điều này hoạt động tốt, miễn là tất cả các tiến trình (processes) không cố gắng truy cập toàn bộ dải địa chỉ trong vùng nhớ ánh xạ của chúng. Tuy nhiên, nếu tất cả các ứng dụng đều cố gắng truy cập toàn bộ dải địa chỉ của chúng, RAM và không gian swap sẽ bị cạn kiệt. Trong tình huống này, kernel sẽ giảm áp lực bộ nhớ bằng cách tiêu diệt (kill) một hoặc nhiều tiến trình trên hệ thống. Về lý tưởng, kernel cố gắng chọn tiến trình gây ra vấn đề về bộ nhớ (xem phần thảo luận về OOM killer bên dưới), nhưng điều này không được đảm bảo chắc chắn. Vì lý do này, chúng ta có thể chọn ngăn chặn việc dự trữ swap lười biếng, thay vào đó ép hệ thống phải cấp phát toàn bộ không gian swap cần thiết ngay khi vùng nhớ ánh xạ được tạo.</p>
+<p>Cách kernel xử lý việc dự trữ không gian swap được điều khiển bằng cách sử dụng cờ <code class="inline-code">MAP_NORESERVE</code> khi gọi <code class="inline-code">mmap()</code>, và thông qua các giao diện <code class="inline-code">/proc</code> ảnh hưởng đến hoạt động cấp phát vượt mức không gian swap trên toàn hệ thống (system-wide). Các yếu tố này được tóm tắt trong <a href="#page-161-2" class="doc-anchor-link">Bảng 49-4</a>.</p>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>overcommit_memory</th><th>Có chỉ định MAP_NORESERVE trong lời gọi mmap()?</th><th></th><th></th></tr></thead><tbody><tr><td>giá trị</td><td>Không</td><td>Có</td><td></td></tr><tr><td>0</td><td>Từ chối các trường hợp cấp phát vượt mức rõ ràng</td><td>Cho phép cấp phát vượt mức</td><td></td></tr><tr><td>1</td><td>Cho phép cấp phát vượt mức</td><td>Cho phép cấp phát vượt mức</td><td></td></tr><tr><td>2 (từ Linux 2.6)</td><td>Cấp phát vượt mức nghiêm ngặt</td><td></td><td></td></tr></tbody></table></div>
+<p><strong>Bảng 49-4:</strong> Xử lý việc dự trữ không gian swap trong quá trình <code class="inline-code">mmap()</code></p>
+<p>Tệp <code class="inline-code">/proc/sys/vm/overcommit_memory</code> đặc trưng của Linux chứa một giá trị số nguyên điều khiển cách kernel xử lý việc cấp phát vượt mức không gian swap. Các phiên bản Linux trước 2.6 chỉ phân biệt hai giá trị trong tệp này: 0, có nghĩa là từ chối các trường hợp cấp phát vượt mức rõ ràng (tuỳ thuộc vào việc sử dụng cờ <code class="inline-code">MAP_NORESERVE</code>), và lớn hơn 0, có nghĩa là việc cấp phát vượt mức nên được cho phép trong mọi trường hợp.</p>
+<p>Từ chối các trường hợp cấp phát vượt mức rõ ràng có nghĩa là các vùng nhớ ánh xạ mới có kích thước không vượt quá lượng bộ nhớ trống hiện có sẽ được phép tạo. Các vùng cấp phát hiện có có thể đã bị cấp phát vượt mức (vì chúng có thể không sử dụng hết tất cả các trang mà chúng đã ánh xạ).</p>
+<p>Kể từ Linux 2.6, giá trị 1 có ý nghĩa tương tự như giá trị dương ở các phiên bản kernel trước đó, nhưng giá trị 2 (hoặc lớn hơn) khiến hệ thống áp dụng chế độ cấp phát vượt mức nghiêm ngặt (strict overcommitting). Trong trường hợp này, kernel thực hiện việc kiểm toán nghiêm ngặt trên tất cả các vùng cấp phát <code class="inline-code">mmap()</code> và giới hạn tổng dung lượng trên toàn hệ thống của tất cả các vùng cấp phát đó phải nhỏ hơn hoặc bằng:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-24', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-24">
+[swap size] + [RAM size] * overcommit_ratio / 100
+</code></pre></div>
+<p>Giá trị <code class="inline-code">overcommit_ratio</code> là một số nguyên — thể hiện tỷ lệ phần trăm — nằm trong tệp <code class="inline-code">/proc/sys/vm/overcommit_ratio</code> đặc trưng của Linux. Giá trị mặc định trong tệp này là 50, có nghĩa là kernel có thể cấp phát vượt mức lên đến 50% kích thước RAM của hệ thống và việc này sẽ thành công, miễn là không phải tất cả các tiến trình đều cố gắng sử dụng toàn bộ phần bộ nhớ được cấp phát của chúng.</p>
+<p>Lưu ý rằng việc giám sát cấp phát vượt mức chỉ có tác dụng đối với các loại vùng nhớ ánh xạ sau:</p>
+<ul class="md-list">
+<li>các vùng nhớ ánh xạ ghi được riêng tư (private writable mappings) (cả ánh xạ tệp - file mappings và ánh xạ ẩn danh - anonymous mappings), trong đó &quot;chi phí&quot; swap của vùng nhớ ánh xạ bằng với kích thước của vùng nhớ ánh xạ đó cho mỗi tiến trình sử dụng nó; và</li>
+</ul>
+<ul class="md-list">
+<li>các vùng nhớ ánh xạ ẩn chia sẻ (shared anonymous mappings), trong đó &quot;chi phí&quot; swap của vùng nhớ ánh xạ chính là kích thước của vùng nhớ đó (vì tất cả các Process đều chia sẻ vùng nhớ ánh xạ đó).</li>
+</ul>
+<p>Việc dự trữ không gian swap (swap space) cho một vùng nhớ ánh xạ riêng tư chỉ đọc (read-only private mapping) là không cần thiết: vì nội dung của vùng nhớ ánh xạ không thể bị chỉnh sửa, nên không có nhu cầu sử dụng không gian swap. Không gian swap cũng không bắt buộc đối với các vùng nhớ ánh xạ tệp chia sẻ (shared file mappings), bởi vì bản thân tệp được ánh xạ đóng vai trò là không gian swap cho vùng nhớ ánh xạ đó.</p>
+<p>Khi một Process con (child process) kế thừa một vùng nhớ ánh xạ qua lệnh <code class="inline-code">fork()</code>, nó sẽ kế thừa thiết lập <code class="inline-code">MAP_NORESERVE</code> cho vùng nhớ ánh xạ đó. Cờ <code class="inline-code">MAP_NORESERVE</code> không được quy định trong SUSv3, nhưng nó được hỗ trợ trên một số ít các hệ điều hành triển khai UNIX khác.</p>
+<blockquote class="md-quote">Trong phần này, chúng ta đã thảo luận về việc một lời gọi hàm <code class="inline-code">mmap()</code> có thể thất bại trong việc mở rộng không gian địa chỉ (address space) của một Process do các giới hạn của hệ thống về RAM và không gian swap. Một lời gọi <code class="inline-code">mmap()</code> cũng có thể thất bại do nó chạm ngưỡng giới hạn tài nguyên <code class="inline-code">RLIMIT_AS</code> trên từng Process (được mô tả trong Mục 36.3), đặt ra giới hạn trên cho kích thước không gian địa chỉ của Process gọi hàm.</blockquote>
+<h2 id="sec-oom-killer-36">OOM killer</h2>
+<p>Ở trên, chúng ta đã lưu ý rằng khi áp dụng cơ chế dự trữ swap lười biếng (lazy swap reservation), bộ nhớ có thể bị cạn kiệt nếu các ứng dụng cố gắng sử dụng toàn bộ dải ánh xạ của chúng. Trong trường hợp này, Kernel sẽ giải quyết tình trạng cạn kiệt bộ nhớ bằng cách chấm dứt (kill) các Process.</p>
+<p>Mã nguồn Kernel chịu trách nhiệm lựa chọn một Process để chấm dứt khi bộ nhớ cạn kiệt thường được gọi là OOM killer (out-of-memory killer). OOM killer cố gắng chọn Process tốt nhất để chấm dứt nhằm giải tỏa tình trạng cạn kiệt bộ nhớ, trong đó từ &quot;tốt nhất&quot; được xác định dựa trên một loạt các yếu tố. Ví dụ, một Process tiêu thụ càng nhiều bộ nhớ thì khả năng nó trở thành ứng viên cho OOM killer càng cao. Các yếu tố khác làm tăng khả năng bị lựa chọn của Process bao gồm việc gọi <code class="inline-code">fork()</code> để tạo ra nhiều Process con và có giá trị nice thấp (tức là lớn hơn 0). Kernel không khuyến khích việc chấm dứt các đối tượng sau:</p>
+<ul class="md-list">
+<li>các Process có đặc quyền (privileged), vì chúng có thể đang thực hiện các tác vụ quan trọng;</li>
+<li>các Process đang thực hiện truy cập thiết bị thô (raw device access), vì việc chấm dứt chúng có thể để lại thiết bị ở trạng thái không thể sử dụng; và</li>
+<li>các Process đã chạy trong một thời gian dài hoặc tiêu thụ nhiều CPU, vì việc chấm dứt chúng sẽ dẫn đến việc mất mát rất nhiều &quot;công sức&quot; đã thực thi.</li>
+</ul>
+<p>Để chấm dứt Process được chọn, OOM killer gửi tín hiệu <code class="inline-code">SIGKILL</code>.</p>
+<p>Tệp <code class="inline-code">/proc/PID/oom_score</code> đặc trưng của Linux (có từ phiên bản Kernel 2.6.11) hiển thị trọng số mà Kernel gán cho một Process trong trường hợp cần phải kích hoạt OOM killer. Giá trị trong tệp này càng lớn thì Process đó càng có nhiều khả năng bị OOM killer lựa chọn khi cần thiết. Tệp <code class="inline-code">/proc/PID/oom_adj</code> đặc trưng của Linux, cũng có từ phiên bản Kernel 2.6.11, có thể được sử dụng để tác động đến <code class="inline-code">oom_score</code> của một Process. Tệp này có thể được thiết lập thành bất kỳ giá trị nào trong dải từ –16 đến +15, trong đó các giá trị âm làm giảm <code class="inline-code">oom_score</code> và các giá trị dương làm tăng nó. Giá trị đặc biệt –17 loại bỏ hoàn toàn Process khỏi danh sách ứng viên để OOM killer lựa chọn. Để biết thêm chi tiết, hãy xem trang hướng dẫn thủ công <code class="inline-code">proc(5)</code> (manual page).</p>
+<h2 id="sec-4910-cờ-map_fixed-37">49.10 Cờ MAP\_FIXED</h2>
+<p>Việc chỉ định <code class="inline-code">MAP_FIXED</code> trong đối mặt nạ cờ của hàm <code class="inline-code">mmap()</code> buộc Kernel phải hiểu địa chỉ trong <code class="inline-code">addr</code> một cách chính xác, thay vì coi nó chỉ là một gợi ý (hint). Nếu chúng ta chỉ định <code class="inline-code">MAP_FIXED</code>, <code class="inline-code">addr</code> bắt buộc phải căn chỉnh theo trang bộ nhớ (page-aligned).</p>
+<p>Nói chung, một ứng dụng tính di động cao (portable application) nên tránh sử dụng <code class="inline-code">MAP_FIXED</code>, và chỉ định <code class="inline-code">addr</code> là <code class="inline-code">NULL</code>, điều này cho phép hệ thống tự chọn địa chỉ để đặt vùng nhớ ánh xạ. Lý do cho việc này cũng giống như những gì chúng ta đã nêu ở Mục <a href="#page-122-0" class="doc-anchor-link">48.3</a> khi giải thích tại sao việc chỉ định <code class="inline-code">shmaddr</code> là <code class="inline-code">NULL</code> thường được ưu tiên hơn khi đính kèm một phân đoạn bộ nhớ chia sẻ System V (System V shared memory segment) sử dụng <code class="inline-code">shmat()</code>.</p>
+<p>Tuy nhiên, có một tình huống mà một ứng dụng tính di động cao có thể sử dụng <code class="inline-code">MAP_FIXED</code>. Nếu <code class="inline-code">MAP_FIXED</code> được chỉ định khi gọi <code class="inline-code">mmap()</code>, và vùng nhớ bắt đầu từ <code class="inline-code">addr</code> kéo dài một khoảng <code class="inline-code">length</code> byte bị chồng lấn (overlaps) lên các trang của bất kỳ vùng nhớ ánh xạ nào trước đó, thì các trang bị chồng lấn sẽ bị thay thế bởi vùng nhớ ánh xạ mới. Chúng ta có thể sử dụng tính năng này để ánh xạ một cách có tính di động nhiều phần của một tệp (hoặc nhiều tệp) vào một vùng nhớ liền kề (contiguous region), như sau:</p>
+<ul class="md-list">
+<li>1. Sử dụng <code class="inline-code">mmap()</code> để tạo một vùng nhớ ánh xạ ẩn (anonymous mapping) (Mục <a href="#page-157-0" class="doc-anchor-link">49.7\)</a>. Trong lời gọi <code class="inline-code">mmap()</code>, chúng ta chỉ định <code class="inline-code">addr</code> là <code class="inline-code">NULL</code> và không chỉ định cờ <code class="inline-code">MAP_FIXED</code>. Điều này cho phép Kernel tự chọn một địa chỉ cho vùng nhớ ánh xạ.</li>
+<li>2. Sử dụng một loạt các lời gọi <code class="inline-code">mmap()</code> có chỉ định cờ <code class="inline-code">MAP_FIXED</code> để ánh xạ (tức là chồng lớp) các vùng tệp vào các phần khác nhau của vùng nhớ ánh xạ được tạo ở bước trước đó.</li>
+</ul>
+<p>Mặc dù chúng ta có thể bỏ qua bước đầu tiên và sử dụng một chuỗi các thao tác <code class="inline-code">mmap()</code> với <code class="inline-code">MAP_FIXED</code> để tạo một tập hợp các vùng nhớ ánh xạ liền kề tại một dải địa chỉ do ứng dụng lựa chọn, nhưng cách tiếp cận này ít mang tính di động hơn so với việc thực hiện cả hai bước. Như đã lưu ý ở trên, một ứng dụng tính di động cao nên tránh cố gắng tạo một vùng nhớ ánh xạ mới tại một địa chỉ cố định. Bước đầu tiên giúp tránh được vấn đề về tính di động, bởi vì chúng ta để Kernel chọn một dải địa chỉ liền kề, và sau đó tạo các vùng nhớ ánh xạ mới nằm trong dải địa chỉ đó.</p>
+<p>Từ Linux 2.6 trở đi, system call <code class="inline-code">remap_file_pages()</code> (được mô tả trong phần tiếp theo) cũng có thể được sử dụng để đạt được hiệu quả tương tự. Tuy nhiên, việc sử dụng <code class="inline-code">MAP_FIXED</code> có khả năng di động (portable) cao hơn so với <code class="inline-code">remap_file_pages()</code>, vốn là hàm đặc thù riêng của Linux (Linux-specific).</p>
+<h2 id="sec-4911-ánh-xạ-phi-tuyến-tính-nonlinear-mappings-remap_file_pages-38">49.11 Ánh xạ phi tuyến tính (Nonlinear Mappings): remap\_file\_pages()</h2>
+<p>Các ánh xạ tệp (file mapping) được tạo bằng <code class="inline-code">mmap()</code> có tính tuyến tính (linear): có một sự tương ứng tuần tự, một đối một giữa các trang (page) của tệp được ánh xạ và các trang của vùng nhớ (memory region). Đối với hầu hết các ứng dụng, ánh xạ tuyến tính là đủ. Tuy nhiên, một số ứng dụng cần tạo ra số lượng lớn các ánh xạ phi tuyến tính (nonlinear mapping) — các ánh xạ trong đó các trang của tệp xuất hiện theo một thứ tự khác bên trong vùng nhớ liên tục (contiguous memory). Chúng ta có thể xem một ví dụ về ánh xạ phi tuyến tính trong <a href="#page-165-0" class="doc-anchor-link">Hình 49-5</a>.</p>
+<p>Chúng ta đã mô tả một cách tạo ánh xạ phi tuyến tính trong phần trước: sử dụng nhiều lần gọi <code class="inline-code">mmap()</code> với cờ <code class="inline-code">MAP_FIXED</code>. Tuy nhiên, cách tiếp cận này không có khả năng mở rộng tốt (scale well). Vấn đề là mỗi lời gọi <code class="inline-code">mmap()</code> như vậy tạo ra một cấu trúc dữ liệu vùng nhớ ảo của kernel (kernel virtual memory area - VMA) riêng biệt. Mỗi VMA đều mất thời gian để thiết lập và tiêu tốn một lượng bộ nhớ kernel không thể hoán đổi (nonswappable kernel memory). Hơn nữa, sự hiện diện của một số lượng lớn các VMA có thể làm giảm hiệu suất của trình quản lý bộ nhớ ảo (virtual memory manager); cụ thể, thời gian xử lý mỗi lỗi trang (page fault) có thể tăng lên đáng kể khi có hàng chục nghìn VMA. (Đây từng là vấn đề đối với một số hệ thống quản lý cơ sở dữ liệu lớn duy trì nhiều góc nhìn khác nhau trong một tệp cơ sở dữ liệu).</p>
+<p>Mỗi dòng trong tệp <code class="inline-code">/proc/PID/maps</code> (Phần <a href="#page-129-0" class="doc-anchor-link">48.5</a>) đại diện cho một VMA.</p>
+<p>Từ kernel 2.6 trở đi, Linux cung cấp system call <code class="inline-code">remap_file_pages()</code> để tạo các ánh xạ phi tuyến tính mà không cần tạo nhiều VMA. Chúng ta thực hiện việc này như sau:</p>
+<ul class="md-list">
+<li>1. Tạo một ánh xạ bằng <code class="inline-code">mmap()</code>.</li>
+<li>2. Sử dụng một hoặc nhiều lời gọi <code class="inline-code">remap_file_pages()</code> để sắp xếp lại sự tương ứng giữa các trang bộ nhớ và các trang của tệp. (Tất cả những gì <code class="inline-code">remap_file_pages()</code> đang làm là thao tác trên các bảng trang của tiến trình - process page tables).</li>
+</ul>
+<p>Có thể sử dụng <code class="inline-code">remap_file_pages()</code> để ánh xạ cùng một trang của tệp vào nhiều vị trí khác nhau trong vùng được ánh xạ.</p>
+<h2 id="sec-define-_gnu_source-39">define _GNU_SOURCE</h2>
+<h2 id="sec-include-sysmmanh-40">include &lt;sys/mman.h&gt;</h2>
+<p>int remap_file_pages(void *addr, size_t size, int prot, size_t pgoff, int flags);</p>
+<p>Returns 0 on success, or –1 on error</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-25', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-25">
+Các tham số `pgoff` và `size` xác định một vùng tệp mà vị trí của nó trong bộ nhớ sẽ bị thay đổi. Tham số `pgoff` chỉ định điểm bắt đầu của vùng tệp tính theo đơn vị kích thước trang hệ thống (system page size, do `sysconf(_SC_PAGESIZE)` trả về). Tham số `size` chỉ định chiều dài của vùng tệp, tính bằng byte. Tham số `addr` phục vụ hai mục đích:
+
+- Nó xác định ánh xạ hiện có có các trang mà chúng ta muốn sắp xếp lại. Nói cách khác, `addr` phải là một địa chỉ nằm ở đâu đó bên trong vùng trước đó đã được ánh xạ bằng `mmap()`.
+- Nó chỉ định địa chỉ bộ nhớ nơi các trang tệp được xác định bởi `pgoff` và `size` sẽ được đặt.
+
+Cả `addr` và `size` đều nên được chỉ định là bội số của kích thước trang hệ thống. Nếu không, chúng sẽ bị làm tròn xuống (rounded down) thành bội số gần nhất của kích thước trang.
+
+Giả sử rằng chúng ta sử dụng lời gọi `mmap()` sau đây để ánh xạ ba trang của tệp đang mở được tham chiếu bởi bộ mô tả tệp (file descriptor) `fd` và lời gọi đó gán địa chỉ được trả về `0x4001a000` cho `addr`:
+</code></pre></div>
+<p>ps = sysconf(_SC_PAGESIZE); /<em> Obtain system page size </em>/</p>
+<p>addr = mmap(0, 3 * ps, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-26', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-26">
+Các lời gọi sau đó sẽ tạo ra ánh xạ phi tuyến tính được hiển thị trong [Hình 49-5:](#page-165-0)
+</code></pre></div>
+<p>remap_file_pages(addr, ps, 0, 2, 0);</p>
+<p>/<em> Maps page 0 of file into page 2 of region </em>/</p>
+<p>remap_file_pages(addr + 2 * ps, ps, 0, 0, 0);</p>
+<p>/<em> Maps page 2 of file into page 0 of region </em>/</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-27', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-27"></code></pre></div>
+<p>graph TD</p>
+<p>CODE1[&quot;remap_file_pages(addr, ps, 0, 2, 0);&lt;br/&gt;/<em> Maps page 0 of file into page 2 of region </em>/&quot;]</p>
+<p>CODE2[&quot;remap_file_pages(addr + 2 <em> ps, ps, 0, 0, 0);&lt;br/&gt;/</em> Maps page 2 of file into page 0 of region */&quot;]</p>
+<p>LABEL[&quot;Increasing virtual addresses ──────►&quot;]</p>
+<p>subgraph MR[&quot;Memory region (12288 bytes)&quot;]</p>
+<p>MR0[&quot;page 0 of mapping&lt;br/&gt;maps page 2 of file&quot;]</p>
+<p>MR1[&quot;page 1 of mapping&lt;br/&gt;maps page 1 of file&quot;]</p>
+<p>MR2[&quot;page 2 of mapping&lt;br/&gt;maps page 0 of file&quot;]</p>
+<p>end</p>
+<p>subgraph MF[&quot;Mapped file (12288 bytes)&quot;]</p>
+<p>MF0[&quot;page 0 of file&quot;]</p>
+<p>MF1[&quot;page 1 of file&quot;]</p>
+<p>MF2[&quot;page 2 of file&quot;]</p>
+<p>end</p>
+<p>ADDR0[&quot;0x4001a000&quot;]</p>
+<p>ADDR1[&quot;0x4001b000&quot;]</p>
+<p>ADDR2[&quot;0x4001c000&quot;]</p>
+<p>CODE1 ➔ LABEL</p>
+<p>CODE2 ➔ LABEL</p>
+<p>ADDR0 -. ➔ MR0</p>
+<p>ADDR1 -. ➔ MR1</p>
+<p>ADDR2 -. ➔ MR2</p>
+<p>MR0 ➔ MF2</p>
+<p>MR1 ➔ MF1</p>
+<p>MR2 ➔ MF0</p>
+<p>MF0 ➔ MR2</p>
+<p>MF1 ➔ MR1</p>
+<p>MF2 ➔ MR0</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-28', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-28">
+**Hình 49-5:** Một ánh xạ tệp phi tuyến tính
+
+Có hai tham số khác của `remap_file_pages()` mà chúng ta chưa mô tả:
+
+Tham số `prot` bị bỏ qua và bắt buộc phải được đặt giá trị là 0. Trong tương lai, có thể tham số này sẽ được sử dụng để thay đổi quyền bảo vệ (protection) của vùng nhớ chịu ảnh hưởng bởi `remap_file_pages()`. Trong cài đặt hiện tại, quyền bảo vệ vẫn giữ nguyên như trên toàn bộ VMA (Virtual Memory Area).
+</code></pre></div>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Các máy ảo (Virtual machines) và bộ thu gom rác (garbage collectors) là những ứng dụng khác sử dụng nhiều VMA. Một số ứng dụng trong số này cần có khả năng bảo vệ ghi (write-protect)</p></div></div>
+<p>các trang (page) riêng lẻ. Mục đích ban đầu của <code class="inline-code">remap_file_pages()</code> là cho phép thay đổi quyền hạn trên các trang riêng lẻ bên trong một VMA, nhưng tính năng này cho đến nay vẫn chưa được hiện thực hóa.</p>
+<p>Tham số <code class="inline-code">flags</code> hiện tại không được sử dụng.</p>
+<p>Theo cách cài đặt hiện tại, <code class="inline-code">remap_file_pages()</code> chỉ có thể được áp dụng cho các ánh xạ chia sẻ (shared mappings - <code class="inline-code">MAP_SHARED</code>).</p>
+<p>System Call <code class="inline-code">remap_file_pages()</code> là đặc trưng của Linux (Linux-specific); nó không được quy định trong SUSv3 và không có sẵn trên các hệ thống cài đặt UNIX khác.</p>
+<h2 id="sec-4912-tổng-kết-41">49.12 Tổng kết</h2>
+<p>System Call <code class="inline-code">mmap()</code> tạo ra một ánh xạ bộ nhớ (memory mapping) mới trong không gian địa chỉ ảo (virtual address space) của tiến trình gọi. System Call <code class="inline-code">munmap()</code> thực hiện thao tác ngược lại, gỡ bỏ một ánh xạ khỏi không gian địa chỉ của tiến trình.</p>
+<p>Một ánh xạ có thể thuộc hai loại: dựa trên tệp (file-based) hoặc ẩn danh (anonymous). Ánh xạ tệp (file mapping) ánh xạ nội dung của một vùng tệp vào không gian địa chỉ ảo của tiến trình. Ánh xạ ẩn danh (anonymous mapping) (được tạo bằng cách sử dụng cờ <code class="inline-code">MAP_ANONYMOUS</code> hoặc bằng cách ánh xạ <code class="inline-code">/dev/zero</code>) không có vùng tệp tương ứng; các byte của ánh xạ được khởi tạo bằng 0.</p>
+<p>Các ánh xạ có thể là riêng tư (<code class="inline-code">MAP_PRIVATE</code>) hoặc chia sẻ (<code class="inline-code">MAP_SHARED</code>). Sự phân biệt này quyết định khả năng nhìn thấy (visibility) của các thay đổi được thực hiện đối với bộ nhớ chia sẻ, và trong trường hợp ánh xạ tệp, quyết định việc liệu kernel có lan truyền (propagate) các thay đổi đối với nội dung ánh xạ xuống tệp cơ sở (underlying file) hay không. Khi một tiến trình ánh xạ một tệp với cờ <code class="inline-code">MAP_PRIVATE</code>, bất kỳ thay đổi nào mà tiến trình đó thực hiện đối với nội dung ánh xạ sẽ không hiển thị với các tiến trình khác và không được ghi ngược lại tệp được ánh xạ. Ánh xạ tệp <code class="inline-code">MAP_SHARED</code> thì ngược lại—các thay đổi đối với ánh xạ sẽ hiển thị với các tiến trình khác và được ghi ngược lại tệp cơ sở.</p>
+<p>Mặc dù kernel tự động lan truyền các thay đổi đối với nội dung của ánh xạ <code class="inline-code">MAP_SHARED</code> xuống tệp cơ sở, nó không đưa ra bất kỳ đảm bảo nào về thời điểm việc này được thực hiện. Một ứng dụng có thể sử dụng System Call <code class="inline-code">msync()</code> để điều khiển một cách rõ ràng thời điểm nội dung của ánh xạ được đồng bộ hóa với tệp được ánh xạ.</p>
+<p>Ánh xạ bộ nhớ phục vụ nhiều mục đích khác nhau, bao gồm:</p>
+<ul class="md-list">
+<li>cấp phát bộ nhớ riêng tư cho tiến trình (ánh xạ ẩn danh riêng tư - private anonymous mappings);</li>
+<li>khởi tạo nội dung của các phân đoạn văn bản (text segment) và dữ liệu đã được khởi tạo (initialized data segment) của một tiến trình (ánh xạ tệp riêng tư - private file mappings);</li>
+<li>chia sẻ bộ nhớ giữa các tiến trình có liên quan thông qua <code class="inline-code">fork()</code> (ánh xạ ẩn danh chia sẻ - shared anonymous mappings); và</li>
+<li>thực hiện I/O ánh xạ bộ nhớ (memory-mapped I/O), tùy chọn kết hợp với việc chia sẻ bộ nhớ giữa các tiến trình không liên quan (ánh xạ tệp chia sẻ - shared file mappings).</li>
+</ul>
+<p>Hai tín hiệu (signal) có thể xuất hiện khi truy cập nội dung của một ánh xạ. <code class="inline-code">SIGSEGV</code> được sinh ra nếu chúng ta cố gắng truy cập theo cách vi phạm các quyền bảo vệ trên ánh xạ (hoặc nếu chúng ta truy cập bất kỳ địa chỉ nào hiện chưa được ánh xạ). <code class="inline-code">SIGBUS</code> được sinh ra đối với các ánh xạ dựa trên tệp nếu chúng ta truy cập một phần của ánh xạ mà không có vùng tương ứng tồn tại trong tệp (tức là ánh xạ lớn hơn tệp cơ sở).</p>
+<p>Việc cấp phát quá mức không gian hoán đổi (swap space overcommitting) cho phép hệ thống cấp phát cho các tiến trình nhiều bộ nhớ hơn mức thực tế có sẵn trong RAM và không gian swap. Việc cấp phát quá mức là khả thi bởi vì, thông thường, mỗi tiến trình không sử dụng hết toàn bộ phần được cấp phát của nó. Quá trình cấp phát quá mức có thể được kiểm soát trên cơ sở từng <code class="inline-code">mmap()</code> bằng cách sử dụng cờ <code class="inline-code">MAP_NORESERVE</code>, và trên toàn hệ thống bằng cách sử dụng các tệp trong thư mục <code class="inline-code">/proc</code>.</p>
+<p>System Call <code class="inline-code">mremap()</code> cho phép thay đổi kích thước của một ánh xạ hiện có. System Call <code class="inline-code">remap_file_pages()</code> cho phép tạo ra các ánh xạ tệp phi tuyến tính (nonlinear file mappings).</p>
+<h2 id="sec-thông-tin-thêm-42">Thông tin thêm</h2>
+<p>Thông tin về việc cài đặt mmap() trên Linux có thể được tìm thấy trong [Bovet &amp; Cesati, 2005]. Thông tin về việc cài đặt mmap() trên các hệ thống UNIX khác có thể được tìm thấy trong [McKusick et al., 1996] (BSD), [Goodheart &amp; Cox, 1994] (System V Release 4), và [Vahalia, 1996] (System V Release 4).</p>
+<h2 id="sec-4913-bài-tập-43">49.13 Bài tập</h2>
+<ul class="md-list">
+<li><strong>49-1.</strong> Viết một chương trình tương tự như lệnh cp(1), sử dụng các System Call <code class="inline-code">mmap()</code> và hàm <code class="inline-code">memcpy()</code> (thay vì <code class="inline-code">read()</code> hoặc <code class="inline-code">write()</code>) để sao chép một tệp nguồn sang một tệp đích. (Sử dụng <code class="inline-code">fstat()</code> để lấy kích thước của tệp đầu vào, từ đó có thể dùng để định kích thước cho các memory mapping (ánh xạ bộ nhớ) cần thiết, đồng thời sử dụng <code class="inline-code">ftruncate()</code> để thiết lập kích thước cho tệp đầu ra.)</li>
+<li><strong>49-2.</strong> Viết lại các chương trình trong <a href="#page-126-1" class="doc-anchor-link">Listing 48-2</a> (svshm\_xfr\_writer.c, trang <a href="#page-126-1" class="doc-anchor-link">1003</a>) và <a href="#page-128-1" class="doc-anchor-link">Listing 48-3</a> (svshm\_xfr\_reader.c, trang <a href="#page-128-1" class="doc-anchor-link">1005</a>) để sử dụng shared memory mapping (ánh xạ bộ nhớ chia sẻ) thay vì cơ chế bộ nhớ chia sẻ System V (System V shared memory).</li>
+<li><strong>49-3.</strong> Viết các chương trình để xác minh rằng các tín hiệu <code class="inline-code">SIGBUS</code> và <code class="inline-code">SIGSEGV</code> được gửi (deliver) trong các trường hợp được mô tả ở Mục <a href="#page-152-0" class="doc-anchor-link">49.4.3.</a></li>
+<li><strong>49-4.</strong> Viết một chương trình sử dụng kỹ thuật <code class="inline-code">MAP_FIXED</code> được mô tả ở Mục <a href="#page-163-0" class="doc-anchor-link">49.10</a> để tạo một ánh xạ phi tuyến tính tương tự như được minh họa trong <a href="#page-165-0" class="doc-anchor-link">Figure 49-5</a>.</li>
+</ul>
+        </article>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+let mermaidRenderCounter = 0;
+function waitForMermaid(maxWaitMs = 5000, intervalMs = 60)
+{
+    return new Promise(resolve =>
+    {
+        if (typeof mermaid !== 'undefined') { resolve(true); return; }
+        const start = Date.now();
+        const timer = setInterval(() =>
+        {
+            if (typeof mermaid !== 'undefined') { clearInterval(timer); resolve(true); }
+            else if (Date.now() - start >= maxWaitMs) { clearInterval(timer); resolve(false); }
+        }, intervalMs);
+    });
+}
+async function renderAllMermaidDiagrams()
+{
+    const targets = document.querySelectorAll('.mermaid-render-target');
+    if (!targets.length) { return; }
+    if (typeof mermaid === 'undefined')
+    {
+        const ok = await waitForMermaid();
+        if (!ok) { return; }
+    }
+    const theme = document.documentElement.getAttribute('data-theme') || 'dark';
+    const isDark = theme === 'dark';
+    try
+    {
+        mermaid.initialize({
+            startOnLoad: false,
+            securityLevel: 'loose',
+            theme: isDark ? 'dark' : 'default',
+            themeVariables: isDark ? {
+                darkMode: true, background: '#18191e', primaryColor: '#202228',
+                primaryTextColor: '#f9fafb', primaryBorderColor: '#454955', lineColor: '#38bdf8',
+                secondaryColor: '#1f2127', tertiaryColor: '#121316',
+                fontFamily: 'JetBrains Mono, Plus Jakarta Sans, monospace', fontSize: '13px'
+            } : {
+                darkMode: false, background: '#f0ece1', primaryColor: '#e2ddd0',
+                primaryTextColor: '#111827', primaryBorderColor: '#b5ac99', lineColor: '#0369a1',
+                secondaryColor: '#faf7f0', tertiaryColor: '#f4f0e6',
+                fontFamily: 'JetBrains Mono, Plus Jakarta Sans, monospace', fontSize: '13px'
+            }
+        });
+    }
+    catch (e) {}
+    for (const target of targets)
+    {
+        const sid = target.getAttribute('data-snippet-id');
+        const codeEl = document.getElementById(sid);
+        if (!codeEl) { continue; }
+        const raw = codeEl.textContent.trim();
+        if (!raw) { continue; }
+        mermaidRenderCounter++;
+        const rid = 'm_' + sid + '_' + mermaidRenderCounter;
+        try
+        {
+            const { svg } = await mermaid.render(rid, raw);
+            target.innerHTML = svg;
+        }
+        catch (err)
+        {
+            const stray = document.getElementById(rid) || document.getElementById('d' + rid);
+            if (stray && stray.parentNode) { stray.parentNode.removeChild(stray); }
+            target.innerHTML = '<div class="mermaid-render-error"><div class="mermaid-err-title">⚠️ Không thể dựng sơ đồ tự động</div><div class="mermaid-err-desc">Nhấn "Mã nguồn" để xem cấu trúc gốc.</div></div>';
+        }
+    }
+}
+function toggleMermaidSource(snippetId, btn)
+{
+    const vp = document.getElementById('viewport-' + snippetId);
+    const src = document.getElementById('source-' + snippetId);
+    if (!vp || !src) { return; }
+    const showing = src.style.display !== 'none';
+    src.style.display = showing ? 'none' : 'block';
+    vp.style.display = showing ? 'flex' : 'none';
+    if (btn)
+    {
+        btn.textContent = showing ? 'Mã nguồn' : 'Xem sơ đồ';
+        btn.classList.toggle('active', !showing);
+    }
+}
+window.addEventListener('DOMContentLoaded', renderAllMermaidDiagrams);
+
+    </script>
+</body>
+</html>

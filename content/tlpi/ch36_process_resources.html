@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chương 36: Tài nguyên tiến trình (Process Resources)</title>
+    <meta name="doc-title" content="Chương 36: Tài nguyên tiến trình (Process Resources)">
+    <meta name="doc-tag" content="TLPI">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">TLPI</span>
+                <span class="doc-read-time">⏱️ ~40 phút đọc (7,161 từ)</span>
+            </div>
+            <h1 class="doc-main-title">Chương 36: Tài nguyên tiến trình (Process Resources)</h1>
+        </header>
+        <article class="doc-body">
+<h1 id="sec-chương-36-tài-nguyên-tiến-trình-process-resources-1">Chương 36: Tài nguyên tiến trình (Process Resources)</h1>
+<p>Mỗi tiến trình (process) tiêu thụ các tài nguyên hệ thống (system resources) như bộ nhớ và thời gian CPU. Chương này xem xét các system call liên quan đến tài nguyên. Chúng ta bắt đầu với system call <code class="inline-code">getrusage()</code>, cho phép một tiến trình theo dõi các tài nguyên mà nó đã sử dụng hoặc các tiến trình con của nó đã sử dụng. Sau đó, chúng ta xem xét các system call <code class="inline-code">setrlimit()</code> và <code class="inline-code">getrlimit()</code>, có thể được sử dụng để thay đổi và truy xuất các giới hạn về mức độ tiêu thụ các tài nguyên khác nhau của tiến trình gọi.</p>
+<h2 id="sec-361-sử-dụng-tài-nguyên-tiến-trình-process-resource-usage-2">36.1 Sử dụng Tài nguyên Tiến trình (Process Resource Usage)</h2>
+<p>System call <code class="inline-code">getrusage()</code> truy xuất các thống kê về các tài nguyên hệ thống khác nhau được sử dụng bởi tiến trình gọi hoặc bởi tất cả các tiến trình con của nó.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-1"><span class="tok-preproc">## include &lt;sys/resource.h&gt;</span>
+
+<span class="tok-kw">int</span> getrusage(<span class="tok-kw">int</span> who, <span class="tok-kw">struct</span> rusage *res_usage);</code></pre></div>
+<p>Trả về 0 khi thành công, hoặc –1 khi xảy ra lỗi</p>
+<p>Đối số <code class="inline-code">who</code> chỉ định (các) tiến trình mà thông tin sử dụng tài nguyên sẽ được truy xuất. Nó nhận một trong các giá trị sau:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-2">RUSAGE_SELF</code></pre></div>
+<p>Trả về thông tin về tiến trình gọi.</p>
+<h3 id="sec-rusage_children-3">RUSAGE\_CHILDREN</h3>
+<p>Trả về thông tin về tất cả các tiến trình con của tiến trình gọi đã kết thúc (terminated) và đã được chờ (waited for).</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-3">RUSAGE_THREAD (since Linux 2.6.26)</code></pre></div>
+<p>Trả về thông tin về luồng (thread) gọi. Giá trị này dành riêng cho Linux (Linux-specific).</p>
+<p>Đối số <code class="inline-code">res_usage</code> là một con trỏ tới một cấu trúc (structure) kiểu <code class="inline-code">rusage</code>, được định nghĩa như trong <a href="#page-21-0" class="doc-anchor-link">Liệt kê 36-1.</a></p>
+<p><strong>Liệt kê 36-1:</strong> Định nghĩa cấu trúc rusage</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-4', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-4">struct rusage {
+ struct timeval ru_utime; /* Thời gian CPU ở User Space đã dùng */
+ struct timeval ru_stime; /* Thời gian CPU ở Kernel Space đã dùng */
+ long ru_maxrss; /* Kích thước tối đa của tập thường trú - resident set (kilobytes)
+ [được sử dụng từ Linux 2.6.32] */
+ long ru_ixrss; /* Kích thước tích phân bộ nhớ đoạn mã (text segment) (chia sẻ)
+ (kilobyte-seconds) [không sử dụng] */
+ long ru_idrss; /* Bộ nhớ dữ liệu tích phân (không chia sẻ) đã dùng
+ (kilobyte-seconds) [không sử dụng] */
+ long ru_isrss; /* Bộ nhớ ngăn xếp tích phân (không chia sẻ) đã dùng
+ (kilobyte-seconds) [không sử dụng] */
+ long ru_minflt; /* Lỗi trang mềm - soft page faults (không yêu cầu I/O) */
+ long ru_majflt; /* Lỗi trang cứng - hard page faults (yêu cầu I/O) */
+ long ru_nswap; /* Số lần swap khỏi bộ nhớ vật lý [không sử dụng] */
+ long ru_inblock; /* Các thao tác nhập khối qua hệ thống tệp
+ [được sử dụng từ Linux 2.6.22] */
+ long ru_oublock; /* Các thao tác xuất khối qua hệ thống tệp
+ [được sử dụng từ Linux 2.6.22] */
+ long ru_msgsnd; /* Thông điệp IPC đã gửi [không sử dụng] */
+ long ru_msgrcv; /* Thông điệp IPC đã nhận [không sử dụng] */
+ long ru_nsignals; /* Tín hiệu đã nhận [không sử dụng] */
+ long ru_nvcsw; /* Chuyển đổi ngữ cảnh tự nguyện - voluntary context switches (tiến trình
+ từ bỏ CPU trước khi hết lát cắt thời gian - time slice
+ [được sử dụng từ Linux 2.6] */
+ long ru_nivcsw; /* Chuyển đổi ngữ cảnh không tự nguyện - involuntary context switches (tiến trình
+ có độ ưu tiên cao hơn trở nên khả chạy hoặc hết
+ lát cắt thời gian) [được sử dụng từ Linux 2.6] */
+};</code></pre></div>
+<p>Như được chỉ ra trong các chú thích ở <a href="#page-21-0" class="doc-anchor-link">Liệt kê 36-1</a>, trên Linux, nhiều trường trong cấu trúc <code class="inline-code">rusage</code> không được điền bởi <code class="inline-code">getrusage()</code> (hoặc <code class="inline-code">wait3()</code> và <code class="inline-code">wait4()</code>), hoặc chúng chỉ được điền bởi các phiên bản kernel mới hơn. Một số trường không được sử dụng trên Linux lại được sử dụng trên các triển khai UNIX khác. Các trường này được cung cấp trên Linux để nếu chúng được triển khai vào một ngày nào đó trong tương lai, cấu trúc <code class="inline-code">rusage</code> sẽ không phải trải qua một sự thay đổi làm phá vỡ các tệp nhị phân ứng dụng (application binaries) hiện có.</p>
+<p>Mặc dù <code class="inline-code">getrusage()</code> xuất hiện trên hầu hết các bản triển khai UNIX, nhưng nó chỉ được quy định lỏng lẻo trong SUSv3 (chỉ quy định các trường <code class="inline-code">ru_utime</code> và <code class="inline-code">ru_stime</code>). Một phần là do ý nghĩa của phần lớn thông tin trong cấu trúc <code class="inline-code">rusage</code> phụ thuộc vào bản triển khai (implementation-dependent).</p>
+<p>Các trường <code class="inline-code">ru_utime</code> và <code class="inline-code">ru_stime</code> là các cấu trúc kiểu <code class="inline-code">timeval</code> (Mục 10.1), trả về số giây và micro giây thời gian CPU tiêu thụ bởi một tiến trình ở chế độ người dùng (user mode) và chế độ nhân (kernel mode) tương ứng. (Thông tin tương tự được truy xuất bởi system call <code class="inline-code">times()</code> được mô tả ở Mục 10.7).</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Tệp <code class="inline-code">/proc/PID/stat</code> đặc thù của Linux cung cấp một số thông tin sử dụng tài nguyên (thời gian CPU và lỗi trang - page faults) về tất cả các tiến trình trên hệ thống. Xem trang hướng dẫn (manual page) <code class="inline-code">proc(5)</code> để biết thêm chi tiết.</p></div></div>
+<p>Cấu trúc <code class="inline-code">rusage</code> được trả về bởi thao tác <code class="inline-code">RUSAGE_CHILDREN</code> của <code class="inline-code">getrusage()</code> bao gồm các thống kê sử dụng tài nguyên của tất cả các tiến trình hậu duệ (descendants) của tiến trình gọi. Ví dụ, nếu chúng ta có ba tiến trình có quan hệ là cha, con và cháu, thì khi tiến trình con thực hiện hàm <code class="inline-code">wait()</code> đối với tiến trình cháu, các giá trị sử dụng tài nguyên của tiến trình cháu được cộng vào các giá trị <code class="inline-code">RUSAGE_CHILDREN</code> của tiến trình con; khi tiến trình cha thực hiện hàm <code class="inline-code">wait()</code> đối với tiến trình con, các giá trị sử dụng tài nguyên của cả tiến trình con và tiến trình cháu đều được cộng vào các giá trị <code class="inline-code">RUSAGE_CHILDREN</code> của tiến trình cha. Ngược lại, nếu tiến trình con không gọi <code class="inline-code">wait()</code> đối với tiến trình cháu, thì việc sử dụng tài nguyên của tiến trình cháu sẽ không được ghi lại trong các giá trị <code class="inline-code">RUSAGE_CHILDREN</code> của tiến trình cha.</p>
+<p>Đối với thao tác <code class="inline-code">RUSAGE_CHILDREN</code>, trường <code class="inline-code">ru_maxrss</code> trả về kích thước tập thường trú tối đa trong số tất cả các tiến trình hậu duệ của tiến trình gọi (thay vì là tổng của tất cả các hậu duệ).</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>SUSv3 quy định rằng nếu tín hiệu SIGCHLD bị bỏ qua (để các tiến trình con không biến thành tiến trình thây ma - zombie có thể thực hiện hàm wait), thì các thống kê của tiến trình con không được cộng vào các giá trị do RUSAGE\_CHILDREN trả về. Tuy nhiên, như đã lưu ý ở Mục 26.3.3, trong các phiên bản kernel trước 2.6.9, Linux không tuân theo yêu cầu này—nếu SIGCHLD bị bỏ qua, thì các giá trị sử dụng tài nguyên của các tiến trình con đã chết vẫn được bao gồm trong các giá trị trả về cho RUSAGE\_CHILDREN.</p></div></div>
+<h2 id="sec-362-giới-hạn-tài-nguyên-tiến-trình-process-resource-limits-4">36.2 Giới hạn tài nguyên tiến trình (Process Resource Limits)</h2>
+<p>Mỗi tiến trình (process) có một tập hợp các giới hạn tài nguyên có thể được sử dụng để hạn chế lượng tài nguyên hệ thống khác nhau mà tiến trình đó được phép tiêu thụ. Ví dụ, chúng ta có thể muốn thiết lập giới hạn tài nguyên cho một tiến trình trước khi thực thi (exec) một chương trình bất kỳ, nếu chúng ta lo ngại rằng nó có thể tiêu thụ tài nguyên quá mức. Chúng ta có thể thiết lập giới hạn tài nguyên của shell bằng cách sử dụng lệnh nội tại <code class="inline-code">ulimit</code> (hoặc lệnh <code class="inline-code">limit</code> trong C shell). Các giới hạn này được kế thừa bởi các tiến trình do shell tạo ra để thực thi lệnh của người dùng.</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Kể từ phiên bản kernel 2.6.24, tệp chuyên biệt của Linux <code class="inline-code">/proc/PID/limits</code> có thể được sử dụng để xem toàn bộ giới hạn tài nguyên của bất kỳ tiến trình nào. Tệp này thuộc quyền sở hữu của UID thực (real user ID) của tiến trình tương ứng và quyền của nó chỉ cho phép đọc bởi UID đó (hoặc bởi một tiến trình có đặc quyền - privileged process).</p></div></div>
+<p>Các system call <code class="inline-code">getrlimit()</code> và <code class="inline-code">setrlimit()</code> cho phép một tiến trình lấy và sửa đổi giới hạn tài nguyên của chính nó.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-5', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-5"><span class="tok-preproc">## include &lt;sys/resource.h&gt;</span>
+<span class="tok-kw">int</span> getrlimit(<span class="tok-kw">int</span> resource, <span class="tok-kw">struct</span> rlimit *rlim);
+<span class="tok-kw">int</span> setrlimit(<span class="tok-kw">int</span> resource, <span class="tok-kw">const</span> <span class="tok-kw">struct</span> rlimit *rlim);
+                                         Cả hai đều trả về <span class="tok-num">0</span> khi thành công, hoặc –<span class="tok-num">1</span> khi lỗi</code></pre></div>
+<p>Tham số <code class="inline-code">resource</code> xác định giới hạn tài nguyên cần truy xuất hoặc thay đổi. Tham số <code class="inline-code">rlim</code> được sử dụng để trả về các giá trị giới hạn tài nguyên (<code class="inline-code">getrlimit()</code>) hoặc để chỉ định các giá trị giới hạn tài nguyên mới (<code class="inline-code">setrlimit()</code>), và là một con trỏ trỏ đến một cấu trúc chứa hai trường (fields):</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-6', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-6">struct rlimit {
+ rlim_t rlim_cur; /* Giới hạn mềm (giới hạn thực tế của tiến trình) */
+ rlim_t rlim_max; /* Giới hạn cứng (trần giới hạn cho rlim_cur) */
+};</code></pre></div>
+<p>Các trường này tương ứng với hai giới hạn liên quan cho một tài nguyên: giới hạn mềm (<code class="inline-code">rlim_cur</code>) và giới hạn cứng (<code class="inline-code">rlim_max</code>). (Kiểu dữ liệu <code class="inline-code">rlim_t</code> là một kiểu số nguyên). Giới hạn mềm chi phối lượng tài nguyên mà tiến trình được phép tiêu thụ. Một tiến trình có thể điều chỉnh giới hạn mềm thành bất kỳ giá trị nào từ 0 cho đến giới hạn cứng. Đối với hầu hết các tài nguyên, mục đích duy nhất của giới hạn cứng là cung cấp mức trần này cho giới hạn mềm. Một tiến trình có đặc quyền (<code class="inline-code">CAP_SYS_RESOURCE</code>) có thể điều chỉnh giới hạn cứng theo bất kỳ hướng nào (miễn là giá trị của nó vẫn lớn hơn giới hạn mềm), nhưng một tiến trình không có đặc quyền chỉ có thể điều chỉnh giới hạn cứng xuống mức thấp hơn (không thể đảo ngược). Giá trị <code class="inline-code">RLIM_INFINITY</code> trong <code class="inline-code">rlim_cur</code> hoặc <code class="inline-code">rlim_max</code> có nghĩa là vô hạn (không có giới hạn về tài nguyên), áp dụng cả khi truy xuất thông qua <code class="inline-code">getrlimit()</code> và khi thiết lập thông qua <code class="inline-code">setrlimit()</code>.</p>
+<p>Trong phần lớn các trường hợp, giới hạn tài nguyên được áp dụng cho cả tiến trình có đặc quyền và không có đặc quyền. Chúng được kế thừa bởi các tiến trình con được tạo ra thông qua <code class="inline-code">fork()</code> và được bảo toàn qua lệnh <code class="inline-code">exec()</code>.</p>
+<p>Các giá trị có thể được chỉ định cho tham số <code class="inline-code">resource</code> của <code class="inline-code">getrlimit()</code> và <code class="inline-code">setrlimit()</code> được tóm tắt trong <a href="#page-24-0" class="doc-anchor-link">Bảng 36-1</a> và được trình bày chi tiết ở Mục <a href="#page-27-1" class="doc-anchor-link">36.3.</a></p>
+<p>Mặc dù giới hạn tài nguyên là một thuộc tính trên mỗi tiến trình (per-process attribute), nhưng trong một số trường hợp, giới hạn này không chỉ được đo lường dựa trên mức tiêu thụ tài nguyên tương ứng của chính tiến trình đó, mà còn dựa trên tổng tài nguyên tiêu thụ bởi tất cả các tiến trình có cùng UID thực (real user ID). Giới hạn <code class="inline-code">RLIMIT_NPROC</code>, đặt ra giới hạn về số lượng tiến trình có thể được tạo, là một ví dụ điển hình cho lý do đằng sau phương pháp này. Việc áp dụng giới hạn này chỉ tính trên số lượng tiến trình con do chính tiến trình đó tạo ra sẽ không hiệu quả, vì mỗi tiến trình con do tiến trình đó tạo ra cũng có thể tiếp tục tạo ra các tiến trình con khác, cứ thế tiếp tục. Thay vào đó, giới hạn được đo lường dựa trên tổng số lượng tất cả các tiến trình có cùng UID thực. Tuy nhiên, lưu ý rằng giới hạn tài nguyên chỉ được kiểm tra ở những tiến trình đã thiết lập nó (tức là chính tiến trình đó và các tiến trình hậu duệ kế thừa giới hạn này). Nếu một tiến trình khác do cùng UID thực sở hữu chưa thiết lập giới hạn (tức là giới hạn là vô hạn) hoặc đã thiết lập một giới hạn khác, thì khả năng tạo tiến trình con của tiến trình đó sẽ được kiểm tra theo giới hạn mà nó đã thiết lập.</p>
+<p>Khi chúng ta mô tả từng giới hạn tài nguyên dưới đây, chúng tôi sẽ lưu ý những giới hạn nào được đo lường dựa trên tài nguyên tiêu thụ bởi tất cả các tiến trình có cùng UID thực. Nếu không có chỉ định nào khác, giới hạn tài nguyên sẽ chỉ được đo lường dựa trên mức tiêu thụ tài nguyên của chính tiến trình đó.</p>
+<p>Hãy lưu ý rằng trong nhiều trường hợp, các lệnh shell dùng để lấy và thiết lập giới hạn tài nguyên (<code class="inline-code">ulimit</code> trong bash và Korn shell, và <code class="inline-code">limit</code> trong C shell) sử dụng các đơn vị khác với các đơn vị được sử dụng trong <code class="inline-code">getrlimit()</code> và <code class="inline-code">setrlimit()</code>. Ví dụ, các lệnh shell thường biểu thị giới hạn về kích thước của các phân đoạn bộ nhớ khác nhau (memory segments) bằng đơn vị kilobyte.</p>
+<p><strong>Bảng 36-1:</strong> Các giá trị tài nguyên cho getrlimit() và setrlimit()</p>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>tài nguyên</th><th>Giới hạn trên</th><th>SUSv3</th></tr></thead><tbody><tr><td>RLIMIT_AS</td><td>Kích thước bộ nhớ ảo (virtual memory size) của tiến trình (bytes)</td><td>•</td></tr><tr><td>RLIMIT_CORE</td><td>Kích thước tệp core (bytes)</td><td>•</td></tr><tr><td>RLIMIT_CPU</td><td>Thời gian CPU (giây)</td><td>•</td></tr><tr><td>RLIMIT_DATA</td><td>Phân đoạn dữ liệu (data segment) của tiến trình (bytes)</td><td>•</td></tr><tr><td>RLIMIT_FSIZE</td><td>Kích thước tệp (bytes)</td><td>•</td></tr><tr><td>RLIMIT_MEMLOCK</td><td>Bộ nhớ bị khóa (locked memory) (bytes)</td><td></td></tr><tr><td>RLIMIT_MSGQUEUE</td><td>Số byte được cấp phát cho hàng đợi thông điệp (message queue) POSIX cho real user ID</td><td></td></tr><tr><td></td><td>(từ Linux 2.6.8)</td><td></td></tr><tr><td>RLIMIT_NICE</td><td>Giá trị Nice (từ Linux 2.6.12)</td><td></td></tr><tr><td>RLIMIT_NOFILE</td><td>Số hiệu File Descriptor tối đa cộng thêm một</td><td>•</td></tr><tr><td>RLIMIT_NPROC</td><td>Số lượng tiến trình (Process) cho real user ID</td><td></td></tr><tr><td>RLIMIT_RSS</td><td>Kích thước tập thường trú (Resident Set Size - RSS) (bytes; chưa được hỗ trợ)</td><td></td></tr><tr><td>RLIMIT_RTPRIO</td><td>Độ ưu tiên lập lịch thời gian thực (realtime scheduling priority) (từ Linux 2.6.12)</td><td></td></tr><tr><td>RLIMIT_RTTIME</td><td>Thời gian CPU thời gian thực (micro giây; từ Linux 2.6.25)</td><td></td></tr><tr><td>RLIMIT_SIGPENDING</td><td>Số lượng tín hiệu (signal) đang chờ xử lý cho real user ID (từ</td><td></td></tr><tr><td></td><td>Linux 2.6.8)</td><td></td></tr><tr><td>RLIMIT_STACK</td><td>Kích thước phân đoạn stack (bytes)</td><td>•</td></tr></tbody></table></div>
+<h3 id="sec-chương-trình-ví-dụ-5">Chương trình ví dụ</h3>
+<p>Trước khi đi vào chi tiết của từng giới hạn tài nguyên, chúng ta hãy xem xét một ví dụ đơn giản về việc sử dụng giới hạn tài nguyên. <a href="#page-25-0" class="doc-anchor-link">Liệt kê 36-2</a> định nghĩa hàm printRlimit(), hiển thị một thông báo cùng với giới hạn mềm (soft limit) và giới hạn cứng (hard limit) cho một tài nguyên được chỉ định.</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Kiểu dữ liệu rlim\_t thường được biểu diễn giống như off\_t, để xử lý việc biểu diễn RLIMIT\_FSIZE, giới hạn tài nguyên kích thước tệp. Vì lý do này, khi in các giá trị rlim\_t (như trong <a href="#page-25-0" class="doc-anchor-link">Liệt kê 36-2</a>), chúng ta ép kiểu (cast) chúng sang <code class="inline-code">long long</code> và sử dụng định dạng <code class="inline-code">%lld</code> của printf(), như đã giải thích ở Mục 5.10.</p></div></div>
+<p>Chương trình trong <a href="#page-25-1" class="doc-anchor-link">Liệt kê 36-3</a> gọi setrlimit() để thiết lập giới hạn mềm và giới hạn cứng về số lượng tiến trình (Process) mà một người dùng có thể tạo (RLIMIT\_NPROC), sử dụng hàm printRlimit() từ <a href="#page-25-0" class="doc-anchor-link">Liệt kê 36-2</a> để hiển thị các giới hạn trước và sau khi thay đổi, sau đó tạo ra càng nhiều tiến trình càng tốt. Khi chúng ta chạy chương trình này, thiết lập giới hạn mềm thành 30 và giới hạn cứng thành 100, kết quả thu được như sau:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-7', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-7">$ ./rlimit_nproc 30 100
+Initial maximum process limits: soft=1024; hard=1024
+New maximum process limits: soft=30; hard=100
+Child 1 (PID=15674) started
+Child 2 (PID=15675) started
+Child 3 (PID=15676) started
+Child 4 (PID=15677) started
+ERROR [EAGAIN Resource temporarily unavailable] fork</code></pre></div>
+<p>Trong ví dụ này, chương trình chỉ tạo được 4 tiến trình mới, bởi vì đã có 26 tiến trình đang chạy cho người dùng này.</p>
+<p><strong>Liệt kê 36-2:</strong> Hiển thị giới hạn tài nguyên của tiến trình</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-8', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-8">–––––––––––––––––––––––––––––––––––––––––––––––––––– procres/print_rlimit.c
+<span class="tok-preproc">## include &lt;sys/resource.h&gt;</span>
+<span class="tok-preproc">## include "print_rlimit.h" ___TOK_0___</span>
+<span class="tok-preproc">## include "tlpi_hdr.h"</span>
+<span class="tok-kw">int</span> <span class="tok-comment">/* In 'msg' theo sau là các giới hạn cho 'resource' */</span>
+printRlimit(<span class="tok-kw">const</span> char *msg, <span class="tok-kw">int</span> resource)
+{
+ <span class="tok-kw">struct</span> rlimit rlim;
+ <span class="tok-kw">if</span> (getrlimit(resource, &amp;rlim) == -<span class="tok-num">1</span>)
+ <span class="tok-kw">return</span> -<span class="tok-num">1</span>;
+ printf("%s soft=", msg);
+ <span class="tok-kw">if</span> (rlim.rlim_cur == RLIM_INFINITY)
+ printf("infinite");
+<span class="tok-preproc">## ifdef RLIM_SAVED_CUR ___TOK_2___</span>
+ <span class="tok-kw">else</span> <span class="tok-kw">if</span> (rlim.rlim_cur == RLIM_SAVED_CUR)
+ printf("unrepresentable");
+<span class="tok-preproc">## endif</span>
+ <span class="tok-kw">else</span>
+ printf("%lld", (<span class="tok-kw">long</span> <span class="tok-kw">long</span>) rlim.rlim_cur);
+ printf("; hard=");
+ <span class="tok-kw">if</span> (rlim.rlim_max == RLIM_INFINITY)
+ printf("infinite\n");
+<span class="tok-preproc">## ifdef RLIM_SAVED_MAX ___TOK_3___</span>
+ <span class="tok-kw">else</span> <span class="tok-kw">if</span> (rlim.rlim_max == RLIM_SAVED_MAX)
+ printf("unrepresentable");
+<span class="tok-preproc">## endif</span>
+ <span class="tok-kw">else</span>
+ printf("%lld\n", (<span class="tok-kw">long</span> <span class="tok-kw">long</span>) rlim.rlim_max);
+ <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}
+–––––––––––––––––––––––––––––––––––––––––––––––––––– procres/print_rlimit.c
+Listing <span class="tok-num">36</span>-<span class="tok-num">3</span>: Thiết lập giới hạn tài nguyên RLIMIT_NPROC
+–––––––––––––––––––––––––––––––––––––––––––––––––––– procres/rlimit_nproc.c
+<span class="tok-preproc">## include &lt;sys/resource.h&gt;</span>
+<span class="tok-preproc">## include "print_rlimit.h" ___TOK_4___</span>
+<span class="tok-preproc">## include "tlpi_hdr.h"</span>
+<span class="tok-kw">int</span>
+main(<span class="tok-kw">int</span> argc, char *argv[])
+{
+ <span class="tok-kw">struct</span> rlimit rl;
+ <span class="tok-kw">int</span> j;
+ pid_t childPid;</code></pre></div>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-9', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-9"> if (argc &lt; 2 || argc &gt; 3 || strcmp(argv[1], "--help") == 0)
+ usageErr("%s soft-limit [hard-limit]\n", argv[0]);
+ printRlimit("Initial maximum process limits: ", RLIMIT_NPROC);
+ /* Thiết lập giới hạn tiến trình mới (hard == soft nếu không được chỉ định) */
+ rl.rlim_cur = (argv[1][0] == 'i') ? RLIM_INFINITY :
+ getInt(argv[1], 0, "soft-limit");
+ rl.rlim_max = (argc == 2) ? rl.rlim_cur :
+ (argv[2][0] == 'i') ? RLIM_INFINITY :
+ getInt(argv[2], 0, "hard-limit");
+ if (setrlimit(RLIMIT_NPROC, &amp;rl) == -1)
+ errExit("setrlimit");
+ printRlimit("New maximum process limits: ", RLIMIT_NPROC);
+ /* Tạo càng nhiều tiến trình con càng tốt */
+ for (j = 1; ; j++) {
+ switch (childPid = fork()) {
+ case -1: errExit("fork");
+ case 0: _exit(EXIT_SUCCESS); /* Tiến trình con */
+ default: /* Tiến trình cha: hiển thị thông báo về mỗi tiến trình con mới
+ và để các tiến trình zombie tạo thành tích tụ lại */
+ printf("Child %d (PID=%ld) started\n", j, (long) childPid);
+ break;
+ }
+ }
+}
+–––––––––––––––––––––––––––––––––––––––––––––––––––– procres/rlimit_nproc.c</code></pre></div>
+<h3 id="sec-các-giá-trị-giới-hạn-không-thể-biểu-diễn-6">Các giá trị giới hạn không thể biểu diễn</h3>
+<p>Trong một số môi trường lập trình, kiểu dữ liệu <code class="inline-code">rlim_t</code> có thể không đủ khả năng biểu diễn toàn bộ dải giá trị có thể được duy trì cho một giới hạn tài nguyên (resource limit) cụ thể. Điều này có thể xảy ra trên một hệ thống cung cấp nhiều môi trường lập trình mà trong đó kích thước của kiểu dữ liệu <code class="inline-code">rlim_t</code> khác nhau. Các hệ thống như vậy có thể xuất hiện nếu môi trường biên dịch tệp lớn (large-file compilation environment) với <code class="inline-code">off_t</code> 64-bit được thêm vào một hệ thống mà trước đây <code class="inline-code">off_t</code> có kích thước 32-bit. (Trong mỗi môi trường, <code class="inline-code">rlim_t</code> sẽ có kích thước bằng với <code class="inline-code">off_t</code>.) Điều này dẫn đến tình huống một chương trình có <code class="inline-code">rlim_t</code> nhỏ, sau khi được thực thi (<code class="inline-code">execed</code>) bởi một chương trình có <code class="inline-code">off_t</code> 64-bit, lại kế thừa một giới hạn tài nguyên (ví dụ: giới hạn kích thước tệp) lớn hơn giá trị <code class="inline-code">rlim_t</code> tối đa.</p>
+<p>Để hỗ trợ các ứng dụng có tính di động (portable applications) xử lý khả năng một giới hạn tài nguyên không thể biểu diễn được, chuẩn SUSv3 chỉ định hai hằng số để biểu thị các giá trị giới hạn không thể biểu diễn: <code class="inline-code">RLIM_SAVED_CUR</code> và <code class="inline-code">RLIM_SAVED_MAX</code>. Nếu một giới hạn tài nguyên mềm (soft resource limit) không thể được biểu diễn trong <code class="inline-code">rlim_t</code>, thì hàm <code class="inline-code">getrlimit()</code> sẽ trả về <code class="inline-code">RLIM_SAVED_CUR</code> trong trường <code class="inline-code">rlim_cur</code>. <code class="inline-code">RLIM_SAVED_MAX</code> thực hiện chức năng tương tự đối với giới hạn cứng (hard limit) không thể biểu diễn được trả về trong trường <code class="inline-code">rlim_max</code>.</p>
+<p>Nếu tất cả các giá trị giới hạn tài nguyên có thể có đều biểu diễn được trong <code class="inline-code">rlim_t</code>, thì SUSv3 cho phép một bản cài đặt (implementation) định nghĩa <code class="inline-code">RLIM_SAVED_CUR</code> và <code class="inline-code">RLIM_SAVED_MAX</code> giống với <code class="inline-code">RLIM_INFINITY</code>. Đây là cách các hằng số này được định nghĩa trên Linux, ngụ ý rằng tất cả các giá trị giới hạn tài nguyên có thể có đều biểu diễn được trong <code class="inline-code">rlim_t</code>. Tuy nhiên, điều này không đúng trên các kiến trúc 32-bit như x86-32. Trên các kiến trúc đó, trong môi trường biên dịch tệp lớn (tức là đặt macro kiểm tra tính năng <code class="inline-code">_FILE_OFFSET_BITS</code> thành 64 như được mô tả trong Mục 5.10), định nghĩa của glibc đối với <code class="inline-code">rlim_t</code> có độ rộng 64-bit, nhưng kiểu dữ liệu của kernel để biểu diễn giới hạn tài nguyên lại là <code class="inline-code">unsigned long</code>, vốn chỉ có độ rộng 32-bit. Các phiên bản glibc hiện tại giải quyết tình huống này như sau: nếu một chương trình được biên dịch với <code class="inline-code">_FILE_OFFSET_BITS=64</code> cố gắng đặt giới hạn tài nguyên thành một giá trị lớn hơn mức có thể biểu diễn trong <code class="inline-code">unsigned long</code> 32-bit, thì trình bao bọc (wrapper) của glibc cho hàm <code class="inline-code">setrlimit()</code> sẽ âm thầm chuyển đổi giá trị thành <code class="inline-code">RLIM_INFINITY</code>. Nói cách khác, thiết lập giới hạn tài nguyên được yêu cầu sẽ không được tôn trọng.</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Do các tiện ích xử lý tệp thường được biên dịch với <code class="inline-code">_FILE_OFFSET_BITS=64</code> trong nhiều bản phân phối x86-32, việc không tuân thủ các giới hạn tài nguyên lớn hơn giá trị có thể biểu diễn trong 32-bit là một vấn đề không chỉ ảnh hưởng đến các lập trình viên ứng dụng mà còn cả người dùng cuối.</p></div></div>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Người ta có thể lập luận rằng sẽ tốt hơn nếu trình bao bọc <code class="inline-code">setrlimit()</code> của glibc trả về lỗi khi giới hạn tài nguyên được yêu cầu vượt quá dung lượng của một <code class="inline-code">unsigned long</code> 32-bit. Tuy nhiên, vấn đề cốt lõi nằm ở giới hạn của kernel (kernel limitation), và hành vi được mô tả trong phần chính là cách tiếp cận mà các nhà phát triển glibc đã chọn để xử lý vấn đề này.</p></div></div>
+<h2 id="sec-363-chi-tiết-về-các-giới-hạn-tài-nguyên-cụ-thể-7">36.3 Chi tiết về các giới hạn tài nguyên cụ thể</h2>
+<p>Trong phần này, chúng tôi cung cấp chi tiết về từng giới hạn tài nguyên có sẵn trên Linux, đồng thời lưu ý những giới hạn dành riêng cho Linux (Linux-specific).</p>
+<h3 id="sec-rlimit_as-8">RLIMIT_AS</h3>
+<p>Giới hạn <code class="inline-code">RLIMIT_AS</code> quy định kích thước tối đa cho bộ nhớ ảo (không gian địa chỉ - address space) của tiến trình (Process), tính bằng byte. Các nỗ lực (<code class="inline-code">brk()</code>, <code class="inline-code">sbrk()</code>, <code class="inline-code">mmap()</code>, <code class="inline-code">mremap()</code>, và <code class="inline-code">shmat()</code>) vượt quá giới hạn này sẽ thất bại và trả về lỗi <code class="inline-code">ENOMEM</code>. Trong thực tế, nơi phổ biến nhất mà một chương trình có thể chạm trán giới hạn này là khi gọi các hàm trong gói <code class="inline-code">malloc</code>, vốn sử dụng <code class="inline-code">sbrk()</code> và <code class="inline-code">mmap()</code>. Khi gặp giới hạn này, việc mở rộng stack (stack growth) cũng có thể thất bại kèm theo các hậu quả được liệt kê bên dưới đối với <code class="inline-code">RLIMIT_STACK</code>.</p>
+<h3 id="sec-rlimit_core-9">RLIMIT_CORE</h3>
+<p>Giới hạn <code class="inline-code">RLIMIT_CORE</code> quy định kích thước tối đa, tính bằng byte, cho các tệp kết xuất lõi (core dump files) được tạo ra khi một tiến trình bị chấm dứt bởi các tín hiệu (signal) cụ thể (Mục 22.1). Việc tạo tệp core dump sẽ dừng lại ở giới hạn này. Việc chỉ định giới hạn bằng 0 sẽ ngăn chặn việc tạo ra các tệp core dump, điều này đôi khi rất hữu ích vì tệp core dump có thể rất lớn và người dùng cuối thường không biết phải làm gì với chúng. Một lý do khác để vô hiệu hóa core dump là bảo mật — nhằm ngăn chặn việc nội dung bộ nhớ của chương trình bị kết xuất ra đĩa. Nếu giới hạn <code class="inline-code">RLIMIT_FSIZE</code> thấp hơn giới hạn này, các tệp core dump sẽ bị giới hạn ở mức <code class="inline-code">RLIMIT_FSIZE</code> byte.</p>
+<h3 id="sec-rlimit_cpu-10">RLIMIT_CPU</h3>
+<p>Giới hạn <code class="inline-code">RLIMIT_CPU</code> quy định số giây tối đa thời gian CPU (ở cả chế độ kernel - system mode và chế độ người dùng - user mode) mà tiến trình có thể sử dụng. Chuẩn SUSv3 yêu cầu tín hiệu <code class="inline-code">SIGXCPU</code> phải được gửi đến tiến trình khi đạt đến giới hạn mềm (soft limit), nhưng để ngỏ các chi tiết khác. (Hành động mặc định đối với <code class="inline-code">SIGXCPU</code> là chấm dứt tiến trình kèm theo core dump). Có thể thiết lập một trình xử lý (handler) cho <code class="inline-code">SIGXCPU</code> để thực hiện bất kỳ xử lý nào mong muốn và sau đó trả lại quyền điều khiển cho chương trình chính. Sau đó, (trên Linux) <code class="inline-code">SIGXCPU</code> sẽ được gửi một lần cho mỗi giây thời gian CPU tiêu thụ tiếp theo. Nếu tiến trình tiếp tục thực thi cho đến khi đạt đến giới hạn CPU cứng (hard CPU limit), thì kernel sẽ gửi cho nó một tín hiệu <code class="inline-code">SIGKILL</code>, tín hiệu này sẽ luôn chấm dứt tiến trình ngay lập tức.</p>
+<p>Các triển khai UNIX có sự khác biệt trong chi tiết về cách chúng xử lý các tiến trình tiếp tục tiêu thụ thời gian CPU sau khi xử lý tín hiệu SIGXCPU. Hầu hết các hệ thống tiếp tục gửi tín hiệu SIGXCPU theo các khoảng thời gian đều đặn. Nếu hướng tới việc sử dụng tín hiệu này có tính tương thích cao (portable), chúng ta nên lập trình ứng dụng sao cho ngay khi nhận được tín hiệu này lần đầu tiên, nó sẽ thực hiện mọi thao tác dọn dẹp cần thiết và chấm dứt hoạt động (terminate). (Ngoài ra, chương trình có thể thay đổi giới hạn tài nguyên sau khi nhận được tín hiệu).</p>
+<h3 id="sec-rlimit_data-11">RLIMIT\_DATA</h3>
+<p>Giới hạn RLIMIT\_DATA quy định kích thước tối đa (tính bằng byte) của đoạn dữ liệu (data segment) của tiến trình (tổng của các đoạn dữ liệu đã khởi tạo, dữ liệu chưa khởi tạo và vùng nhớ heap được mô tả trong Mục 6.3). Các cố gắng (sbrk() và brk()) nhằm mở rộng đoạn dữ liệu (program break) vượt quá giới hạn này sẽ thất bại và trả về lỗi ENOMEM. Giống như RLIMIT\_AS, nơi phổ biến nhất mà một chương trình có thể chạm mốc giới hạn này là trong các lời gọi đến các hàm thuộc gói cấp phát bộ nhớ malloc.</p>
+<h3 id="sec-rlimit_fsize-12">RLIMIT\_FSIZE</h3>
+<p>Giới hạn RLIMIT\_FSIZE quy định kích thước tối đa tính bằng byte của các tệp mà tiến trình được phép tạo. Nếu một tiến trình cố gắng mở rộng tệp vượt quá giới hạn mềm (soft limit), nó sẽ được gửi một tín hiệu SIGXFSZ và system call (ví dụ: write() hoặc truncate()) sẽ thất bại với mã lỗi EFBIG. Hành động mặc định đối với tín hiệu SIGXFSZ là chấm dứt tiến trình (terminate) và tạo ra một tệp core dump. Thay vào đó, chúng ta có thể bắt (catch) tín hiệu này và trả lại quyền điều khiển cho chương trình chính. Tuy nhiên, bất kỳ nỗ lực tiếp theo nào nhằm mở rộng tệp cũng sẽ tạo ra tín hiệu và lỗi tương tự.</p>
+<h3 id="sec-rlimit_memlock-13">RLIMIT\_MEMLOCK</h3>
+<p>Giới hạn RLIMIT\_MEMLOCK (có nguồn gốc từ BSD; không có trong tiêu chuẩn SUSv3 và chỉ có sẵn trên Linux cũng như các hệ thống BSD) quy định số lượng byte bộ nhớ ảo tối đa mà một tiến trình được phép khóa (lock) vào bộ nhớ vật lý (physical memory), nhằm ngăn chặn việc bộ nhớ đó bị hoán đổi ra ngoài (swapped out). Giới hạn này ảnh hưởng đến các system call mlock() và mlockall(), cũng như các tùy chọn khóa cho các system call mmap() và shmctl(). Chúng tôi sẽ mô tả chi tiết các vấn đề này trong Mục 50.2.</p>
+<p>Nếu cờ MCL\_FUTURE được chỉ định khi gọi mlockall(), thì giới hạn RLIMIT\_MEMLOCK cũng có thể khiến cho các lời gọi sau đó tới brk(), sbrk(), mmap(), hoặc mremap() thất bại.</p>
+<h3 id="sec-rlimit_msgqueue-14">RLIMIT\_MSGQUEUE</h3>
+<p>Giới hạn RLIMIT\_MSGQUEUE (đặc trưng của Linux; kể từ Linux 2.6.8) quy định số lượng byte tối đa có thể được cấp phát cho các hàng đợi thông điệp POSIX (POSIX message queues) đối với ID người dùng thực (real user ID) của tiến trình gọi. Khi một hàng đợi thông điệp POSIX được tạo bằng cách sử dụng mq\_open(), số lượng byte sẽ bị trừ vào giới hạn này theo công thức sau:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-10', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-10">bytes = attr.mq_maxmsg * sizeof(struct msg_msg *) +
+ attr.mq_maxmsg * attr.mq_msgsize;</code></pre></div>
+<p>Trong công thức này, attr là cấu trúc mq\_attr được truyền vào làm đối số thứ tư của hàm mq\_open(). Số hạng cộng thêm bao gồm sizeof(struct msg\_msg \*) đảm bảo rằng người dùng không thể đưa vào hàng đợi một số lượng vô hạn các thông điệp có độ dài bằng không. (Cấu trúc msg\_msg là một kiểu dữ liệu được kernel sử dụng nội bộ). Điều này là cần thiết bởi vì mặc dù các thông điệp có độ dài bằng không không chứa dữ liệu nào, nhưng chúng vẫn tiêu thụ một phần bộ nhớ hệ thống dành cho chi phí quản lý sổ sách (bookkeeping overhead).</p>
+<p>Giới hạn RLIMIT\_MSGQUEUE chỉ ảnh hưởng đến tiến trình gọi. Các tiến trình khác thuộc về người dùng này sẽ không bị ảnh hưởng trừ khi họ cũng thiết lập giới hạn này hoặc thừa kế nó.</p>
+<h3 id="sec-rlimit_nice-15">RLIMIT\_NICE</h3>
+<p>Giới hạn RLIMIT\_NICE (đặc trưng của Linux; kể từ Linux 2.6.12) quy định mức trần (ceiling) đối với giá trị nice có thể được thiết lập cho tiến trình này bằng cách sử dụng sched\_setscheduler() và nice(). Mức trần được tính bằng 20 – rlim\_cur, trong đó rlim\_cur là giới hạn tài nguyên mềm RLIMIT\_NICE hiện tại. Tham khảo Mục <a href="#page-0-1" class="doc-anchor-link">35.1</a> để biết thêm chi tiết.</p>
+<h3 id="sec-rlimit_nofile-16">RLIMIT\_NOFILE</h3>
+<p>Giới hạn RLIMIT\_NOFILE quy định một giá trị lớn hơn một đơn vị so với số hiệu file descriptor tối đa mà một tiến trình được phép cấp phát. Các cố gắng (ví dụ: open(), pipe(), socket(), accept(), shm\_open(), dup(), dup2(), fcntl(F\_DUPFD), và epoll\_create()) nhằm cấp phát các descriptor vượt quá giới hạn này sẽ thất bại. Trong phần lớn các trường hợp, lỗi trả về là EMFILE, nhưng đối với dup2(fd, newfd) thì lỗi là EBADF, và đối với fcntl(fd, F\_DUPFD, newfd) khi newfd lớn hơn hoặc bằng giới hạn thì lỗi là EINVAL.</p>
+<p>Các thay đổi đối với giới hạn RLIMIT\_NOFILE được phản ánh qua giá trị trả về bởi hàm sysconf(\_SC\_OPEN\_MAX). Tiêu chuẩn SUSv3 cho phép, nhưng không bắt buộc, một bản triển khai phải trả về các giá trị khác nhau cho một lời gọi tới sysconf(\_SC\_OPEN\_MAX) trước và sau khi thay đổi giới hạn RLIMIT\_NOFILE; các bản triển khai khác có thể không hành xử giống như Linux về điểm này.</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Tiêu chuẩn SUSv3 nêu rõ rằng nếu một ứng dụng đặt giới hạn mềm hoặc cứng RLIMIT\_NOFILE thành một giá trị nhỏ hơn hoặc bằng số hiệu của file descriptor cao nhất mà tiến trình đang mở, thì hành vi bất ngờ có thể xảy ra.</p></div></div>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Trên Linux, chúng ta có thể kiểm tra xem tiến trình hiện đang mở những file descriptor nào bằng cách sử dụng readdir() để quét nội dung của thư mục /proc/PID/fd, nơi chứa các liên kết tượng trưng (symbolic links) cho từng file descriptor đang được mở bởi tiến trình đó.</p></div></div>
+<p>Kernel áp đặt một mức trần đối với giá trị mà giới hạn RLIMIT\_NOFILE có thể được nâng lên. Trong các phiên bản kernel trước 2.6.25, mức trần này là một giá trị được mã hóa cứng (hard-coded) do hằng số kernel NR\_OPEN định nghĩa, có giá trị là 1.048.576. (Cần phải biên dịch lại kernel để nâng mức trần này lên). Kể từ kernel 2.6.25, giới hạn được định nghĩa bởi giá trị nằm trong tệp /proc/sys/fs/nr\_open đặc trưng của Linux. Giá trị mặc định trong tệp này là 1.048.576; siêu người dùng (superuser) có thể sửa đổi giá trị này. Các cố gắng thiết lập giới hạn mềm hoặc cứng RLIMIT\_NOFILE cao hơn giá trị mức trần sẽ dẫn đến lỗi EPERM.</p>
+<p>Ngoài ra còn có một giới hạn trên toàn hệ thống (system-wide limit) đối với tổng số file có thể được mở bởi tất cả các tiến trình (process). Giới hạn này có thể được truy vấn và chỉnh sửa thông qua file đặc thù của Linux <code class="inline-code">/proc/sys/fs/file-max</code>. (Tham khảo Mục 5.4, chúng ta có thể định nghĩa <code class="inline-code">file-max</code> một cách chính xác hơn là giới hạn toàn hệ thống đối với số lượng các mô tả file mở - open file description). Chỉ các tiến trình có đặc quyền (<code class="inline-code">CAP_SYS_ADMIN</code>) mới có thể vượt quá giới hạn <code class="inline-code">file-max</code>. Đối với một tiến trình không có đặc quyền (unprivileged process), một System Call gặp phải giới hạn <code class="inline-code">file-max</code> sẽ thất bại và trả về mã lỗi <code class="inline-code">ENFILE</code>.</p>
+<h3 id="sec-rlimit_nproc-17">RLIMIT_NPROC</h3>
+<p>Giới hạn <code class="inline-code">RLIMIT_NPROC</code> (có nguồn gốc từ BSD; không có trong SUSv3 và chỉ có sẵn trên Linux cùng các hệ thống BSD) quy định số lượng tối đa các tiến trình có thể được tạo ra cho Real User ID của tiến trình gọi. Các cố gắng (<code class="inline-code">fork()</code>, <code class="inline-code">vfork()</code> và <code class="inline-code">clone()</code>) vượt quá giới hạn này sẽ thất bại với mã lỗi <code class="inline-code">EAGAIN</code>.</p>
+<p>Giới hạn <code class="inline-code">RLIMIT_NPROC</code> chỉ ảnh hưởng đến tiến trình gọi. Các tiến trình khác thuộc về người dùng này không bị ảnh hưởng trừ khi chúng cũng thiết lập hoặc kế thừa giới hạn này. Giới hạn này không được áp dụng đối với các tiến trình có đặc quyền (<code class="inline-code">CAP_SYS_ADMIN</code> hoặc <code class="inline-code">CAP_SYS_RESOURCE</code>).</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Linux cũng áp dụng giới hạn toàn hệ thống đối với số lượng tiến trình có thể được tạo bởi tất cả người dùng. Trên Linux 2.4 trở lên, file đặc thù của Linux <code class="inline-code">/proc/sys/kernel/threads-max</code> có thể được sử dụng để truy vấn và chỉnh sửa giới hạn này.</p></div></div>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Nói một cách chính xác, giới hạn tài nguyên (resource limit) <code class="inline-code">RLIMIT_NPROC</code> và file <code class="inline-code">threads-max</code> thực chất là giới hạn về số lượng luồng (thread) có thể được tạo, thay vì số lượng tiến trình.</p></div></div>
+<p>Cách thức mà giá trị mặc định cho giới hạn tài nguyên <code class="inline-code">RLIMIT_NPROC</code> được thiết lập có sự thay đổi qua các phiên bản kernel. Trong Linux 2.2, nó được tính toán theo một công thức cố định. Trong Linux 2.4 trở lên, nó được tính toán bằng cách sử dụng một công thức dựa trên dung lượng bộ nhớ vật lý (physical memory) khả dụng.</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>SUSv3 không quy định giới hạn tài nguyên <code class="inline-code">RLIMIT_NPROC</code>. Phương thức do SUSv3 yêu cầu để truy vấn (nhưng không thay đổi) số lượng tiến trình tối đa được phép cho một User ID là thông qua lời gọi <code class="inline-code">sysconf(_SC_CHILD_MAX)</code>. Lời gọi <code class="inline-code">sysconf()</code> này được hỗ trợ trên Linux, nhưng trong các phiên bản kernel trước 2.6.23, lời gọi này không trả về thông tin chính xác—nó luôn trả về giá trị 999. Kể từ Linux 2.6.23 (và với glibc 2.4 trở lên), lời gọi này báo cáo chính xác giới hạn (bằng cách kiểm tra giá trị của giới hạn tài nguyên <code class="inline-code">RLIMIT_NPROC</code>).</p></div></div>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Không có cách thức nào có thể di chuyển (portable) để phát hiện có bao nhiêu tiến trình đã được tạo cho một User ID cụ thể. Trên Linux, chúng ta có thể thử quét toàn bộ các file <code class="inline-code">/proc/PID/status</code> trên hệ thống và kiểm tra thông tin bên dưới mục <code class="inline-code">Uid</code> (liệt kê bốn ID người dùng của tiến trình theo thứ tự: real, effective, saved set, và file system) nhằm ước tính số lượng tiến trình hiện đang thuộc sở hữu của một người dùng. Tuy nhiên, cần lưu ý rằng vào thời điểm chúng ta hoàn thành việc quét đó, thông tin này có thể đã thay đổi.</p></div></div>
+<h3 id="sec-rlimit_rss-18">RLIMIT_RSS</h3>
+<p>Giới hạn <code class="inline-code">RLIMIT_RSS</code> (có nguồn gốc từ BSD; không có trong SUSv3, nhưng được hỗ trợ rộng rãi) quy định số lượng trang (page) tối đa trong tập hợp thường trú (resident set) của tiến trình; tức là tổng số trang bộ nhớ ảo (virtual memory page) hiện đang nằm trong bộ nhớ vật lý. Giới hạn này được cung cấp trên Linux, nhưng hiện tại nó không có tác dụng.</p>
+<p>Trong các kernel Linux 2.4 cũ (tới và bao gồm phiên bản 2.4.29), <code class="inline-code">RLIMIT_RSS</code> thực sự có ảnh hưởng đến hành vi của thao tác <code class="inline-code">madvise()</code> với cờ <code class="inline-code">MADV_WILLNEED</code> (Mục 50.4). Nếu thao tác này không thể thực hiện được do gặp phải giới hạn <code class="inline-code">RLIMIT_RSS</code>, lỗi <code class="inline-code">EIO</code> sẽ được trả về trong biến <code class="inline-code">errno</code>.</p>
+<h3 id="sec-rlimit_rtprio-19">RLIMIT_RTPRIO</h3>
+<p>Giới hạn <code class="inline-code">RLIMIT_RTPRIO</code> (đặc thù của Linux; kể từ Linux 2.6.12) quy định mức trần (ceiling) đối với độ ưu tiên thời gian thực (realtime priority) có thể được thiết lập cho tiến trình này bằng cách sử dụng <code class="inline-code">sched_setscheduler()</code> và <code class="inline-code">sched_setparam()</code>. Tham khảo Mục <a href="#page-8-1" class="doc-anchor-link">35.3.2</a> để biết thêm chi tiết.</p>
+<h3 id="sec-rlimit_rttime-20">RLIMIT_RTTIME</h3>
+<p>Giới hạn <code class="inline-code">RLIMIT_RTTIME</code> (đặc thù của Linux; kể từ Linux 2.6.25) quy định khoảng thời gian CPU tối đa tính bằng microsecond mà một tiến trình chạy dưới chính sách lập lịch thời gian thực (realtime scheduling policy) có thể tiêu thụ mà không bị ngủ (sleep) (tức là thực hiện một blocking system call). Hành vi khi đạt đến giới hạn này cũng giống như <code class="inline-code">RLIMIT_CPU</code>: nếu tiến trình chạm đến giới hạn mềm (soft limit), một tín hiệu <code class="inline-code">SIGXCPU</code> sẽ được gửi đến tiến trình, và các tín hiệu <code class="inline-code">SIGXCPU</code> tiếp theo sẽ được gửi cho mỗi giây thời gian CPU bổ sung bị tiêu thụ. Khi đạt đến giới hạn cứng (hard limit), tín hiệu <code class="inline-code">SIGKILL</code> sẽ được gửi đi. Tham khảo Mục <a href="#page-8-1" class="doc-anchor-link">35.3.2</a> để biết thêm chi tiết.</p>
+<h3 id="sec-rlimit_sigpending-21">RLIMIT\_SIGPENDING</h3>
+<p>Giới hạn RLIMIT\_SIGPENDING (đặc trưng của Linux; kể từ Linux 2.6.8) chỉ định số lượng tối đa các tín hiệu (signal) có thể được xếp hàng đợi (queue) cho real user ID của tiến trình gọi (calling process). Các cố gắng (thông qua <code class="inline-code">sigqueue()</code>) vượt quá giới hạn này sẽ thất bại và trả về lỗi <code class="inline-code">EAGAIN</code>.</p>
+<p>Giới hạn RLIMIT\_SIGPENDING chỉ ảnh hưởng đến tiến trình gọi. Các tiến trình khác thuộc về người dùng này không bị ảnh hưởng trừ khi chúng cũng thiết lập hoặc kế thừa giới hạn này.</p>
+<p>Khi mới được triển khai, giá trị mặc định cho giới hạn RLIMIT\_SIGPENDING là 1024. Kể từ kernel 2.6.12, giá trị mặc định đã được thay đổi thành bằng với giá trị mặc định của RLIMIT\_NPROC.</p>
+<p>Nhằm mục đích kiểm tra giới hạn RLIMIT\_SIGPENDING, số lượng tín hiệu trong hàng đợi bao gồm cả tín hiệu thời gian thực (realtime signal) và tín hiệu chuẩn (standard signal). (Tín hiệu chuẩn chỉ có thể được đưa vào hàng đợi một lần cho mỗi tiến trình.) Tuy nhiên, giới hạn này chỉ được áp dụng (enforce) đối với <code class="inline-code">sigqueue()</code>. Ngay cả khi số lượng tín hiệu được chỉ định bởi giới hạn này đã được xếp hàng đợi cho các tiến trình thuộc về real user ID này, vẫn có thể sử dụng <code class="inline-code">kill()</code> để đưa vào hàng đợi một thể hiện (instance) của mỗi tín hiệu (bao gồm cả tín hiệu thời gian thực) mà chưa có trong hàng đợi của tiến trình.</p>
+<p>Từ kernel 2.6.12 trở đi, trường <code class="inline-code">SigQ</code> trong tệp <code class="inline-code">/proc/PID/status</code> đặc trưng của Linux hiển thị số lượng hiện tại và số lượng tối đa các tín hiệu trong hàng đợi đối với real user ID của tiến trình.</p>
+<h3 id="sec-rlimit_stack-22">RLIMIT\_STACK</h3>
+<p>Giới hạn RLIMIT\_STACK chỉ định kích thước tối đa của stack tiến trình, tính bằng byte. Các nỗ lực làm cho stack vượt quá giới hạn này sẽ dẫn đến việc tạo ra một tín hiệu <code class="inline-code">SIGSEGV</code> cho tiến trình. Vì stack đã cạn kiệt, cách duy nhất để bắt (catch) tín hiệu này là thiết lập một stack tín hiệu thay thế (alternate signal stack), như được mô tả trong Mục 21.3.</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Kể từ Linux 2.6.23, giới hạn RLIMIT\_STACK cũng quyết định dung lượng bộ nhớ khả dụng để chứa các tham số dòng lệnh (command-line argument) và biến môi trường (environment variable) của tiến trình. Xem trang hướng dẫn sử dụng (manual page) <code class="inline-code">execve(2)</code> để biết thêm chi tiết.</p></div></div>
+<h2 id="sec-364-tổng-kết-23">36.4 Tổng kết</h2>
+<p>Các tiến trình tiêu thụ nhiều tài nguyên hệ thống khác nhau. System call <code class="inline-code">getrusage()</code> cho phép một tiến trình giám sát một số tài nguyên nhất định do chính nó và các tiến trình con của nó tiêu thụ.</p>
+<p>Các system call <code class="inline-code">setrlimit()</code> và <code class="inline-code">getrlimit()</code> cho phép một tiến trình thiết lập và truy xuất các giới hạn về mức độ tiêu thụ các tài nguyên khác nhau của nó. Mỗi giới hạn tài nguyên có hai thành phần: giới hạn mềm (soft limit), là mức mà kernel áp dụng khi kiểm tra việc tiêu thụ tài nguyên của tiến trình, và giới hạn cứng (hard limit), đóng vai trò là trần giới hạn cho giá trị của giới hạn mềm. Một tiến trình không có đặc quyền (unprivileged process) có thể thiết lập giới hạn mềm cho một tài nguyên thành bất kỳ giá trị nào trong phạm vi từ 0 cho đến giới hạn cứng, nhưng chỉ có thể hạ thấp giới hạn cứng. Một tiến trình có đặc quyền (privileged process) có thể thực hiện bất kỳ thay đổi nào đối với cả hai giá trị giới hạn, miễn là giới hạn mềm nhỏ hơn hoặc bằng giới hạn cứng. Nếu một tiến trình chạm tới giới hạn mềm, nó thường được thông báo về việc đó bằng cách nhận được một tín hiệu hoặc thông qua việc thất bại của system call cố gắng vượt quá giới hạn đó.</p>
+<h2 id="sec-365-bài-tập-24">36.5 Bài tập</h2>
+<ul class="md-list">
+<li><strong>36-1.</strong> Viết một chương trình chứng minh rằng cờ <code class="inline-code">RUSAGE_CHILDREN</code> của <code class="inline-code">getrusage()</code> chỉ truy xuất thông tin về các tiến trình con mà hàm <code class="inline-code">wait()</code> đã được thực hiện trên đó. (Cho chương trình tạo một tiến trình con tiêu thụ một khoảng thời gian CPU, sau đó cho tiến trình cha gọi <code class="inline-code">getrusage()</code> trước và sau khi gọi <code class="inline-code">wait()</code>.)</li>
+<li><strong>36-2.</strong> Viết một chương trình thực thi một lệnh (command) và sau đó hiển thị mức sử dụng tài nguyên của lệnh đó. Điều này tương tự với những gì lệnh <code class="inline-code">time(1)</code> làm. Do đó, chúng ta sẽ sử dụng chương trình này như sau:</li>
+<li>\$ <strong>./rusage</strong> <em>command arg...</em></li>
+<li><strong>36-3.</strong> Viết các chương trình để xác định điều gì xảy ra nếu việc tiêu thụ các tài nguyên khác nhau của một tiến trình đã vượt quá giới hạn mềm được chỉ định trong một lời gọi <code class="inline-code">setrlimit()</code>.</li>
+</ul>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

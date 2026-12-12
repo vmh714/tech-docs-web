@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>C++ Training Course: Cấu trúc dữ liệu và Thuật toán trong C++</title>
+    <meta name="doc-title" content="C++ Training Course: Cấu trúc dữ liệu và Thuật toán trong C++">
+    <meta name="doc-tag" content="C++ Slide">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">C++ Slide</span>
+                <span class="doc-read-time">⏱️ ~12 phút đọc (2,160 từ)</span>
+            </div>
+            <h1 class="doc-main-title">C++ Training Course: Cấu trúc dữ liệu và Thuật toán trong C++</h1>
+        </header>
+        <article class="doc-body">
+<p>Dưới đây là nội dung slide giảng dạy đã được chuyển đổi toàn bộ sang định dạng Markdown chuẩn đẹp, chuẩn xác về mặt thuật ngữ chuyên ngành C/C++ và được diễn đạt lại dưới góc độ sư phạm.</p>
+<hr>
+<h1 id="sec-c-training-course-cấu-trúc-dữ-liệu-và-thuật-toán-trong-c-1">C++ Training Course: Cấu trúc dữ liệu và Thuật toán trong C++</h1>
+<h2 id="sec-mục-tiêu-bài-học-2">Mục tiêu bài học</h2>
+<ul class="md-list">
+<li><strong>Cấu trúc dữ liệu cơ bản</strong> (Basic data structures)</li>
+<li><strong>Cấu trúc dữ liệu trong thư viện chuẩn STL</strong> (STL data structures)</li>
+</ul>
+<hr>
+<h2 id="sec-phần-1-cấu-trúc-dữ-liệu-cơ-bản-3">Phần 1: Cấu trúc dữ liệu cơ bản</h2>
+<h3 id="sec-nội-dung-chính-agenda-4">Nội dung chính (Agenda)</h3>
+<ul class="md-list">
+<li>Giới thiệu về Cấu trúc dữ liệu (Data structures introduction)</li>
+<li>Các cấu trúc dữ liệu phổ biến (Common data structures)</li>
+</ul>
+<hr>
+<h2 id="sec-giới-thiệu-về-cấu-trúc-dữ-liệu-5">Giới thiệu về Cấu trúc dữ liệu</h2>
+<p><strong>Cấu trúc dữ liệu (Data Structure)</strong> là một phương pháp tổ chức và lưu trữ dữ liệu chuyên biệt trong máy tính sao cho chúng ta có thể thực hiện các thao tác trên dữ liệu đó một cách hiệu quả nhất.</p>
+<p>Các thao tác cơ bản trên cấu trúc dữ liệu bao gồm:</p>
+<ul class="md-list">
+<li><strong>Thao tác truy xuất / đọc (Access / Read):</strong> Lấy phần tử theo chỉ số (index) hoặc ID, duyệt qua các phần tử (traverse), tìm kiếm (search)...</li>
+<li><strong>Thao tác thay đổi / ghi (Modification / Write):</strong> Cập nhật (update), thêm (add), chèn (insert), xóa (delete)...</li>
+</ul>
+<hr>
+<h2 id="sec-các-cấu-trúc-dữ-liệu-phổ-biến-6">Các cấu trúc dữ liệu phổ biến</h2>
+<ol class="md-ol">
+<li><strong>Mảng &amp; Vector</strong> (Array and Vector)</li>
+<li><strong>Danh sách liên kết</strong> (Linked List)</li>
+<li><strong>Ngăn xếp</strong> (Stack)</li>
+<li><strong>Hàng đợi</strong> (Queue)</li>
+<li><strong>Bảng băm</strong> (Hash Table)</li>
+<li><strong>Cây</strong> (Tree)</li>
+<li><strong>Đống</strong> (Heap)</li>
+<li><strong>Đồ thị</strong> (Graph)</li>
+</ol>
+<hr>
+<h2 id="sec-mảng-array-và-vector-7">Mảng (Array) và Vector</h2>
+<ul class="md-list">
+<li><strong>Array (Mảng tĩnh):</strong> Là cấu trúc dữ liệu lưu trữ một tập hợp các phần tử có cùng kiểu dữ liệu theo thứ tự liên tiếp với kích thước cố định. Các phần tử được đánh chỉ số (index), do đó hỗ trợ <strong>truy cập ngẫu nhiên (random access)</strong> rất nhanh.</li>
+<li><strong>Vector (Mảng động):</strong> Là một mảng có thể thay đổi kích thước linh hoạt, cho phép thêm, chèn, xóa các phần tử mà không cần phải lo lắng về việc quản lý dung lượng bộ nhớ thủ công.</li>
+</ul>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-1">[Mảng tĩnh] 
+Index:    0    1    2
+Value:  [ 2 ][ 1 ][ 3 ]   (Kích thước cố định = 3)
+
+[Vector - Mảng động]
+Index:    0    1    2    ...
+Value:  [ 2 ][ 1 ][ 3 ] [   ] [   ]  (Có thể mở rộng Capacity)</code></pre></div>
+<hr>
+<h2 id="sec-danh-sách-liên-kết-linked-list-8">Danh sách liên kết (Linked List)</h2>
+<ul class="md-list">
+<li><strong>Danh sách liên kết</strong> là một cấu trúc dữ liệu tuyến tính bao gồm một chuỗi các phần tử (gọi là nút - <strong>Node</strong>) được kết nối với nhau thông qua các con trỏ.</li>
+<li>Cấu trúc này chỉ cho phép truy cập dữ liệu <strong>tuần tự (sequential access)</strong>, không hỗ trợ truy cập ngẫu nhiên.</li>
+<li>Mỗi <strong>Node</strong> bao gồm hai thành phần chính:</li>
+<li><strong>Key / Data:</strong> Dữ liệu được lưu trữ.</li>
+<li><strong>Next:</strong> Con trỏ trỏ tới node tiếp theo.</li>
+<li>Thang đo danh sách:</li>
+<li>Con trỏ <strong>head</strong> trỏ đến phần tử đầu tiên.</li>
+<li>Phần tử cuối cùng gọi là <strong>tail</strong> (có con trỏ <code class="inline-code">next</code> trỏ tới <code class="inline-code">NULL</code>).</li>
+</ul>
+<h3 id="sec-các-loại-danh-sách-liên-kết-9">Các loại Danh sách liên kết:</h3>
+<ol class="md-ol">
+<li><strong>Danh sách liên kết đơn (Singly Linked List):</strong> Chỉ có thể duyệt các phần tử theo một chiều tiến.</li>
+<li><strong>Danh sách liên kết đôi (Doubly Linked List):</strong> Có thể duyệt theo cả hai chiều (tiến và lùi). Mỗi node bổ sung thêm một con trỏ <code class="inline-code">prev</code> trỏ tới node phía trước.</li>
+<li><strong>Danh sách liên kết vòng (Circular Linked List):</strong> Con trỏ <code class="inline-code">next</code> của phần tử cuối (<code class="inline-code">tail</code>) sẽ trỏ ngược về phần tử đầu (<code class="inline-code">head</code>).</li>
+</ol>
+<hr>
+<h2 id="sec-thao-tác-trên-danh-sách-liên-kết-10">Thao tác trên Danh sách liên kết</h2>
+<h3 id="sec-thao-tác-chèn-insertion-operation-11">Thao tác Chèn (Insertion Operation)</h3>
+<p>Tạo nút mới, liên kết con trỏ <code class="inline-code">next</code> của nút mới tới nút tiếp theo, và cập nhật con trỏ <code class="inline-code">next</code> của nút đứng trước.</p>
+<h3 id="sec-thao-tác-xóa-deletion-operation-12">Thao tác Xóa (Deletion Operation)</h3>
+<p>Cập nhật con trỏ <code class="inline-code">next</code> của nút đứng trước bỏ qua nút cần xóa để trỏ thẳng tới nút phía sau, sau đó giải phóng bộ nhớ của nút bị xóa.</p>
+<hr>
+<h2 id="sec-so-sánh-vector-vs-danh-sách-liên-kết-linked-list-13">So sánh Vector vs Danh sách liên kết (Linked List)</h2>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Thao tác (Operation)</th><th>Vector</th><th>Danh sách liên kết (Linked List)</th></tr></thead><tbody><tr><td><strong>Truy xuất (Access)</strong></td><td>Ngẫu nhiên $\rightarrow$ <strong>Nhanh</strong> <span class="complexity-badge">O(1)</span></td><td>Tuần tự $\rightarrow$ <strong>Chậm</strong> <span class="complexity-badge">O(n)</span></td></tr><tr><td><strong>Cập nhật (Update)</strong></td><td>Ngẫu nhiên $\rightarrow$ <strong>Nhanh</strong> <span class="complexity-badge">O(1)</span></td><td>Tuần tự $\rightarrow$ <strong>Chậm</strong> <span class="complexity-badge">O(n)</span></td></tr><tr><td><strong>Chèn (Insert)</strong></td><td>Phải dịch chuyển các phần tử $\rightarrow$ <strong>Chậm</strong> <span class="complexity-badge">O(n)</span></td><td>Chỉ cần cập nhật con trỏ $\rightarrow$ <strong>Nhanh</strong> <span class="complexity-badge">O(1)</span></td></tr><tr><td><strong>Xóa (Delete)</strong></td><td>Phải dịch chuyển các phần tử $\rightarrow$ <strong>Chậm</strong> <span class="complexity-badge">O(n)</span></td><td>Chỉ cần cập nhật con trỏ $\rightarrow$ <strong>Nhanh</strong> <span class="complexity-badge">O(1)</span></td></tr><tr><td><strong>Thêm vào cuối (Add)</strong></td><td>Nếu vượt quá <code class="inline-code">max_size</code>, phải cấp phát và sao chép sang vùng nhớ mới $\rightarrow$ <strong>Chậm</strong> (Amortized <span class="complexity-badge">O(1)</span>)</td><td>Không quan tâm đến <code class="inline-code">max_size</code> $\rightarrow$ <strong>Nhanh</strong> <span class="complexity-badge">O(1)</span></td></tr></tbody></table></div>
+<hr>
+<h2 id="sec-ngăn-xếp-stack-14">Ngăn xếp (Stack)</h2>
+<ul class="md-list">
+<li><strong>Stack</strong> là cấu trúc dữ liệu hoạt động theo nguyên lý <strong>LIFO (Last In First Out - Vào sau Ra trước)</strong>: Phần tử được đưa vào cuối cùng sẽ là phần tử đầu tiên được lấy ra.</li>
+<li><strong>Các thao tác chính:</strong></li>
+<li><code class="inline-code">push</code>: Thêm một phần tử vào đỉnh ngăn xếp.</li>
+<li><code class="inline-code">pop</code>: Xóa và trả về phần tử ở đỉnh ngăn xếp.</li>
+<li><strong>Các hàm bổ trợ:</strong></li>
+<li><code class="inline-code">peek</code> / <code class="inline-code">top</code>: Xem phần tử ở đỉnh ngăn xếp mà không xóa nó.</li>
+<li><code class="inline-code">isEmpty</code>: Kiểm tra ngăn xếp có rỗng hay không.</li>
+<li><code class="inline-code">isFull</code>: Kiểm tra ngăn xếp đã đầy chưa.</li>
+</ul>
+<hr>
+<h2 id="sec-hàng-đợi-queue-15">Hàng đợi (Queue)</h2>
+<ul class="md-list">
+<li><strong>Queue</strong> là cấu trúc dữ liệu hoạt động theo nguyên lý <strong>FIFO (First In First Out - Vào trước Ra trước)</strong>: Phần tử được thêm vào đầu tiên sẽ là phần tử đầu tiên được lấy ra.</li>
+<li><strong>Các thao tác chính:</strong></li>
+<li><code class="inline-code">enqueue</code> (push): Thêm một phần tử vào cuối hàng đợi.</li>
+<li><code class="inline-code">dequeue</code> (pop): Xóa phần tử ở đầu hàng đợi.</li>
+<li><strong>Các hàm bổ trợ:</strong></li>
+<li><code class="inline-code">peek</code> / <code class="inline-code">front</code>: Lấy giá trị phần tử ở đầu hàng đợi mà không xóa.</li>
+<li><code class="inline-code">isEmpty</code>: Kiểm tra hàng đợi có rỗng hay không.</li>
+<li><code class="inline-code">isFull</code>: Kiểm tra hàng đợi đã đầy hay chưa.</li>
+</ul>
+<hr>
+<h2 id="sec-bảng-băm-hash-table-16">Bảng băm (Hash Table)</h2>
+<ul class="md-list">
+<li><strong>Hash Table</strong> là cấu trúc dữ liệu lưu trữ các giá trị đi kèm với một khóa (<strong>Key-Value</strong>).</li>
+<li>Hỗ trợ tra cứu cực kỳ hiệu quả khi biết khóa. Tốc độ chèn và tìm kiếm rất nhanh (<span class="complexity-badge">O(1)</span> trung bình), không phụ thuộc vào kích thước dữ liệu.</li>
+<li>Bảng băm sử dụng một <strong>Hàm băm (Hash Function)</strong> để tính toán vị trí chỉ số (slot/index) lưu trữ cho từng giá trị.</li>
+<li><em>Ví dụ hàm băm đơn giản:</em> $h(k) = k \pmod m$ (với $k$ là key, $m$ là kích thước bảng).</li>
+</ul>
+<hr>
+<h2 id="sec-cây-tree-và-cây-nhị-phân-tìm-kiếm-bst-17">Cây (Tree) và Cây nhị phân tìm kiếm (BST)</h2>
+<ul class="md-list">
+<li><strong>Tree</strong> là một cấu trúc dữ liệu phân cấp (hierarchical structure) gồm các nút liên kết với nhau.</li>
+<li><strong>Các loại cây phổ biến:</strong> Cây nhị phân tìm kiếm (Binary Search Tree - BST), Cây B (B-Tree), Treap, Cây Đỏ-Đen (Red-Black Tree), Cây Splay, Cây AVL, Cây N-ary...</li>
+</ul>
+<h3 id="sec-cây-nhị-phân-tìm-kiếm-binary-search-tree-bst-18">Cây nhị phân tìm kiếm (Binary Search Tree - BST)</h3>
+<ul class="md-list">
+<li>Là một dạng cây nhị phân mà dữ liệu được tổ chức có thứ tự: Các giá trị ở cây con bên trái luôn nhỏ hơn nút gốc, và các giá trị ở cây con bên phải luôn lớn hơn nút gốc.</li>
+<li><strong>Mỗi Node trong BST gồm:</strong></li>
+<li><code class="inline-code">key</code>: Giá trị lưu tại nút.</li>
+<li><code class="inline-code">left</code>: Con trỏ trỏ tới nút con bên trái.</li>
+<li><code class="inline-code">right</code>: Con trỏ trỏ tới nút con bên phải.</li>
+<li><code class="inline-code">p</code> (parent): Con trỏ trỏ tới nút cha.</li>
+</ul>
+<hr>
+<h2 id="sec-các-phương-pháp-duyệt-cây-tree-traversal-19">Các phương pháp Duyệt cây (Tree Traversal)</h2>
+<p>Xét cây nhị phân với các đỉnh được sắp xếp, chúng ta có 3 phương pháp duyệt cơ bản:</p>
+<h3 id="sec-1-duyệt-trung-thứ-in-order-traversal-20">1. Duyệt trung thứ (In-order Traversal)</h3>
+<ul class="md-list">
+<li><strong>Thứ tự duyệt:</strong> Cây con trái $\rightarrow$ Gốc $\rightarrow$ Cây con phải.</li>
+<li><strong>Kết quả ví dụ:</strong> <code class="inline-code">D → B → E → A → F → C → G</code></li>
+<li><strong>Ứng dụng:</strong> Xuất dữ liệu của BST theo thứ tự tăng dần.</li>
+</ul>
+<h3 id="sec-2-duyệt-tiền-thứ-pre-order-traversal-21">2. Duyệt tiền thứ (Pre-order Traversal)</h3>
+<ul class="md-list">
+<li><strong>Thứ tự duyệt:</strong> Gốc $\rightarrow$ Cây con trái $\rightarrow$ Cây con phải.</li>
+<li><strong>Kết quả ví dụ:</strong> <code class="inline-code">A → B → D → E → C → F → G</code></li>
+<li><strong>Ứng dụng:</strong> Tạo bản sao của cây, biểu diễn biểu thức tiền tố.</li>
+</ul>
+<h3 id="sec-3-duyệt-hậu-thứ-post-order-traversal-22">3. Duyệt hậu thứ (Post-order Traversal)</h3>
+<ul class="md-list">
+<li><strong>Thứ tự duyệt:</strong> Cây con trái $\rightarrow$ Cây con phải $\rightarrow$ Gốc.</li>
+<li><strong>Kết quả ví dụ:</strong> <code class="inline-code">D → E → B → F → G → C → A</code></li>
+<li><strong>Ứng dụng:</strong> Giải phóng bộ nhớ cây (xóa cây từ lá lên gốc).</li>
+</ul>
+<hr>
+<h2 id="sec-phần-2-cấu-trúc-dữ-liệu-trong-stl-c-23">Phần 2: Cấu trúc dữ liệu trong STL C++</h2>
+<h3 id="sec-nội-dung-chính-agenda-24">Nội dung chính (Agenda)</h3>
+<ul class="md-list">
+<li><code class="inline-code">std::vector</code></li>
+<li><code class="inline-code">std::stack</code></li>
+<li><code class="inline-code">std::queue</code></li>
+<li><code class="inline-code">std::forward_list</code> / <code class="inline-code">std::list</code></li>
+<li><code class="inline-code">std::unordered_map</code> / <code class="inline-code">std::map</code></li>
+</ul>
+<hr>
+<h2 id="sec-1-sử-dụng-stdvector-25">1. Sử dụng <code class="inline-code">std::vector</code></h2>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-2"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-preproc">#include &lt;vector&gt;</span>
+
+<span class="tok-kw">using</span> <span class="tok-kw">namespace</span> std;
+
+<span class="tok-kw">int</span> main() {
+    vector&lt;<span class="tok-kw">int</span>&gt; g1;
+
+    <span class="tok-kw">for</span> (<span class="tok-kw">int</span> i = <span class="tok-num">1</span>; i &lt;= <span class="tok-num">5</span>; i++) {
+        g1.push_back(i);
+    }
+
+    cout &lt;&lt; "Output of begin and end: ";
+    <span class="tok-kw">for</span> (<span class="tok-kw">auto</span> i = g1.begin(); i != g1.end(); ++i) {
+        cout &lt;&lt; *i &lt;&lt; " ";
+    }
+
+    cout &lt;&lt; "\nOutput of cbegin and cend: ";
+    <span class="tok-kw">for</span> (<span class="tok-kw">auto</span> i = g1.cbegin(); i != g1.cend(); ++i) {
+        cout &lt;&lt; *i &lt;&lt; " ";
+    }
+
+    cout &lt;&lt; "\nOutput of rbegin and rend: ";
+    <span class="tok-kw">for</span> (<span class="tok-kw">auto</span> ir = g1.rbegin(); ir != g1.rend(); ++ir) {
+        cout &lt;&lt; *ir &lt;&lt; " ";
+    }
+
+    cout &lt;&lt; "\nOutput of crbegin and crend: ";
+    <span class="tok-kw">for</span> (<span class="tok-kw">auto</span> ir = g1.crbegin(); ir != g1.crend(); ++ir) {
+        cout &lt;&lt; *ir &lt;&lt; " ";
+    }
+
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<hr>
+<h2 id="sec-2-sử-dụng-stdstack-26">2. Sử dụng <code class="inline-code">std::stack</code></h2>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-3"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-preproc">#include &lt;stack&gt;</span>
+
+<span class="tok-kw">using</span> <span class="tok-kw">namespace</span> std;
+
+<span class="tok-kw">void</span> showstack(stack&lt;<span class="tok-kw">int</span>&gt; s) {
+    <span class="tok-kw">while</span> (!s.empty()) {
+        cout &lt;&lt; <span class="tok-string">'\t'</span> &lt;&lt; s.top();
+        s.pop();
+    }
+    cout &lt;&lt; <span class="tok-string">'\n'</span>;
+}
+
+<span class="tok-kw">int</span> main() {
+    stack&lt;<span class="tok-kw">int</span>&gt; s;
+    s.push(<span class="tok-num">10</span>);
+    s.push(<span class="tok-num">30</span>);
+    s.push(<span class="tok-num">20</span>);
+    s.push(<span class="tok-num">5</span>);
+    s.push(<span class="tok-num">1</span>);
+
+    cout &lt;&lt; "The stack is : ";
+    showstack(s);
+
+    cout &lt;&lt; "\ns.size() : " &lt;&lt; s.size();
+    cout &lt;&lt; "\ns.top() : " &lt;&lt; s.top();
+
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<hr>
+<h2 id="sec-3-sử-dụng-stdqueue-27">3. Sử dụng <code class="inline-code">std::queue</code></h2>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-4', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-4"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-preproc">#include &lt;queue&gt;</span>
+
+<span class="tok-kw">using</span> <span class="tok-kw">namespace</span> std;
+
+<span class="tok-kw">void</span> showq(queue&lt;<span class="tok-kw">int</span>&gt; gq) {
+    queue&lt;<span class="tok-kw">int</span>&gt; g = gq;
+    <span class="tok-kw">while</span> (!g.empty()) {
+        cout &lt;&lt; <span class="tok-string">'\t'</span> &lt;&lt; g.front();
+        g.pop();
+    }
+    cout &lt;&lt; <span class="tok-string">'\n'</span>;
+}
+
+<span class="tok-kw">int</span> main() {
+    queue&lt;<span class="tok-kw">int</span>&gt; gquiz;
+    gquiz.push(<span class="tok-num">10</span>);
+    gquiz.push(<span class="tok-num">20</span>);
+    gquiz.push(<span class="tok-num">30</span>);
+
+    cout &lt;&lt; "The queue gquiz is : ";
+    showq(gquiz);
+
+    cout &lt;&lt; "\ngquiz.size() : " &lt;&lt; gquiz.size();
+    cout &lt;&lt; "\ngquiz.front() : " &lt;&lt; gquiz.front();
+    cout &lt;&lt; "\ngquiz.back() : " &lt;&lt; gquiz.back();
+
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<hr>
+<h2 id="sec-4-sử-dụng-stdforward_list-danh-sách-liên-kết-đơn-28">4. Sử dụng <code class="inline-code">std::forward_list</code> (Danh sách liên kết đơn)</h2>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-5', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-5"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-preproc">#include &lt;forward_list&gt;</span>
+
+<span class="tok-kw">using</span> <span class="tok-kw">namespace</span> std;
+
+<span class="tok-kw">int</span> main() {
+    <span class="tok-comment">// Khai báo các forward_list</span>
+    forward_list&lt;<span class="tok-kw">int</span>&gt; flist1;
+    forward_list&lt;<span class="tok-kw">int</span>&gt; flist2;
+
+    <span class="tok-comment">// Gán giá trị bằng phương thức assign()</span>
+    flist1.assign({<span class="tok-num">1</span>, <span class="tok-num">2</span>, <span class="tok-num">3</span>});
+
+    <span class="tok-comment">// Gán các giá trị lặp lại bằng assign(): 5 phần tử giá trị 10</span>
+    flist2.assign(<span class="tok-num">5</span>, <span class="tok-num">10</span>);
+
+    <span class="tok-comment">// Hiển thị nội dung forward_list</span>
+    cout &lt;&lt; "The elements of first forward list are : ";
+    <span class="tok-kw">for</span> (<span class="tok-kw">int</span> &amp;a : flist1) {
+        cout &lt;&lt; a &lt;&lt; " ";
+    }
+    cout &lt;&lt; endl;
+
+    cout &lt;&lt; "The elements of second forward list are : ";
+    <span class="tok-kw">for</span> (<span class="tok-kw">int</span> &amp;b : flist2) {
+        cout &lt;&lt; b &lt;&lt; " ";
+    }
+    cout &lt;&lt; endl;
+
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<hr>
+<h2 id="sec-5-sử-dụng-stdunordered_map-bảng-băm-map-29">5. Sử dụng <code class="inline-code">std::unordered_map</code> (Bảng băm Map)</h2>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-6', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-6"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-preproc">#include &lt;string&gt;</span>
+<span class="tok-preproc">#include &lt;unordered_map&gt;</span>
+
+<span class="tok-kw">using</span> <span class="tok-kw">namespace</span> std;
+
+<span class="tok-kw">int</span> main() {
+    <span class="tok-comment">// Khai báo umap kiểu &lt;string, int&gt;</span>
+    <span class="tok-comment">// Key là kiểu string và Value là kiểu int</span>
+    unordered_map&lt;string, <span class="tok-kw">int</span>&gt; umap;
+
+    <span class="tok-comment">// Chèn dữ liệu sử dụng toán tử []</span>
+    umap["GeeksforGeeks"] = <span class="tok-num">10</span>;
+    umap["Practice"] = <span class="tok-num">20</span>;
+    umap["Contribute"] = <span class="tok-num">30</span>;
+
+    <span class="tok-comment">// Duyệt qua unordered_map</span>
+    <span class="tok-kw">for</span> (<span class="tok-kw">auto</span> x : umap) {
+        cout &lt;&lt; x.first &lt;&lt; " " &lt;&lt; x.second &lt;&lt; endl;
+    }
+
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<hr>
+<h2 id="sec-tài-liệu-tham-khảo-references-30">Tài liệu tham khảo (References)</h2>
+<ul class="md-list">
+<li><a href="https://www.tutorialspoint.com/data_structures_algorithms/stack_algorithm.htm" target="_blank" rel="noopener noreferrer">TutorialsPoint - Stack Algorithm</a></li>
+<li><a href="https://www.tutorialspoint.com/data_structures_algorithms/dsa_queue.htm" target="_blank" rel="noopener noreferrer">TutorialsPoint - Queue Data Structure</a></li>
+<li><a href="https://www.tutorialspoint.com/data_structures_algorithms/linked_list_algorithms.htm" target="_blank" rel="noopener noreferrer">TutorialsPoint - Linked List Algorithms</a></li>
+<li><a href="https://www.tutorialspoint.com/data_structures_algorithms/doubly_linked_list_algorithm.htm" target="_blank" rel="noopener noreferrer">TutorialsPoint - Doubly Linked List Algorithm</a></li>
+<li><a href="https://www.tutorialspoint.com/data_structures_algorithms/circular_linked_list_algorithm.htm" target="_blank" rel="noopener noreferrer">TutorialsPoint - Circular Linked List Algorithm</a></li>
+<li><a href="https://www.tutorialspoint.com/data_structures_algorithms/tree_data_structure.htm" target="_blank" rel="noopener noreferrer">TutorialsPoint - Tree Data Structure</a></li>
+<li><a href="https://www.tutorialspoint.com/data_structures_algorithms/tree_traversal.htm" target="_blank" rel="noopener noreferrer">TutorialsPoint - Tree Traversal</a></li>
+<li><a href="https://www.tutorialspoint.com/data_structures_algorithms/binary_search_tree.htm" target="_blank" rel="noopener noreferrer">TutorialsPoint - Binary Search Tree</a></li>
+<li><a href="https://towardsdatascience.com/8-common-data-structures-every-programmer-must-know-171acf6a1a42" target="_blank" rel="noopener noreferrer">Towards Data Science - 8 Common Data Structures Every Programmer Must Know</a></li>
+</ul>
+<hr>
+<h2 id="sec-tóm-tắt-bài-học-31">Tóm tắt bài học</h2>
+<ol class="md-ol">
+<li>Nắm vững bản chất và nguyên lý làm việc của các <strong>Cấu trúc dữ liệu cơ bản</strong> (Mảng, Linked List, Stack, Queue, Hash Table, Tree).</li>
+<li>Thành thạo việc sử dụng các <strong>Cấu trúc dữ liệu dựng sẵn trong C++ STL</strong> (<code class="inline-code">std::vector</code>, <code class="inline-code">std::stack</code>, <code class="inline-code">std::queue</code>, <code class="inline-code">std::forward_list</code>, <code class="inline-code">std::unordered_map</code>).</li>
+</ol>
+<hr>
+<h1 id="sec-cảm-ơn-các-bạn-đã-theo-dõi-32">Cảm ơn các bạn đã theo dõi!</h1>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

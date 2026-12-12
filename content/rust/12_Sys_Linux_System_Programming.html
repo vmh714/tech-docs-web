@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>12 Sys Linux System Programming</title>
+    <meta name="doc-title" content="12 Sys Linux System Programming">
+    <meta name="doc-tag" content="Rust">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">Rust</span>
+                <span class="doc-read-time">⏱️ ~4 phút đọc (675 từ)</span>
+            </div>
+            <h1 class="doc-main-title">12 Sys Linux System Programming</h1>
+        </header>
+        <article class="doc-body">
+<hr>
+<p>tags:</p>
+<ul class="md-list">
+<li>rust</li>
+<li>linux</li>
+<li>posix</li>
+<li>syscalls</li>
+<li>embedded-linux</li>
+</ul>
+<p>aliases:</p>
+<ul class="md-list">
+<li>Mở rộng 4 - Linux System Programming</li>
+</ul>
+<hr>
+<h1 id="sec-mở-rộng-4-linux-system-programming-bằng-rust-ubuntu-beaglebone-1">MỞ RỘNG 4: LINUX SYSTEM PROGRAMMING BẰNG RUST (UBUNTU / BEAGLEBONE)</h1>
+<blockquote class="md-quote">[!INFO] Liên kết Lộ trình</blockquote>
+<blockquote class="md-quote">Trước: [[11_Sys_FFI_C_Integration]] | Mục lục: [[00_Rust_Master_Roadmap]] | Tiếp theo: [[13_Sys_Memory_Layout_ZeroCopy]]</blockquote>
+<hr>
+<h2 id="sec-1-hệ-sinh-thái-posix-libc-vs-nix-vs-stdosfd-2">1. Hệ sinh thái POSIX: <code class="inline-code">libc</code> vs <code class="inline-code">nix</code> vs <code class="inline-code">std::os::fd</code></h2>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Crate / Module</th><th>Mức độ Trừu tượng</th><th>Đặc điểm &amp; Khi nào dùng</th></tr></thead><tbody><tr><td><strong><code class="inline-code">libc</code></strong></td><td>Raw C bindings (100% <code class="inline-code">unsafe</code>)</td><td>Gọi thẳng syscall/struct chuẩn POSIX (<code class="inline-code">ioctl</code>, <code class="inline-code">mmap</code>, <code class="inline-code">epoll_wait</code>), zero overhead</td></tr><tr><td><strong><code class="inline-code">nix</code></strong></td><td>Safe Idiomatic Rust wrappers</td><td>Bọc <code class="inline-code">libc</code> với <code class="inline-code">Result&lt;T, Errno&gt;</code>, bitflags, <code class="inline-code">OwnedFd</code>/<code class="inline-code">BorrowedFd</code> — lựa chọn mặc định cho Embedded Linux</td></tr><tr><td><strong><code class="inline-code">rustix</code></strong></td><td>Direct syscall (không qua glibc nếu muốn)</td><td>Rất nhẹ, cực nhanh, hỗ trợ <code class="inline-code">io_uring</code> và <code class="inline-code">I/O safety</code> chuẩn Rust</td></tr><tr><td><strong><code class="inline-code">std::os::fd</code></strong></td><td>Chuẩn Rust I/O Safety</td><td>Cung cấp <code class="inline-code">OwnedFd</code>, <code class="inline-code">BorrowedFd&lt;&#x27;a&gt;</code>, <code class="inline-code">AsRawFd</code> chống đóng nhầm FD / Use-After-Close</td></tr></tbody></table></div>
+<hr>
+<h2 id="sec-2-file-descriptors-an-toàn-ownedfd-borrowedfd-3">2. File Descriptors An toàn (<code class="inline-code">OwnedFd</code> &amp; <code class="inline-code">BorrowedFd</code>)</h2>
+<p>Trong C, file descriptor chỉ là một <code class="inline-code">int fd</code>. Lỗi kinh điển là <strong>Double Close</strong> hoặc dùng <code class="inline-code">fd</code> sau khi đã <code class="inline-code">close(fd)</code> (mà kernel lại vừa cấp lại số <code class="inline-code">fd</code> đó cho file/socket khác!).</p>
+<p>Rust 1.63+ đưa ra khái niệm <strong>I/O Safety</strong> trong <code class="inline-code">std::os::fd</code>:</p>
+<ul class="md-list">
+<li><strong><code class="inline-code">OwnedFd</code></strong>: Sở hữu độc quyền FD; tự động gọi <code class="inline-code">close(fd)</code> trong <code class="inline-code">Drop</code> (RAII).</li>
+<li><strong><code class="inline-code">BorrowedFd&lt;&#x27;a&gt;</code></strong>: Mượn tạm FD với lifetime <code class="inline-code">&#x27;a</code> — compiler bảo đảm FD không thể bị đóng khi đang được mượn để đọc/ghi hoặc đăng ký vào <code class="inline-code">epoll</code>.</li>
+</ul>
+<hr>
+<h2 id="sec-3-process-control-signals-io-multiplexing-epoll-4">3. Process Control, Signals &amp; I/O Multiplexing (<code class="inline-code">epoll</code>)</h2>
+<h3 id="sec-31-process-signals-nixunistd-nixsyssignal-5">3.1 Process &amp; Signals (<code class="inline-code">nix::unistd</code>, <code class="inline-code">nix::sys::signal</code>)</h3>
+<ul class="md-list">
+<li><code class="inline-code">fork()</code> trong <code class="inline-code">nix</code> được đánh dấu <code class="inline-code">unsafe</code> vì trên tiến trình <strong>multi-thread</strong>, <code class="inline-code">fork()</code> chỉ giữ lại luồng gọi nó — các mutex bị luồng khác giữ trước khi fork có thể bị kẹt vĩnh viễn trong tiến trình con (chỉ an toàn khi theo sau ngay bằng <code class="inline-code">execve()</code> hoặc chương trình đang single-thread).</li>
+<li>Xử lý tín hiệu (<code class="inline-code">SIGTERM</code>, <code class="inline-code">SIGINT</code>, <code class="inline-code">SIGCHLD</code>): Tránh viết logic phức tạp trong async-signal-handler; sử dụng <strong><code class="inline-code">signalfd</code></strong> (trên Linux) hoặc crate <code class="inline-code">signal-hook</code> để biến signal thành sự kiện đọc được qua FD trong vòng lặp <code class="inline-code">epoll</code>.</li>
+</ul>
+<h3 id="sec-32-high-performance-event-loop-với-epoll-6">3.2 High-Performance Event Loop với <code class="inline-code">epoll</code></h3>
+<p>Trên BeagleBone / Embedded Linux, một tiến trình daemon thường giám sát đồng thời nhiều nguồn sự kiện (<code class="inline-code">/dev/ttyS1</code>, <code class="inline-code">SocketCAN</code>, <code class="inline-code">GPIO chardev</code>, <code class="inline-code">timerfd</code>, TCP socket) trong một luồng duy nhất bằng <code class="inline-code">epoll</code> (Edge-Triggered <code class="inline-code">EPOLLET</code> hoặc Level-Triggered):</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-1"><span class="tok-kw">use</span> nix::sys::epoll::{Epoll, EpollCreateFlags, EpollEvent, EpollFlags, EpollTimeout};
+<span class="tok-kw">use</span> std::os::fd::AsFd;
+
+<span class="tok-kw">fn</span> run_event_loop&lt;F: AsFd&gt;(uart_fd: &amp;F) -&gt; nix::<span class="tok-type">Result</span>&lt;()&gt;
+{
+    <span class="tok-kw">let</span> epoll = Epoll::new(EpollCreateFlags::EPOLL_CLOEXEC)?;
+    <span class="tok-kw">let</span> event = EpollEvent::new(EpollFlags::EPOLLIN, <span class="tok-num">1</span>);
+    epoll.add(uart_fd.as_fd(), event)?;
+
+    <span class="tok-kw">let</span> <span class="tok-kw">mut</span> events = [EpollEvent::empty(); <span class="tok-num">16</span>];
+    <span class="tok-kw">loop</span>
+    {
+        <span class="tok-kw">let</span> n = epoll.wait(&amp;<span class="tok-kw">mut</span> events, EpollTimeout::NONE)?;
+        <span class="tok-kw">for</span> ev <span class="tok-kw">in</span> &amp;events[..n]
+        {
+            <span class="tok-kw">if</span> ev.data() == <span class="tok-num">1</span>
+            {
+                <span class="tok-comment">// Đọc non-blocking từ uart_fd</span>
+            }
+        }
+    }
+}</code></pre></div>
+<hr>
+<h2 id="sec-4-low-level-sockets-device-drivers-device-tree-embedded-linux-7">4. Low-Level Sockets, Device Drivers &amp; Device Tree (Embedded Linux)</h2>
+<h3 id="sec-41-low-level-sockets-8">4.1 Low-Level Sockets</h3>
+<ul class="md-list">
+<li>Dùng <code class="inline-code">socket2</code> hoặc <code class="inline-code">nix::sys::socket</code> để cấu hình trực tiếp socket options mà <code class="inline-code">std::net</code> không có: <code class="inline-code">SO_REUSEPORT</code>, <code class="inline-code">TCP_NODELAY</code>, <code class="inline-code">IP_PKTINFO</code>, <code class="inline-code">AF_PACKET</code> (raw Ethernet), hoặc <code class="inline-code">AF_CAN</code> (<strong>SocketCAN</strong> giao tiếp bus CAN công nghiệp/Automotive qua <code class="inline-code">socketcan</code> crate).</li>
+</ul>
+<h3 id="sec-42-giao-tiếp-phần-cứng-linux-dev-sysfs-ioctl-mmap-9">4.2 Giao tiếp Phần cứng Linux (<code class="inline-code">/dev/</code>, <code class="inline-code">sysfs</code>, <code class="inline-code">ioctl</code>, <code class="inline-code">mmap</code>)</h3>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Giao diện Kernel</th><th>Cách tiếp cận bằng Rust</th></tr></thead><tbody><tr><td><strong>Character Device &amp; <code class="inline-code">ioctl</code></strong></td><td>Mở <code class="inline-code">/dev/spidev0.0</code> hoặc <code class="inline-code">/dev/i2c-1</code> (<code class="inline-code">std::fs::OpenOptions</code>), dùng macro <code class="inline-code">ioctl_read!</code> / <code class="inline-code">ioctl_write_ptr!</code> từ <code class="inline-code">nix</code>, hoặc các crate chuẩn <code class="inline-code">linux-embedded-hal</code> (tái sử dụng nguyên bộ driver <code class="inline-code">#![no_std]</code> chạy ngay trên Linux!).</td></tr><tr><td><strong>GPIO Modern (<code class="inline-code">libgpiod</code> / <code class="inline-code">/dev/gpiochipN</code>)</strong></td><td>Dùng <code class="inline-code">gpiocdev</code> crate (thay thế <code class="inline-code">sysfs /sys/class/gpio</code> đã deprecated), hỗ trợ đọc ngắt cạnh lên/xuống qua <code class="inline-code">epoll</code>.</td></tr><tr><td><strong>Memory-Mapped I/O (<code class="inline-code">mmap</code>)</strong></td><td>Ánh xạ <code class="inline-code">/dev/mem</code> (hoặc DMA/V4L2 video buffer) vào userspace qua <code class="inline-code">nix::sys::mman::mmap</code> (hoặc <code class="inline-code">memmap2</code>), đọc ghi bằng <code class="inline-code">read_volatile</code>/<code class="inline-code">write_volatile</code>.</td></tr><tr><td><strong>Device Tree</strong></td><td>Kernel nạp <code class="inline-code">.dtb</code> lúc boot và phơi thông số qua <code class="inline-code">/sys/firmware/devicetree/base/</code> hoặc ánh xạ ra các device node <code class="inline-code">/dev/...</code> cho ứng dụng Rust mở và thao tác.</td></tr></tbody></table></div>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

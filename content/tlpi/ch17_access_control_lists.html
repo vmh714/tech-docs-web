@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chương 17: Danh sách kiểm soát truy cập (Access Control Lists - ACL)</title>
+    <meta name="doc-title" content="Chương 17: Danh sách kiểm soát truy cập (Access Control Lists - ACL)">
+    <meta name="doc-tag" content="TLPI">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">TLPI</span>
+                <span class="doc-read-time">⏱️ ~44 phút đọc (7,891 từ)</span>
+            </div>
+            <h1 class="doc-main-title">Chương 17: Danh sách kiểm soát truy cập (Access Control Lists - ACL)</h1>
+        </header>
+        <article class="doc-body">
+<h1 id="sec-chương-17-danh-sách-kiểm-soát-truy-cập-access-control-lists-acl-1">Chương 17: Danh sách kiểm soát truy cập (Access Control Lists - ACL)</h1>
+<p>Mục 15.4 đã mô tả sơ đồ phân quyền tệp UNIX (và Linux) truyền thống. Đối với nhiều ứng dụng, sơ đồ này là đủ. Tuy nhiên, một số ứng dụng cần kiểm soát chi tiết hơn đối với các quyền được cấp cho các người dùng (User) và nhóm (Group) cụ thể. Để đáp ứng nhu cầu này, nhiều hệ thống UNIX đã triển khai một phần mở rộng cho mô hình phân quyền tệp UNIX truyền thống được gọi là danh sách kiểm soát truy cập (Access Control Lists - ACL). ACL cho phép chỉ định quyền tệp cho từng người dùng hoặc nhóm riêng lẻ, cho một số lượng tùy ý người dùng và nhóm. Linux cung cấp ACL từ phiên bản kernel 2.6 trở đi.</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Hỗ trợ ACL là tùy chọn đối với từng hệ thống tệp (File System) và được điều khiển bởi các tùy chọn cấu hình kernel trong menu File systems. Hỗ trợ ACL cho Reiserfs đã có từ kernel 2.6.7.</p></div></div>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Để có thể tạo ACL trên hệ thống tệp ext2, ext3, ext4 hoặc Reiserfs, hệ thống tệp phải được mount với tùy chọn <code class="inline-code">mount –o acl</code>.</p></div></div>
+<p>ACL chưa bao giờ được chuẩn hóa chính thức cho các hệ thống UNIX. Một nỗ lực đã được thực hiện dưới hình thức các bản thảo tiêu chuẩn POSIX.1e và POSIX.2c, nhằm mục đích chỉ định lần lượt giao diện lập trình ứng dụng (Application Programming Interface - API) và các lệnh shell cho ACL (cũng như các tính năng khác, chẳng hạn như capabilities). Cuối cùng, nỗ lực chuẩn hóa này đã thất bại và các bản thảo tiêu chuẩn này đã bị rút lại. Tuy nhiên, nhiều bản cài đặt UNIX (bao gồm cả Linux) dựa trên việc triển khai ACL của chúng vào các bản thảo tiêu chuẩn này (thường là phiên bản cuối cùng, Dự thảo 17 - Draft 17). Mặc dù vậy, vì có nhiều biến thể khác nhau giữa các cách triển khai ACL (một phần bắt nguồn từ sự thiếu hoàn chỉnh của các bản thảo tiêu chuẩn), việc viết các chương trình có tính di động (portable) sử dụng ACL gặp phải một số khó khăn.</p>
+<p>Chương này cung cấp mô tả về ACL và một hướng dẫn ngắn gọn về cách sử dụng chúng. Chương này cũng mô tả một số hàm thư viện (library function) được sử dụng để thao tác và truy xuất ACL. Chúng ta sẽ không đi vào chi tiết tất cả các hàm này vì có quá nhiều hàm. (Để biết chi tiết, hãy xem các trang hướng dẫn thủ công - manual pages).</p>
+<h2 id="sec-171-tổng-quan-overview-2">17.1 Tổng quan (Overview)</h2>
+<p>Một ACL là một chuỗi các mục nhập ACL (ACL entry), trong đó mỗi mục định nghĩa quyền tệp cho một người dùng riêng lẻ hoặc một nhóm người dùng (xem Hình 17-1).</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-1">┌──────────────┬───────────────┬─────────────┐
+│   Tag type   │ Tag qualifier │ Permissions │
+├──────────────┼───────────────┼─────────────┤
+│ ACL_USER_OBJ │       -       │     rwx     │ ◄── Tương ứng với quyền owner (người dùng)
+│ ACL_USER     │     1007      │     r--     │     truyền thống
+│ ACL_USER     │     1010      │     rwx     │
+├──────────────┼───────────────┼─────────────┤
+│ACL_GROUP_OBJ │       -       │     rwx     │ ◄── Tương ứng với quyền group (nhóm)
+│ ACL_GROUP    │      102      │     r--     │     truyền thống
+│ ACL_GROUP    │      103      │     -w-     │
+│ ACL_GROUP    │      109      │     --x     │
+├──────────────┼───────────────┼─────────────┤
+│   ACL_MASK   │       -       │     rw-     │
+├──────────────┼───────────────┼─────────────┤
+│  ACL_OTHER   │       -       │     r--     │ ◄── Tương ứng với quyền other (khác)
+└──────────────┴───────────────┴─────────────┘     truyền thống
+
+ ↑ Các mục nhập lớp nhóm (Group class entries): ACL_USER, ACL_GROUP_OBJ, ACL_GROUP</code></pre></div>
+<p><strong>Hình 17-1:</strong> Danh sách kiểm soát truy cập (Access Control List)</p>
+<h3 id="sec-các-mục-acl-acl-entries-3">Các mục ACL (ACL entries)</h3>
+<p>Mỗi mục ACL (ACL entry) bao gồm các phần sau:</p>
+<ul class="md-list">
+<li>một loại thẻ (tag type), chỉ ra rằng mục này áp dụng cho một user, một group, hay một danh mục user nào khác;</li>
+<li>một bộ định danh thẻ tùy chọn (optional tag qualifier), dùng để xác định một user hoặc group cụ thể (nghĩa là một user ID hoặc một group ID); và</li>
+<li>một tập quyền (permission set), chỉ định các quyền (đọc, ghi, và thực thi) được cấp bởi mục đó.</li>
+</ul>
+<p>Loại thẻ (tag type) có một trong các giá trị sau:</p>
+<h3 id="sec-acl_user_obj-4">ACL\_USER\_OBJ</h3>
+<p>Mục này chỉ định các quyền được cấp cho chủ sở hữu tệp (file owner). Mỗi ACL chứa đúng một mục ACL\_USER\_OBJ. Mục này tương ứng với các quyền của chủ sở hữu tệp truyền thống (user).</p>
+<h3 id="sec-acl_user-5">ACL\_USER</h3>
+<p>Mục này chỉ định các quyền được cấp cho user được xác định bởi bộ định danh thẻ (tag qualifier). Một ACL có thể chứa không hoặc nhiều mục ACL\_USER, nhưng tối đa chỉ có một mục ACL\_USER được định nghĩa cho một user cụ thể.</p>
+<h3 id="sec-acl_group_obj-6">ACL\_GROUP\_OBJ</h3>
+<p>Mục này chỉ định các quyền được cấp cho nhóm tệp (file group). Mỗi ACL chứa đúng một mục ACL\_GROUP\_OBJ. Mục này tương ứng với các quyền của nhóm tệp truyền thống, trừ khi ACL đó cũng chứa một mục ACL\_MASK.</p>
+<h3 id="sec-acl_group-7">ACL\_GROUP</h3>
+<p>Mục này chỉ định các quyền được cấp cho nhóm được xác định bởi bộ định danh thẻ (tag qualifier). Một ACL có thể chứa không hoặc nhiều mục ACL\_GROUP, nhưng tối đa chỉ có một mục ACL\_GROUP được định nghĩa cho một nhóm cụ thể.</p>
+<h3 id="sec-acl_mask-8">ACL\_MASK</h3>
+<p>Mục này chỉ định quyền tối đa có thể được cấp bởi các mục ACL\_USER, ACL\_GROUP\_OBJ, và ACL\_GROUP. Một ACL chứa tối đa một mục ACL\_MASK. Nếu ACL chứa các mục ACL\_USER hoặc ACL\_GROUP, thì mục ACL\_MASK là bắt buộc. Chúng ta sẽ bàn kỹ hơn về loại thẻ này ngay sau đây.</p>
+<h3 id="sec-acl_other-9">ACL\_OTHER</h3>
+<p>Mục này chỉ định các quyền được cấp cho các user không khớp với bất kỳ mục ACL nào khác. Mỗi ACL chứa đúng một mục ACL\_OTHER. Mục này tương ứng với các quyền khác (others) truyền thống của tệp.</p>
+<p>Bộ định danh thẻ (tag qualifier) chỉ được sử dụng cho các mục ACL\_USER và ACL\_GROUP. Nó chỉ định một user ID hoặc một group ID.</p>
+<h2 id="sec-acl-tối-thiểu-và-acl-mở-rộng-minimal-and-extended-acls-10">ACL tối thiểu và ACL mở rộng (Minimal and extended ACLs)</h2>
+<p>ACL tối thiểu (minimal ACL) là ACL có ngữ nghĩa tương đương với tập quyền tệp truyền thống. Nó chứa chính xác ba mục: mỗi mục thuộc một trong các loại ACL\_USER\_OBJ, ACL\_GROUP\_OBJ, và ACL\_OTHER. ACL mở rộng (extended ACL) là ACL bổ sung thêm các mục ACL\_USER, ACL\_GROUP, và ACL\_MASK.</p>
+<p>Một lý do để phân biệt giữa ACL tối thiểu và ACL mở rộng là nhóm thứ hai cung cấp một phần mở rộng ngữ nghĩa cho mô hình quyền truyền thống. Một lý do khác liên quan đến việc hiện thực hóa ACL trong Linux. ACL được hiện thực hóa dưới dạng các thuộc tính mở rộng của hệ thống (system extended attributes) (Chương <a href="#page-0-0" class="doc-anchor-link">16\)</a>. Thuộc tính mở rộng được sử dụng để duy trì ACL truy cập tệp (file access ACL) có tên là <code class="inline-code">system.posix_acl_access</code>. Thuộc tính mở rộng này chỉ bắt buộc nếu tệp có ACL mở rộng. Thông tin quyền đối với một ACL tối thiểu có thể được (và thực tế là) lưu trữ trong các bit quyền tệp truyền thống.</p>
+<h2 id="sec-172-thuật-toán-kiểm-tra-quyền-acl-acl-permission-checking-algorithm-11">17.2 Thuật toán kiểm tra quyền ACL (ACL Permission-Checking Algorithm)</h2>
+<p>Việc kiểm tra quyền trên một tệp có gắn ACL được thực hiện trong các trường hợp giống như mô hình quyền tệp truyền thống (Mục 15.4.3). Các bước kiểm tra được thực hiện theo thứ tự sau, cho đến khi khớp với một trong các tiêu chí:</p>
+<ol class="md-ol">
+<li>Nếu tiến trình (process) có đặc quyền (privileged), mọi quyền truy cập đều được cấp. Có một ngoại lệ cho tuyên bố này, tương tự như mô hình quyền truyền thống được mô tả trong Mục 15.4.3. Khi thực thi một tệp, một tiến trình có đặc quyền chỉ được cấp quyền thực thi nếu quyền đó được cấp thông qua ít nhất một trong các mục ACL trên tệp.</li>
+</ol>
+<ul class="md-list">
+<li>2. Nếu effective user ID của tiến trình khớp với chủ sở hữu (user ID) của tệp, thì tiến trình được cấp các quyền được chỉ định trong mục ACL\_USER\_OBJ. (Để chính xác hoàn toàn, trên Linux, các ID hệ thống tệp của tiến trình, chứ không phải các effective ID của nó, mới được sử dụng cho các bước kiểm tra được mô tả trong phần này, như đã mô tả trong Mục 9.5.)</li>
+<li>3. Nếu effective user ID của tiến trình khớp với bộ định danh thẻ trong một trong các mục ACL\_USER, thì tiến trình được cấp các quyền được chỉ định trong mục đó, bị giới hạn (masking - phép toán AND) với giá trị của mục ACL\_MASK.</li>
+<li>4. Nếu một trong các group ID của tiến trình (nghĩa là effective group ID hoặc bất kỳ supplementary group ID nào) khớp với nhóm tệp (tương ứng với mục ACL\_GROUP\_OBJ) hoặc bộ định danh thẻ của bất kỳ mục ACL\_GROUP nào, thì quyền truy cập được xác định bằng cách kiểm tra từng mục sau, cho đến khi tìm thấy điểm khớp:</li>
+<li>a) Nếu một trong các group ID của tiến trình khớp với nhóm tệp, và mục ACL\_GROUP\_OBJ cấp các quyền được yêu cầu, thì mục này quyết định quyền truy cập được cấp cho tệp. Quyền truy cập được cấp sẽ bị giới hạn bằng cách che (AND) với giá trị có trong mục ACL\_MASK, nếu có.</li>
+<li>b) Nếu một trong các group ID của tiến trình khớp với bộ định danh thẻ trong một mục ACL\_GROUP của tệp, và mục đó cấp các quyền được yêu cầu, thì mục này quyết định các quyền được cấp. Quyền truy cập được cấp sẽ bị giới hạn bằng cách che (AND) với giá trị trong mục ACL\_MASK.</li>
+</ul>
+<ul class="md-list">
+<li>c) Ngược lại, quyền truy cập sẽ bị từ chối.</li>
+<li>5. Ngược lại, tiến trình (process) được cấp các quyền được chỉ định trong mục nhập <code class="inline-code">ACL_OTHER</code>.</li>
+</ul>
+<p>Chúng ta có thể làm rõ các quy tắc liên quan đến ID nhóm (group ID) bằng một số ví dụ. Giả sử chúng ta có một tệp có ID nhóm là 100 và tệp đó được bảo vệ bởi ACL hiển thị trong Hình 17-1. Nếu một tiến trình có ID nhóm là 100 thực hiện lời gọi <code class="inline-code">access(file, R_OK)</code>, thì lời gọi đó sẽ thành công (tức là trả về 0). (Chúng ta mô tả <code class="inline-code">access()</code> trong Mục 15.4.4.) Mặt khác, mặc dù mục nhập <code class="inline-code">ACL_GROUP_OBJ</code> cấp tất cả các quyền, nhưng lời gọi <code class="inline-code">access(file, R_OK | W_OK | X_OK)</code> sẽ thất bại (tức là trả về –1, với <code class="inline-code">errno</code> được đặt thành <code class="inline-code">EACCES</code>) vì các quyền của <code class="inline-code">ACL_GROUP_OBJ</code> bị che (làm phép AND) với mục nhập <code class="inline-code">ACL_MASK</code>, và mục nhập này từ chối quyền thực thi (execute permission).</p>
+<p>Như một ví dụ khác sử dụng Hình 17-1, giả sử chúng ta có một tiến trình có ID nhóm là 102 và cũng chứa ID nhóm 103 trong các ID nhóm bổ sung (supplementary group IDs) của nó. Đối với tiến trình này, các lời gọi <code class="inline-code">access(file, R_OK)</code> và <code class="inline-code">access(file, W_OK)</code> đều sẽ thành công, vì chúng sẽ khớp với các mục nhập <code class="inline-code">ACL_GROUP</code> lần lượt cho các ID nhóm 102 và 103. Mặt khác, lời gọi <code class="inline-code">access(file, R_OK | W_OK)</code> sẽ thất bại vì không có mục nhập <code class="inline-code">ACL_GROUP</code> nào khớp cấp cả quyền đọc và quyền ghi.</p>
+<h2 id="sec-173-định-dạng-văn-bản-dài-và-ngắn-cho-acl-long-and-short-text-forms-for-acls-12">17.3 Định dạng văn bản Dài và Ngắn cho ACL (Long and Short Text Forms for ACLs)</h2>
+<p>Khi thao tác với các ACL bằng cách sử dụng các lệnh <code class="inline-code">setfacl</code> và <code class="inline-code">getfacl</code> (được mô tả ngay sau đây) hoặc một số hàm thư viện ACL nhất định, chúng ta chỉ định các biểu diễn văn bản của các mục nhập ACL. Hai định dạng được cho phép đối với các biểu diễn văn bản này:</p>
+<ul class="md-list">
+<li>Các ACL dạng văn bản dài (Long text form) chứa một mục nhập ACL trên mỗi dòng, và có thể bao gồm các chú thích (comments), bắt đầu bằng ký tự <code class="inline-code">#</code> và kéo dài đến cuối dòng. Lệnh <code class="inline-code">getfacl</code> hiển thị các ACL ở dạng văn bản dài. Tùy chọn <code class="inline-code">setfacl –M acl-file</code>, nhận thông số kỹ thuật ACL từ một tệp, kỳ vọng thông số kỹ thuật phải ở dạng văn bản dài.</li>
+<li>Các ACL dạng văn bản ngắn (Short text form) bao gồm một chuỗi các mục nhập ACL được phân tách bằng dấu phẩy.</li>
+</ul>
+<p>Ở cả hai định dạng, mỗi mục nhập ACL bao gồm ba phần được phân tách bằng dấu hai chấm:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-2">tag-type:[tag-qualifier]: permissions</code></pre></div>
+<p><code class="inline-code">tag-type</code> là một trong các giá trị được hiển thị trong cột đầu tiên của <a href="#page-12-0" class="doc-anchor-link">Bảng 17-1.</a> <code class="inline-code">tag-type</code> có thể tùy chọn được theo sau bởi một <code class="inline-code">tag-qualifier</code>, xác định một người dùng (user) hoặc nhóm (group), bằng tên hoặc định danh số (numeric identifier). <code class="inline-code">tag-qualifier</code> chỉ có mặt đối với các mục nhập <code class="inline-code">ACL_USER</code> và <code class="inline-code">ACL_GROUP</code>.</p>
+<p>Dưới đây là tất cả các ACL dạng văn bản ngắn tương ứng với mặt nạ quyền truyền thống là 0650:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-3">u::rw-,g::r-x,o::---
+u::rw,g::rx,o::-
+user::rw,group::rx,other::-</code></pre></div>
+<p>ACL dạng văn bản ngắn sau đây bao gồm hai người dùng được đặt tên, một nhóm được đặt tên và một mục nhập mặt nạ (mask entry):</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-4', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-4">u::rw,u:paulh:rw,u:annabel:rw,g::r,g:teach:rw,m::rwx,o::-</code></pre></div>
+<p><strong>Bảng 17-1:</strong> Giải thích các dạng văn bản của mục nhập ACL</p>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Dạng văn bản Tag&lt;br&gt;(Tag text forms)</th><th>Có trình định danh Tag?&lt;br&gt;(Tag qualifier present?)</th><th>Loại tag tương ứng&lt;br&gt;(Corresponding tag type)</th><th>Mục nhập cho&lt;br&gt;(Entry for)</th></tr></thead><tbody><tr><td>u, user</td><td>Không (N)</td><td>ACL_USER_OBJ</td><td>Chủ sở hữu tệp (user)</td></tr><tr><td>u, user</td><td>Có (Y)</td><td>ACL_USER</td><td>Người dùng được chỉ định</td></tr><tr><td>g, group</td><td>Không (N)</td><td>ACL_GROUP_OBJ</td><td>Nhóm tệp</td></tr><tr><td>g, group</td><td>Có (Y)</td><td>ACL_GROUP</td><td>Nhóm được chỉ định</td></tr><tr><td>m, mask</td><td>Không (N)</td><td>ACL_MASK</td><td>Mặt nạ cho lớp nhóm (group class)</td></tr><tr><td>o, other</td><td>Không (N)</td><td>ACL_OTHER</td><td>Người dùng khác</td></tr></tbody></table></div>
+<h2 id="sec-174-mục-nhập-acl_mask-và-lớp-nhóm-acl-the-acl_mask-entry-and-the-acl-group-class-13">17.4 Mục nhập <code class="inline-code">ACL_MASK</code> và Lớp Nhóm ACL (The ACL_MASK Entry and the ACL Group Class)</h2>
+<p>Nếu một ACL chứa các mục nhập <code class="inline-code">ACL_USER</code> hoặc <code class="inline-code">ACL_GROUP</code>, thì nó phải chứa một mục nhập <code class="inline-code">ACL_MASK</code>. Nếu ACL không chứa bất kỳ mục nhập <code class="inline-code">ACL_USER</code> hoặc <code class="inline-code">ACL_GROUP</code> nào, thì mục nhập <code class="inline-code">ACL_MASK</code> là tùy chọn.</p>
+<p>Mục nhập <code class="inline-code">ACL_MASK</code> đóng vai trò là giới hạn trên (upper limit) cho các quyền được cấp bởi các mục nhập ACL trong cái gọi là lớp nhóm (group class). Lớp nhóm là tập hợp tất cả các mục nhập <code class="inline-code">ACL_USER</code>, <code class="inline-code">ACL_GROUP</code>, và <code class="inline-code">ACL_GROUP_OBJ</code> trong ACL.</p>
+<p>Mục đích của mục nhập <code class="inline-code">ACL_MASK</code> là cung cấp hành vi nhất quán khi chạy các ứng dụng không nhận diện ACL (ACL-unaware applications). Như một ví dụ về lý do tại sao mục nhập mặt nạ là cần thiết, giả sử rằng ACL trên một tệp bao gồm các mục nhập sau:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-5', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-5">user::rwx # ACL_USER_OBJ
+user:paulh:r-x # ACL_USER
+group::r-x # ACL_GROUP_OBJ
+group:teach:--x # ACL_GROUP
+other::--x # ACL_OTHER</code></pre></div>
+<p>Bây giờ, giả sử rằng một chương trình thực thi lời gọi <code class="inline-code">chmod()</code> sau trên tệp này:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-6', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-6">chmod(pathname, 0700); /* Đặt quyền thành rwx------ */</code></pre></div>
+<p>Trong một ứng dụng không nhận diện ACL, điều này có nghĩa là &quot;Từ chối quyền truy cập đối với tất cả mọi người trừ chủ sở hữu tệp.&quot; Các ngữ nghĩa này nên được giữ nguyên ngay cả khi có sự hiện diện của ACL. Khi không có mục nhập <code class="inline-code">ACL_MASK</code>, hành vi này có thể được triển khai theo nhiều cách khác nhau, nhưng mỗi cách tiếp cận đều gặp phải các vấn đề:</p>
+<ul class="md-list">
+<li>Việc chỉ đơn giản sửa đổi các mục <code class="inline-code">ACL_GROUP_OBJ</code> và <code class="inline-code">ACL_USER_OBJ</code> thành quyền <code class="inline-code">---</code> là chưa đủ, vì người dùng <code class="inline-code">paulh</code> và nhóm <code class="inline-code">teach</code> vẫn sẽ còn một số quyền hạn nhất định trên tệp.</li>
+<li>Một khả năng khác là áp dụng các thiết lập quyền nhóm và quyền khác mới (tức là vô hiệu hóa toàn bộ quyền) cho tất cả các mục <code class="inline-code">ACL_USER</code>, <code class="inline-code">ACL_GROUP</code>, <code class="inline-code">ACL_GROUP_OBJ</code> và <code class="inline-code">ACL_OTHER</code> trong ACL:</li>
+</ul>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-7', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-7">user::rwx # ACL_USER_OBJ
+user:paulh:--- # ACL_USER
+group::--- # ACL_GROUP_OBJ
+group:teach:--- # ACL_GROUP
+other::--- # ACL_OTHER</code></pre></div>
+<p>Vấn đề với cách tiếp cận này là ứng dụng không hỗ trợ ACL (ACL-unaware application) sẽ vô tình phá hủy ngữ nghĩa phân quyền tệp được thiết lập bởi các ứng dụng hỗ trợ ACL (ACL-aware applications), vì lệnh gọi sau đây (ví dụ) sẽ không khôi phục các mục <code class="inline-code">ACL_USER</code> và <code class="inline-code">ACL_GROUP</code> của ACL về trạng thái trước đó của chúng:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-8', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-8">chmod(pathname, 751);</code></pre></div>
+<p>Để tránh những vấn đề này, chúng ta có thể cân nhắc biến mục <code class="inline-code">ACL_GROUP_OBJ</code> thành tập giới hạn (limiting set) cho tất cả các mục <code class="inline-code">ACL_USER</code> và <code class="inline-code">ACL_GROUP</code>. Tuy nhiên, điều này có nghĩa là các quyền của <code class="inline-code">ACL_GROUP_OBJ</code> sẽ luôn cần phải được thiết lập thành hợp của tất cả các quyền được phép trong tất cả các mục <code class="inline-code">ACL_USER</code> và <code class="inline-code">ACL_GROUP</code>. Điều này sẽ mâu thuẫn với việc sử dụng mục <code class="inline-code">ACL_GROUP_OBJ</code> để xác định các quyền cấp cho nhóm tệp (file group).</p>
+<p>Mục <code class="inline-code">ACL_MASK</code> được tạo ra để giải quyết những vấn đề này. Nó cung cấp một cơ chế cho phép thực thi các ý nghĩa truyền thống của các thao tác <code class="inline-code">chmod()</code>, mà không làm phá hủy ngữ nghĩa phân quyền tệp được thiết lập bởi các ứng dụng hỗ trợ ACL. Khi một ACL có mục <code class="inline-code">ACL_MASK</code>:</p>
+<ul class="md-list">
+<li>tất cả các thay đổi đối với quyền nhóm truyền thống thông qua <code class="inline-code">chmod()</code> sẽ thay đổi thiết lập của mục <code class="inline-code">ACL_MASK</code> (thay vì mục <code class="inline-code">ACL_GROUP_OBJ</code>); và</li>
+<li>lệnh gọi <code class="inline-code">stat()</code> sẽ trả về các quyền của <code class="inline-code">ACL_MASK</code> (thay vì các quyền của <code class="inline-code">ACL_GROUP_OBJ</code>) trong các bit quyền nhóm của trường <code class="inline-code">st_mode</code> (Hình 15-1, trang 281).</li>
+</ul>
+<p>Mặc dù mục <code class="inline-code">ACL_MASK</code> cung cấp một cách thức để bảo toàn thông tin ACL khi đối mặt với các ứng dụng không hỗ trợ ACL, điều ngược lại không được đảm bảo. Sự hiện diện của ACL sẽ làm mất hiệu lực tác động của các thao tác truyền thống đối với quyền nhóm tệp. Ví dụ, giả sử chúng ta đã thiết lập ACL sau trên một tệp:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-9', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-9">user::rw-,group::---,mask::---,other::r--</code></pre></div>
+<p>Nếu sau đó chúng ta thực thi lệnh <code class="inline-code">chmod g+rw</code> trên tệp này, ACL sẽ trở thành:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-10', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-10">user::rw-,group::---,mask::rw-,other::r--</code></pre></div>
+<p>Trong trường hợp này, nhóm (group) vẫn không có quyền truy cập vào tệp. Một giải pháp tạm thời cho vấn đề này là sửa đổi mục ACL cho nhóm để cấp tất cả các quyền. Do đó, nhóm sẽ luôn nhận được bất kỳ quyền nào được cấp cho mục <code class="inline-code">ACL_MASK</code>.</p>
+<h2 id="sec-175-các-lệnh-getfacl-và-setfacl-14">17.5 Các lệnh getfacl và setfacl</h2>
+<p>Từ shell, chúng ta có thể sử dụng lệnh <code class="inline-code">getfacl</code> để xem ACL trên một tệp.</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-11', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-11">$ umask 022 Thiết lập umask của shell về trạng thái đã biết
+$ touch tfile Tạo một tệp mới
+$ getfacl tfile</code></pre></div>
+<h2 id="sec-file-tfile-15">file: tfile</h2>
+<h2 id="sec-owner-mtk-16">owner: mtk</h2>
+<h2 id="sec-group-users-17">group: users</h2>
+<p>user::rw-</p>
+<p>group::r--</p>
+<p>other::r--</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-12', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-12">
+Từ kết quả đầu ra của lệnh `getfacl`, chúng ta thấy rằng tệp mới được tạo với một ACL tối thiểu (minimal ACL). Khi hiển thị dạng văn bản của ACL này, `getfacl` đặt trước các mục ACL bằng ba dòng hiển thị tên và quyền sở hữu của tệp. Chúng ta có thể ngăn chặn việc hiển thị các dòng này bằng cách chỉ định tùy chọn `--omit-header`.
+
+Tiếp theo, chúng ta minh họa rằng các thay đổi đối với quyền của tệp bằng cách sử dụng lệnh `chmod` truyền thống vẫn được phản ánh vào ACL.
+</code></pre></div>
+<p>$ chmod u=rwx,g=rx,o=x tfile</p>
+<p>$ getfacl --omit-header tfile</p>
+<p>user::rwx</p>
+<p>group::r-x</p>
+<p>other::--x</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-13', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-13">
+Lệnh `setfacl` sửa đổi một ACL của tệp. Ở đây, chúng ta sử dụng lệnh `setfacl -m` để thêm một mục `ACL_USER` và một mục `ACL_GROUP` vào ACL:
+</code></pre></div>
+<p>$ setfacl -m u:paulh:rx,g:teach:x tfile</p>
+<p>$ getfacl --omit-header tfile</p>
+<p>user::rwx</p>
+<p>user:paulh:r-x ACL_USER entry</p>
+<p>group::r-x</p>
+<p>group:teach:--x ACL_GROUP entry</p>
+<p>mask::r-x ACL_MASK entry</p>
+<p>other::--x</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-14', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-14">
+Tùy chọn `setfacl -m` sửa đổi các mục ACL hiện có, hoặc thêm các mục mới nếu các mục tương ứng với loại thẻ (tag type) và bộ định danh thẻ (tag qualifier) đã cho chưa tồn tại. Chúng ta cũng có thể sử dụng tùy chọn `-R` để áp dụng đệ quy (recursively) ACL được chỉ định cho tất cả các tệp trong một cây thư mục (directory tree).
+
+Từ kết quả đầu ra của lệnh `getfacl`, chúng ta có thể thấy rằng `setfacl` đã tự động tạo một mục `ACL_MASK` cho ACL này.
+
+Việc bổ sung các mục `ACL_USER` và `ACL_GROUP` chuyển đổi ACL này thành một ACL mở rộng (extended ACL), và `ls -l` chỉ ra thực tế này bằng cách thêm dấu cộng (+) vào sau mặt nạ quyền tệp truyền thống:
+</code></pre></div>
+<p>$ ls -l tfile</p>
+<p>-rwxr-x--x+ 1 mtk users 0 Dec 3 15:42 tfile</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-15', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-15">
+Chúng ta tiếp tục sử dụng `setfacl` để vô hiệu hóa tất cả các quyền ngoại trừ quyền thực thi (execute) trên mục `ACL_MASK`, sau đó xem lại ACL một lần nữa bằng `getfacl`:
+</code></pre></div>
+<p>$ setfacl -m m::x tfile</p>
+<p>$ getfacl --omit-header tfile</p>
+<p>user::rwx</p>
+<p>user:paulh:r-x #effective:--x</p>
+<p>group::r-x #effective:--x</p>
+<p>group:teach:--x</p>
+<p>mask::--x</p>
+<p>other::--x</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-16', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-16">
+Các chú thích `#effective:` mà `getfacl` in ra sau các mục dành cho người dùng `paulh` và nhóm tệp (`group::`) thông báo cho chúng ta rằng sau khi lọc qua mặt nạ (AND logic) với mục `ACL_MASK`, các quyền được cấp bởi mỗi mục này trên thực tế sẽ nhỏ hơn các quyền được chỉ định trong mục đó.
+
+Sau đó, chúng ta sử dụng lệnh `ls –l` để xem lại các bit quyền (permission bits) truyền thống của tệp. Chúng ta thấy rằng các bit quyền của lớp nhóm (group class) được hiển thị phản ánh các quyền trong mục nhập `ACL_MASK` (--x), thay vì các quyền trong mục nhập `ACL_GROUP` (r-x):
+</code></pre></div>
+<p>$ ls -l tfile</p>
+<p>-rwx--x--x+ 1 mtk users 0 Dec 3 15:42 tfile</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-17', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-17">
+Lệnh `setfacl –x` có thể được sử dụng để xóa các mục nhập khỏi một ACL (Access Control List). Ở đây, chúng ta xóa các mục nhập cho người dùng `paulh` và nhóm `teach` (không có quyền nào được chỉ định khi xóa các mục nhập):
+</code></pre></div>
+<p>$ setfacl -x u:paulh,g:teach tfile</p>
+<p>$ getfacl --omit-header tfile</p>
+<p>user::rwx</p>
+<p>group::r-x</p>
+<p>mask::r-x</p>
+<p>other::--x</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-18', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-18">
+Lưu ý rằng trong quá trình thao tác trên, `setfacl` đã tự động điều chỉnh mục nhập mask sao cho nó là tập hợp hợp (union) của tất cả các mục nhập thuộc lớp nhóm (group class). (Chỉ có một mục nhập như vậy: `ACL_GROUP_OBJ`.) Nếu chúng ta muốn ngăn chặn việc tự động điều chỉnh này, thì chúng ta phải chỉ định tùy chọn `-n` cho `setfacl`.
+
+Cuối cùng, chúng ta lưu ý rằng tùy chọn `setfacl –b` có thể được sử dụng để xóa tất cả các mục nhập mở rộng (extended entries) khỏi một ACL, chỉ để lại các mục nhập tối thiểu (tức là user, group và other).
+</code></pre></div>
+<h2 id="sec-176-acl-mặc-định-và-việc-tạo-tệp-default-acls-and-file-creation-18">17.6 ACL Mặc Định và Việc Tạo Tệp (Default ACLs and File Creation)</h2>
+<p>Trong phần thảo luận về ACL cho đến nay, chúng ta đã mô tả các ACL truy cập (access ACLs). Đúng như tên gọi của nó, một access ACL được sử dụng để xác định các quyền mà một tiến trình (process) có khi truy cập tệp được liên kết với ACL đó. Chúng ta có thể tạo ra loại ACL thứ hai trên các thư mục: ACL mặc định (default ACL).</p>
+<p>Một default ACL không đóng vai trò gì trong việc xác định các quyền được cấp khi truy cập thư mục. Thay vào đó, sự hiện diện hoặc vắng mặt của nó quyết định các ACL và quyền sẽ được áp dụng cho các tệp và thư mục con được tạo trong thư mục đó. (Một default ACL được lưu trữ dưới dạng một thuộc tính mở rộng (extended attribute) có tên là <code class="inline-code">system.posix_acl_default</code>.)</p>
+<p>Để xem và thiết lập default ACL của một thư mục, chúng ta sử dụng tùy chọn <code class="inline-code">-d</code> của các lệnh <code class="inline-code">getfacl</code> và <code class="inline-code">setfacl</code>.</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-19', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-19">$ mkdir sub
+$ setfacl -d -m u::rwx,u:paulh:rx,g::rx,g:teach:rwx,o::- sub
+$ getfacl -d --omit-header sub
+user::rwx
+user:paulh:r-x
+group::r-x
+group:teach:rwx
+mask::rwx setfacl generated ACL_MASK entry automatically
+other::---</code></pre></div>
+<p>Chúng ta có thể xóa một default ACL khỏi thư mục bằng cách sử dụng tùy chọn <code class="inline-code">setfacl –k</code>.</p>
+<p>Nếu một thư mục có default ACL, thì:</p>
+<ul class="md-list">
+<li>Một thư mục con mới được tạo trong thư mục này sẽ kế thừa default ACL của thư mục cha làm default ACL của chính nó. Nói cách khác, các default ACL sẽ lan truyền xuống cấu trúc cây thư mục (directory tree) khi các thư mục con mới được tạo.</li>
+<li>Một tệp hoặc thư mục con mới được tạo trong thư mục này sẽ kế thừa default ACL của thư mục làm access ACL của nó. Các mục nhập ACL tương ứng với các bit quyền tệp truyền thống sẽ được lọc (phép toán AND) với các bit tương ứng của đối số <code class="inline-code">mode</code> trong system call (như <code class="inline-code">open()</code>, <code class="inline-code">mkdir()</code>, v.v.) được sử dụng để tạo tệp hoặc thư mục con đó. Ý của chúng tôi bằng cụm từ &quot;các mục nhập ACL tương ứng&quot; là:</li>
+<li><code class="inline-code">ACL_USER_OBJ</code>;</li>
+<li><code class="inline-code">ACL_MASK</code> hoặc, nếu không có <code class="inline-code">ACL_MASK</code>, thì là <code class="inline-code">ACL_GROUP_OBJ</code>; và</li>
+<li><code class="inline-code">ACL_OTHER</code>.</li>
+</ul>
+<p>Khi một thư mục có default ACL, umask của tiến trình (Mục 15.4.6) không đóng vai trò gì trong việc xác định các quyền trong các mục nhập của access ACL đối với một tệp mới được tạo trong thư mục đó.</p>
+<p>Là một ví dụ về cách một tệp mới kế thừa access ACL của nó từ default ACL của thư mục cha, giả sử chúng ta sử dụng lời gọi <code class="inline-code">open()</code> sau để tạo một tệp mới trong thư mục được tạo ở trên:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-20', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-20">open("sub/tfile", O_RDWR | O_CREAT,
+ S_IRWXU | S_IXGRP | S_IXOTH); /* rwx--x--x */</code></pre></div>
+<p>Tệp mới sẽ có access ACL như sau:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-21', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-21">$ getfacl --omit-header sub/tfile
+user::rwx
+user:paulh:r-x #effective:--x
+group::r-x #effective:--x
+group:teach:rwx #effective:--x
+mask::--x
+other::---</code></pre></div>
+<p>Nếu một thư mục không có default ACL, thì:</p>
+<ul class="md-list">
+<li>Các thư mục con mới được tạo trong thư mục này cũng sẽ không có default ACL.</li>
+<li>Quyền của tệp hoặc thư mục mới được thiết lập theo các quy tắc truyền thống (Mục 15.4.6): quyền của tệp được đặt thành giá trị trong đối số <code class="inline-code">mode</code> (được truyền cho <code class="inline-code">open()</code>, <code class="inline-code">mkdir()</code>, v.v.), trừ đi các bit bị tắt bởi umask của tiến trình. Điều này dẫn đến một ACL tối thiểu (minimal ACL) trên tệp mới.</li>
+</ul>
+<h2 id="sec-177-giới-hạn-thực-thi-acl-acl-implementation-limits-19">17.7 Giới Hạn Thực Thi ACL (ACL Implementation Limits)</h2>
+<p>Các bản cài đặt hệ thống tệp (file-system implementations) khác nhau áp đặt các giới hạn khác nhau về số lượng mục nhập trong một ACL:</p>
+<ul class="md-list">
+<li>Trên ext2, ext3 và ext4, tổng số lượng ACL trên một tệp bị chi phối bởi yêu cầu rằng các byte trong tất cả tên và giá trị của các thuộc tính mở rộng (extended attributes) của tệp phải nằm gọn trong một khối đĩa lôgic duy nhất (single logical disk block) (Mục <a href="#page-2-0" class="doc-anchor-link">16.2</a>). Mỗi mục nhập ACL yêu cầu 8 byte, do đó số lượng mục nhập ACL tối đa cho một tệp sẽ nhỏ hơn một chút (do một số chi phí quản lý (overhead) cho tên của thuộc tính mở rộng của ACL) so với một phần tám kích thước khối (block size). Do đó, kích thước khối 4096 byte cho phép tối đa khoảng 500 mục nhập ACL. (Các phiên bản Kernel trước 2.6.11 áp đặt giới hạn tùy ý là 32 mục nhập cho các ACL trên ext2 và ext3.)</li>
+</ul>
+<ul class="md-list">
+<li>Trên XFS, một ACL bị giới hạn tối đa 25 mục nhập.</li>
+</ul>
+<ul class="md-list">
+<li>Trên Reiserfs và JFS, ACL có thể chứa tới 8191 mục nhập (entries). Giới hạn này là hệ quả của giới hạn kích thước (64 kB) do VFS áp đặt lên giá trị của một thuộc tính mở rộng (extended attribute) (Mục <a href="#page-2-0" class="doc-anchor-link">16.2</a>).</li>
+</ul>
+<p>Vào thời điểm viết tài liệu này, Btrfs giới hạn ACL ở khoảng 500 mục nhập. Tuy nhiên, vì Btrfs vẫn đang trong quá trình phát triển mạnh mẽ, giới hạn này có thể thay đổi.</p>
+<p>Mặc dù hầu hết các hệ thống tệp (file systems) kể trên cho phép tạo ra số lượng lớn mục nhập trong một ACL, điều này nên được tránh vì các lý do sau:</p>
+<ul class="md-list">
+<li>Việc bảo trì các ACL có độ dài lớn sẽ trở thành một tác vụ quản trị hệ thống phức tạp và có khả năng gây ra lỗi cao.</li>
+<li>Lượng thời gian cần thiết để quét (scan) ACL nhằm tìm mục nhập khớp (hoặc các mục nhập khớp trong trường hợp kiểm tra ID nhóm) tăng tuyến tính theo số lượng mục nhập ACL.</li>
+</ul>
+<p>Nhìn chung, chúng ta có thể giữ số lượng mục nhập ACL trên một tệp ở mức hợp lý bằng cách định nghĩa các nhóm phù hợp trong tệp nhóm của hệ thống (Mục 8.3) và sử dụng các nhóm đó bên trong ACL.</p>
+<h2 id="sec-178-giao-diện-lập-trình-acl-the-acl-api-20">17.8 Giao diện Lập trình ACL (The ACL API)</h2>
+<p>Bản thảo tiêu chuẩn POSIX.1e đã định nghĩa một tập hợp lớn các hàm và cấu trúc dữ liệu để thao tác với ACL. Do có quá nhiều, chúng tôi sẽ không cố gắng mô tả chi tiết tất cả các hàm này. Thay vào đó, chúng tôi cung cấp cái nhìn tổng quan về cách sử dụng chúng và kết thúc bằng một chương trình ví dụ.</p>
+<p>Các chương trình sử dụng ACL API nên bao gồm tệp tiêu đề <code class="inline-code">&lt;sys/acl.h&gt;</code>. Cũng có thể cần bao gồm <code class="inline-code">&lt;acl/libacl.h&gt;</code> nếu chương trình tận dụng các phần mở rộng Linux khác nhau đối với bản thảo tiêu chuẩn POSIX.1e. (Danh sách các phần mở rộng của Linux được cung cấp trong trang sổ tay (manual page) <code class="inline-code">acl(5)</code>). Các chương trình sử dụng API này phải được biên dịch với tùy chọn <code class="inline-code">-lacl</code> để liên kết (link) với thư viện <code class="inline-code">libacl</code>.</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Như đã lưu ý trước đó, trên Linux, ACL được hiện thực (implemented) bằng cách sử dụng các thuộc tính mở rộng (extended attributes), và ACL API được hiện thực như một tập hợp các hàm thư viện để thao tác với các cấu trúc dữ liệu không gian người dùng (<code class="inline-code">user-space</code>), và khi cần thiết, thực hiện các lời gọi hệ thống (system call) tới <code class="inline-code">getxattr()</code> và <code class="inline-code">setxattr()</code> để truy xuất và sửa đổi thuộc tính mở rộng hệ thống nằm trên đĩa (on-disk) lưu trữ biểu diễn ACL. Ứng dụng cũng có thể (mặc dù không được khuyến khích) sử dụng <code class="inline-code">getxattr()</code> và <code class="inline-code">setxattr()</code> để thao tác trực tiếp với ACL.</p></div></div>
+<h3 id="sec-tổng-quan-21">Tổng quan</h3>
+<p>Các hàm cấu thành ACL API được liệt kê trong trang sổ tay <em>acl</em>(5). Thoạt nhìn, sự phong phú quá mức của các hàm và cấu trúc dữ liệu này có thể gây bối rối. Hình 17-2 cung cấp cái nhìn tổng quan về mối quan hệ giữa các cấu trúc dữ liệu khác nhau và chỉ ra việc sử dụng nhiều hàm ACL.</p>
+<div class="mermaid-card" id="card-code-snip-22"><div class="mermaid-card-header"><div class="mermaid-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="mermaid-lang-badge">📊 MERMAID</span></div><div class="mermaid-header-actions"><button class="btn-mermaid-toggle" onclick="toggleMermaidSource('code-snip-22', this)">Mã nguồn</button><button class="btn-copy-code" onclick="copyCode('code-snip-22', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div></div><div class="mermaid-body"><div class="mermaid-viewport" id="viewport-code-snip-22"><div class="mermaid-render-target" id="render-code-snip-22" data-snippet-id="code-snip-22"><div class="mermaid-loading"><span class="mermaid-spinner"></span><span>Đang dựng sơ đồ...</span></div></div></div><div class="mermaid-source-wrapper" id="source-code-snip-22" style="display: none;"><pre class="ascii-art"><code id="code-snip-22">flowchart TD
+    fileACL["File ACL&lt;br&gt;(trên đĩa)"]
+    textACL["Dạng văn bản&lt;br&gt;của ACL"]
+    aclt["acl_t&lt;br&gt;(ACL trong bộ nhớ)"]
+    aclentry["acl_entry_t&lt;br&gt;(Mục nhập ACL)"]
+    aclentry2["acl_entry_t&lt;br&gt;(Mục nhập ACL)"]
+    aclentry3["acl_entry_t&lt;br&gt;(Mục nhập ACL)"]
+    acltypet["acl_type_t&lt;br&gt;(loại thẻ;&lt;br&gt;số nguyên)"]
+    voidptr["void *&lt;br&gt;(bộ định danh thẻ;&lt;br&gt;con trỏ tới&lt;br&gt;uid_t hoặc gid_t)"]
+    aclpermset["acl_permset_t&lt;br&gt;(tập quyền hạn)"]
+    permops["acl_get_perm(),&lt;br&gt;acl_add_perm(),&lt;br&gt;acl_delete_perm(),&lt;br&gt;acl_clear_perms()"]
+
+    fileACL --&gt;|"acl_get_file()&lt;br&gt;acl_set_file()"| aclt
+    textACL --&gt;|"acl_from_text()"| aclt
+    aclt --&gt;|"acl_to_text()"| textACL
+
+    aclt --&gt;|"acl_get_entry()"| aclentry
+
+    aclentry2 -..-&gt;|"acl_create_entry(),&lt;br&gt;acl_delete_entry()"| aclentry3
+
+    aclentry --&gt;|"acl_get_tag_type()&lt;br&gt;acl_set_tag_type()"| acltypet
+    aclentry --&gt;|"acl_get_qualifier()&lt;br&gt;acl_set_qualifier()"| voidptr
+    aclentry --&gt;|"acl_get_permset()&lt;br&gt;acl_set_permset()"| aclpermset
+    aclpermset --- permops</code></pre></div></div></div>
+<p>Hình 17-2: Mối quan hệ giữa các hàm thư viện ACL và cấu trúc dữ liệu</p>
+<p>Từ Hình 17-2, chúng ta có thể thấy rằng ACL API coi một ACL là một đối tượng phân cấp:</p>
+<ul class="md-list">
+<li>Một ACL bao gồm một hoặc nhiều mục nhập ACL.</li>
+<li>Mỗi mục nhập ACL bao gồm một loại thẻ (tag type), một bộ định danh thẻ (tag qualifier) tùy chọn và một tập quyền hạn (permission set).</li>
+</ul>
+<p>Bây giờ chúng ta sẽ xem xét ngắn gọn các hàm ACL khác nhau. Trong hầu hết các trường hợp, chúng tôi không mô tả các mã lỗi trả về từ mỗi hàm. Các hàm trả về một số nguyên (trạng thái) thường trả về 0 khi thành công và –1 khi có lỗi. Các hàm trả về một định danh/con trỏ (handle) sẽ trả về <code class="inline-code">NULL</code> khi có lỗi. Các lỗi có thể được chuẩn đoán bằng cách sử dụng <code class="inline-code">errno</code> theo cách thông thường.</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Một handle (định danh/con trỏ trừu tượng) là một thuật ngữ trừu tượng chỉ một kỹ thuật nào đó được sử dụng để tham chiếu đến một đối tượng hoặc cấu trúc dữ liệu. Việc biểu diễn một handle là nội bộ (private) đối với việc hiện thực API. Ví dụ, nó có thể là một con trỏ, một chỉ số mảng (array index) hoặc một khóa băm (hash key).</p></div></div>
+<h3 id="sec-tải-một-acl-của-tập-tin-vào-bộ-nhớ-22">Tải một ACL của tập tin vào bộ nhớ</h3>
+<p>Hàm <code class="inline-code">acl_get_file()</code> thực hiện truy xuất một bản sao danh sách kiểm soát truy cập (Access Control List - ACL) của tập tin được xác định bởi đường dẫn (pathname).</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-23', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-23">acl_t acl;
+acl = acl_get_file(pathname, type);</code></pre></div>
+<p>Hàm này truy xuất ACL truy cập (<code class="inline-code">access ACL</code>) hoặc ACL mặc định (<code class="inline-code">default ACL</code>), tùy thuộc vào việc tham số <code class="inline-code">type</code> được chỉ định là <code class="inline-code">ACL_TYPE_ACCESS</code> hay <code class="inline-code">ACL_TYPE_DEFAULT</code>. Là kết quả trả về của hàm, <code class="inline-code">acl_get_file()</code> cung cấp một định danh (handle - có kiểu <code class="inline-code">acl_t</code>) để sử dụng với các hàm ACL khác.</p>
+<h2 id="sec-truy-xuất-các-mục-từ-một-acl-trong-bộ-nhớ-23">Truy xuất các mục từ một ACL trong bộ nhớ</h2>
+<p>Hàm <code class="inline-code">acl_get_entry()</code> trả về một định danh (có kiểu <code class="inline-code">acl_entry_t</code>) tham chiếu đến một trong các mục ACL (ACL entry) nằm trong ACL trên bộ nhớ được trỏ tới bởi tham số <code class="inline-code">acl</code> của nó. Định danh này được trả về tại vị trí được trỏ tới bởi tham số cuối cùng của hàm.</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-24', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-24">acl_entry_t entry;
+status = acl_get_entry(acl, entry_id, &amp;entry);</code></pre></div>
+<p>Tham số <code class="inline-code">entry_id</code> quyết định định danh của mục nào sẽ được trả về. Nếu <code class="inline-code">entry_id</code> được chỉ định là <code class="inline-code">ACL_FIRST_ENTRY</code>, thì định danh cho mục đầu tiên trong ACL sẽ được trả về. Nếu <code class="inline-code">entry_id</code> được chỉ định là <code class="inline-code">ACL_NEXT_ENTRY</code>, định danh sẽ được trả về cho mục nằm kế tiếp sau mục ACL cuối cùng vừa được truy xuất. Do đó, chúng ta có thể lặp qua tất cả các mục trong một ACL bằng cách chỉ định kiểu là <code class="inline-code">ACL_FIRST_ENTRY</code> trong lần gọi đầu tiên tới <code class="inline-code">acl_get_entry()</code> và chỉ định kiểu là <code class="inline-code">ACL_NEXT_ENTRY</code> trong các lần gọi tiếp theo.</p>
+<p>Hàm <code class="inline-code">acl_get_entry()</code> trả về 1 nếu nó lấy thành công một mục ACL, 0 nếu không còn mục nào nữa, hoặc –1 khi xảy ra lỗi.</p>
+<h3 id="sec-truy-xuất-và-chỉnh-sửa-các-thuộc-tính-trong-một-mục-acl-24">Truy xuất và chỉnh sửa các thuộc tính trong một mục ACL</h3>
+<p>Các hàm <code class="inline-code">acl_get_tag_type()</code> và <code class="inline-code">acl_set_tag_type()</code> thực hiện truy xuất và sửa đổi loại thẻ (tag type) trong mục ACL được tham chiếu bởi tham số <code class="inline-code">entry</code> của chúng.</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-25', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-25">acl_tag_t tag_type;
+status = acl_get_tag_type(entry, &amp;tag_type);
+status = acl_set_tag_type(entry, tag_type);</code></pre></div>
+<p>Tham số <code class="inline-code">tag_type</code> có kiểu <code class="inline-code">acl_type_t</code> (một kiểu số nguyên) và nhận một trong các giá trị <code class="inline-code">ACL_USER_OBJ</code>, <code class="inline-code">ACL_USER</code>, <code class="inline-code">ACL_GROUP_OBJ</code>, <code class="inline-code">ACL_GROUP</code>, <code class="inline-code">ACL_OTHER</code>, hoặc <code class="inline-code">ACL_MASK</code>.</p>
+<p>Các hàm <code class="inline-code">acl_get_qualifier()</code> và <code class="inline-code">acl_set_qualifier()</code> thực hiện truy xuất và sửa đổi bộ định danh thẻ (tag qualifier) trong mục ACL được tham chiếu bởi tham số <code class="inline-code">entry</code> của chúng. Dưới đây là một ví dụ, trong đó chúng ta giả định rằng đã xác định đây là một mục <code class="inline-code">ACL_USER</code> thông qua việc kiểm tra loại thẻ:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-26', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-26">uid_t *qualp; /* Con trỏ tới UID */
+qualp = acl_get_qualifier(entry);
+status = acl_set_qualifier(entry, qualp);</code></pre></div>
+<p>Bộ định danh thẻ chỉ hợp lệ nếu loại thẻ của mục này là <code class="inline-code">ACL_USER</code> hoặc <code class="inline-code">ACL_GROUP</code>. Trong trường hợp đầu tiên, <code class="inline-code">qualp</code> là một con trỏ trỏ tới định danh người dùng (<code class="inline-code">uid_t <em></code>); trong trường hợp thứ hai, nó là một con trỏ trỏ tới định danh nhóm (<code class="inline-code">gid_t </em></code>).</p>
+<p>Các hàm <code class="inline-code">acl_get_permset()</code> và <code class="inline-code">acl_set_permset()</code> thực hiện truy xuất và sửa đổi tập quyền (permission set) trong mục ACL được tham chiếu bởi tham số <code class="inline-code">entry</code> của chúng.</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-27', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-27">acl_permset_t permset;
+status = acl_get_permset(entry, &amp;permset);
+status = acl_set_permset(entry, permset);</code></pre></div>
+<p>Kiểu dữ liệu <code class="inline-code">acl_permset_t</code> là một định danh tham chiếu đến một tập quyền.</p>
+<p>Các hàm sau đây được sử dụng để thao tác với nội dung của một tập quyền:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-28', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-28">int is_set;
+is_set = acl_get_perm(permset, perm);
+status = acl_add_perm(permset, perm);
+status = acl_delete_perm(permset, perm);
+status = acl_clear_perms(permset);</code></pre></div>
+<p>Trong mỗi lời gọi này, <code class="inline-code">perm</code> được chỉ định là <code class="inline-code">ACL_READ</code>, <code class="inline-code">ACL_WRITE</code>, hoặc <code class="inline-code">ACL_EXECUTE</code>, với ý nghĩa hiển nhiên của chúng. Các hàm này được sử dụng như sau:</p>
+<ul class="md-list">
+<li>Hàm <code class="inline-code">acl_get_perm()</code> trả về 1 (true) nếu quyền được chỉ định trong <code class="inline-code">perm</code> được bật trong tập quyền được tham chiếu bởi <code class="inline-code">permset</code>, hoặc 0 nếu không. Hàm này là một phần mở rộng của Linux đối với tiêu chuẩn dự thảo POSIX.1e.</li>
+<li>Hàm <code class="inline-code">acl_add_perm()</code> thêm quyền được chỉ định trong <code class="inline-code">perm</code> vào tập quyền được tham chiếu bởi <code class="inline-code">permset</code>.</li>
+<li>Hàm <code class="inline-code">acl_delete_perm()</code> xóa quyền được chỉ định trong <code class="inline-code">perm</code> khỏi tập quyền được tham chiếu bởi <code class="inline-code">permset</code>. (Việc xóa một quyền không có sẵn trong tập hợp không được coi là lỗi.)</li>
+<li>Hàm <code class="inline-code">acl_clear_perms()</code> xóa tất cả các quyền khỏi tập quyền được tham chiếu bởi <code class="inline-code">permset</code>.</li>
+</ul>
+<h2 id="sec-tạo-và-xóa-các-mục-acl-25">Tạo và xóa các mục ACL</h2>
+<p>Hàm <code class="inline-code">acl_create_entry()</code> tạo một mục mới trong một ACL đã tồn tại. Một định danh tham chiếu đến mục mới được trả về tại vị trí được trỏ tới bởi tham số thứ hai của hàm.</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-29', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-29">acl_entry_t entry;
+status = acl_create_entry(&amp;acl, &amp;entry);</code></pre></div>
+<p>Mục mới sau đó có thể được điền dữ liệu bằng cách sử dụng các hàm đã được mô tả trước đó. Hàm <code class="inline-code">acl_delete_entry()</code> thực hiện xóa một mục khỏi ACL.</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-30', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-30">status = acl_delete_entry(acl, entry);</code></pre></div>
+<h3 id="sec-cập-nhật-acl-của-một-tệp-26">Cập nhật ACL của một tệp</h3>
+<p>Hàm <code class="inline-code">acl_set_file()</code> là hàm ngược lại của <code class="inline-code">acl_get_file()</code>. Nó cập nhật ACL trên đĩa (on-disk ACL) bằng nội dung của ACL trong bộ nhớ (in-memory ACL) được tham chiếu bởi đối số <code class="inline-code">acl</code> của nó.</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-31', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-31">int status;
+status = acl_set_file(pathname, type, acl);</code></pre></div>
+<p>Đối số <code class="inline-code">type</code> nhận giá trị là <code class="inline-code">ACL_TYPE_ACCESS</code> để cập nhật access ACL, hoặc <code class="inline-code">ACL_TYPE_DEFAULT</code> để cập nhật default ACL của một thư mục.</p>
+<h2 id="sec-chuyển-đổi-acl-giữa-dạng-trong-bộ-nhớ-và-dạng-văn-bản-27">Chuyển đổi ACL giữa dạng trong bộ nhớ và dạng văn bản</h2>
+<p>Hàm <code class="inline-code">acl_from_text()</code> dịch một chuỗi chứa ACL ở dạng văn bản dài hoặc ngắn thành một ACL trong bộ nhớ (in-memory ACL), và trả về một handle có thể được sử dụng để tham chiếu đến ACL trong các lời gọi hàm (function call) tiếp theo.</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-32', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-32">acl = acl_from_text(acl_string);</code></pre></div>
+<p>Hàm <code class="inline-code">acl_to_text()</code> thực hiện việc chuyển đổi ngược lại, trả về một chuỗi dạng văn bản dài tương ứng với ACL được tham chiếu bởi đối số <code class="inline-code">acl</code> của nó.</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-33', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-33">char *str;
+ssize_t len;
+str = acl_to_text(acl, &amp;len);</code></pre></div>
+<p>Nếu đối số <code class="inline-code">len</code> không được chỉ định là <code class="inline-code">NULL</code>, thì bộ đệm (buffer) mà nó trỏ tới sẽ được sử dụng để trả về độ dài của chuỗi được trả về dưới dạng kết quả của hàm.</p>
+<h3 id="sec-các-hàm-khác-trong-api-acl-28">Các hàm khác trong API ACL</h3>
+<p>Các đoạn văn bản sau đây mô tả một số hàm ACL thường được sử dụng khác không được hiển thị trong <a href="#page-19-0" class="doc-anchor-link">Hình 17-2</a>.</p>
+<p>Hàm <code class="inline-code">acl_calc_mask(&amp;acl)</code> tính toán và thiết lập các quyền trong mục <code class="inline-code">ACL_MASK</code> của in-memory ACL mà handle của nó được trỏ tới bởi đối số của hàm. Thông thường, chúng ta sử dụng hàm này bất cứ khi nào chúng ta tạo hoặc sửa đổi một ACL. Các quyền của <code class="inline-code">ACL_MASK</code> được tính toán bằng phép hợp (union) của các quyền trong tất cả các mục <code class="inline-code">ACL_USER</code>, <code class="inline-code">ACL_GROUP</code>, và <code class="inline-code">ACL_GROUP_OBJ</code>. Một đặc tính hữu ích của hàm này là nó sẽ tự động tạo mục <code class="inline-code">ACL_MASK</code> nếu mục này chưa tồn tại. Điều này có nghĩa là nếu chúng ta thêm các mục <code class="inline-code">ACL_USER</code> và <code class="inline-code">ACL_GROUP</code> vào một ACL vốn dĩ là tối thiểu (minimal ACL) trước đó, thì chúng ta có thể sử dụng hàm này để đảm bảo rằng mục <code class="inline-code">ACL_MASK</code> được tạo ra.</p>
+<p>Hàm <code class="inline-code">acl_valid(acl)</code> trả về <code class="inline-code">0</code> nếu ACL được tham chiếu bởi đối số của nó là hợp lệ, hoặc <code class="inline-code">-1</code> nếu ngược lại. Một ACL được coi là hợp lệ nếu tất cả các điều kiện sau đây đều đúng:</p>
+<ul class="md-list">
+<li>các mục <code class="inline-code">ACL_USER_OBJ</code>, <code class="inline-code">ACL_GROUP_OBJ</code>, và <code class="inline-code">ACL_OTHER</code> xuất hiện chính xác một lần;</li>
+<li>có tồn tại một mục <code class="inline-code">ACL_MASK</code> nếu bất kỳ mục <code class="inline-code">ACL_USER</code> hoặc <code class="inline-code">ACL_GROUP</code> nào xuất hiện;</li>
+<li>có nhiều nhất một mục <code class="inline-code">ACL_MASK</code>;</li>
+<li>mỗi mục <code class="inline-code">ACL_USER</code> có một ID người dùng (user ID) duy nhất; và</li>
+<li>mỗi mục <code class="inline-code">ACL_GROUP</code> có một ID nhóm (group ID) duy nhất.</li>
+</ul>
+<p>Các hàm <code class="inline-code">acl_check()</code> và <code class="inline-code">acl_error()</code> (hàm sau là một phần mở rộng của Linux) là các giải pháp thay thế cho <code class="inline-code">acl_valid()</code> ít tính di động (portable) hơn, nhưng cung cấp mô tả chi tiết và chính xác hơn về lỗi trong một ACL bị lỗi định dạng (malformed ACL). Hãy xem trang hướng dẫn sử dụng (manual page) để biết thêm chi tiết.</p>
+<p>Hàm <code class="inline-code">acl_delete_def_file(pathname)</code> xóa default ACL trên thư mục được tham chiếu bởi <code class="inline-code">pathname</code>.</p>
+<p>Hàm <code class="inline-code">acl_init(count)</code> tạo ra một cấu trúc ACL mới, trống, ban đầu chứa đủ không gian cho ít nhất <code class="inline-code">count</code> mục ACL. (Đối số <code class="inline-code">count</code> là một gợi ý cho hệ thống về mức độ sử dụng dự kiến, chứ không phải là một giới hạn cứng). Handle của ACL mới được trả về dưới dạng kết quả của hàm.</p>
+<p>Hàm <code class="inline-code">acl_dup(acl)</code> tạo ra một bản sao (duplicate) của ACL được tham chiếu bởi <code class="inline-code">acl</code> và trả về handle của ACL nhân bản này làm kết quả của hàm.</p>
+<p>Hàm <code class="inline-code">acl_free(handle)</code> giải phóng bộ nhớ được cấp phát bởi các hàm ACL khác. Ví dụ, chúng ta phải sử dụng <code class="inline-code">acl_free()</code> để giải phóng bộ nhớ được cấp phát bởi các lời gọi đến <code class="inline-code">acl_from_text()</code>, <code class="inline-code">acl_to_text()</code>, <code class="inline-code">acl_get_file()</code>, <code class="inline-code">acl_init()</code>, và <code class="inline-code">acl_dup()</code>.</p>
+<h1 id="sec-chương-trình-ví-dụ-29">Chương trình ví dụ</h1>
+<p><a href="#page-24-0" class="doc-anchor-link">Liệt kê 17-1</a> minh họa việc sử dụng một số hàm trong thư viện ACL. Chương trình này truy xuất và hiển thị ACL trên một tệp (tức là nó cung cấp một tập con các tính năng của lệnh <code class="inline-code">getfacl</code>). Nếu tùy chọn dòng lệnh <code class="inline-code">-d</code> được chỉ định, chương trình sẽ hiển thị default ACL (của một thư mục) thay vì access ACL.</p>
+<p>Dưới đây là một ví dụ về cách sử dụng chương trình này:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-34', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-34">$ touch tfile
+$ setfacl -m 'u:annie:r,u:paulh:rw,g:teach:r' tfile
+$ ./acl_view tfile
+user_obj rw-
+user annie r--
+user paulh rw-
+group_obj r--
+group teach r--
+mask rw-
+other r--</code></pre></div>
+<p>Phân phối mã nguồn của cuốn sách này cũng bao gồm một chương trình, <code class="inline-code">acl/acl_update.c</code>, thực hiện việc cập nhật trên một ACL (tức là cung cấp một tập con các tính năng của lệnh <code class="inline-code">setfacl</code>).</p>
+<p><strong>Liệt kê 17-1:</strong> Hiển thị access hoặc default ACL trên một tệp</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-35', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-35">––––––––––––––––––––––––––––––––––––––––––––––––––––––––––– acl/acl_view.c
+## include &lt;acl/libacl.h&gt;
+## include &lt;sys/acl.h&gt;
+## include "ugid_functions.h"
+## include "tlpi_hdr.h"
+static void
+usageError(char *progName)
+{
+ fprintf(stderr, "Usage: %s [-d] filename\n", progName);
+ exit(EXIT_FAILURE);
+}
+int
+main(int argc, char *argv[])
+{
+ acl_t acl;
+ acl_type_t type;
+ acl_entry_t entry;
+ acl_tag_t tag;
+ uid_t *uidp;
+ gid_t *gidp;
+ acl_permset_t permset;
+ char *name;
+ int entryId, permVal, opt;
+ type = ACL_TYPE_ACCESS;
+ while ((opt = getopt(argc, argv, "d")) != -1) {
+ switch (opt) {
+ case 'd': type = ACL_TYPE_DEFAULT; break;
+ case '?': usageError(argv[0]);
+ }
+ }
+ if (optind + 1 != argc)
+ usageError(argv[0]);
+ acl = acl_get_file(argv[optind], type);
+ if (acl == NULL)
+ errExit("acl_get_file");
+ /* Duyệt qua từng mục trong ACL này */
+ for (entryId = ACL_FIRST_ENTRY; ; entryId = ACL_NEXT_ENTRY) {
+ if (acl_get_entry(acl, entryId, &amp;entry) != 1)
+ break; /* Thoát khi có lỗi hoặc không còn mục nào nữa */</code></pre></div>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-36', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-36"> <span class="tok-comment">/* Retrieve and display tag type */</span>
+ <span class="tok-kw">if</span> (acl_get_tag_type(entry, &amp;tag) == -<span class="tok-num">1</span>)
+ errExit("acl_get_tag_type");
+ printf("%-12s", (tag == ACL_USER_OBJ) ? "user_obj" :
+ (tag == ACL_USER) ? "user" :
+ (tag == ACL_GROUP_OBJ) ? "group_obj" :
+ (tag == ACL_GROUP) ? "group" :
+ (tag == ACL_MASK) ? "mask" :
+ (tag == ACL_OTHER) ? "other" : "???");
+ <span class="tok-comment">/* Retrieve and display optional tag qualifier */</span>
+ <span class="tok-kw">if</span> (tag == ACL_USER) {
+ uidp = acl_get_qualifier(entry);
+ <span class="tok-kw">if</span> (uidp == NULL)
+ errExit("acl_get_qualifier");
+ name = groupNameFromId(*uidp);
+ <span class="tok-kw">if</span> (name == NULL)
+ printf("%-8d ", *uidp);
+ <span class="tok-kw">else</span>
+ printf("%-8s ", name);
+ <span class="tok-kw">if</span> (acl_free(uidp) == -<span class="tok-num">1</span>)
+ errExit("acl_free");
+ } <span class="tok-kw">else</span> <span class="tok-kw">if</span> (tag == ACL_GROUP) {
+ gidp = acl_get_qualifier(entry);
+ <span class="tok-kw">if</span> (gidp == NULL)
+ errExit("acl_get_qualifier");
+ name = groupNameFromId(*gidp);
+ <span class="tok-kw">if</span> (name == NULL)
+ printf("%-8d ", *gidp);
+ <span class="tok-kw">else</span>
+ printf("%-8s ", name);
+ <span class="tok-kw">if</span> (acl_free(gidp) == -<span class="tok-num">1</span>)
+ errExit("acl_free");
+ } <span class="tok-kw">else</span> {
+ printf(" ");
+ }
+ <span class="tok-comment">/* Retrieve and display permissions */</span>
+ <span class="tok-kw">if</span> (acl_get_permset(entry, &amp;permset) == -<span class="tok-num">1</span>)
+ errExit("acl_get_permset");
+ permVal = acl_get_perm(permset, ACL_READ);
+ <span class="tok-kw">if</span> (permVal == -<span class="tok-num">1</span>)
+ errExit("acl_get_perm - ACL_READ");</code></pre></div>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-37', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-37"> printf("%c", (permVal == <span class="tok-num">1</span>) ? <span class="tok-string">'r'</span> : <span class="tok-string">'-'</span>);
+ permVal = acl_get_perm(permset, ACL_WRITE);
+ <span class="tok-kw">if</span> (permVal == -<span class="tok-num">1</span>)
+ errExit("acl_get_perm - ACL_WRITE");
+ printf("%c", (permVal == <span class="tok-num">1</span>) ? <span class="tok-string">'w'</span> : <span class="tok-string">'-'</span>);
+ permVal = acl_get_perm(permset, ACL_EXECUTE);
+ <span class="tok-kw">if</span> (permVal == -<span class="tok-num">1</span>)
+ errExit("acl_get_perm - ACL_EXECUTE");
+ printf("%c", (permVal == <span class="tok-num">1</span>) ? <span class="tok-string">'x'</span> : <span class="tok-string">'-'</span>);
+ printf("\n");
+ }
+ <span class="tok-kw">if</span> (acl_free(acl) == -<span class="tok-num">1</span>)
+ errExit("acl_free");
+ exit(EXIT_SUCCESS);
+}
+–––––––––––––––––––––––––––––––––––––––––––––––––––––––––––– acl/acl_view.c</code></pre></div>
+<h2 id="sec-179-tóm-tắt-30">17.9 Tóm tắt</h2>
+<p>Từ phiên bản 2.6 trở đi, Linux hỗ trợ các Danh sách Điều khiển Truy cập (Access Control List - ACL). ACL mở rộng mô hình phân quyền tệp tin truyền thống của UNIX (traditional UNIX file permissions model), cho phép kiểm soát quyền hạn đối với tệp tin trên cơ sở từng người dùng (per-user) và từng nhóm (per-group).</p>
+<h3 id="sec-thông-tin-thêm-31">Thông tin thêm</h3>
+<p>Các phiên bản cuối cùng (Bản nháp 17 - Draft 17) của các tiêu chuẩn dự thảo POSIX.1e và POSIX.2c có sẵn trực tuyến tại http://wt.tuxomania.net/publications/posix.1e/.</p>
+<p>Trang hướng dẫn (manual page) <code class="inline-code">acl(5)</code> cung cấp cái nhìn tổng quan về ACL và một số hướng dẫn về tính khả chuyển (portability) của các hàm thư viện ACL khác nhau được triển khai trên Linux.</p>
+<p>Chi tiết về việc triển khai ACL và thuộc tính mở rộng (extended attributes) trên Linux có thể được tìm thấy trong [Grünbacher, 2003]. Andreas Grünbacher duy trì một trang web chứa thông tin về ACL tại http://acl.bestbits.at/.</p>
+<h2 id="sec-1710-bài-tập-32">17.10 Bài tập</h2>
+<p><strong>17-1.</strong> Viết một chương trình hiển thị các quyền từ mục nhập ACL (ACL entry) tương ứng với một người dùng hoặc nhóm cụ thể. Chương trình nhận hai đối số dòng lệnh (command-line arguments). Đối số đầu tiên là một trong hai ký tự <code class="inline-code">u</code> hoặc <code class="inline-code">g</code>, biểu thị xem đối số thứ hai xác định một người dùng hay một nhóm. (Các hàm được định nghĩa trong Liệt kê 8-1, trang 159, có thể được sử dụng để cho phép chỉ định đối số dòng lệnh thứ hai dưới dạng giá trị số hoặc dạng tên). Nếu mục nhập ACL tương ứng với người dùng hoặc nhóm cho trước thuộc về lớp nhóm (group class), thì chương trình đồng thời phải hiển thị các quyền sẽ được áp dụng sau khi mục nhập ACL đã được sửa đổi bởi mục nhập mặt nạ ACL (ACL mask entry).</p>
+        </article>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+let mermaidRenderCounter = 0;
+function waitForMermaid(maxWaitMs = 5000, intervalMs = 60)
+{
+    return new Promise(resolve =>
+    {
+        if (typeof mermaid !== 'undefined') { resolve(true); return; }
+        const start = Date.now();
+        const timer = setInterval(() =>
+        {
+            if (typeof mermaid !== 'undefined') { clearInterval(timer); resolve(true); }
+            else if (Date.now() - start >= maxWaitMs) { clearInterval(timer); resolve(false); }
+        }, intervalMs);
+    });
+}
+async function renderAllMermaidDiagrams()
+{
+    const targets = document.querySelectorAll('.mermaid-render-target');
+    if (!targets.length) { return; }
+    if (typeof mermaid === 'undefined')
+    {
+        const ok = await waitForMermaid();
+        if (!ok) { return; }
+    }
+    const theme = document.documentElement.getAttribute('data-theme') || 'dark';
+    const isDark = theme === 'dark';
+    try
+    {
+        mermaid.initialize({
+            startOnLoad: false,
+            securityLevel: 'loose',
+            theme: isDark ? 'dark' : 'default',
+            themeVariables: isDark ? {
+                darkMode: true, background: '#18191e', primaryColor: '#202228',
+                primaryTextColor: '#f9fafb', primaryBorderColor: '#454955', lineColor: '#38bdf8',
+                secondaryColor: '#1f2127', tertiaryColor: '#121316',
+                fontFamily: 'JetBrains Mono, Plus Jakarta Sans, monospace', fontSize: '13px'
+            } : {
+                darkMode: false, background: '#f0ece1', primaryColor: '#e2ddd0',
+                primaryTextColor: '#111827', primaryBorderColor: '#b5ac99', lineColor: '#0369a1',
+                secondaryColor: '#faf7f0', tertiaryColor: '#f4f0e6',
+                fontFamily: 'JetBrains Mono, Plus Jakarta Sans, monospace', fontSize: '13px'
+            }
+        });
+    }
+    catch (e) {}
+    for (const target of targets)
+    {
+        const sid = target.getAttribute('data-snippet-id');
+        const codeEl = document.getElementById(sid);
+        if (!codeEl) { continue; }
+        const raw = codeEl.textContent.trim();
+        if (!raw) { continue; }
+        mermaidRenderCounter++;
+        const rid = 'm_' + sid + '_' + mermaidRenderCounter;
+        try
+        {
+            const { svg } = await mermaid.render(rid, raw);
+            target.innerHTML = svg;
+        }
+        catch (err)
+        {
+            const stray = document.getElementById(rid) || document.getElementById('d' + rid);
+            if (stray && stray.parentNode) { stray.parentNode.removeChild(stray); }
+            target.innerHTML = '<div class="mermaid-render-error"><div class="mermaid-err-title">⚠️ Không thể dựng sơ đồ tự động</div><div class="mermaid-err-desc">Nhấn "Mã nguồn" để xem cấu trúc gốc.</div></div>';
+        }
+    }
+}
+function toggleMermaidSource(snippetId, btn)
+{
+    const vp = document.getElementById('viewport-' + snippetId);
+    const src = document.getElementById('source-' + snippetId);
+    if (!vp || !src) { return; }
+    const showing = src.style.display !== 'none';
+    src.style.display = showing ? 'none' : 'block';
+    vp.style.display = showing ? 'flex' : 'none';
+    if (btn)
+    {
+        btn.textContent = showing ? 'Mã nguồn' : 'Xem sơ đồ';
+        btn.classList.toggle('active', !showing);
+    }
+}
+window.addEventListener('DOMContentLoaded', renderAllMermaidDiagrams);
+
+    </script>
+</body>
+</html>

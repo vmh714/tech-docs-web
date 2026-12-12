@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hướng Dẫn Sử Dụng Lệnh `nm` Đọc Bảng Ký Hiệu (Symbols) Trong Thư Viện Động (.so)</title>
+    <meta name="doc-title" content="Hướng Dẫn Sử Dụng Lệnh `nm` Đọc Bảng Ký Hiệu (Symbols) Trong Thư Viện Động (.so)">
+    <meta name="doc-tag" content="C++ Core">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">C++ Core</span>
+                <span class="doc-read-time">⏱️ ~12 phút đọc (2,077 từ)</span>
+            </div>
+            <h1 class="doc-main-title">Hướng Dẫn Sử Dụng Lệnh `nm` Đọc Bảng Ký Hiệu (Symbols) Trong Thư Viện Động (.so)</h1>
+        </header>
+        <article class="doc-body">
+<h1 id="sec-hướng-dẫn-sử-dụng-lệnh-nm-đọc-bảng-ký-hiệu-symbols-trong-thư-viện-động-so-1">Hướng Dẫn Sử Dụng Lệnh <code class="inline-code">nm</code> Đọc Bảng Ký Hiệu (Symbols) Trong Thư Viện Động (.so)</h1>
+<div class="callout-box callout-important"><div class="callout-header">⭐ ĐIỂM NEO TƯ DUY / IMPORTANT</div><div class="callout-content"><p><strong>Khái niệm cốt lõi</strong>:</p><p>Một tệp thư viện động <code class="inline-code">.so</code> (Shared Object) dạng ELF chứa hai bảng ký hiệu hoàn toàn khác nhau:</p><p>- <strong>Bảng ký hiệu đầy đủ (<code class="inline-code">.symtab</code>)</strong>: Lưu toàn bộ ký hiệu nội bộ và toàn cục (dùng cho debug &amp; liên kết nội bộ).</p><p>- <strong>Bảng ký hiệu động (<code class="inline-code">.dynsym</code>)</strong>: Chỉ lưu các API công khai xuất ra ngoài (Exported) hoặc đi mượn từ thư viện khác (Imported).</p><p></p><p><strong>Liên kết:</strong></p><p>- Tạo Static/Dynamic Library, Dynamic Loading (<code class="inline-code">dlsym</code>), DLL Export, Troubleshooting → <span class="doc-missing-badge" title="Chưa có tệp chương này">⏳ <code class="inline-code"><span class="doc-missing-badge" title="Chưa có tệp chương này">⏳ 02b_library_fundamentals</span></code></span></p><p>- ELF format, PLT/GOT, Symbol Visibility → <span class="doc-missing-badge" title="Chưa có tệp chương này">⏳ <code class="inline-code"><span class="doc-missing-badge" title="Chưa có tệp chương này">⏳ 08_linking_internals</span></code></span></p><p>- CMake build workflow → <span class="doc-missing-badge" title="Chưa có tệp chương này">⏳ <code class="inline-code"><span class="doc-missing-badge" title="Chưa có tệp chương này">⏳ 02_cmake_build_system</span></code></span></p></div></div>
+<hr>
+<h3 id="sec-phân-tích-các-cờ-flags-thường-dùng-khi-kiểm-tra-file-so-2">Phân Tích Các Cờ (Flags) Thường Dùng Khi Kiểm Tra File <code class="inline-code">.so</code></h3>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Cờ (Flag)</th><th>Tên Đầy Đủ</th><th>Công Dụng Chính</th></tr></thead><tbody><tr><td><code class="inline-code">-D</code></td><td><code class="inline-code">--dynamic</code></td><td>Bắt buộc <code class="inline-code">nm</code> đọc từ bảng <code class="inline-code">.dynsym</code>. Chỉ hiển thị các symbol liên kết động.</td></tr><tr><td><code class="inline-code">-C</code></td><td><code class="inline-code">--demangle</code></td><td>Giải mã tên hàm C++ bị mã hóa (Name Mangling) về dạng tên gốc người đọc được.</td></tr><tr><td><code class="inline-code">-g</code></td><td><code class="inline-code">--extern-only</code></td><td>Chỉ lọc và hiển thị các symbol toàn cục (External / Global symbols).</td></tr><tr><td><code class="inline-code">-u</code></td><td><code class="inline-code">--undefined-only</code></td><td>Chỉ hiển thị các symbol chưa có định nghĩa (Symbol đi mượn từ thư viện khác).</td></tr><tr><td><code class="inline-code">-A</code></td><td><code class="inline-code">--print-file-name</code></td><td>In tên tệp nhị phân ở đầu mỗi dòng (hữu ích khi làm việc với nhiều file <code class="inline-code">.so</code>).</td></tr><tr><td><code class="inline-code">-n</code></td><td><code class="inline-code">--numeric-sort</code></td><td>Sắp xếp kết quả theo địa chỉ tăng dần — giúp thấy layout của các symbol trong bộ nhớ.</td></tr><tr><td><code class="inline-code">-S</code></td><td><code class="inline-code">--print-size</code></td><td>In kích thước (size) của mỗi symbol (nếu có) — phát hiện hàm/biến chiếm nhiều bộ nhớ.</td></tr><tr><td><code class="inline-code">-t d</code></td><td><code class="inline-code">--radix=d</code></td><td>Hiển thị địa chỉ dạng thập phân (d=decimal, o=octal, x=hex). Mặc định là hex.</td></tr><tr><td><code class="inline-code">--defined-only</code></td><td></td><td>Chỉ hiển thị symbol đã được định nghĩa trong file (ngược với <code class="inline-code">-u</code>).</td></tr></tbody></table></div>
+<hr>
+<h3 id="sec-ý-nghĩa-các-ký-tự-phân-loại-symbol-symbol-types-3">Ý Nghĩa Các Ký Tự Phân Loại Symbol (Symbol Types)</h3>
+<p>Kết quả lệnh <code class="inline-code">nm</code> trả về ký tự loại symbol ở cột giữa. Ký tự <strong>VIẾT HOA</strong> đại diện cho <strong>External/Global Symbol</strong>, ký tự <strong>viết thường</strong> đại diện cho <strong>Internal/Local Symbol</strong>:</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>- <strong><code class="inline-code">T</code> / <code class="inline-code">t</code></strong> (Text Section): Ký hiệu thuộc phân vùng mã thực thi (Hàm).</p><p>- <strong><code class="inline-code">R</code> / <code class="inline-code">r</code></strong> (Read-Only Data Section): Ký hiệu thuộc phân vùng dữ liệu chỉ đọc (Biến <code class="inline-code">const</code>, hằng chuỗi).</p><p>- <strong><code class="inline-code">D</code> / <code class="inline-code">d</code></strong> (Data Section): Ký hiệu thuộc phân vùng dữ liệu đã khởi tạo (Biến toàn cục/static có gán giá trị).</p><p>- <strong><code class="inline-code">B</code> / <code class="inline-code">b</code></strong> (BSS Section): Ký hiệu thuộc phân vùng dữ liệu chưa khởi tạo (Biến toàn cục/static mặc định bằng 0).</p><p>- <strong><code class="inline-code">W</code> / <code class="inline-code">w</code></strong> (Weak Symbol): Ký hiệu yếu (có thể bị ghi đè bởi ký hiệu cùng tên ở nơi khác).</p><p>- <strong><code class="inline-code">U</code></strong> (Undefined Symbol): Ký hiệu chưa định nghĩa (Ký hiệu đi mượn từ bên ngoài).</p></div></div>
+<hr>
+<h3 id="sec-các-trường-hợp-sử-dụng-thực-tế-4">Các Trường Hợp Sử Dụng Thực Tế</h3>
+<div class="callout-box callout-tip"><div class="callout-header">💡 MẸO THỰC CHIẾN / TIP</div><div class="callout-content"><p><strong>Trường hợp 1: Kiểm tra danh sách API công khai mà thư viện <code class="inline-code">.so</code> xuất ra ngoài</strong></p><p>```bash</p><p>nm -D -C lib_name.so</p><p>```</p><p><em>Ứng dụng: Kiểm tra xem ứng dụng khác có gọi được các hàm trong thư viện hay không.</em></p></div></div>
+<div class="callout-box callout-tip"><div class="callout-header">💡 MẸO THỰC CHIẾN / TIP</div><div class="callout-content"><p><strong>Trường hợp 2: Debug toàn bộ biến/hàm nội bộ khi phát triển thư viện</strong></p><p>```bash</p><p>nm -C lib_name.so</p><p>```</p><p><em>Ứng dụng: Đọc bảng <code class="inline-code">.symtab</code> để xem biến <code class="inline-code">static</code> hoặc <code class="inline-code">const</code> nội bộ có được sinh ra hay không.</em></p></div></div>
+<div class="callout-box callout-tip"><div class="callout-header">💡 MẸO THỰC CHIẾN / TIP</div><div class="callout-content"><p><strong>Trường hợp 3: Kiểm tra các hàm mượn từ thư viện hệ thống</strong></p><p>```bash</p><p>nm -D -u -C lib_name.so</p><p>```</p><p><em>Ứng dụng: Tìm các phụ thuộc (Dependencies) bên ngoài mà thư viện <code class="inline-code">.so</code> yêu cầu lúc runtime.</em></p></div></div>
+<hr>
+<h3 id="sec-những-lưu-ý-quan-trọng-gotchas-5">Những Lưu Ý Quan Trọng (Gotchas)</h3>
+<div class="callout-box callout-warning"><div class="callout-header">🚨 CẢNH BÁO / WARNING</div><div class="callout-content"><p><strong>Lưu ý 1: Biên dịch bằng cờ <code class="inline-code">-c</code> khiến <code class="inline-code">nm -D</code> báo <code class="inline-code">no symbols</code></strong></p><p>- Nguyên nhân: Cờ <code class="inline-code">-c</code> ngắt tiến trình biên dịch trước khi Trình liên kết (<code class="inline-code">ld</code>) chạy. Tệp sinh ra là file <code class="inline-code">.o</code> (đối tượng tái định vị) chứ không phải <code class="inline-code">.so</code> thật sự, do đó không có bảng <code class="inline-code">.dynsym</code>.</p><p>- Khắc phục: Loại bỏ cờ <code class="inline-code">-c</code> khi đóng gói thư viện động.</p></div></div>
+<div class="callout-box callout-warning"><div class="callout-header">🚨 CẢNH BÁO / WARNING</div><div class="callout-content"><p><strong>Lưu ý 2: Biến <code class="inline-code">const</code> toàn cục trong C++ không xuất hiện ở <code class="inline-code">nm -D</code></strong></p><p>- Nguyên nhân: Chuẩn C++ quy định biến global <code class="inline-code">const</code> có <strong>Internal Linkage</strong> mặc định (tương tự <code class="inline-code">static</code>), dẫn đến việc bị loại khỏi bảng <code class="inline-code">.dynsym</code>.</p><p>- Khắc phục: Thêm từ khóa <code class="inline-code">extern</code> trước khai báo (ví dụ: <code class="inline-code">extern const int hehe = 10;</code>).</p></div></div>
+<div class="callout-box callout-warning"><div class="callout-header">🚨 CẢNH BÁO / WARNING</div><div class="callout-content"><p><strong>Lưu ý 3: Binary đã bị <code class="inline-code">strip</code> sẽ mất bảng <code class="inline-code">.symtab</code></strong></p><p>- Nguyên nhân: Lệnh <code class="inline-code">strip</code> loại bỏ bảng <code class="inline-code">.symtab</code> (debug symbols) khỏi binary để giảm size. <code class="inline-code">nm</code> không cờ sẽ báo <code class="inline-code">no symbols</code>.</p><p>- Khắc phục: Dùng <code class="inline-code">nm -D</code> để đọc bảng <code class="inline-code">.dynsym</code> (bảng này KHÔNG bị strip vì cần cho runtime). Hoặc giữ bản binary chưa strip cho debug.</p></div></div>
+<div class="callout-box callout-warning"><div class="callout-header">🚨 CẢNH BÁO / WARNING</div><div class="callout-content"><p><strong>Lưu ý 4: Hàm C trong file <code class="inline-code">.cpp</code> bị Name Mangling</strong></p><p>- Nguyên nhân: G++ mặc định mangle mọi symbol. Hàm <code class="inline-code">int add(int, int)</code> sẽ xuất hiện là <code class="inline-code">_Z3addii</code> thay vì <code class="inline-code">add</code> trong bảng symbol.</p><p>- Khắc phục: Dùng <code class="inline-code">extern &quot;C&quot;</code> để tắt mangling cho hàm cần export dưới tên C (bắt buộc khi thư viện <code class="inline-code">.so</code> cần gọi từ C hoặc <code class="inline-code">dlsym</code>).</p><p>```cpp</p><p>extern &quot;C&quot; {</p><p>int add(int a, int b) { return a + b; }</p><p>}</p><p>```</p></div></div>
+<hr>
+<h3 id="sec-các-trường-hợp-sử-dụng-nâng-cao-6">Các Trường Hợp Sử Dụng Nâng Cao</h3>
+<div class="callout-box callout-tip"><div class="callout-header">💡 MẸO THỰC CHIẾN / TIP</div><div class="callout-content"><p><strong>Trường hợp 4: So sánh API giữa 2 phiên bản thư viện <code class="inline-code">.so</code></strong></p><p>```bash</p><p>diff &lt;(nm -D -C libfoo_v1.so | sort) &lt;(nm -D -C libfoo_v2.so | sort)</p><p>```</p><p><em>Ứng dụng: Kiểm tra ABI compatibility khi nâng cấp thư viện — phát hiện symbol bị xóa hoặc đổi chữ ký hàm.</em></p></div></div>
+<div class="callout-box callout-tip"><div class="callout-header">💡 MẸO THỰC CHIẾN / TIP</div><div class="callout-content"><p><strong>Trường hợp 5: Tìm symbol gây lỗi <code class="inline-code">undefined reference</code> khi link</strong></p><p>```bash</p><p># Kiểm tra symbol cần tìm có trong .so không</p><p>nm -D -C libfoo.so | grep &quot;myFunction&quot;</p><p># Kiểm tra file .o nào cần symbol đó</p><p>nm -C -u main.o | grep &quot;myFunction&quot;</p><p>```</p><p><em>Ứng dụng: Debug lỗi linker <code class="inline-code">undefined reference to</code> — xác định symbol thiếu nằm ở đâu.</em></p></div></div>
+<div class="callout-box callout-tip"><div class="callout-header">💡 MẸO THỰC CHIẾN / TIP</div><div class="callout-content"><p><strong>Trường hợp 6: Kiểm tra binary sau khi <code class="inline-code">strip</code> còn gì</strong></p><p>```bash</p><p>nm libfoo.so          # Báo &quot;no symbols&quot; (vì .symtab bị strip)</p><p>nm -D -C libfoo.so    # Vẫn thấy exported API (vì .dynsym không bị strip)</p><p>```</p><p><em>Ứng dụng: Xác nhận production binary đã strip nhưng vẫn hoạt động đúng.</em></p></div></div>
+<div class="callout-box callout-tip"><div class="callout-header">💡 MẸO THỰC CHIẾN / TIP</div><div class="callout-content"><p><strong>Trường hợp 7: Tìm hàm/biến chiếm nhiều bộ nhớ nhất trong binary</strong></p><p>```bash</p><p>nm -C -S --size-sort libfoo.so | tail -20</p><p>```</p><p><em>Ứng dụng: Tối ưu binary size cho embedded — tìm symbol lớn nhất để refactor hoặc loại bỏ.</em></p></div></div>
+<hr>
+<h3 id="sec-bộ-công-cụ-phân-tích-binary-đi-kèm-companion-tools-7">Bộ Công Cụ Phân Tích Binary Đi Kèm (Companion Tools)</h3>
+<p><code class="inline-code">nm</code> chỉ là 1 trong nhiều công cụ phân tích binary trên Linux. Dưới đây là các công cụ bổ sung thường dùng cùng <code class="inline-code">nm</code> trong quy trình phát triển/debug:</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p><strong><code class="inline-code">objdump</code> — Phân tích chi tiết hơn <code class="inline-code">nm</code></strong>:</p><p>- <strong><code class="inline-code">objdump -d binary</code></strong>: Disassemble — xem mã Assembly của từng hàm. Lệnh đầu tiên mở khi debug ADAS crash dump.</p><p>- <strong><code class="inline-code">objdump -t binary</code></strong>: Xem bảng symbol đầy đủ (giống <code class="inline-code">nm</code> nhưng nhiều thông tin hơn: section, flags).</p><p>- <strong><code class="inline-code">objdump -h binary</code></strong>: Xem section headers — kích thước <code class="inline-code">.text</code>, <code class="inline-code">.data</code>, <code class="inline-code">.bss</code>.</p><p>- <strong><code class="inline-code">objdump -d -j .plt binary</code></strong>: Xem PLT entries — các stub hàm dynamic linking.</p><p>- Ví dụ: <code class="inline-code">objdump -d -C libfoo.so | grep -A 20 &quot;&lt;myFunction&gt;:&quot;</code></p></div></div>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p><strong><code class="inline-code">readelf</code> — Đọc ELF headers &amp; metadata</strong>:</p><p>- <strong><code class="inline-code">readelf -h binary</code></strong>: Xem ELF header (entry point, architecture, endianness).</p><p>- <strong><code class="inline-code">readelf -S binary</code></strong>: Xem tất cả sections (tương tự <code class="inline-code">objdump -h</code> nhưng chi tiết hơn).</p><p>- <strong><code class="inline-code">readelf -d binary</code></strong>: Xem dynamic section — danh sách <code class="inline-code">.so</code> dependencies và RPATH/RUNPATH.</p><p>- <strong><code class="inline-code">readelf -l binary</code></strong>: Xem program headers (segments) — cách OS loader nạp binary.</p><p>- Ví dụ: <code class="inline-code">readelf -d main_app | grep NEEDED</code> — liệt kê tất cả <code class="inline-code">.so</code> cần thiết.</p></div></div>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p><strong><code class="inline-code">ldd</code> — Kiểm tra Shared Library Dependencies</strong>:</p><p>- <strong><code class="inline-code">ldd binary</code></strong>: Liệt kê tất cả <code class="inline-code">.so</code> mà binary cần và đường dẫn thực tế của chúng.</p><p>- Lệnh đầu tiên chạy khi deploy lên target board mà binary crash <code class="inline-code">&quot;not found&quot;</code>.</p><p>- Ví dụ: <code class="inline-code">ldd main_app</code> — nếu thấy <code class="inline-code">not found</code> → thiếu <code class="inline-code">.so</code> hoặc sai <code class="inline-code">LD_LIBRARY_PATH</code>.</p></div></div>
+<div class="callout-box callout-warning"><div class="callout-header">🚨 CẢNH BÁO / WARNING</div><div class="callout-content"><p><strong>Bảo mật: KHÔNG dùng <code class="inline-code">ldd</code> trên binary không tin cậy</strong>:</p><p>- <code class="inline-code">ldd</code> thực thi binary để resolve dependencies → có thể bị exploit.</p><p>- Thay thế an toàn: <code class="inline-code">objdump -p binary | grep NEEDED</code> hoặc <code class="inline-code">readelf -d binary | grep NEEDED</code>.</p></div></div>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p><strong><code class="inline-code">strip</code> — Loại Bỏ Debug Symbols</strong>:</p><p>- <strong><code class="inline-code">strip --strip-all binary</code></strong>: Xóa toàn bộ <code class="inline-code">.symtab</code> và debug info. Giảm 50-90% kích thước binary.</p><p>- <strong><code class="inline-code">strip --strip-debug binary</code></strong>: Chỉ xóa debug info, giữ <code class="inline-code">.symtab</code> — vẫn <code class="inline-code">nm</code> được.</p><p>- Quy trình chuẩn: giữ binary chưa strip cho debug, deploy binary đã strip lên target.</p><p>- Ví dụ: <code class="inline-code">cp main_app main_app.debug &amp;&amp; strip --strip-all main_app</code></p></div></div>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p><strong><code class="inline-code">c++filt</code> — Demangle Symbol Từ Command Line</strong>:</p><p>- Giải mã tên C++ mangled về dạng đọc được (tương tự <code class="inline-code">nm -C</code> nhưng dùng độc lập).</p><p>- Hữu ích khi pipe output từ <code class="inline-code">objdump</code> hoặc đọc crash log.</p><p>- Ví dụ: <code class="inline-code">echo &quot;_ZN4MyNS3fooEi&quot; | c++filt</code> → <code class="inline-code">MyNS::foo(int)</code></p><p>- Ví dụ: <code class="inline-code">objdump -d binary | c++filt</code> — disassembly với tên hàm đã demangle.</p></div></div>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p><strong><code class="inline-code">size</code> — Xem Kích Thước Từng Section</strong>:</p><p>- <strong><code class="inline-code">size binary</code></strong>: Hiển thị nhanh kích thước <code class="inline-code">.text</code>, <code class="inline-code">.data</code>, <code class="inline-code">.bss</code> và tổng.</p><p>- Dùng để theo dõi binary size qua các lần build (quan trọng cho embedded có giới hạn flash).</p><p>- Ví dụ: <code class="inline-code">size main_app</code> → <code class="inline-code">text: 12345  data: 678  bss: 90  total: 13113</code></p></div></div>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p><strong><code class="inline-code">file</code> &amp; <code class="inline-code">strings</code> — Kiểm Tra Nhanh Binary</strong>:</p><p>- <strong><code class="inline-code">file binary</code></strong>: Xác định loại file (ELF 64-bit, stripped/not stripped, dynamically linked, architecture).</p><p>- <strong><code class="inline-code">strings binary</code></strong>: Trích xuất tất cả chuỗi text trong binary (tìm hardcoded paths, version strings, error messages).</p><p>- Ví dụ: <code class="inline-code">file main_app</code> → <code class="inline-code">ELF 64-bit LSB executable, x86-64, dynamically linked</code></p></div></div>
+<hr>
+<h2 id="sec-tài-liệu-tham-khảo-8">Tài Liệu Tham Khảo</h2>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Nguồn</th><th>Nội dung tham chiếu</th></tr></thead><tbody><tr><td><a href="https://man7.org/linux/man-pages/man1/nm.1.html" target="_blank" rel="noopener noreferrer">man7.org: nm(1)</a></td><td>Danh mục cờ và ý nghĩa các ký tự Symbol Types (T, R, D, B, W, U)</td></tr><tr><td><a href="https://man7.org/linux/man-pages/man1/c++filt.1.html" target="_blank" rel="noopener noreferrer">man7.org: c++filt(1)</a></td><td>Demangling symbols theo Itanium C++ ABI / GCC Name Mangling</td></tr><tr><td><a href="https://man7.org/linux/man-pages/man1/objdump.1.html" target="_blank" rel="noopener noreferrer">man7.org: objdump(1)</a></td><td>Disassembly, Symbol table (<code class="inline-code">-t</code>), Section headers (<code class="inline-code">-h</code>)</td></tr><tr><td><a href="https://man7.org/linux/man-pages/man1/readelf.1.html" target="_blank" rel="noopener noreferrer">man7.org: readelf(1)</a></td><td>Đọc trực tiếp ELF header, <code class="inline-code">.dynsym</code>, <code class="inline-code">.symtab</code>, relocation entries</td></tr><tr><td><a href="https://sourceware.org/binutils/docs/binutils/" target="_blank" rel="noopener noreferrer">GNU Binutils Documentation</a></td><td>Hướng dẫn chính thức về bộ công cụ phân tích tệp nhị phân GNU</td></tr></tbody></table></div>
+<hr>
+<h3 id="sec-bảng-tóm-tắt-tra-cứu-nhanh-cheatsheet-9">Bảng Tóm Tắt Tra Cứu Nhanh (Cheatsheet)</h3>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Nhu Cầu</th><th>Lệnh Khuyên Dùng</th></tr></thead><tbody><tr><td>Xem API công khai của <code class="inline-code">.so</code></td><td><code class="inline-code">nm -D -C lib.so</code></td></tr><tr><td>Xem dependencies bên ngoài</td><td><code class="inline-code">nm -D -u -C lib.so</code></td></tr><tr><td>Debug nội bộ thư viện</td><td><code class="inline-code">nm -C lib.so</code></td></tr><tr><td>Tìm symbol chiếm nhiều nhất</td><td>`nm -C -S --size-sort lib.so \</td><td>tail -20`</td></tr><tr><td>So sánh 2 version <code class="inline-code">.so</code></td><td>`diff &lt;(nm -D -C v1.so \</td><td>sort) &lt;(nm -D -C v2.so \</td><td>sort)`</td></tr><tr><td>Xem disassembly của hàm</td><td>`objdump -d -C binary \</td><td>grep -A 20 &quot;&lt;func&gt;:&quot;`</td></tr><tr><td>Liệt kê <code class="inline-code">.so</code> dependencies</td><td><code class="inline-code">ldd binary</code> hoặc `readelf -d binary \</td><td>grep NEEDED`</td></tr><tr><td>Xem ELF sections</td><td><code class="inline-code">readelf -S binary</code></td></tr><tr><td>Demangle symbol</td><td>`echo &quot;_ZN...&quot; \</td><td>c++filt`</td></tr><tr><td>Giảm size binary cho deploy</td><td><code class="inline-code">strip --strip-all binary</code></td></tr><tr><td>Xem size từng section</td><td><code class="inline-code">size binary</code></td></tr><tr><td>Kiểm tra loại file &amp; arch</td><td><code class="inline-code">file binary</code></td></tr></tbody></table></div>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

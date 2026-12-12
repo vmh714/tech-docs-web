@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modern C++ (C++11/14/17) — Tính Năng Thiết Yếu</title>
+    <meta name="doc-title" content="Modern C++ (C++11/14/17) — Tính Năng Thiết Yếu">
+    <meta name="doc-tag" content="C++ Core">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">C++ Core</span>
+                <span class="doc-read-time">⏱️ ~15 phút đọc (2,667 từ)</span>
+            </div>
+            <h1 class="doc-main-title">Modern C++ (C++11/14/17) — Tính Năng Thiết Yếu</h1>
+        </header>
+        <article class="doc-body">
+<h1 id="sec-modern-c-c111417-tính-năng-thiết-yếu-1">Modern C++ (C++11/14/17) — Tính Năng Thiết Yếu</h1>
+<div class="callout-box callout-important"><div class="callout-header">⭐ ĐIỂM NEO TƯ DUY / IMPORTANT</div><div class="callout-content"><p><strong>Mục tiêu</strong>:</p><p>Tổng hợp các tính năng Modern C++ thiết yếu cho kỹ sư phần mềm hệ thống và Embedded AI: Move Semantics (tối ưu hóa <span class="complexity-badge">O(1)</span> chuyển giao tài nguyên), Lambda Expressions (hàm nặc danh và kiểm soát vòng đời capture), <code class="inline-code">constexpr</code> (tính toán compile-time), Vocabulary Types (<code class="inline-code">std::optional</code>, <code class="inline-code">std::variant</code>), và Structured Bindings (C++17).</p></div></div>
+<hr>
+<h2 id="sec-1-move-semantics-rvalue-reference-2">1. Move Semantics &amp; Rvalue Reference</h2>
+<h3 id="sec-11-giá-trị-lvalue-vs-rvalue-3">1.1 Giá Trị Lvalue vs Rvalue</h3>
+<ul class="md-list">
+<li><strong>Lvalue (Trái):</strong> Các đối tượng có tên, có địa chỉ bộ nhớ cố định và tồn tại sau khi biểu thức kết thúc (ví dụ: biến cục bộ <code class="inline-code">int a</code>, đối tượng <code class="inline-code">std::vector v</code>).</li>
+<li><strong>Rvalue (Phải):</strong> Dữ liệu tạm thời (temporaries), không có tên, chuẩn bị bị hủy ngay sau khi kết thúc biểu thức (ví dụ: giá trị trả về tạm thời của hàm, hằng số <code class="inline-code">42</code>, kết quả phép cộng <code class="inline-code">a + b</code>).</li>
+</ul>
+<h3 id="sec-12-cơ-chế-ăn-cắp-vùng-nhớ-resource-stealing-4">1.2 Cơ Chế Ăn Cắp Vùng Nhớ (Resource Stealing)</h3>
+<p>Rvalue Reference (<code class="inline-code">T&amp;&amp;</code>) cho phép nhận diện các đối tượng tạm thời chuẩn bị bị hủy. Thay vì cấp phát vùng nhớ mới và sao chép sâu toàn bộ dữ liệu (<span class="complexity-badge">O(N)</span>), Move Constructor chỉ cần:</p>
+<ol class="md-ol">
+<li>Gán con trỏ của đối tượng mới trỏ tới vùng nhớ Heap của đối tượng cũ.</li>
+<li>Thiết lập con trỏ của đối tượng cũ thành <code class="inline-code">nullptr</code>.</li>
+</ol>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-1">┌─────────────────────────────────────────────────────────────────────────────┐
+│ BỐ CỤC BỘ NHỚ: DEEP COPY (O(N) MALLOC) VS MOVE SEMANTICS (O(1) POINTER SWAP)│
+├─────────────────────────────────────────────────────────────────────────────┤
+│ 1. Deep Copy: Cấp phát mới 120MB + sao chép từng byte qua DRAM bus          │
+│                                                                             │
+│   src_vec [_M_start] ───────────────▶ [ Heap Buffer: 120MB Image Data ]     │
+│   dst_vec [_M_start] ───────────────▶ [ Heap Buffer MỚI: 120MB Copy ]       │
+│                                                                             │
+│ 2. Move Semantics: Ăn cắp 3 con trỏ (_M_start, _M_finish, _M_end) trong O(1)│
+│                                                                             │
+│   src_vec [_M_start = nullptr]                                              │
+│                               \                                             │
+│   dst_vec [_M_start] ──────────┴────▶ [ Heap Buffer Gốc: Giữ Nguyên 120MB ] │
+└─────────────────────────────────────────────────────────────────────────────┘</code></pre></div>
+<div class="callout-box callout-warning"><div class="callout-header">🚨 CẢNH BÁO / WARNING</div><div class="callout-content"><p><strong>Bản chất của <code class="inline-code">std::move</code>:</strong></p><p>Bản thân hàm <code class="inline-code">std::move</code> không di chuyển bất kỳ byte dữ liệu nào. Nó chỉ đơn thuần thực hiện một phép ép kiểu tĩnh <code class="inline-code">static_cast&lt;T&amp;&amp;&gt;</code> biến một Lvalue thành Rvalue Reference để compiler ưu tiên kích hoạt hàm dựng di chuyển (Move Constructor).</p></div></div>
+<h3 id="sec-13-quy-tắc-áp-dụng-stdmove-5">1.3 Quy Tắc Áp Dụng <code class="inline-code">std::move</code></h3>
+<ul class="md-list">
+<li><strong>NÊN dùng:</strong> Khi chuyển giao quyền sở hữu biến cục bộ vào hàm hoặc chèn vào container (<code class="inline-code">push_back(std::move(x))</code>) ở câu lệnh cuối cùng mà biến đó không còn được sử dụng nữa.</li>
+<li><strong>KHÔNG NÊN dùng:</strong> Không dùng <code class="inline-code">return std::move(local_var);</code> vì hành động này sẽ triệt tiêu cơ chế Tối ưu hóa Giá trị Trả về (Named Return Value Optimization - NRVO) của compiler.</li>
+</ul>
+<h3 id="sec-14-case-study-move-semantics-cứu-hiệu-năng-pipeline-thị-giác-máy-tính-cv-pipeline-6">1.4 Case Study: Move Semantics Cứu Hiệu Năng Pipeline Thị Giác Máy Tính (CV Pipeline)</h3>
+<div class="callout-box callout-caution"><div class="callout-header">⚠️ CẢNH BÁO BẪY / CAUTION</div><div class="callout-content"><p><strong>Bối cảnh:</strong> Chuỗi xử lý Computer Vision 4 tầng: <code class="inline-code">Capture</code> $\rightarrow$ <code class="inline-code">Resize</code> $\rightarrow$ <code class="inline-code">Denoise</code> $\rightarrow$ <code class="inline-code">Detect</code>. Mỗi khung hình là một đối tượng <code class="inline-code">std::vector&lt;uint8_t&gt;</code> độ phân giải 4K chứa xấp xỉ 30MB dữ liệu ảnh thô. Các hàm được truyền và trả về theo dạng tham trị (Pass-by-value).</p><p><strong>Triệu chứng:</strong> Pipeline chỉ đạt tốc độ 2.1fps trên bo mạch nhúng ARM Cortex-A72. Công cụ <code class="inline-code">perf</code> báo cáo 85% thời gian xử lý của CPU bị tiêu tốn trong hàm <code class="inline-code">memcpy</code> tầng Kernel — sao chép lặp lại 30MB qua 4 giai đoạn = <strong>120MB copy vô nghĩa cho mỗi khung hình</strong>.</p></div></div>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-2"><span class="tok-comment">// TRƯỚC (Kém tối ưu): Truyền tham trị gây lặp lại Deep Copy 120MB/frame</span>
+<span class="tok-type">std::vector</span>&lt;<span class="tok-type">uint8_t</span>&gt; resizeFrame(<span class="tok-type">std::vector</span>&lt;<span class="tok-type">uint8_t</span>&gt; frame)   <span class="tok-comment">// Copy 30MB #1</span>
+{
+    <span class="tok-comment">// ... Thuật toán resize ...</span>
+    <span class="tok-kw">return</span> frame; <span class="tok-comment">// Copy 30MB #2 (nếu NRVO bị vô hiệu hóa)</span>
+}
+
+<span class="tok-type">std::vector</span>&lt;<span class="tok-type">uint8_t</span>&gt; denoiseFrame(<span class="tok-type">std::vector</span>&lt;<span class="tok-type">uint8_t</span>&gt; frame)  <span class="tok-comment">// Copy 30MB #3</span>
+{
+    <span class="tok-comment">// ... Khử nhiễu ...</span>
+    <span class="tok-kw">return</span> frame; <span class="tok-comment">// Copy 30MB #4</span>
+}
+
+<span class="tok-kw">void</span> badVisionPipeline()
+{
+    <span class="tok-type">std::vector</span>&lt;<span class="tok-type">uint8_t</span>&gt; raw = captureCamera();      <span class="tok-comment">// 30MB</span>
+    <span class="tok-type">std::vector</span>&lt;<span class="tok-type">uint8_t</span>&gt; resized = resizeFrame(raw); <span class="tok-comment">// Sao chép sâu</span>
+    <span class="tok-type">std::vector</span>&lt;<span class="tok-type">uint8_t</span>&gt; denoised = denoiseFrame(resized);
+    <span class="tok-comment">// Tiêu tốn 120MB DRAM bandwidth cho mỗi khung hình!</span>
+}</code></pre></div>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-3"><span class="tok-comment">// SAU (Khắc phục): Di chuyển quyền sở hữu O(1) bằng std::move chuẩn Allman</span>
+<span class="tok-preproc">#include &lt;vector&gt;</span>
+<span class="tok-preproc">#include &lt;cstdint&gt;</span>
+<span class="tok-preproc">#include &lt;utility&gt;</span>
+
+<span class="tok-type">std::vector</span>&lt;<span class="tok-type">uint8_t</span>&gt; resizeFrameFast(<span class="tok-type">std::vector</span>&lt;<span class="tok-type">uint8_t</span>&gt; frame)
+{
+    <span class="tok-comment">// Thao tác trực tiếp trên bộ đệm được chuyển quyền sở hữu</span>
+    <span class="tok-kw">return</span> frame; <span class="tok-comment">// Compiler kích hoạt implicit move</span>
+}
+
+<span class="tok-type">std::vector</span>&lt;<span class="tok-type">uint8_t</span>&gt; denoiseFrameFast(<span class="tok-type">std::vector</span>&lt;<span class="tok-type">uint8_t</span>&gt; frame)
+{
+    <span class="tok-kw">return</span> frame;
+}
+
+<span class="tok-kw">void</span> optimizedVisionPipeline()
+{
+    <span class="tok-type">std::vector</span>&lt;<span class="tok-type">uint8_t</span>&gt; raw = captureCamera();
+    
+    <span class="tok-comment">// std::move biến lvalue thành rvalue -&gt; Kích hoạt Move Constructor</span>
+    <span class="tok-comment">// Chỉ hoán đổi 3 con trỏ nội bộ (data, size, capacity) trong 15 nanoseconds!</span>
+    <span class="tok-type">std::vector</span>&lt;<span class="tok-type">uint8_t</span>&gt; resized = resizeFrameFast(<span class="tok-type">std::move</span>(raw));
+    
+    <span class="tok-comment">// raw sau khi move rơi vào trạng thái valid but unspecified (rỗng) -&gt; không truy cập lại</span>
+    <span class="tok-type">std::vector</span>&lt;<span class="tok-type">uint8_t</span>&gt; denoised = denoiseFrameFast(<span class="tok-type">std::move</span>(resized));
+    
+    <span class="tok-comment">// Tổng chi phí copy: 0 Bytes! Tốc độ tăng từ 2.1fps lên 29.4fps (tăng tốc 14 lần)</span>
+}</code></pre></div>
+<div class="callout-box callout-tip"><div class="callout-header">💡 MẸO THỰC CHIẾN / TIP</div><div class="callout-content"><p><strong>Bài học rút ra &amp; Ranh giới ứng dụng:</strong></p><p>- Move Semantics biến các thao tác chuyển giao vùng nhớ lớn từ độ phức tạp <span class="complexity-badge">O(N)</span> thành <span class="complexity-badge">O(1)</span> chỉ trong vài chu kỳ CPU.</p><p>- Sau khi gọi <code class="inline-code">std::move(obj)</code>, đối tượng <code class="inline-code">obj</code> không bị hủy ngay nhưng đã bị rút hết tài nguyên bên trong. Tuyệt đối không đọc dữ liệu từ một biến đã bị move.</p></div></div>
+<hr>
+<h2 id="sec-2-lambda-expressions-cơ-chế-capture-vòng-đời-7">2. Lambda Expressions &amp; Cơ Chế Capture Vòng Đời</h2>
+<h3 id="sec-21-cấu-trúc-khối-lambda-8">2.1 Cấu Trúc Khối Lambda</h3>
+<p><code class="inline-code"><a href="parameter_list" target="_blank" rel="noopener noreferrer">capture_list</a> ➔ return_type { function_body }</code></p>
+<h3 id="sec-22-các-kiểu-capture-danh-sách-biến-ngoài-9">2.2 Các Kiểu Capture Danh Sách Biến Ngoài</h3>
+<ul class="md-list">
+<li><code class="inline-code">[=]</code>: Sao chép tất cả biến bên ngoài theo giá trị (Pass-by-value). An toàn nhưng tốn bộ nhớ với object lớn.</li>
+<li><code class="inline-code">[&amp;]</code>: Bắt tất cả biến bên ngoài theo tham chiếu (Pass-by-reference). Hiệu năng cao nhưng cực kỳ nguy hiểm nếu lambda chạy bất đồng bộ (Asynchronous).</li>
+<li><code class="inline-code">[data = std::move(ptr)]</code>: Init-Capture (C++14) hỗ trợ di chuyển các đối tượng Move-Only (<code class="inline-code">std::unique_ptr</code>) vào trong closure của Lambda.</li>
+</ul>
+<h3 id="sec-23-case-study-con-trỏ-hoang-dangling-reference-khi-lambda-bắt-biến-stack-trong-async-event-bus-10">2.3 Case Study: Con Trỏ Hoang (Dangling Reference) Khi Lambda Bắt Biến Stack Trong Async Event Bus</h3>
+<div class="callout-box callout-caution"><div class="callout-header">⚠️ CẢNH BÁO BẪY / CAUTION</div><div class="callout-content"><p><strong>Bối cảnh:</strong> Đăng ký hàm xử lý sự kiện (Event Callback) vào hệ thống Bus thông báo trạng thái xe hơi. Khi nhận bản tin cảnh báo tốc độ, hệ thống ghi log và cảnh báo tài xế.</p><p><strong>Triệu chứng:</strong> Ứng dụng thi thoảng bị crash với lỗi <code class="inline-code">Segmentation Fault</code> hoặc in ra các ký tự rác khó hiểu. Lỗi chỉ phát sinh khi sự kiện kích hoạt sau khi hàm đăng ký đã kết thúc vòng đời.</p></div></div>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-4', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-4"><span class="tok-comment">// TRƯỚC (Lỗi): Capture tham chiếu biến cục bộ trên Stack vào Lambda bất đồng bộ</span>
+<span class="tok-preproc">#include &lt;functional&gt;</span>
+<span class="tok-preproc">#include &lt;string&gt;</span>
+
+<span class="tok-type">std::function</span>&lt;<span class="tok-kw">void</span>()&gt; g_onAlertCallback;
+
+<span class="tok-kw">void</span> registerSpeedAlert()
+{
+    <span class="tok-comment">// Biến cục bộ nằm trên Stack của hàm registerSpeedAlert</span>
+    <span class="tok-type">std::string</span> alertMsg = "CẢNH BÁO: Tốc độ vượt ngưỡng <span class="tok-num">120</span> km/h!";
+
+    <span class="tok-comment">// LỖI NGUY HIỂM: Capture [&amp;] tham chiếu tới alertMsg</span>
+    g_onAlertCallback = [&amp;alertMsg]()
+    {
+        <span class="tok-comment">// Khi hàm registerSpeedAlert kết thúc, frame stack bị hủy (unwound)</span>
+        <span class="tok-comment">// Biến alertMsg bị thu hồi vùng nhớ. Khi callback này được gọi bởi Event Bus:</span>
+        <span class="tok-comment">// alertMsg trở thành Dangling Reference -&gt; Đọc rác hoặc sập tiến trình!</span>
+        sendToHeadUpDisplay(alertMsg);
+    };
+}</code></pre></div>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-5', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-5">┌─────────────────────────────────────────────────────────────────────────────┐
+│ SỰ CỐ DANGLING REFERENCE TRÊN STACK FRAME KHI GỌI ASYNC CALLBACK            │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ Thời điểm t0: Đăng ký Callback                                              │
+│ [ Stack Frame: registerSpeedAlert ] ── alertMsg ("Cảnh báo...") &lt;──┐        │
+│                                                                     │       │
+│ Thời điểm t1: Hàm kết thúc -&gt; Frame Stack BỊ GIẢI PHÓNG            │        │
+│ [ Vùng nhớ Stack bị ghi đè bởi hàm khác ]                           │       │
+│                                                                     │       │
+│ Thời điểm t2: Event Bus kích hoạt Callback                          │       │
+│ g_onAlertCallback() ── dereference địa chỉ cũ ──────────────────────┘       │
+│                     ──▶ Truy cập vùng nhớ chết (USE-AFTER-FREE TRÊN STACK)  │
+└─────────────────────────────────────────────────────────────────────────────┘</code></pre></div>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-6', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-6"><span class="tok-comment">// SAU (Khắc phục): Sử dụng C++14 Init-Capture di chuyển quyền sở hữu vào Closure</span>
+<span class="tok-preproc">#include &lt;functional&gt;</span>
+<span class="tok-preproc">#include &lt;string&gt;</span>
+<span class="tok-preproc">#include &lt;utility&gt;</span>
+
+<span class="tok-type">std::function</span>&lt;<span class="tok-kw">void</span>()&gt; g_safeAlertCallback;
+
+<span class="tok-kw">void</span> registerSpeedAlertSafe()
+{
+    <span class="tok-type">std::string</span> alertMsg = "CẢNH BÁO: Tốc độ vượt ngưỡng <span class="tok-num">120</span> km/h!";
+
+    <span class="tok-comment">// SỬ DỤNG INIT-CAPTURE: Di chuyển thẳng chuỗi alertMsg vào bên trong đối tượng Closure</span>
+    <span class="tok-comment">// Lambda giờ đây sở hữu một bản sao/move độc lập, tồn tại gắn liền với vòng đời của callback</span>
+    g_safeAlertCallback = [msg = <span class="tok-type">std::move</span>(alertMsg)]()
+    {
+        sendToHeadUpDisplay(msg); <span class="tok-comment">// An toàn tuyệt đối, không phụ thuộc Stack Frame</span>
+    };
+}</code></pre></div>
+<div class="callout-box callout-tip"><div class="callout-header">💡 MẸO THỰC CHIẾN / TIP</div><div class="callout-content"><p><strong>Bài học rút ra &amp; Ranh giới ứng dụng:</strong></p><p>- Tuyệt đối không sử dụng capture-by-reference <code class="inline-code">[&amp;]</code> cho các Lambda được lưu trữ trong callback bất đồng bộ, event listener, hoặc dispatch sang một thread khác.</p><p>- Sử dụng tính năng C++14 Generalized Lambda Capture <code class="inline-code">[var = std::move(x)]</code> để chuyển giao quyền sở hữu tài nguyên độc quyền vào bên trong Lambda.</p></div></div>
+<hr>
+<h2 id="sec-3-auto-decltype-tự-động-suy-diễn-kiểu-dữ-liệu-11">3. <code class="inline-code">auto</code> &amp; <code class="inline-code">decltype</code> — Tự Động Suy Diễn Kiểu Dữ Liệu</h2>
+<ul class="md-list">
+<li><strong><code class="inline-code">auto</code></strong>: Suy diễn kiểu dữ liệu dựa trên giá trị khởi tạo. Loại bỏ việc phải viết các kiểu dữ liệu dài dòng như <code class="inline-code">std::vector&lt;std::pair&lt;int, std::string&gt;&gt;::const_iterator</code>. Lưu ý: <code class="inline-code">auto</code> mặc định loại bỏ tham chiếu (<code class="inline-code">&amp;</code>) và hằng số (<code class="inline-code">const</code>). Muốn giữ lại phải khai báo rõ <code class="inline-code">const auto&amp;</code>.</li>
+<li><strong><code class="inline-code">decltype(expr)</code></strong>: Trích xuất chính xác kiểu dữ liệu của một biểu thức mà không thực thi biểu thức đó. Rất hữu ích khi viết template và generic wrappers.</li>
+</ul>
+<hr>
+<h2 id="sec-4-constexpr-consteval-tính-toán-tại-thời-điểm-biên-dịch-12">4. <code class="inline-code">constexpr</code> &amp; <code class="inline-code">consteval</code> — Tính Toán Tại Thời Điểm Biên Dịch</h2>
+<ul class="md-list">
+<li><strong><code class="inline-code">constexpr</code> (C++11/14)</strong>: Định nghĩa hàm hoặc biến có thể được tính toán ngay trong quá trình biên dịch (Compile-time) nếu các đối số đầu vào là hằng số. Giảm thời gian khởi động của chương trình về $0$ nanoseconds.</li>
+<li><strong><code class="inline-code">consteval</code> (C++20)</strong>: Bắt buộc hàm PHẢI được tính toán tại compile-time, nếu không sẽ báo lỗi biên dịch.</li>
+</ul>
+<hr>
+<h2 id="sec-5-vocabulary-types-stdoptional-stdvariant-stdany-13">5. Vocabulary Types (<code class="inline-code">std::optional</code>, <code class="inline-code">std::variant</code>, <code class="inline-code">std::any</code>)</h2>
+<h3 id="sec-51-stdoptionalt-c17-14">5.1 <code class="inline-code">std::optional&lt;T&gt;</code> (C++17)</h3>
+<p>Đại diện cho một giá trị có thể tồn tại hoặc không tồn tại, thay thế hoàn toàn cho việc dùng con trỏ NULL hoặc các mã lỗi ma thuật (-1, 0xFF) kiểu C.</p>
+<h3 id="sec-52-stdvariantts-c17-15">5.2 <code class="inline-code">std::variant&lt;Ts...&gt;</code> (C++17)</h3>
+<p>Type-safe Union hiện đại. Có thể chứa một trong các kiểu dữ liệu được định nghĩa mà không cần cấp phát Heap, kết hợp hoàn hảo với <code class="inline-code">std::visit</code> cho kiến trúc Pattern Matching.</p>
+<h3 id="sec-53-case-study-xử-lý-lỗi-và-dữ-liệu-hỗn-hợp-trong-can-gateway-bằng-stdoptional-stdvariant-16">5.3 Case Study: Xử Lý Lỗi Và Dữ Liệu Hỗn Hợp Trong CAN Gateway Bằng std::optional &amp; std::variant</h3>
+<div class="callout-box callout-caution"><div class="callout-header">⚠️ CẢNH BÁO BẪY / CAUTION</div><div class="callout-content"><p><strong>Bối cảnh:</strong> Bộ định tuyến mạng truyền thông trên ô tô (Automotive Gateway). Nhận các gói tin CAN-Bus từ nhiều cụm cảm biến: Radar (trả về struct khoảng cách <code class="inline-code">RadarTarget</code>), Cảm biến tốc độ bánh xe (trả về float <code class="inline-code">WheelSpeed</code>), hoặc mã lỗi hệ thống (enum <code class="inline-code">ErrorCode</code>).</p><p><strong>Triệu chứng:</strong> Mã nguồn C truyền thống sử dụng con trỏ <code class="inline-code">void*</code> kết hợp biến cờ <code class="inline-code">int data_type</code>. Lỗi ép sai kiểu dữ liệu con trỏ (Invalid Pointer Cast) xảy ra thường xuyên khi có gói tin mới, dẫn tới hiện tượng đọc sai dữ liệu cảm biến khiến xe tự động phanh gấp khi đang chạy trên cao tốc.</p></div></div>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-7', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-7"><span class="tok-comment">// TRƯỚC (Lỗi): C-Style void* và out-parameter thiếu an toàn kiểu dữ liệu</span>
+<span class="tok-kw">enum</span> DataType { TYPE_RADAR, TYPE_SPEED, TYPE_ERROR };
+
+<span class="tok-kw">struct</span> LegacyCanMessage
+{
+    <span class="tok-kw">int</span> type;
+    <span class="tok-kw">void</span>* payload; <span class="tok-comment">// LỖI NGUY HIỂM: Mất toàn bộ thông tin kiểu dữ liệu tại compile-time</span>
+};
+
+<span class="tok-kw">void</span> processLegacyMessage(<span class="tok-kw">const</span> LegacyCanMessage&amp; msg)
+{
+    <span class="tok-kw">if</span> (msg.type == TYPE_RADAR)
+    {
+        <span class="tok-comment">// Ép kiểu liều lĩnh: Nếu bên phát truyền nhầm float mà ép sang RadarTarget* -&gt; UB!</span>
+        RadarTarget* target = <span class="tok-kw">reinterpret_cast</span>&lt;RadarTarget*&gt;(msg.payload);
+        applyEmergencyBrake(target-&gt;distance_m);
+    }
+}</code></pre></div>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-8', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-8"><span class="tok-comment">// SAU (Khắc phục): std::variant và Pattern Matching an toàn tuyệt đối với std::visit</span>
+<span class="tok-preproc">#include &lt;variant&gt;</span>
+<span class="tok-preproc">#include &lt;optional&gt;</span>
+<span class="tok-preproc">#include &lt;iostream&gt;</span>
+
+<span class="tok-kw">struct</span> RadarTarget
+{
+    <span class="tok-kw">float</span> distance_m;
+    <span class="tok-kw">float</span> relative_speed_mps;
+};
+
+<span class="tok-kw">struct</span> WheelSpeed
+{
+    <span class="tok-kw">float</span> kph;
+};
+
+<span class="tok-kw">enum</span> <span class="tok-kw">class</span> CanError
+{
+    ChecksumFailed,
+    BusTimeout
+};
+
+<span class="tok-comment">// Định nghĩa kiểu dữ liệu hợp nhất an toàn tại compile-time (Zero Heap Allocation)</span>
+<span class="tok-kw">using</span> CanPayload = <span class="tok-type">std::variant</span>&lt;RadarTarget, WheelSpeed, CanError&gt;;
+
+<span class="tok-comment">// Hàm giải mã an toàn trả về std::optional</span>
+<span class="tok-type">std::optional</span>&lt;CanPayload&gt; parseCanFrame(<span class="tok-type">uint32_t</span> can_id, <span class="tok-kw">const</span> <span class="tok-type">uint8_t</span>* raw_bytes, <span class="tok-type">size_t</span> len)
+{
+    <span class="tok-kw">if</span> (len == <span class="tok-num">0</span> || !raw_bytes)
+    {
+        <span class="tok-kw">return</span> <span class="tok-type">std::nullopt</span>; <span class="tok-comment">// Báo hiệu không có dữ liệu mà không cần mã lỗi ma thuật</span>
+    }
+
+    <span class="tok-kw">if</span> (can_id == <span class="tok-num">0x100</span>)
+    {
+        RadarTarget target{<span class="tok-num">25.4f</span>, -<span class="tok-num">1.2f</span>};
+        <span class="tok-kw">return</span> target;
+    }
+    <span class="tok-kw">else</span> <span class="tok-kw">if</span> (can_id == <span class="tok-num">0x200</span>)
+    {
+        WheelSpeed speed{<span class="tok-num">85.5f</span>};
+        <span class="tok-kw">return</span> speed;
+    }
+    <span class="tok-kw">return</span> CanError::ChecksumFailed;
+}
+
+<span class="tok-comment">// Xử lý gói tin bằng Pattern Matching (Visitor Pattern)</span>
+<span class="tok-kw">void</span> dispatchCanMessage(<span class="tok-kw">const</span> CanPayload&amp; payload)
+{
+    <span class="tok-type">std::visit</span>([](<span class="tok-kw">auto</span>&amp;&amp; arg)
+    {
+        <span class="tok-kw">using</span> T = <span class="tok-type">std::decay_t</span>&lt;<span class="tok-kw">decltype</span>(arg)&gt;;
+        <span class="tok-kw">if</span> <span class="tok-kw">constexpr</span> (<span class="tok-type">std::is_same_v</span>&lt;T, RadarTarget&gt;)
+        {
+            <span class="tok-type">std::cout</span> &lt;&lt; "Đã nhận Radar: Khoảng cách = " &lt;&lt; arg.distance_m &lt;&lt; "m\n";
+        }
+        <span class="tok-kw">else</span> <span class="tok-kw">if</span> <span class="tok-kw">constexpr</span> (<span class="tok-type">std::is_same_v</span>&lt;T, WheelSpeed&gt;)
+        {
+            <span class="tok-type">std::cout</span> &lt;&lt; "Đã nhận Tốc độ bánh xe = " &lt;&lt; arg.kph &lt;&lt; " km/h\n";
+        }
+        <span class="tok-kw">else</span> <span class="tok-kw">if</span> <span class="tok-kw">constexpr</span> (<span class="tok-type">std::is_same_v</span>&lt;T, CanError&gt;)
+        {
+            <span class="tok-type">std::cout</span> &lt;&lt; "Lỗi Bus CAN phát sinh!\n";
+        }
+    }, payload);
+}</code></pre></div>
+<div class="callout-box callout-tip"><div class="callout-header">💡 MẸO THỰC CHIẾN / TIP</div><div class="callout-content"><p><strong>Bài học rút ra &amp; Ranh giới ứng dụng:</strong></p><p>- <code class="inline-code">std::variant</code> lưu trữ dữ liệu trực tiếp bên trong vùng nhớ của nó (dựa trên <code class="inline-code">alignas</code> union nội bộ), hoàn toàn không cấp phát động trên Heap.</p><p>- Kết hợp <code class="inline-code">std::variant</code> với <code class="inline-code">std::visit</code> và <code class="inline-code">if constexpr</code> (Compile-Time Branching) đảm bảo 100% không bao giờ xảy ra lỗi ép sai kiểu (Type Mismatch) tại runtime, bảo vệ tuyệt đối an toàn cho hệ thống Automotive.</p></div></div>
+<hr>
+<h2 id="sec-6-structured-bindings-c17-17">6. Structured Bindings (C++17)</h2>
+<p>Cho phép giải nén (unpack) các phần tử từ <code class="inline-code">std::pair</code>, <code class="inline-code">std::tuple</code>, mảng tĩnh hoặc struct dữ liệu trực tiếp vào các biến riêng biệt một cách trong sáng:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-9', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-9"><span class="tok-preproc">#include &lt;tuple&gt;</span>
+<span class="tok-preproc">#include &lt;string&gt;</span>
+<span class="tok-preproc">#include &lt;map&gt;</span>
+<span class="tok-preproc">#include &lt;iostream&gt;</span>
+
+<span class="tok-kw">struct</span> GpsCoordinate
+{
+    <span class="tok-kw">double</span> latitude;
+    <span class="tok-kw">double</span> longitude;
+    <span class="tok-kw">float</span> altitude;
+};
+
+<span class="tok-kw">void</span> demoStructuredBindings()
+{
+    <span class="tok-comment">// 1. Giải nén struct:</span>
+    GpsCoordinate coord{<span class="tok-num">21.0285</span>, <span class="tok-num">105.8542</span>, <span class="tok-num">12.5f</span>};
+    <span class="tok-kw">auto</span> [lat, lon, alt] = coord; <span class="tok-comment">// lat, lon, alt trở thành các biến độc lập</span>
+
+    <span class="tok-comment">// 2. Duyệt map một cách thanh thoát:</span>
+    <span class="tok-type">std::map</span>&lt;<span class="tok-type">std::string</span>, <span class="tok-kw">int</span>&gt; sensorMap = {{"LiDAR", <span class="tok-num">1</span>}, {"Camera", <span class="tok-num">2</span>}};
+    <span class="tok-kw">for</span> (<span class="tok-kw">const</span> <span class="tok-kw">auto</span>&amp; [sensorName, sensorId] : sensorMap)
+    {
+        <span class="tok-type">std::cout</span> &lt;&lt; sensorName &lt;&lt; " -&gt; ID: " &lt;&lt; sensorId &lt;&lt; "\n";
+    }
+}</code></pre></div>
+<hr>
+<h2 id="sec-tài-liệu-tham-khảo-18">Tài Liệu Tham Khảo</h2>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Nguồn</th><th>Nội dung tham chiếu</th></tr></thead><tbody><tr><td><a href="https://en.cppreference.com/w/cpp/utility/move" target="_blank" rel="noopener noreferrer">cppreference: std::move</a></td><td>Move semantics, Cast lvalue sang rvalue reference</td></tr><tr><td><a href="https://en.cppreference.com/w/cpp/language/lambda" target="_blank" rel="noopener noreferrer">cppreference: Lambda expressions</a></td><td>Cú pháp, Capture modes, Generic Lambdas, Mutable</td></tr><tr><td><a href="https://en.cppreference.com/w/cpp/utility/optional" target="_blank" rel="noopener noreferrer">cppreference: std::optional</a></td><td>Nullable types an toàn, <code class="inline-code">value_or()</code>, <code class="inline-code">nullopt</code></td></tr><tr><td><a href="https://en.cppreference.com/w/cpp/utility/variant" target="_blank" rel="noopener noreferrer">cppreference: std::variant</a></td><td>Type-safe Unions, Pattern Matching với <code class="inline-code">std::visit</code></td></tr><tr><td><a href="https://en.cppreference.com/w/cpp/language/structured_binding" target="_blank" rel="noopener noreferrer">cppreference: Structured binding</a></td><td>Destructuring cho Pairs, Tuples, Aggregates</td></tr><tr><td><span class="doc-missing-badge" title="Chưa có tệp chương này">⏳ Effective Modern C++ — Item 1, 2, 3 (Bản dịch TV)</span></td><td>Cơ chế suy diễn kiểu với Template, <code class="inline-code">auto</code> và <code class="inline-code">decltype</code> (xem thêm <span class="doc-missing-badge" title="Chưa có tệp chương này">⏳ Item 2</span>, <span class="doc-missing-badge" title="Chưa có tệp chương này">⏳ Item 3</span>)</td></tr><tr><td><span class="doc-missing-badge" title="Chưa có tệp chương này">⏳ Effective Modern C++ — Item 14, 15 (Bản dịch TV)</span></td><td>Sử dụng <code class="inline-code">noexcept</code> và <code class="inline-code">constexpr</code> tối ưu hóa compile-time (xem thêm <span class="doc-missing-badge" title="Chưa có tệp chương này">⏳ Item 15</span>)</td></tr><tr><td><span class="doc-missing-badge" title="Chưa có tệp chương này">⏳ Effective Modern C++ — Item 23, 24, 25 (Bản dịch TV)</span></td><td>Hiểu rõ <code class="inline-code">std::move</code> vs <code class="inline-code">std::forward</code>, Universal References (xem thêm <span class="doc-missing-badge" title="Chưa có tệp chương này">⏳ Item 24</span>, <span class="doc-missing-badge" title="Chưa có tệp chương này">⏳ Item 25</span>)</td></tr><tr><td><span class="doc-missing-badge" title="Chưa có tệp chương này">⏳ Effective Modern C++ — Item 31, 32, 33, 34 (Bản dịch TV)</span></td><td>Tránh default capture mode, Init capture cho move, Generic Lambdas (xem thêm <span class="doc-missing-badge" title="Chưa có tệp chương này">⏳ Item 32</span>, <span class="doc-missing-badge" title="Chưa có tệp chương này">⏳ Item 33</span>, <span class="doc-missing-badge" title="Chưa có tệp chương này">⏳ Item 34</span>)</td></tr><tr><td><em>AUTOSAR C++14 Guidelines</em> — Rule A5-1-1 to A5-1-9</td><td>Tiêu chuẩn sử dụng <code class="inline-code">constexpr</code>, Lambda trong automotive embedded</td></tr></tbody></table></div>
+<hr>
+<h2 id="sec-bảng-tóm-tắt-tra-cứu-nhanh-cheatsheet-19">Bảng Tóm Tắt Tra Cứu Nhanh (Cheatsheet)</h2>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Tình Huống</th><th>Giải Pháp Modern C++</th></tr></thead><tbody><tr><td>Chuyển giao dữ liệu ảnh lớn (cv::Mat, vector)</td><td><code class="inline-code">std::move(obj)</code> — hoán đổi con trỏ <span class="complexity-badge">O(1)</span> thay vì sao chép sâu <span class="complexity-badge">O(N)</span></td></tr><tr><td>Bắt biến vào Lambda trong async task</td><td>Init-capture <code class="inline-code">[data = std::move(p)]</code> chống dangling reference</td></tr><tr><td>Hàm có thể không trả về giá trị</td><td><code class="inline-code">std::optional&lt;T&gt;</code> — kiểm tra bằng <code class="inline-code">has_value()</code> hoặc <code class="inline-code">value_or()</code></td></tr><tr><td>Dữ liệu có thể thuộc 1 trong nhiều kiểu</td><td><code class="inline-code">std::variant&lt;Ts...&gt;</code> + <code class="inline-code">std::visit()</code> pattern matching (Zero-heap)</td></tr><tr><td>Tính toán bảng giá trị cố định</td><td><code class="inline-code">constexpr</code> hàm/mảng — thực thi tại compile-time, zero runtime cost</td></tr><tr><td>Trích xuất nhanh key-value từ cặp hoặc struct</td><td><code class="inline-code">auto [key, val] = pair;</code> — Structured Bindings (C++17)</td></tr></tbody></table></div>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

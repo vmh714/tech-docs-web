@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Khóa Học Đào Tạo C++: Namespace, Preprocessor và Biểu Thức Lambda</title>
+    <meta name="doc-title" content="Khóa Học Đào Tạo C++: Namespace, Preprocessor và Biểu Thức Lambda">
+    <meta name="doc-tag" content="C++ Slide">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">C++ Slide</span>
+                <span class="doc-read-time">⏱️ ~13 phút đọc (2,339 từ)</span>
+            </div>
+            <h1 class="doc-main-title">Khóa Học Đào Tạo C++: Namespace, Preprocessor và Biểu Thức Lambda</h1>
+        </header>
+        <article class="doc-body">
+<h1 id="sec-khóa-học-đào-tạo-c-namespace-preprocessor-và-biểu-thức-lambda-1">Khóa Học Đào Tạo C++: Namespace, Preprocessor và Biểu Thức Lambda</h1>
+<hr>
+<h2 id="sec-nội-dung-bài-học-agenda-2">Nội Dung Bài Học (Agenda)</h2>
+<ol class="md-ol">
+<li><strong>Namespace</strong> (Không gian tên)</li>
+<li><strong>Preprocessor</strong> (Bộ tiền xử lý)</li>
+<li><strong>Lambda Expressions</strong> (Biểu thức Lambda)</li>
+</ol>
+<hr>
+<h2 id="sec-mục-tiêu-bài-học-3">Mục Tiêu Bài Học</h2>
+<p>Mục tiêu của bài học này giúp người học <strong>Hiểu</strong> và <strong>Biết cách sử dụng</strong>:</p>
+<ul class="md-list">
+<li><strong>Namespace</strong></li>
+<li><strong>Preprocessor</strong></li>
+<li><strong>Lambda expressions</strong></li>
+</ul>
+<hr>
+<h2 id="sec-phần-1-namespace-không-gian-tên-4">Phần 1: Namespace (Không Gian Tên)</h2>
+<hr>
+<h2 id="sec-namespace-nội-dung-chi-tiết-5">Namespace - Nội Dung Chi Tiết</h2>
+<ol class="md-ol">
+<li>Namespace là gì? (<em>What is namespace</em>)</li>
+<li>Cách sử dụng namespace (<em>How to use namespace</em>)</li>
+<li>Mở rộng namespace (<em>Extending namespaces</em>)</li>
+<li>Namespace vô danh (<em>Unnamed Namespaces</em>)</li>
+<li>Namespace lồng nhau (<em>Nested Namespaces</em>)</li>
+<li>Bí danh cho Namespace (<em>Namespace aliases</em>)</li>
+<li>Inline Namespace (<em>Inline Namespaces</em>)</li>
+</ol>
+<hr>
+<h2 id="sec-namespace-namespace-là-gì-6">Namespace - Namespace Là Gì?</h2>
+<ul class="md-list">
+<li><strong>Namespace</strong> trong C++ là một cơ chế giúp tổ chức và gom nhóm các thực thể mã nguồn lại với nhau, bao gồm: biến, hàm, lớp (class) và các namespace khác.</li>
+<li><strong>Mục đích chính</strong> của namespace là <strong>ngăn chặn xung đột tên</strong> (naming collisions) — rủi ro thường xảy ra khi dự án sử dụng nhiều thư viện khác nhau hoặc khi làm việc trong một codebase lớn có trùng tên định danh.</li>
+<li><strong>Cú pháp khai báo:</strong></li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-1"><span class="tok-kw">namespace</span> NamespaceName {
+    <span class="tok-comment">// Khai báo các biến, hàm, lớp, v.v.</span>
+}
+
+<span class="tok-kw">namespace</span> myNameSpace {
+    <span class="tok-kw">int</span> x = <span class="tok-num">10</span>;
+}</code></pre></div>
+<hr>
+<h2 id="sec-namespace-cách-sử-dụng-namespace-7">Namespace - Cách Sử Dụng Namespace</h2>
+<ul class="md-list">
+<li><strong>Khai báo một namespace:</strong></li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-2"><span class="tok-kw">namespace</span> myNamespace {
+    <span class="tok-kw">int</span> x = <span class="tok-num">10</span>;
+    <span class="tok-kw">int</span> myfunction() { <span class="tok-kw">return</span> <span class="tok-num">20</span>; }
+}</code></pre></div>
+<ul class="md-list">
+<li><strong>Truy cập các biến và hàm thông qua toán tử phạm vi <code class="inline-code">::</code>:</strong></li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-3"><span class="tok-type">std::cout</span> &lt;&lt; myNamespace::x;
+<span class="tok-type">std::cout</span> &lt;&lt; myNamespace::myfunction();</code></pre></div>
+<ul class="md-list">
+<li><strong>Truy cập bằng chỉ thị <code class="inline-code">using namespace</code>:</strong></li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-4', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-4"><span class="tok-kw">using</span> <span class="tok-kw">namespace</span> myNamespace;
+
+<span class="tok-type">std::cout</span> &lt;&lt; x;
+<span class="tok-type">std::cout</span> &lt;&lt; myfunction();</code></pre></div>
+<hr>
+<h2 id="sec-namespace-mở-rộng-namespace-8">Namespace - Mở Rộng Namespace</h2>
+<ul class="md-list">
+<li>Khai báo ban đầu:</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-5', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-5"><span class="tok-kw">namespace</span> myNamespace {
+    <span class="tok-kw">int</span> x = <span class="tok-num">10</span>;
+    <span class="tok-kw">int</span> myfunction() { <span class="tok-kw">return</span> <span class="tok-num">20</span>; }
+}</code></pre></div>
+<ul class="md-list">
+<li><strong>Mở rộng namespace</strong> (có thể định nghĩa thêm ở vị trí/file khác):</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-6', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-6"><span class="tok-kw">namespace</span> myNamespace {
+    <span class="tok-kw">int</span> y = <span class="tok-num">30</span>;
+}</code></pre></div>
+<ul class="md-list">
+<li><strong>Truy cập biến vừa được bổ sung:</strong></li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-7', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-7"><span class="tok-type">std::cout</span> &lt;&lt; myNamespace::y;</code></pre></div>
+<hr>
+<h2 id="sec-namespace-namespace-vô-danh-unnamed-namespaces-9">Namespace - Namespace Vô Danh (Unnamed Namespaces)</h2>
+<ul class="md-list">
+<li><strong>Namespace vô danh</strong> (hoặc anonymous namespace) là namespace không được đặt tên trong khai báo:</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-8', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-8"><span class="tok-kw">namespace</span> {
+    <span class="tok-kw">int</span> x = <span class="tok-num">10</span>;
+    <span class="tok-kw">int</span> myfunction() { <span class="tok-kw">return</span> <span class="tok-num">20</span>; }
+}</code></pre></div>
+<ul class="md-list">
+<li>Unnamed namespace được sử dụng để <strong>thay thế cho khai báo <code class="inline-code">static</code></strong> của biến/hàm toàn cục (giới hạn phạm vi truy cập trong file hiện tại).</li>
+<li>Có thể truy cập các thành phần trực tiếp hoặc qua toán tử <code class="inline-code">::</code>:</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-9', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-9"><span class="tok-type">std::cout</span> &lt;&lt; x;
+<span class="tok-type">std::cout</span> &lt;&lt; myfunction();
+
+<span class="tok-comment">// Hoặc:</span>
+<span class="tok-type">std::cout</span> &lt;&lt; ::x;
+<span class="tok-type">std::cout</span> &lt;&lt; ::myfunction();</code></pre></div>
+<hr>
+<h2 id="sec-namespace-namespace-lồng-nhau-nested-namespaces-10">Namespace - Namespace Lồng Nhau (Nested Namespaces)</h2>
+<ul class="md-list">
+<li>Các namespace có thể được lồng vào nhau — định nghĩa một namespace bên trong một namespace khác:</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-10', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-10"><span class="tok-kw">namespace</span> namespace_name1 {
+    <span class="tok-comment">// Mã khai báo</span>
+    <span class="tok-kw">namespace</span> namespace_name2 {
+        <span class="tok-comment">// Mã khai báo</span>
+    }
+}</code></pre></div>
+<ul class="md-list">
+<li>Ví dụ cụ thể:</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-11', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-11"><span class="tok-kw">namespace</span> myNamespace1 {
+    <span class="tok-kw">int</span> x = <span class="tok-num">1</span>;
+    <span class="tok-kw">namespace</span> myNamespace2 {
+        <span class="tok-kw">int</span> x = <span class="tok-num">2</span>;
+    }
+}</code></pre></div>
+<hr>
+<h2 id="sec-namespace-truy-cập-namespace-lồng-nhau-11">Namespace - Truy Cập Namespace Lồng Nhau</h2>
+<ul class="md-list">
+<li>Bạn có thể truy cập các thành phần của namespace lồng nhau bằng chỉ thị <code class="inline-code">using</code>:</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-12', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-12"><span class="tok-kw">using</span> <span class="tok-kw">namespace</span> myNamespace1::myNamespace2;
+<span class="tok-type">std::cout</span> &lt;&lt; x; <span class="tok-comment">// In ra 2</span></code></pre></div>
+<ul class="md-list">
+<li>Hoặc truy cập trực tiếp bằng chuỗi toán tử <code class="inline-code">::</code>:</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-13', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-13"><span class="tok-type">std::cout</span> &lt;&lt; myNamespace1::myNamespace2::x; <span class="tok-comment">// In ra 2</span></code></pre></div>
+<hr>
+<h2 id="sec-namespace-bí-danh-cho-namespace-namespace-aliases-12">Namespace - Bí Danh Cho Namespace (Namespace Aliases)</h2>
+<ul class="md-list">
+<li>Bạn có thể tạo <strong>bí danh</strong> (alias) cho tên namespace để code ngắn gọn và dễ sử dụng hơn.</li>
+<li><strong>Cú pháp:</strong></li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-14', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-14"><span class="tok-kw">namespace</span> new_name = current_name;</code></pre></div>
+<ul class="md-list">
+<li><strong>Ví dụ:</strong></li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-15', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-15"><span class="tok-comment">// Tạo bí danh</span>
+<span class="tok-kw">namespace</span> alias = myNamespace1::myNamespace2;
+
+<span class="tok-kw">int</span> main() {
+    <span class="tok-type">std::cout</span> &lt;&lt; alias::x &lt;&lt; <span class="tok-string">'\n'</span>;
+}</code></pre></div>
+<hr>
+<h2 id="sec-namespace-inline-namespaces-13">Namespace - Inline Namespaces</h2>
+<ul class="md-list">
+<li><strong>Inline namespace</strong> là namespace sử dụng từ khóa <code class="inline-code">inline</code> trong định nghĩa ban đầu.</li>
+<li>Đặc điểm: Các thành phần bên trong inline namespace được đối xử như thể chúng là thành phần thuộc về namespace cha/bao ngoài.</li>
+<li><strong>Cú pháp:</strong></li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-16', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-16"><span class="tok-kw">inline</span> <span class="tok-kw">namespace</span> namespace_name;</code></pre></div>
+<ul class="md-list">
+<li><strong>Ví dụ:</strong></li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-17', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-17"><span class="tok-kw">namespace</span> ns1 { 
+    <span class="tok-kw">inline</span> <span class="tok-kw">namespace</span> ns2 { 
+        <span class="tok-kw">inline</span> <span class="tok-kw">namespace</span> ns3 { 
+            <span class="tok-kw">int</span> var = <span class="tok-num">10</span>; 
+        } 
+    } <span class="tok-comment">// namespace ns2 </span>
+} <span class="tok-comment">// namespace ns1 </span></code></pre></div>
+<hr>
+<h2 id="sec-namespace-sử-dụng-inline-namespaces-14">Namespace - Sử Dụng Inline Namespaces</h2>
+<ul class="md-list">
+<li>Các thành phần của <code class="inline-code">ns3</code> có thể được truy cập trực tiếp như thể chúng là thành phần của <code class="inline-code">ns2</code> hoặc <code class="inline-code">ns1</code>:</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-18', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-18"><span class="tok-type">std::cout</span> &lt;&lt; ns1::var;      <span class="tok-comment">// In ra 10</span>
+<span class="tok-type">std::cout</span> &lt;&lt; ns1::ns2::var; <span class="tok-comment">// In ra 10</span></code></pre></div>
+<hr>
+<h2 id="sec-namespace-tóm-tắt-15">Namespace - Tóm Tắt</h2>
+<ul class="md-list">
+<li><strong>Mục đích chính:</strong> Tránh xung đột tên giữa các thư viện hoặc khối mã nguồn.</li>
+<li><strong>Mở rộng:</strong> Có thể mở rộng bằng cách khai báo nhiều khối <code class="inline-code">namespace</code> trùng tên ở nhiều nơi.</li>
+<li><strong>Unnamed Namespace:</strong> Không tên, có phạm vi hoạt động tương tự khai báo <code class="inline-code">static</code> nội bộ file.</li>
+<li><strong>Nested Namespace:</strong> Cho phép định nghĩa namespace bên trong namespace khác.</li>
+<li><strong>Alias:</strong> Dùng toán tử <code class="inline-code">=</code> để tạo tên viết tắt cho namespace.</li>
+<li><strong>Inline Namespace:</strong> Cho phép truy cập thành phần của namespace con như thể chúng thuộc namespace cha.</li>
+</ul>
+<hr>
+<h2 id="sec-phần-2-preprocessor-bộ-tiền-xử-lý-16">Phần 2: Preprocessor (Bộ Tiền Xử Lý)</h2>
+<hr>
+<h2 id="sec-preprocessor-nội-dung-chi-tiết-17">Preprocessor - Nội Dung Chi Tiết</h2>
+<ol class="md-ol">
+<li>Preprocessor là gì? (<em>What is Preprocessor</em>)</li>
+<li>Các chỉ thị tiền xử lý (<em>Preprocessor Directives</em>)</li>
+</ol>
+<hr>
+<h2 id="sec-preprocessor-preprocessor-là-gì-18">Preprocessor - Preprocessor Là Gì?</h2>
+<ul class="md-list">
+<li><strong>Bộ tiền xử lý (Preprocessor)</strong> là bước đầu tiên trong quá trình build một dự án C++, thực hiện xử lý mã nguồn <strong>trước khi</strong> nó được chuyển sang cho compiler (bộ biên dịch).</li>
+<li><strong>Nhiệm vụ chính:</strong> Chèn file header, biên dịch có điều kiện, mở rộng macro, v.v.</li>
+<li><strong>Lợi ích:</strong> Cho phép lập trình viên linh hoạt chọn lựa phần mã nguồn nào sẽ được đưa vào hoặc loại bỏ khỏi quá trình biên dịch.</li>
+</ul>
+<hr>
+<h2 id="sec-preprocessor-các-chỉ-thị-tiền-xử-lý-19">Preprocessor - Các Chỉ Thị Tiền Xử Lý</h2>
+<ul class="md-list">
+<li><strong>Chỉ thị tiền xử lý (Preprocessor Directives)</strong> là các dòng mã bắt đầu bằng dấu thăng (<code class="inline-code">#</code>).</li>
+<li>Mỗi chỉ thị thường nằm trên 1 dòng. Nếu muốn viết chỉ thị trên <strong>nhiều dòng</strong>, cần dùng ký tự gạch chéo ngược (<code class="inline-code">\</code>) ở cuối mỗi dòng.</li>
+</ul>
+<ul class="md-list">
+<li><strong>Ví dụ:</strong></li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-19', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-19"><span class="tok-preproc">#define IF(condition, then_clause) \</span>
+    <span class="tok-kw">if</span> (condition) { then_clause; }
+
+<span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-preproc">#define filename file.txt</span>
+
+IF(x &gt; <span class="tok-num">0</span>, y = x * <span class="tok-num">2</span>;) <span class="tok-comment">// Được mở rộng thành: if (x &gt; 0) { y = x * 2; }</span></code></pre></div>
+<hr>
+<h2 id="sec-preprocessor-bảng-các-chỉ-thị-phổ-biến-20">Preprocessor - Bảng Các Chỉ Thị Phổ Biến</h2>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Chỉ thị</th><th>Mục đích sử dụng</th></tr></thead><tbody><tr><td><code class="inline-code">#include</code></td><td>Nhúng/Chèn một file header vào mã nguồn.</td></tr><tr><td><code class="inline-code">#define</code></td><td>Tạo một hằng số biểu tượng hoặc một macro.</td></tr><tr><td><code class="inline-code">#undef</code></td><td>Hủy bỏ/Xóa một macro đã được định nghĩa trước đó.</td></tr><tr><td><code class="inline-code">#ifdef</code> / <code class="inline-code">#ifndef</code></td><td>Biên dịch có điều kiện dựa trên sự <strong>tồn tại</strong> hay <strong>không tồn tại</strong> của macro.</td></tr><tr><td><code class="inline-code">#if</code> / <code class="inline-code">#elif</code> / <code class="inline-code">#else</code> / <code class="inline-code">#endif</code></td><td>Biên dịch có điều kiện dựa trên <strong>giá trị của biểu thức</strong>.</td></tr><tr><td><code class="inline-code">#error</code></td><td>Dừng quá trình biên dịch và xuất ra một thông báo lỗi.</td></tr><tr><td><code class="inline-code">#warning</code></td><td>Hiển thị một cảnh báo trong quá trình biên dịch.</td></tr><tr><td><code class="inline-code">#pragma</code></td><td>Cung cấp các chỉ thị đặc thù riêng cho từng trình biên dịch.</td></tr></tbody></table></div>
+<hr>
+<h2 id="sec-preprocessor-tóm-tắt-21">Preprocessor - Tóm Tắt</h2>
+<ul class="md-list">
+<li>Preprocessor là <strong>bước xử lý đầu tiên</strong> trước biên dịch, đảm nhận các việc như chèn file, xử lý macro, biên dịch có điều kiện.</li>
+<li>Các chỉ thị bắt đầu bằng dấu <code class="inline-code">#</code>.</li>
+<li>Dùng ký tự <code class="inline-code">\</code> ở cuối dòng nếu muốn nối chỉ thị tiền xử lý xuống dòng tiếp theo.</li>
+</ul>
+<hr>
+<h2 id="sec-phần-3-biểu-thức-lambda-lambda-expressions-22">Phần 3: Biểu Thức Lambda (Lambda Expressions)</h2>
+<hr>
+<h2 id="sec-lambda-expressions-nội-dung-chi-tiết-23">Lambda Expressions - Nội Dung Chi Tiết</h2>
+<ol class="md-ol">
+<li>Biểu thức Lambda là gì? (<em>What is Lambda expressions</em>)</li>
+<li>Mệnh đề bắt biến (<em>Capture clause</em>)</li>
+<li>Danh sách tham số (<em>Parameters</em>)</li>
+<li>Kiểu trả về (<em>Return-type</em>)</li>
+</ol>
+<hr>
+<h2 id="sec-lambda-biểu-thức-lambda-là-gì-24">Lambda - Biểu Thức Lambda Là Gì?</h2>
+<ul class="md-list">
+<li>C++11 giới thiệu <strong>Biểu thức Lambda</strong> cho phép tạo các <strong>hàm ẩn danh (inline/anonymous functions)</strong> trực tiếp tại nơi sử dụng.</li>
+<li>Rất phù hợp cho các đoạn mã ngắn, dùng 1 lần, không cần thiết phải đặt tên hàm riêng biệt.</li>
+<li><strong>Cú pháp cơ bản nhất:</strong></li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-20', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-20">[](){ <span class="tok-comment">/* thân hàm */</span> }
+
+<span class="tok-kw">auto</span> lambda = [](){ <span class="tok-type">std::cout</span> &lt;&lt; "<span class="tok-kw">this</span> is Lambda"; };
+lambda(); <span class="tok-comment">// Gọi hàm lambda</span></code></pre></div>
+<hr>
+<h2 id="sec-lambda-mệnh-đề-bắt-biến-capture-clause-25">Lambda - Mệnh Đề Bắt Biến (Capture Clause)</h2>
+<ul class="md-list">
+<li>Lambda mạnh hơn hàm thông thường ở chỗ nó có thể <strong>truy cập vào các biến thuộc phạm vi bao ngoài (enclosing scope)</strong> thông qua Mệnh đề bắt biến (Capture clause).</li>
+<li><strong>Cú pháp:</strong></li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-21', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-21">[ capture_clause ] ( parameters ) { <span class="tok-comment">/* thân hàm */</span> }
+
+[&amp;]() { <span class="tok-comment">/* thân hàm */</span> }
+[=]() { <span class="tok-comment">/* thân hàm */</span> }
+[a, &amp;b]() { <span class="tok-comment">/* thân hàm */</span> }</code></pre></div>
+<hr>
+<h2 id="sec-lambda-các-chi-bắt-biến-thường-dùng-26">Lambda - Các Chi Bắt Biến Thường Dùng</h2>
+<ul class="md-list">
+<li><code class="inline-code">[&amp;]</code> : Bắt <strong>tất cả</strong> các biến bên ngoài theo <strong>tham chiếu</strong> (reference).</li>
+<li><code class="inline-code">[=]</code> : Bắt <strong>tất cả</strong> các biến bên ngoài theo <strong>giá trị</strong> (value - sao chép).</li>
+<li><code class="inline-code">[a, &amp;b]</code> : Bắt biến <code class="inline-code">a</code> theo <strong>giá trị</strong> và biến <code class="inline-code">b</code> theo <strong>tham chiếu</strong>.</li>
+</ul>
+<p><strong>Ví dụ:</strong></p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-22', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-22"><span class="tok-kw">int</span> a = <span class="tok-num">1</span>; 
+<span class="tok-kw">int</span> b = <span class="tok-num">2</span>; <span class="tok-comment">// Khai báo a = 1, b = 2</span>
+
+<span class="tok-comment">// 1. Bắt theo tham chiếu</span>
+[&amp;](){ a++; b++; }; <span class="tok-comment">// Sau khi chạy: a = 2, b = 3</span>
+
+<span class="tok-comment">// 2. Bắt theo giá trị </span>
+[=](){ <span class="tok-comment">/* a và b chỉ được đọc, không thể thay đổi giá trị gốc */</span> };
+
+<span class="tok-comment">// 3. Kết hợp</span>
+[a, &amp;b](){ <span class="tok-comment">/* a là bản sao (đọc), b là tham chiếu (có thể chỉnh sửa) */</span> };</code></pre></div>
+<hr>
+<h2 id="sec-lambda-tham-số-parameters-27">Lambda - Tham Số (Parameters)</h2>
+<ul class="md-list">
+<li>Tương tự hàm thông thường, biểu thức Lambda có thể nhận các tham số đầu vào để xử lý dữ liệu.</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-23', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-23">[capture_clause](parameter1, parameter2, ...) {
+    <span class="tok-comment">// thân hàm</span>
+}</code></pre></div>
+<ul class="md-list">
+<li><strong>Ví dụ:</strong></li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-24', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-24"><span class="tok-kw">auto</span> add = [](<span class="tok-kw">int</span> a, <span class="tok-kw">int</span> b) { 
+    <span class="tok-type">std::cout</span> &lt;&lt; a + b; 
+}; <span class="tok-comment">// Lambda nhận 2 tham số số nguyên a và b</span>
+
+add(<span class="tok-num">5</span>, <span class="tok-num">3</span>); <span class="tok-comment">// Gọi lambda với đối số 5 và 3 -&gt; In ra 8</span></code></pre></div>
+<hr>
+<h2 id="sec-lambda-tính-năng-nâng-cao-của-tham-số-28">Lambda - Tính Năng Nâng Cao Của Tham Số</h2>
+<ul class="md-list">
+<li><strong>Kiểu dữ liệu:</strong> Khai báo tường minh kiểu dữ liệu như hàm bình thường.</li>
+<li><strong>Giá trị mặc định (từ C++14):</strong> Có thể gán giá trị mặc định cho tham số.</li>
+<li><strong>Truyền tham chiếu:</strong> Sử dụng ký tự <code class="inline-code">&amp;</code> trước tên tham số.</li>
+<li><strong>Suy luận kiểu (từ C++14):</strong> Sử dụng từ khóa <code class="inline-code">auto</code> để trình biên dịch tự suy luận kiểu của tham số.</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-25', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-25"><span class="tok-kw">auto</span> lambda = [](<span class="tok-kw">auto</span> val, <span class="tok-kw">int</span>&amp; ref, <span class="tok-kw">int</span> def = <span class="tok-num">10</span>) {
+    ref += val; <span class="tok-comment">// Thay đổi giá trị gốc của biến ref</span>
+    <span class="tok-type">std::cout</span> &lt;&lt; ref + def &lt;&lt; <span class="tok-type">std::endl</span>;
+};
+
+<span class="tok-kw">int</span> b = <span class="tok-num">3</span>;
+lambda(<span class="tok-num">7</span>, b);   <span class="tok-comment">// In ra 20 (ref = 3 + 7 = 10, def dùng giá trị mặc định 10 -&gt; 10 + 10 = 20)</span>
+<span class="tok-type">std::cout</span> &lt;&lt; b; <span class="tok-comment">// In ra 10 (vì b đã bị thay đổi qua tham chiếu ref)</span></code></pre></div>
+<hr>
+<h2 id="sec-lambda-kiểu-trả-về-return-type-29">Lambda - Kiểu Trả Về (Return Type)</h2>
+<ul class="md-list">
+<li>Lambda có thể trả về giá trị như một hàm bình thường.</li>
+<li><strong>Cú pháp tường minh:</strong></li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-26', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-26">[ capture_clause ] ( parameters ) -&gt; return_type {   
+    <span class="tok-comment">// Thân hàm </span>
+}; 
+
+<span class="tok-comment">// Ví dụ:</span>
+[](<span class="tok-kw">int</span> a, <span class="tok-kw">int</span> b) -&gt; <span class="tok-kw">int</span> {   
+    <span class="tok-kw">return</span> a + b;
+}; </code></pre></div>
+<hr>
+<h2 id="sec-lambda-cách-xác-định-kiểu-trả-về-30">Lambda - Cách Xác Định Kiểu Trả Về</h2>
+<ul class="md-list">
+<li><strong>Suy luận tự động (Implicitly deduced):</strong> Trình biên dịch sẽ tự động xác định kiểu trả về dựa trên câu lệnh <code class="inline-code">return</code> trong thân hàm.</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-27', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-27"><span class="tok-kw">auto</span> add = [](<span class="tok-kw">int</span> a, <span class="tok-kw">int</span> b) { <span class="tok-kw">return</span> a + b; }; <span class="tok-comment">// Tự suy luận kiểu trả về là int</span></code></pre></div>
+<ul class="md-list">
+<li><strong>Khai báo tường minh (Explicitly specified):</strong> Sử dụng toán tử <code class="inline-code"> ➔ </code> theo sau bởi kiểu dữ liệu mong muốn.</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-28', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-28"><span class="tok-kw">auto</span> divide = [](<span class="tok-kw">double</span> a, <span class="tok-kw">double</span> b) -&gt; <span class="tok-kw">double</span> {
+    <span class="tok-kw">if</span> (b == <span class="tok-num">0</span>) {
+        <span class="tok-kw">return</span> <span class="tok-num">0.0</span>; <span class="tok-comment">// Trả về 0.0 nếu chia cho 0</span>
+    } <span class="tok-kw">else</span> {
+        <span class="tok-kw">return</span> a / b; 
+    }
+};</code></pre></div>
+<hr>
+<h2 id="sec-lambda-tóm-tắt-31">Lambda - Tóm Tắt</h2>
+<ul class="md-list">
+<li><strong>Biểu thức Lambda</strong> là cách ngắn gọn để định nghĩa một hàm ẩn danh (không tên) ngay tại nơi sử dụng. Về bản chất, nó là một <em>function object</em>.</li>
+<li><strong>Capture clause</strong> hỗ trợ 3 cơ chế: <code class="inline-code">[=]</code> (giá trị), <code class="inline-code">[&amp;]</code> (tham chiếu) hoặc kết hợp cả hai.</li>
+<li><strong>Parameters</strong> hỗ trợ giá trị mặc định, tham chiếu và từ khóa <code class="inline-code">auto</code> (C++14).</li>
+<li><strong>Return-type</strong> có thể tự động suy luận hoặc khai báo tường minh qua toán tử <code class="inline-code"> ➔ </code>.</li>
+</ul>
+<hr>
+<h2 id="sec-tóm-tắt-tổng-quan-bài-học-32">Tóm Tắt Tổng Quan Bài Học</h2>
+<ul class="md-list">
+<li><strong>Namespace:</strong> Định nghĩa; Cách dùng; Mở rộng; Unnamed namespace; Nested namespace; Namespace alias; Inline namespace.</li>
+<li><strong>Preprocessor:</strong> Định nghĩa; Các chỉ thị tiền xử lý (<code class="inline-code">#define</code>, <code class="inline-code">#include</code>, <code class="inline-code">#ifdef</code>, ...).</li>
+<li><strong>Lambda Expressions:</strong> Định nghĩa; Mệnh đề bắt biến (Capture clause); Tham số; Kiểu trả về.</li>
+</ul>
+<hr>
+<h2 id="sec-phụ-lục-tóm-tắt-cấu-trúc-structure-summary-33">Phụ Lục: Tóm Tắt Cấu Trúc (Structure Summary)</h2>
+<ul class="md-list">
+<li><strong>Structure (struct)</strong> là kiểu dữ liệu do người dùng tự định nghĩa, cho phép kết hợp nhiều mục dữ liệu thuộc các kiểu khác nhau.</li>
+<li>Sử dụng toán tử chấm <code class="inline-code">.</code> để truy cập các thành phần của struct.</li>
+<li>Sử dụng toán tử mũi tên <code class="inline-code"> ➔ </code> để truy cập các thành phần thông qua con trỏ struct.</li>
+</ul>
+<hr>
+<h2 id="sec-tài-liệu-tham-khảo-34">Tài Liệu Tham Khảo</h2>
+<ul class="md-list">
+<li><a href="https://www.geeksforgeeks.org/namespace-in-c/" target="_blank" rel="noopener noreferrer">GeeksforGeeks - Namespace in C++</a></li>
+<li><a href="https://www.geeksforgeeks.org/cpp-inline-namespaces-and-usage-of-the-using-directive-inside-namespaces" target="_blank" rel="noopener noreferrer">GeeksforGeeks - C++ Inline Namespaces</a></li>
+<li><a href="https://www.geeksforgeeks.org/cpp-preprocessors-and-directives/" target="_blank" rel="noopener noreferrer">GeeksforGeeks - C++ Preprocessors and Directives</a></li>
+<li><a href="https://cplusplus.com/doc/tutorial/preprocessor/" target="_blank" rel="noopener noreferrer">cplusplus.com - Preprocessor directives</a></li>
+<li><a href="https://www.geeksforgeeks.org/lambda-expression-in-c/" target="_blank" rel="noopener noreferrer">GeeksforGeeks - Lambda Expression in C++</a></li>
+</ul>
+<hr>
+<h3 id="sec-xin-cảm-ơn-35">XIN CẢM ƠN!</h3>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

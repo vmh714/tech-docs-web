@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Khóa Học Lập Trình C++: Hàm Ảo Thuần Túy và Lớp Trừu Tượng (Pure Virtual Function &amp; Abstract Class)</title>
+    <meta name="doc-title" content="Khóa Học Lập Trình C++: Hàm Ảo Thuần Túy và Lớp Trừu Tượng (Pure Virtual Function &amp; Abstract Class)">
+    <meta name="doc-tag" content="C++ Slide">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">C++ Slide</span>
+                <span class="doc-read-time">⏱️ ~10 phút đọc (1,735 từ)</span>
+            </div>
+            <h1 class="doc-main-title">Khóa Học Lập Trình C++: Hàm Ảo Thuần Túy và Lớp Trừu Tượng (Pure Virtual Function &amp; Abstract Class)</h1>
+        </header>
+        <article class="doc-body">
+<p>Chắc chắn rồi! Dưới đây là nội dung bài giảng đã được chuyển đổi sang định dạng Markdown chuẩn, dịch sang tiếng Việt một cách rành mạch, chuyên nghiệp và mang tính sư phạm.</p>
+<hr>
+<h1 id="sec-khóa-học-lập-trình-c-hàm-ảo-thuần-túy-và-lớp-trừu-tượng-pure-virtual-function-abstract-class-1">Khóa Học Lập Trình C++: Hàm Ảo Thuần Túy và Lớp Trừu Tượng (Pure Virtual Function &amp; Abstract Class)</h1>
+<h2 id="sec-mục-tiêu-bài-học-lesson-objectives-2">Mục Tiêu Bài Học (Lesson Objectives)</h2>
+<p>Sau khi hoàn thành bài học này, bạn sẽ:</p>
+<ul class="md-list">
+<li><strong>Hiểu rõ về Tính đa hình (Polymorphism)</strong> trong Lập trình hướng đối tượng (OOP).</li>
+<li><strong>Hiểu rõ về Tính trừu tượng (Abstraction)</strong> trong Lập trình hướng đối tượng (OOP).</li>
+</ul>
+<hr>
+<h2 id="sec-phần-1-tính-đa-hình-polymorphism-3">Phần 1: Tính Đa Hình (Polymorphism)</h2>
+<h2 id="sec-nội-dung-phần-1-agenda-4">Nội Dung Phần 1 (Agenda)</h2>
+<ul class="md-list">
+<li>Các loại đa hình (Types of Polymorphism)</li>
+<li>Nạp chồng (Overloading) &amp; Ghi đè (Overriding)</li>
+<li>Hàm ảo (Virtual function)</li>
+<li>Bảng hàm ảo (Virtual table - <code class="inline-code">vtable</code>)</li>
+</ul>
+<h2 id="sec-các-loại-đa-hình-type-of-polymorphism-5">Các Loại Đa Hình (Type of Polymorphism)</h2>
+<p>Trong C++, tính đa hình được chia làm hai loại chính:</p>
+<ol class="md-ol">
+<li><strong>Đa hình tĩnh (Static Polymorphism):</strong></li>
+</ol>
+<ul class="md-list">
+<li>Còn được gọi là <strong>Liên kết sớm (Early binding)</strong> hoặc <strong>Đa hình tại thời điểm biên dịch (Compile-time polymorphism)</strong>.</li>
+<li>Địa chỉ hàm và bộ nhớ được xác định/cấp phát ngay tại thời điểm biên dịch chương trình.</li>
+<li><em>Ví dụ:</em> Nạp chồng hàm (Function Overloading), Nạp chồng toán tử (Operator Overloading).</li>
+</ul>
+<ol class="md-ol">
+<li><strong>Đa hình động (Dynamic Polymorphism):</strong></li>
+</ol>
+<ul class="md-list">
+<li>Còn được gọi là <strong>Liên kết muộn (Late binding)</strong> hoặc <strong>Đa hình tại thời điểm chạy (Run-time polymorphism)</strong>.</li>
+<li>Việc gọi hàm sẽ được quyết định tại thời điểm chương trình thực thi (Run-time).</li>
+<li><em>Ví dụ:</em> Ghi đè hàm (Function Overriding) kết hợp với Hàm ảo (Virtual function).</li>
+</ul>
+<h2 id="sec-nạp-chồng-phương-thức-method-overloading-6">Nạp Chồng Phương Thức (Method Overloading)</h2>
+<ul class="md-list">
+<li><strong>Khái niệm:</strong> Hiện tượng một lớp xuất hiện nhiều phương thức <strong>cùng tên</strong> nhưng <strong>khác nhau</strong> về:</li>
+<li>Số lượng tham số.</li>
+<li>Kiểu dữ liệu của tham số.</li>
+<li>Thứ tự của các tham số.</li>
+<li>Đây là một dạng của <strong>Đa hình tĩnh</strong>.</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-1"><span class="tok-kw">class</span> Calculator {
+<span class="tok-kw">public</span>:
+    <span class="tok-comment">// Nạp chồng phương thức add</span>
+    <span class="tok-kw">int</span> add(<span class="tok-kw">int</span> a, <span class="tok-kw">int</span> b) { 
+        <span class="tok-kw">return</span> a + b; 
+    }
+    
+    <span class="tok-kw">double</span> add(<span class="tok-kw">double</span> a, <span class="tok-kw">double</span> b) { 
+        <span class="tok-kw">return</span> a + b; 
+    }
+    
+    <span class="tok-kw">int</span> add(<span class="tok-kw">int</span> a, <span class="tok-kw">int</span> b, <span class="tok-kw">int</span> c) { 
+        <span class="tok-kw">return</span> a + b + c; 
+    }
+};</code></pre></div>
+<h2 id="sec-ghi-đè-phương-thức-method-overriding-7">Ghi Đè Phương Thức (Method Overriding)</h2>
+<ul class="md-list">
+<li><strong>Khái niệm:</strong> Ghi đè phương thức <strong>không thể</strong> thực hiện trong cùng một lớp. Hiện tượng này yêu cầu mối quan hệ kế thừa giữa <strong>Lớp cơ sở (Base class)</strong> và <strong>Lớp dẫn xuất (Derived class)</strong>.</li>
+<li><strong>Quy tắc:</strong> Hàm được định nghĩa lại ở lớp dẫn xuất phải có <strong>chữ ký hàm (signature) giống hệt</strong> với hàm ở lớp cơ sở:</li>
+<li>Cùng tên hàm.</li>
+<li>Cùng danh sách tham số.</li>
+<li>Cùng kiểu trả về.</li>
+</ul>
+<h2 id="sec-từ-khóa-chỉ-định-final-final-specifier-8">Từ Khóa Chỉ Định <code class="inline-code">final</code> (Final Specifier)</h2>
+<ul class="md-list">
+<li>Từ khóa <code class="inline-code">final</code> (được giới thiệu từ C++11) được sử dụng để yêu cầu trình biên dịch <strong>ngăn chặn việc ghi đè hàm</strong> hoặc <strong>ngăn chặn kế thừa lớp</strong>.</li>
+<li>Nếu người dùng cố tình ghi đè một phương thức hoặc kế thừa một lớp đã được đánh dấu là <code class="inline-code">final</code>, trình biên dịch sẽ báo lỗi (<code class="inline-code">Compile error</code>).</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-2"><span class="tok-kw">class</span> Base {
+<span class="tok-kw">public</span>:
+    <span class="tok-kw">virtual</span> <span class="tok-kw">void</span> show() final; <span class="tok-comment">// Không cho phép lớp con ghi đè hàm này</span>
+};
+
+<span class="tok-kw">class</span> Target final { <span class="tok-comment">// Không cho phép lớp khác kế thừa lớp này</span>
+};</code></pre></div>
+<h2 id="sec-nạp-chồng-toán-tử-operator-overloading-9">Nạp Chồng Toán Tử (Operator Overloading)</h2>
+<ul class="md-list">
+<li><strong>Khái niệm:</strong> Là quá trình định nghĩa lại các toán tử đã có để chúng thể hiện các hành vi khác nhau khi làm việc với các đối tượng dữ liệu tự định nghĩa (User-defined types).</li>
+<li><strong>Lưu ý:</strong> Chỉ những toán tử <strong>đã tồn tại sẵn</strong> trong C++ mới có thể được nạp chồng (không thể tự tạo ra toán tử mới).</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-3"><span class="tok-kw">class</span> Complex {
+<span class="tok-kw">private</span>:
+    <span class="tok-kw">double</span> real, imag;
+<span class="tok-kw">public</span>:
+    Complex(<span class="tok-kw">double</span> r = <span class="tok-num">0</span>, <span class="tok-kw">double</span> i = <span class="tok-num">0</span>) : real(r), imag(i) {}
+    
+    <span class="tok-comment">// Nạp chồng toán tử cộng (+)</span>
+    Complex <span class="tok-kw">operator</span> + (<span class="tok-kw">const</span> Complex&amp; obj) {
+        <span class="tok-kw">return</span> Complex(real + obj.real, imag + obj.imag);
+    }
+};</code></pre></div>
+<h2 id="sec-hàm-ảo-virtual-function-10">Hàm Ảo (Virtual Function)</h2>
+<ul class="md-list">
+<li><strong>Khái niệm:</strong> Hàm ảo là một hàm thành viên đặc biệt trong lớp cơ sở. Khi được gọi thông qua con trỏ hoặc tham chiếu của lớp cơ sở, chương trình sẽ tự động tìm và thực thi phiên bản hàm ở <strong>lớp con kế thừa gần nhất (most-derived version)</strong>.</li>
+<li><strong>Điều kiện ghi đè hợp lệ:</strong> Hàm ở lớp dẫn xuất phải trùng khớp hoàn toàn về <strong>chữ ký hàm</strong> (Tên, danh sách tham số, tính đóng đóng hằng <code class="inline-code">const</code>) và <strong>kiểu trả về</strong> so với hàm ảo ở lớp cơ sở. Các hàm như vậy được gọi là hàm ghi đè (<em>overrides</em>).</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-4', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-4"><span class="tok-kw">class</span> Animal {
+<span class="tok-kw">public</span>:
+    <span class="tok-kw">virtual</span> <span class="tok-kw">void</span> makeSound() {
+        <span class="tok-type">std::cout</span> &lt;&lt; "Phát ra âm thanh chung...\n";
+    }
+};
+
+<span class="tok-kw">class</span> Dog : <span class="tok-kw">public</span> Animal {
+<span class="tok-kw">public</span>:
+    <span class="tok-kw">void</span> makeSound() <span class="tok-kw">override</span> { <span class="tok-comment">// Ghi đè hàm ảo của lớp cha</span>
+        <span class="tok-type">std::cout</span> &lt;&lt; "Gâu gâu!\n";
+    }
+};</code></pre></div>
+<h2 id="sec-hàm-hủy-ảo-virtual-destructors-11">Hàm Hủy Ảo (Virtual Destructors)</h2>
+<ul class="md-list">
+<li><strong>Vấn đề:</strong> Việc giải phóng (sử dụng toán tử <code class="inline-code">delete</code>) một đối tượng của lớp dẫn xuất thông qua một con trỏ kiểu lớp cơ sở <strong>không có hàm hủy ảo</strong> sẽ dẫn đến <strong>Hành vi không xác định (Undefined Behavior)</strong> — thường gây ra hiện tượng rò rỉ bộ nhớ (Memory Leak).</li>
+<li><strong>Giải pháp:</strong> Khai báo hàm hủy của lớp cơ sở là một <strong>Hàm hủy ảo (<code class="inline-code">virtual destructor</code>)</strong>.</li>
+<li><strong>Nguyên tắc vàng:</strong> Khi thiết kế một lớp có sử dụng tính kế thừa, bạn <strong>luôn luôn nên khai báo hàm hủy của lớp cơ sở là <code class="inline-code">virtual</code></strong>.</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-5', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-5"><span class="tok-kw">class</span> Base {
+<span class="tok-kw">public</span>:
+    <span class="tok-kw">virtual</span> ~Base() { 
+        <span class="tok-comment">// Hàm hủy ảo giúp hủy đúng thứ tự từ Con -&gt; Cha</span>
+    }
+};</code></pre></div>
+<h2 id="sec-bảng-hàm-ảo-virtual-table-vtable-12">Bảng Hàm Ảo (Virtual Table - <code class="inline-code">vtable</code>)</h2>
+<ul class="md-list">
+<li><strong>Cơ chế hoạt động:</strong></li>
+<li>Để triển khai liên kết muộn (Late binding), C++ sử dụng một bảng tra cứu được gọi là <strong>Virtual Table (vtable)</strong>.</li>
+<li>Mỗi lớp có chứa hàm ảo sẽ sở hữu một <code class="inline-code">vtable</code> chứa các con trỏ trỏ tới địa chỉ của các hàm ảo tương ứng.</li>
+<li>Các đối tượng của lớp đó sẽ chứa một con trỏ ẩn gọi là <strong><code class="inline-code">vptr</code> (virtual pointer)</strong> trỏ tới <code class="inline-code">vtable</code> của lớp mình.</li>
+<li>Khi hàm ảo được gọi tại runtime, chương trình sẽ thông qua <code class="inline-code">vptr</code> để tra cứu trong <code class="inline-code">vtable</code> và thi hành chính xác hàm của lớp tương ứng.</li>
+</ul>
+<hr>
+<h2 id="sec-phần-2-tính-trừu-tượng-abstraction-13">Phần 2: Tính Trừu Tượng (Abstraction)</h2>
+<h2 id="sec-nội-dung-phần-2-agenda-14">Nội Dung Phần 2 (Agenda)</h2>
+<ul class="md-list">
+<li>Hàm ảo thuần túy (Pure virtual function)</li>
+<li>Lớp trừu tượng (Abstract class)</li>
+<li>Hiện tượng cắt gọt đối tượng (Object slicing)</li>
+<li>Ép kiểu động (<code class="inline-code">dynamic_cast</code>)</li>
+</ul>
+<h2 id="sec-hàm-ảo-thuần-túy-pure-virtual-function-15">Hàm Ảo Thuần Túy (Pure Virtual Function)</h2>
+<ul class="md-list">
+<li><strong>Khái niệm:</strong> Hàm ảo thuần túy (còn gọi là <em>Abstract function</em>) là một hàm ảo <strong>không có phần định nghĩa (thân hàm)</strong> ở lớp cơ sở.</li>
+<li>Khai báo bằng từ khóa <code class="inline-code">virtual</code> ở đầu và kết thúc bằng cú pháp <code class="inline-code">= 0</code>.</li>
+<li><strong>Cú pháp:</strong></li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-6', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-6"><span class="tok-kw">virtual</span> <span class="tok-kw">void</span> display() = <span class="tok-num">0</span>;</code></pre></div>
+<h2 id="sec-lớp-trừu-tượng-abstract-class-16">Lớp Trừu Tượng (Abstract Class)</h2>
+<ul class="md-list">
+<li><strong>Định nghĩa:</strong> Lớp trừu tượng là lớp có chứa <strong>ít nhất một hàm ảo thuần túy</strong>.</li>
+<li><strong>Mục đích:</strong> Được sử dụng để định nghĩa một <strong>Giao diện (Interface)</strong> chung cho các lớp con kế thừa.</li>
+<li><strong>Quy tắc quan trọng:</strong></li>
+<li><strong>Không thể</strong> khởi tạo trực tiếp đối tượng từ một lớp trừu tượng (ví dụ: <code class="inline-code">AbstractClass obj;</code> sẽ bị lỗi biên dịch).</li>
+<li>Các lớp con kế thừa từ Lớp trừu tượng <strong>bắt buộc phải ghi đè và định nghĩa</strong> tất cả các hàm ảo thuần túy. Nếu không, lớp con đó cũng sẽ bị xem là lớp trừu tượng.</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-7', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-7"><span class="tok-comment">// Lớp trừu tượng Shape</span>
+<span class="tok-kw">class</span> Shape {
+<span class="tok-kw">public</span>:
+    <span class="tok-comment">// Hàm ảo thuần túy</span>
+    <span class="tok-kw">virtual</span> <span class="tok-kw">void</span> draw() = <span class="tok-num">0</span>; 
+};
+
+<span class="tok-kw">class</span> Circle : <span class="tok-kw">public</span> Shape {
+<span class="tok-kw">public</span>:
+    <span class="tok-comment">// Bắt buộc phải định nghĩa hàm ảo thuần túy draw()</span>
+    <span class="tok-kw">void</span> draw() <span class="tok-kw">override</span> {
+        <span class="tok-comment">// Vẽ hình tròn</span>
+    }
+};</code></pre></div>
+<h2 id="sec-cắt-gọt-đối-tượng-object-slicing-17">Cắt Gọt Đối Tượng (Object Slicing)</h2>
+<ul class="md-list">
+<li><strong>Khái niệm:</strong> Hiện tượng cắt gọt đối tượng xảy ra khi bạn gán một đối tượng thuộc lớp dẫn xuất (lớp con) cho một biến thuộc lớp cơ sở (lớp cha) theo cơ chế <strong>truyền bằng giá trị (pass-by-value)</strong>.</li>
+<li><strong>Hệ quả:</strong> Phần dữ liệu và các phương thức riêng biệt của lớp con sẽ bị <strong>&quot;cắt gọt&quot; (sliced off) và biến mất</strong>, chỉ còn lại phần thuộc về lớp cha.</li>
+<li><strong>Cách khắc phục:</strong> Sử dụng <strong>Con trỏ (Pointer)</strong> hoặc <strong>Tham chiếu (Reference)</strong> của lớp cơ sở thay vì gán trực tiếp giá trị.</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-8', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-8">Derived derivedObj;
+Base baseObj = derivedObj; <span class="tok-comment">// Hiện tượng Object Slicing xảy ra ở đây!</span></code></pre></div>
+<h2 id="sec-ép-kiểu-động-dynamic_cast-18">Ép Kiểu Động (<code class="inline-code">dynamic_cast</code>)</h2>
+<ul class="md-list">
+<li>Để khắc phục các vấn đề liên quan đến việc mất mát thông tin kiểu dữ liệu (như khi bị cắt gọt đối tượng hoặc làm việc với con trỏ lớp cơ sở), C++ cung cấp toán tử ép kiểu <strong><code class="inline-code">dynamic_cast</code></strong>.</li>
+<li><code class="inline-code">dynamic_cast</code> được sử dụng để chuyển đổi con trỏ/tham chiếu an toàn trong cây kế thừa tại thời điểm thực thi (Run-time Downcasting).</li>
+<li>Nếu ép kiểu con trỏ không thành công, <code class="inline-code">dynamic_cast</code> sẽ trả về <code class="inline-code">nullptr</code>.</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-9', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-9">Base* basePtr = <span class="tok-kw">new</span> Derived();
+<span class="tok-comment">// Ép kiểu an toàn từ con trỏ Base* sang Derived*</span>
+Derived* derivedPtr = <span class="tok-kw">dynamic_cast</span>&lt;Derived*&gt;(basePtr);
+
+<span class="tok-kw">if</span> (derivedPtr != <span class="tok-kw">nullptr</span>) {
+    <span class="tok-comment">// Ép kiểu thành công, gọi các phương thức riêng của Derived</span>
+}</code></pre></div>
+<hr>
+<h2 id="sec-tài-liệu-tham-khảo-references-19">Tài Liệu Tham Khảo (References)</h2>
+<ul class="md-list">
+<li><a href="https://www.learncpp.com/" target="_blank" rel="noopener noreferrer">LearnCpp.com - C++ Virtual Functions &amp; Abstract Classes</a></li>
+</ul>
+<hr>
+<h2 id="sec-tóm-tắt-bài-học-lesson-summary-20">Tóm Tắt Bài Học (Lesson Summary)</h2>
+<ol class="md-ol">
+<li><strong>Tính đa hình (Polymorphism) &amp; Tính trừu tượng (Abstraction)</strong> là hai trụ cột quan trọng trong OOP.</li>
+<li><strong>Early binding</strong> (Xử lý lúc Compile-time) vs <strong>Late binding</strong> (Xử lý lúc Run-time).</li>
+<li><strong>Hàm ảo (<code class="inline-code">virtual</code>)</strong> cho phép ghi đè phương thức; <strong>Hàm ảo thuần túy (<code class="inline-code">= 0</code>)</strong> buộc lớp con phải định nghĩa lại.</li>
+<li><strong>Lớp trừu tượng (Abstract class)</strong> không thể tạo đối tượng, đóng vai trò tạo giao diện (Interface).</li>
+<li><strong>Bảng hàm ảo (<code class="inline-code">vtable</code>)</strong> là cơ sở giúp C++ thực hiện đa hình động tại runtime.</li>
+<li>Cần cẩn trọng với hiện tượng <strong>Object Slicing</strong> và luôn khai báo <strong>Virtual Destructor</strong> cho lớp cơ sở.</li>
+</ol>
+<hr>
+<p><strong>Cảm ơn bạn đã theo dõi bài học!</strong></p>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

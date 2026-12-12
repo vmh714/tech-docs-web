@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>05 Collections Error Handling</title>
+    <meta name="doc-title" content="05 Collections Error Handling">
+    <meta name="doc-tag" content="Rust">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">Rust</span>
+                <span class="doc-read-time">⏱️ ~5 phút đọc (794 từ)</span>
+            </div>
+            <h1 class="doc-main-title">05 Collections Error Handling</h1>
+        </header>
+        <article class="doc-body">
+<hr>
+<p>tags:</p>
+<ul class="md-list">
+<li>rust</li>
+<li>collections</li>
+<li>error-handling</li>
+<li>result</li>
+<li>embedded</li>
+</ul>
+<p>aliases:</p>
+<ul class="md-list">
+<li>Phần 5 - Collections &amp; Error Handling</li>
+</ul>
+<hr>
+<h1 id="sec-phần-5-collections-xử-lý-lỗi-không-exceptions-chương-8-9-1">PHẦN 5: COLLECTIONS &amp; XỬ LÝ LỖI KHÔNG EXCEPTIONS (CHƯƠNG 8 – 9)</h1>
+<blockquote class="md-quote">[!INFO] Liên kết Lộ trình</blockquote>
+<blockquote class="md-quote">Trước: [[04_Project_Architecture_Modules]] | Mục lục: [[00_Rust_Master_Roadmap]] | Tiếp theo: [[06_Generics_Traits_Lifetimes]]</blockquote>
+<hr>
+<h2 id="sec-1-collections-phổ-biến-bố-cục-bộ-nhớ-2">1. Collections Phổ biến &amp; Bố cục Bộ nhớ</h2>
+<p><em>(Lưu ý: <code class="inline-code">Vec</code>, <code class="inline-code">String</code>, <code class="inline-code">HashMap</code> thuộc <code class="inline-code">alloc</code>/<code class="inline-code">std</code> nên cần Heap allocator; trong <code class="inline-code">#![no_std]</code> không heap dùng crate <code class="inline-code">heapless</code> như <code class="inline-code">heapless::Vec&lt;T, N&gt;</code> hoặc <code class="inline-code">heapless::String&lt;N&gt;</code> có cùng API).</em></p>
+<h3 id="sec-11-vect-dynamic-contiguous-array-3">1.1 <code class="inline-code">Vec&lt;T&gt;</code>: Dynamic Contiguous Array</h3>
+<ul class="md-list">
+<li><strong>Stack layout</strong>: 3 words <code class="inline-code">(ptr, capacity, len)</code> — tương tự <code class="inline-code">std::vector&lt;T&gt;</code> trong C++.</li>
+<li><strong>Heap layout</strong>: Vùng nhớ liên tục chứa các phần tử <code class="inline-code">T</code> kế tiếp nhau (tối ưu CPU cache locality).</li>
+<li><strong>Kỹ thuật hệ thống</strong>: Luôn dùng <code class="inline-code">Vec::with_capacity(n)</code> khi biết trước kích thước tối đa để tránh reallocation + <code class="inline-code">memcpy</code> giữa chừng; không giữ <code class="inline-code">&amp;T</code> vào phần tử của <code class="inline-code">Vec</code> qua lệnh <code class="inline-code">push()</code> (Borrow Checker sẽ chặn ngay vì <code class="inline-code">push</code> cần <code class="inline-code">&amp;mut self</code> và có thể reallocate làm dangling reference).</li>
+</ul>
+<h3 id="sec-12-string-vs-str-utf-8-invariant-4">1.2 <code class="inline-code">String</code> vs <code class="inline-code">&amp;str</code> (UTF-8 Invariant)</h3>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Kiểu</th><th>Ownership</th><th>Vị trí Lưu trữ</th><th>Đặc điểm</th></tr></thead><tbody><tr><td><code class="inline-code">String</code></td><td>Owned (<code class="inline-code">Vec&lt;u8&gt;</code> được đảm bảo UTF-8)</td><td>Stack header + Heap buffer</td><td>Có thể <code class="inline-code">push_str()</code>, thay đổi độ dài</td></tr><tr><td><code class="inline-code">&amp;str</code></td><td>Borrowed slice (<code class="inline-code">&amp;[u8]</code> đảm bảo UTF-8)</td><td>Stack fat pointer <code class="inline-code">(ptr, len)</code></td><td>Trỏ vào <code class="inline-code">.rodata</code> (string literal <code class="inline-code">&quot;abc&quot;</code> có kiểu <code class="inline-code">&amp;&#x27;static str</code>), hoặc vào <code class="inline-code">String</code> trên Heap</td></tr></tbody></table></div>
+<div class="callout-box callout-warning"><div class="callout-header">🚨 CẢNH BÁO / WARNING</div><div class="callout-content"><p>Không cho phép Indexing <code class="inline-code">s[0]</code> trên <code class="inline-code">String</code></p><p>Vì UTF-8 là mã hóa độ dài biến thiên (1–4 bytes/ký tự), <code class="inline-code">s[0]</code> không thể xác định ký tự hay byte ở <span class="complexity-badge">O(1)</span> một cách nhất quán ngữ nghĩa. Cần duyệt tường minh theo byte (<code class="inline-code">s.as_bytes()</code>) hoặc theo Unicode scalar (<code class="inline-code">s.chars()</code>).</p></div></div>
+<h3 id="sec-13-hashmapk-v-entry-api-5">1.3 <code class="inline-code">HashMap&lt;K, V&gt;</code> &amp; Entry API</h3>
+<ul class="md-list">
+<li>Mặc định dùng thuật toán băm <strong>SipHash 1-3</strong> (chống tấn công HashDoS, nhưng chậm hơn với key nhỏ như <code class="inline-code">u32</code> — hệ thống hiệu năng cao có thể đổi <code class="inline-code">BuildHasher</code> sang <code class="inline-code">FxHash</code> hoặc <code class="inline-code">AHash</code>).</li>
+<li><strong>Entry API</strong>: Tránh tra cứu 2 lần (<code class="inline-code">contains</code> rồi <code class="inline-code">insert</code>) bằng một lần tìm kiếm duy nhất:</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-1">  <span class="tok-kw">use</span> std::collections::HashMap;
+
+  <span class="tok-kw">fn</span> count_opcodes(opcodes: &amp;[<span class="tok-type">u8</span>]) -&gt; HashMap&lt;<span class="tok-type">u8</span>, <span class="tok-type">u32</span>&gt;
+  {
+      <span class="tok-kw">let</span> <span class="tok-kw">mut</span> counts = HashMap::new();
+      <span class="tok-kw">for</span> &amp;op <span class="tok-kw">in</span> opcodes
+      {
+          *counts.entry(op).or_insert(<span class="tok-num">0</span>) += <span class="tok-num">1</span>;
+      }
+      counts
+  }</code></pre></div>
+<hr>
+<h2 id="sec-2-xử-lý-lỗi-không-dùng-exceptions-6">2. Xử lý Lỗi Không Dùng Exceptions</h2>
+<p>Rust loại bỏ hoàn toàn cơ chế <code class="inline-code">try / catch / throw</code> (C++ Exceptions) vì hai lý do hệ thống cốt lõi:</p>
+<ol class="md-ol">
+<li><strong>Ẩn luồng thực thi (Hidden Control Flow)</strong>: Bất kỳ lời gọi hàm nào trong C++ đều có thể đột ngột ném ngoại lệ nhảy qua nhiều stack frame, phá vỡ tính tất định (determinism) và gây tốn kém bảng unwinding (<code class="inline-code">.eh_frame</code> trên Flash/RAM).</li>
+<li><strong>Không tương thích Bare-Metal</strong>: Hệ thống không có OS hoặc có tài nguyên hạn chế (<code class="inline-code">#![no_std]</code>) thường cấm C++ exceptions (<code class="inline-code">-fno-exceptions</code>).</li>
+</ol>
+<p>Thay vào đó, Rust chia lỗi thành 2 tầng rạch ròi:</p>
+<h3 id="sec-21-unrecoverable-errors-panic-7">2.1 Unrecoverable Errors: <code class="inline-code">panic!</code></h3>
+<p>Dùng khi chương trình rơi vào trạng thái bất biến bị vi phạm nghiêm trọng (bug logic, out-of-bounds index) không thể phục hồi.</p>
+<ul class="md-list">
+<li><strong><code class="inline-code">panic = &quot;unwind&quot;</code> (mặc định trên Desktop)</strong>: Cuộn ngược stack gọi <code class="inline-code">Drop</code> từng frame (tốn code size).</li>
+<li><strong><code class="inline-code">panic = &quot;abort&quot;</code> (khuyến nghị cho Embedded / Release nhỏ gọn)</strong>: Dừng tiến trình ngay lập tức (hoặc vào vòng lặp vô tận / reset MCU trong custom panic handler), loại bỏ hoàn toàn <code class="inline-code">.eh_frame</code>.</li>
+</ul>
+<h3 id="sec-22-recoverable-errors-resultt-e-toán-tử-8">2.2 Recoverable Errors: <code class="inline-code">Result&lt;T, E&gt;</code> &amp; Toán tử <code class="inline-code">?</code></h3>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-2"><span class="tok-kw">enum</span> <span class="tok-type">Result</span>&lt;T, E&gt;
+{
+    Ok(T),
+    Err(E),
+}</code></pre></div>
+<p><code class="inline-code">Result</code> là giá trị trả về bình thường được gắn attribute <code class="inline-code">#[must_use]</code> (compiler cảnh báo nếu bỏ qua kết quả lỗi, tránh quên kiểm tra return code <code class="inline-code">-1</code> như trong C).</p>
+<h4 id="sec-cơ-chế-toán-tử-error-propagation-9">Cơ chế Toán tử <code class="inline-code">?</code> (Error Propagation)</h4>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-3"><span class="tok-preproc">#[derive(Debug)]</span>
+<span class="tok-kw">enum</span> BusError
+{
+    Timeout,
+    Nack,
+    InvalidChecksum,
+}
+
+<span class="tok-kw">fn</span> read_register(addr: <span class="tok-type">u8</span>) -&gt; <span class="tok-type">Result</span>&lt;<span class="tok-type">u8</span>, BusError&gt;
+{
+    <span class="tok-kw">if</span> addr == <span class="tok-num">0xFF</span>
+    {
+        <span class="tok-kw">return</span> Err(BusError::Nack);
+    }
+    Ok(<span class="tok-num">0x42</span>)
+}
+
+<span class="tok-kw">fn</span> read_sensor_frame() -&gt; <span class="tok-type">Result</span>&lt;<span class="tok-type">u16</span>, BusError&gt;
+{
+    <span class="tok-kw">let</span> msb = read_register(<span class="tok-num">0x10</span>)?; <span class="tok-comment">// Nếu Err(e) -&gt; return Err(From::from(e)) ngay lập tức</span>
+    <span class="tok-kw">let</span> lsb = read_register(<span class="tok-num">0x11</span>)?;
+    Ok(((msb <span class="tok-kw">as</span> <span class="tok-type">u16</span>) &lt;&lt; <span class="tok-num">8</span>) | (lsb <span class="tok-kw">as</span> <span class="tok-type">u16</span>))
+}</code></pre></div>
+<ul class="md-list">
+<li><strong>Chuyển đổi kiểu lỗi tự động</strong>: Toán tử <code class="inline-code">?</code> ngầm gọi <code class="inline-code">From::from(err)</code> để chuyển đổi lỗi cấp thấp (vd <code class="inline-code">SpiError</code>) thành lỗi cấp cao (vd <code class="inline-code">DriverError</code>), giúp xây dựng phân cấp lỗi sạch sẽ mà không tốn bất kỳ chi phí runtime unwinding nào.</li>
+<li><strong>Combinators</strong>: <code class="inline-code">.map()</code>, <code class="inline-code">.and_then()</code>, <code class="inline-code">.map_err()</code>, <code class="inline-code">.unwrap_or_else(...)</code> cho phép biến đổi <code class="inline-code">Result</code> theo chuỗi gọn gàng.</li>
+<li><strong>Cấm <code class="inline-code">unwrap()</code> / <code class="inline-code">expect()</code> trong Production Firmware</strong>: Chỉ dùng trong test hoặc tại vị trí chứng minh toán học không thể lỗi.</li>
+</ul>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

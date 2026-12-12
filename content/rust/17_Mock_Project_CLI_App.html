@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>17 Mock Project Cli App</title>
+    <meta name="doc-title" content="17 Mock Project Cli App">
+    <meta name="doc-tag" content="Rust">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">Rust</span>
+                <span class="doc-read-time">⏱️ ~7 phút đọc (1,160 từ)</span>
+            </div>
+            <h1 class="doc-main-title">17 Mock Project Cli App</h1>
+        </header>
+        <article class="doc-body">
+<hr>
+<p>tags:</p>
+<ul class="md-list">
+<li>rust</li>
+<li>mock-project</li>
+<li>cli</li>
+<li>concurrency</li>
+<li>systems-programming</li>
+</ul>
+<p>aliases:</p>
+<ul class="md-list">
+<li>Mock Project - Telemetry Log Analyzer CLI</li>
+</ul>
+<hr>
+<h1 id="sec-️-mock-project-sau-phần-8-logscope-multi-threaded-telemetry-hex-frame-analyzer-cli-1">🛠️ MOCK PROJECT SAU PHẦN 8: <code class="inline-code">logscope</code> — MULTI-THREADED TELEMETRY &amp; HEX FRAME ANALYZER CLI</h1>
+<blockquote class="md-quote">[!INFO] Liên kết Lộ trình</blockquote>
+<blockquote class="md-quote">Mục lục: [[00_Rust_Master_Roadmap]] | Bài tập từng phần: [[16_Practice_Labs_Part1_to_8]]</blockquote>
+<blockquote class="md-quote">[!ABSTRACT] Mục tiêu Kiến trúc</blockquote>
+<blockquote class="md-quote">Xây dựng một công cụ dòng lệnh (CLI) bằng <strong>Rust thuần <code class="inline-code">std</code> (0 crate bên ngoài)</strong> mô phỏng trình phân tích log &amp; gói tin telemetry từ thiết bị nhúng/hệ thống. Dự án bắt buộc vận dụng đồng thời toàn bộ kiến thức từ <strong>Phần 1 đến Phần 8</strong>: Cargo &amp; Profile, Ownership/Slices zero-copy, Struct/Enum/Pattern Matching, Module Architecture, Custom <code class="inline-code">Result&lt;T, E&gt;</code> + <code class="inline-code">?</code>, Generics/Traits/Lifetimes, Closures/Iterators, và Multi-threading (<code class="inline-code">mpsc</code> + <code class="inline-code">Arc&lt;Mutex&lt;T&gt;&gt;</code>).</blockquote>
+<hr>
+<h2 id="sec-1-đặc-tả-chức-năng-giao-diện-cli-2">1. Đặc tả Chức năng &amp; Giao diện CLI</h2>
+<h3 id="sec-11-cú-pháp-lệnh-3">1.1 Cú pháp Lệnh</h3>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-1">logscope &lt;INPUT_DIR_OR_FILE&gt; [OPTIONS]
+
+OPTIONS:
+  --min-level &lt;INFO|WARN|ERR&gt;   Lọc bản ghi có mức độ &gt;= mức chỉ định (mặc định: INFO)
+  --sensor &lt;ID&gt;                 Chỉ lọc theo mã cảm biến hex/dec (vd: 0x1A hoặc 26)
+  --format &lt;table|json|csv&gt;     Định dạng báo cáo đầu ra (mặc định: table)
+  --threads &lt;N&gt;                 Số worker thread đọc &amp; parse song song (mặc định: 4)
+  --strict                      Dừng ngay nếu gặp dòng lỗi; mặc định đếm số dòng lỗi và bỏ qua</code></pre></div>
+<h3 id="sec-12-định-dạng-dữ-liệu-đầu-vào-4">1.2 Định dạng Dữ liệu Đầu vào</h3>
+<p>Công cụ đọc các file <code class="inline-code">.log</code> trong thư mục đích. Mỗi dòng là một bản ghi telemetry dạng văn bản hoặc frame hex:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-2">1000|INFO|0x1A|TEMP=2540|OK
+1015|WARN|0x1A|TEMP=7850|HIGH_TEMP
+1030|ERR|0x2B|HEX:AA041020304050|CRC_FAIL
+1045|INFO|0x2B|HEX:AA02CAFE64|OK
+CORRUPTED_LINE_WITHOUT_DELIMITERS</code></pre></div>
+<hr>
+<h2 id="sec-2-kiến-trúc-module-luồng-thực-thi-áp-dụng-phần-4-5">2. Kiến trúc Module &amp; Luồng Thực thi (Áp dụng Phần 4)</h2>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-3">logscope/
+├── Cargo.toml
+├── src/
+│   ├── main.rs            # Minimal entry point: parse CLI -&gt; gọi logscope::run() -&gt; exit code
+│   ├── lib.rs             # Re-export public API &amp; hàm run(config: Config)
+│   ├── cli.rs             # Parse std::env::args -&gt; Config struct
+│   ├── error.rs           # Phân cấp AppError / ParseError + From + Display + Error
+│   ├── model.rs           # Severity enum, Payload enum, TelemetryRecord&lt;'a&gt; / OwnedRecord
+│   ├── parser.rs          # Zero-copy slice parser (&amp;str -&gt; Result&lt;RecordView&lt;'_&gt;, ParseError&gt;)
+│   ├── pipeline.rs        # Thread pool (mpsc work queue) + Arc&lt;Mutex&lt;AggregateStats&gt;&gt;
+│   └── formatter.rs       # Trait ReportFormatter + TableFormatter / JsonFormatter / CsvFormatter
+└── tests/
+    └── cli_integration.rs # Integration tests đọc fixture files thật</code></pre></div>
+<h3 id="sec-sơ-đồ-luồng-dữ-liệu-đa-luồng-producerworkeraggregator-6">Sơ đồ Luồng Dữ liệu Đa luồng (Producer–Worker–Aggregator)</h3>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-4', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-4">[Main Thread: Quét danh sách file]
+         │
+         ▼  (Arc&lt;Mutex&lt;Vec&lt;PathBuf&gt;&gt;&gt; hoặc channel job)
+┌────────┼────────┬────────┐
+▼        ▼        ▼        ▼
+[Worker 1] [Worker 2] ... [Worker N]   ──► BufReader đọc từng dòng (tái sử dụng 1 String buffer)
+│                                          │
+│                                          ├─► Zero-copy parse_line(&amp;str) -&gt; RecordView&lt;'_&gt;
+│                                          ├─► Filter bằng Closure / Iterator
+│                                          ▼
+└──────────────► [mpsc::Sender&lt;WorkerSummary&gt;] ──► [Main Thread: Gộp thống kê &amp; gọi dyn ReportFormatter]</code></pre></div>
+<hr>
+<h2 id="sec-3-bản-đồ-áp-dụng-kiến-thức-phần-1-phần-8-7">3. Bản đồ Áp dụng Kiến thức (Phần 1 → Phần 8)</h2>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Phần</th><th>Thành phần Trong <code class="inline-code">logscope</code></th><th>Yêu cầu Thiết kế Bắt buộc</th></tr></thead><tbody><tr><td><strong>1</strong></td><td><code class="inline-code">Cargo.toml</code> &amp; <code class="inline-code">cli.rs</code></td><td>Cấu hình <code class="inline-code">[profile.release]</code> (<code class="inline-code">lto = true</code>); parse số nguyên &amp; <code class="inline-code">usize</code> cho <code class="inline-code">--threads</code>, kiểm tra <code class="inline-code">--threads &gt; 0</code>.</td></tr><tr><td><strong>2</strong></td><td><code class="inline-code">parser.rs</code> &amp; <code class="inline-code">BufReader</code></td><td>Dùng <code class="inline-code">read_line(&amp;mut line_buf)</code> kết hợp <code class="inline-code">line_buf.clear()</code> để tái sử dụng <strong>1 allocation duy nhất</strong> mỗi worker; cắt token bằng <code class="inline-code">&amp;str</code> slices (<code class="inline-code">splitn</code> / <code class="inline-code">split_once</code>), không tạo <code class="inline-code">Vec&lt;String&gt;</code> thừa.</td></tr><tr><td><strong>3</strong></td><td><code class="inline-code">model.rs</code></td><td><code class="inline-code">enum Severity { Info, Warn, Err }</code> (implement <code class="inline-code">PartialOrd, Ord</code>), <code class="inline-code">enum Payload { Metric { key: String, val: i32 }, HexFrame(Vec&lt;u8&gt;) }</code>, bóc tách bằng <code class="inline-code">match</code> và <code class="inline-code">let ... else</code>.</td></tr><tr><td><strong>4</strong></td><td><code class="inline-code">lib.rs</code> &amp; submodules</td><td>Tách rõ <code class="inline-code">pub</code> API vs <code class="inline-code">pub(crate)</code> internal helpers; <code class="inline-code">main.rs</code> dưới 25 dòng, chỉ xử lý exit code từ <code class="inline-code">Result</code>.</td></tr><tr><td><strong>5</strong></td><td><code class="inline-code">error.rs</code></td><td>Không dùng <code class="inline-code">unwrap()</code>/<code class="inline-code">expect()</code> trong <code class="inline-code">src/</code>. Xây dựng <code class="inline-code">AppError</code> bọc <code class="inline-code">std::io::Error</code> và <code class="inline-code">ParseError</code> qua trait <code class="inline-code">From</code> + toán tử <code class="inline-code">?</code>. Dùng <code class="inline-code">HashMap&lt;u16, SensorStats&gt;</code> với Entry API.</td></tr><tr><td><strong>6</strong></td><td><code class="inline-code">parser.rs</code> &amp; <code class="inline-code">formatter.rs</code></td><td><code class="inline-code">struct RecordView&lt;&#x27;a&gt;</code> chứng minh zero-copy lifetime <code class="inline-code">&#x27;a</code> gắn với <code class="inline-code">line_buf</code>; <code class="inline-code">trait ReportFormatter</code> chọn implementation lúc runtime qua <code class="inline-code">Box&lt;dyn ReportFormatter&gt;</code>.</td></tr><tr><td><strong>7</strong></td><td><code class="inline-code">pipeline.rs</code> &amp; <code class="inline-code">formatter.rs</code></td><td>Dùng chuỗi iterator (<code class="inline-code">.lines()</code>, <code class="inline-code">.filter()</code>, <code class="inline-code">.map()</code>, <code class="inline-code">.fold()</code>) để xử lý batch và tính min/max/avg độ trễ hoặc giá trị cảm biến.</td></tr><tr><td><strong>8</strong></td><td><code class="inline-code">pipeline.rs</code></td><td>Chia file cho <code class="inline-code">N</code> worker threads qua <code class="inline-code">Arc&lt;Mutex&lt;VecDeque&lt;PathBuf&gt;&gt;&gt;</code> (work-stealing đơn giản) hoặc <code class="inline-code">mpsc</code>; gửi kết quả về main qua <code class="inline-code">mpsc::channel</code> (hoặc tổng hợp qua <code class="inline-code">Arc&lt;Mutex&lt;GlobalReport&gt;&gt;</code> kết hợp scope/join).</td></tr></tbody></table></div>
+<hr>
+<h2 id="sec-4-hợp-đồng-kiểu-dữ-liệu-tham-khảo-8">4. Hợp đồng Kiểu Dữ liệu Tham khảo</h2>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-5', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-5"><span class="tok-comment">// src/model.rs</span>
+<span class="tok-preproc">#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]</span>
+<span class="tok-kw">pub</span> <span class="tok-kw">enum</span> Severity
+{
+    Info,
+    Warn,
+    Err,
+}
+
+<span class="tok-preproc">#[derive(Debug, PartialEq)]</span>
+<span class="tok-kw">pub</span> <span class="tok-kw">enum</span> PayloadView&lt;'a&gt;
+{
+    Metric { key: &amp;'a <span class="tok-type">str</span>, value: <span class="tok-type">i32</span> },
+    HexRaw(&amp;'a <span class="tok-type">str</span>),
+}
+
+<span class="tok-preproc">#[derive(Debug, PartialEq)]</span>
+<span class="tok-kw">pub</span> <span class="tok-kw">struct</span> RecordView&lt;'a&gt;
+{
+    <span class="tok-kw">pub</span> timestamp_ms: <span class="tok-type">u64</span>,
+    <span class="tok-kw">pub</span> severity: Severity,
+    <span class="tok-kw">pub</span> sensor_id: <span class="tok-type">u16</span>,
+    <span class="tok-kw">pub</span> payload: PayloadView&lt;'a&gt;,
+    <span class="tok-kw">pub</span> status: &amp;'a <span class="tok-type">str</span>,
+}</code></pre></div>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-6', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-6"><span class="tok-comment">// src/formatter.rs</span>
+<span class="tok-kw">pub</span> <span class="tok-kw">trait</span> ReportFormatter
+{
+    <span class="tok-kw">fn</span> format(&amp;<span class="tok-kw">self</span>, report: &amp;GlobalReport) -&gt; <span class="tok-type">String</span>;
+}
+
+<span class="tok-kw">pub</span> <span class="tok-kw">fn</span> create_formatter(kind: OutputFormat) -&gt; <span class="tok-type">Box</span>&lt;<span class="tok-kw">dyn</span> ReportFormatter&gt;
+{
+    <span class="tok-kw">match</span> kind
+    {
+        OutputFormat::Table =&gt; <span class="tok-type">Box</span>::new(TableFormatter),
+        OutputFormat::Json =&gt; <span class="tok-type">Box</span>::new(JsonFormatter),
+        OutputFormat::Csv =&gt; <span class="tok-type">Box</span>::new(CsvFormatter),
+    }
+}</code></pre></div>
+<hr>
+<h2 id="sec-5-lộ-trình-triển-khai-theo-từng-cột-mốc-milestones-9">5. Lộ trình Triển khai theo Từng Cột mốc (Milestones)</h2>
+<ol class="md-ol">
+<li><strong>Milestone 1 — Skeleton &amp; Error Hierarchy (<code class="inline-code">error.rs</code>, <code class="inline-code">cli.rs</code>)</strong>:</li>
+</ol>
+<ul class="md-list">
+<li>Parse tham số <code class="inline-code">std::env::args().skip(1)</code>. Trả về <code class="inline-code">Err(AppError::InvalidArgs(...))</code> nếu thiếu đường dẫn hoặc sai cờ.</li>
+</ul>
+<ol class="md-ol">
+<li><strong>Milestone 2 — Zero-Copy Line Parser (<code class="inline-code">model.rs</code>, <code class="inline-code">parser.rs</code>)</strong>:</li>
+</ol>
+<ul class="md-list">
+<li>Viết <code class="inline-code">parse_record&lt;&#x27;a&gt;(line: &amp;&#x27;a str) ➔ Result&lt;RecordView&lt;&#x27;a&gt;, ParseError&gt;</code>.</li>
+<li>Hỗ trợ parse <code class="inline-code">sensor_id</code> cả dạng thập lục phân (<code class="inline-code">0x1A</code> → <code class="inline-code">u16::from_str_radix(..., 16)</code>) lẫn thập phân (<code class="inline-code">26</code>).</li>
+<li>Viết tối thiểu 6 unit tests cho input hợp lệ, thiếu trường, sai số, hex invalid.</li>
+</ul>
+<ol class="md-ol">
+<li><strong>Milestone 3 — Hex Frame Decoder &amp; Iterator Stats</strong>:</li>
+</ol>
+<ul class="md-list">
+<li>Chuyển chuỗi hex (<code class="inline-code">&quot;AA041020304050&quot;</code>) thành <code class="inline-code">Vec&lt;u8&gt;</code> bằng <code class="inline-code">.as_bytes().chunks_exact(2)</code> + <code class="inline-code">Iterator::collect::&lt;Result&lt;Vec&lt;u8&gt;, _&gt;&gt;()</code> và kiểm tra checksum bằng <code class="inline-code">.fold(0u8, |acc, b| acc ^ b)</code>.</li>
+</ul>
+<ol class="md-ol">
+<li><strong>Milestone 4 — Multi-Threaded Worker Pool (<code class="inline-code">pipeline.rs</code>)</strong>:</li>
+</ol>
+<ul class="md-list">
+<li>Dùng <code class="inline-code">std::thread::scope</code> (Rust 1.63+ cho phép thread mượn <code class="inline-code">&amp;Config</code> không cần <code class="inline-code">&#x27;static</code>!) hoặc <code class="inline-code">Arc</code> + <code class="inline-code">thread::spawn</code>.</li>
+<li>Kiểm chứng hành vi <code class="inline-code">--strict</code> vs non-strict.</li>
+</ul>
+<ol class="md-ol">
+<li><strong>Milestone 5 — Dynamic Dispatch Formatters &amp; Integration Tests (<code class="inline-code">formatter.rs</code>, <code class="inline-code">tests/</code>)</strong>:</li>
+</ol>
+<ul class="md-list">
+<li>Hoàn thiện <code class="inline-code">TableFormatter</code>, <code class="inline-code">JsonFormatter</code> (tự format chuỗi JSON chuẩn, không cần <code class="inline-code">serde</code>), <code class="inline-code">CsvFormatter</code>.</li>
+<li>Chạy <code class="inline-code">cargo test</code> và <code class="inline-code">cargo clippy -- -D warnings</code> đạt <code class="inline-code">0</code> cảnh báo.</li>
+</ul>
+<hr>
+<h2 id="sec-6-tiêu-chí-nghiệm-thu-acceptance-checklist-10">6. Tiêu chí Nghiệm thu (Acceptance Checklist)</h2>
+<ul class="md-list">
+<li>[ ] Biên dịch sạch sẽ với <code class="inline-code">cargo clippy -- -D warnings</code>.</li>
+<li>[ ] Zero <code class="inline-code">.unwrap()</code> / <code class="inline-code">.expect()</code> trong toàn bộ thư mục <code class="inline-code">src/</code> (ngoại trừ trong <code class="inline-code">#[cfg(test)]</code>).</li>
+<li>[ ] Vòng lặp đọc file trên mỗi worker <strong>tái sử dụng <code class="inline-code">String</code> buffer</strong> (<code class="inline-code">clear()</code>), không cấp phát <code class="inline-code">String</code> mới cho mỗi dòng khi phân tích <code class="inline-code">RecordView&lt;&#x27;_&gt;</code>.</li>
+<li>[ ] Đa luồng chạy đúng kết quả đồng nhất khi thử <code class="inline-code">--threads 1</code> và <code class="inline-code">--threads 8</code> trên cùng tập dữ liệu lớn (kiểm chứng không có Data Race hay mất bản ghi).</li>
+<li>[ ] Đủ unit tests cho <code class="inline-code">parser</code>, <code class="inline-code">cli</code>, <code class="inline-code">formatter</code> và integration test trong <code class="inline-code">tests/cli_integration.rs</code>.</li>
+</ul>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

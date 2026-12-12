@@ -3,16 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
-    <title>📘 TechDocs Master — Personal Knowledge &amp; Architecture Hub</title>
-    <meta name="description" content="Hệ thống lưu trữ và đọc tài liệu kỹ thuật cá nhân (HTML+SVG &amp; Markdown) tối ưu cho mọi thiết bị.">
+    <title>📘 TechDocs Master — Full HTML Knowledge &amp; Architecture Hub</title>
+    <meta name="description" content="Hệ thống lưu trữ và đọc tài liệu kỹ thuật cá nhân Full Standalone HTML + Inline SVG tối ưu cho mọi thiết bị.">
 
     <!-- Fonts: Plus Jakarta Sans & JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-    <!-- App Stylesheet -->
-    <link rel="stylesheet" href="css/style.css?v=20261212_v3">
+    <!-- App Shell Stylesheet -->
+    <link rel="stylesheet" href="css/style.css?v=20261212_v7">
 </head>
 <body>
 
@@ -28,15 +28,18 @@
             <a class="brand-badge" onclick="if(currentDocList.length) loadDocument(currentDocList[0].id)">
                 <span class="logo-icon">📘</span>
                 <span>TechDocs</span>
-                <span class="version">Mobile</span>
+                <span class="version">HTML</span>
             </a>
         </div>
 
         <div class="nav-right">
-            <!-- Font Sizing for Mobile Reading Comfort -->
+            <!-- Open Current Page in Standalone Tab -->
+            <button class="btn-icon" id="btn-open-standalone" onclick="openStandaloneTab()" title="Mở trang HTML độc lập trong tab mới">↗</button>
+
+            <!-- Font Sizing for Reading Comfort -->
             <button class="btn-icon font-btn" onclick="changeFontSize(-1)" title="Thu nhỏ cỡ chữ">A-</button>
             <button class="btn-icon font-btn" onclick="changeFontSize(1)" title="Phóng to cỡ chữ">A+</button>
-            
+
             <!-- Dark / Light Theme Toggle -->
             <button class="btn-icon" id="btn-theme-toggle" onclick="toggleTheme()" title="Chuyển chế độ sáng/tối">
                 🌙
@@ -51,7 +54,7 @@
 
     <!-- App Layout Container -->
     <div class="app-container">
-        
+
         <!-- Sidebar Navigation Drawer -->
         <aside class="sidebar" id="sidebar">
             <div class="sidebar-search">
@@ -69,22 +72,20 @@
         <!-- Sidebar Backdrop for Mobile Touch Dismiss -->
         <div class="sidebar-backdrop" id="sidebar-backdrop" onclick="closeSidebar()"></div>
 
-        <!-- Main Document Reader View -->
-        <main class="main-content">
-            <article class="reader-container">
-                
-                <!-- Document Meta Header Card -->
-                <header class="doc-header-card">
-                    <div class="doc-tag-row">
+        <!-- Main Full-HTML Viewport Shell -->
+        <main class="main-content iframe-shell-mode">
+            <div class="shell-doc-toolbar">
+                <div class="shell-doc-meta">
+                    <div class="shell-meta-badges">
                         <span class="doc-tag" id="doc-tag">CHUYÊN ĐỀ</span>
-                        <span class="doc-format-badge" id="doc-format-badge"></span>
+                        <span class="doc-format-badge" id="doc-format-badge">HTML</span>
                         <span class="doc-read-time" id="doc-read-time">⏱️ Đang nạp...</span>
                     </div>
-                    <h1 class="doc-main-title" id="doc-main-title">Đang tải tài liệu...</h1>
-                </header>
+                    <div class="shell-doc-title" id="doc-main-title">Đang tải tài liệu...</div>
+                </div>
 
-                <!-- Chapter Navigator Bar (Top) -->
-                <nav class="chapter-nav-bar" id="chapter-nav-bar">
+                <!-- Chapter Navigator Bar -->
+                <nav class="chapter-nav-bar shell-chap-nav" id="chapter-nav-bar">
                     <button class="btn-chap-nav" id="btn-chap-prev" onclick="navigateChapter(-1)" title="Chương trước">
                         <span class="nav-arrow">‹</span>
                         <span class="nav-text">Trước</span>
@@ -99,42 +100,15 @@
                         <span class="nav-arrow">›</span>
                     </button>
                 </nav>
+            </div>
 
-                <!-- Rendered Markdown Body -->
-                <div class="markdown-body" id="markdown-body">
-                    <!-- Markdown content dynamically rendered by app.js -->
+            <div class="doc-frame-wrap" id="doc-frame-wrap">
+                <div class="doc-loading-overlay" id="doc-loading-overlay">
+                    <span class="loading-spinner"></span>
+                    <span>Đang nạp trang HTML...</span>
                 </div>
-
-                <!-- Mobile Swipe Hint (Chỉ hiển thị trên Mobile Browser) -->
-                <div class="mobile-swipe-hint" id="mobile-swipe-hint" onclick="toggleChapterModal()" title="Chạm để mở bàn phím chọn chương">
-                    <span class="swipe-arrows">‹‹</span>
-                    <span class="swipe-hint-text">👈 Vuốt trái / phải để lật chương 👉</span>
-                    <span class="swipe-arrows">››</span>
-                </div>
-
-                <!-- Chapter Navigator Bar (Bottom - Chỉ hiển thị trên Desktop Web) -->
-                <nav class="chapter-nav-bar chapter-nav-bottom" id="chapter-nav-bar-bottom">
-                    <button class="btn-chap-nav" id="btn-chap-prev-b" onclick="navigateChapter(-1)" title="Chương trước">
-                        <span class="nav-arrow">‹</span>
-                        <span class="nav-text">Trước</span>
-                    </button>
-                    <button class="btn-chap-picker" id="btn-chap-picker-b" onclick="toggleChapterModal()" title="Mở danh sách số chương">
-                        <span class="picker-icon">🔢</span>
-                        <span class="picker-title" id="current-chap-label-b">Chương...</span>
-                        <span class="picker-caret">▾</span>
-                    </button>
-                    <button class="btn-chap-nav" id="btn-chap-next-b" onclick="navigateChapter(1)" title="Chương kế tiếp">
-                        <span class="nav-text">Sau</span>
-                        <span class="nav-arrow">›</span>
-                    </button>
-                </nav>
-
-                <!-- Linear Reading Navigation (Prev / Next Buttons) -->
-                <nav class="doc-footer-nav" id="doc-footer-nav">
-                    <!-- Dynamically populated by renderFooterNav() in app.js -->
-                </nav>
-
-            </article>
+                <iframe id="doc-frame" class="doc-frame" title="Nội dung tài liệu HTML" loading="eager"></iframe>
+            </div>
         </main>
 
     </div>
@@ -144,7 +118,7 @@
         📑
     </button>
 
-    <!-- Mobile Bottom Sheet TOC Modal (Headings of Current Chapter) -->
+    <!-- Mobile Bottom Sheet TOC Modal (Headings of Current Document) -->
     <div class="toc-modal" id="toc-modal">
         <div class="toc-header">
             <span>📑 Mục Lục Đề Mục Bài Viết</span>
@@ -166,17 +140,14 @@
         </div>
         <div class="chapter-modal-body">
             <div class="chapter-grid" id="chapter-grid-container">
-                <!-- Dynamically populated number buttons [INDEX] [01] [02] ... [64] -->
+                <!-- Dynamically populated number buttons -->
             </div>
         </div>
     </div>
     <div class="chapter-backdrop" id="chapter-backdrop" onclick="closeChapterModal()"></div>
 
-    <!-- Mermaid Diagram Renderer via CDN (Official Release v11) -->
-    <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
-
-    <!-- Data & Controller Scripts -->
-    <script src="js/manifest.js?v=20261212_v3"></script>
-    <script src="js/app.js?v=20261212_v3"></script>
+    <!-- Manifest & Shell Controller -->
+    <script src="js/manifest.js?v=20261212_v7"></script>
+    <script src="js/app.js?v=20261212_v7"></script>
 </body>
 </html>

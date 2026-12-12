@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chương 48: Bộ nhớ chia sẻ System V (System V Shared Memory)</title>
+    <meta name="doc-title" content="Chương 48: Bộ nhớ chia sẻ System V (System V Shared Memory)">
+    <meta name="doc-tag" content="TLPI">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">TLPI</span>
+                <span class="doc-read-time">⏱️ ~55 phút đọc (9,846 từ)</span>
+            </div>
+            <h1 class="doc-main-title">Chương 48: Bộ nhớ chia sẻ System V (System V Shared Memory)</h1>
+        </header>
+        <article class="doc-body">
+<h1 id="sec-chương-48-bộ-nhớ-chia-sẻ-system-v-system-v-shared-memory-1">Chương 48: Bộ nhớ chia sẻ System V (System V Shared Memory)</h1>
+<p>Chương trình này mô tả bộ nhớ chia sẻ System V (System V shared memory). Bộ nhớ chia sẻ cho phép hai hoặc nhiều tiến trình (process) cùng chia sẻ một vùng (thường được gọi là một phân đoạn - segment) bộ nhớ vật lý. Vì một phân đoạn bộ nhớ chia sẻ trở thành một phần trong bộ nhớ không gian người dùng (user-space memory) của tiến trình, nên không cần sự can thiệp của kernel cho hoạt động IPC (Inter-Process Communication - Giao tiếp giữa các tiến trình). Tất cả những gì cần làm là một tiến trình sao chép dữ liệu vào bộ nhớ chia sẻ; dữ liệu đó sẽ ngay lập tức có sẵn cho tất cả các tiến trình khác đang chia sẻ cùng phân đoạn đó. Điều này cung cấp cơ chế IPC tốc độ cao so với các kỹ thuật như pipe (đường ống) hoặc message queue (hàng đợi thông điệp), trong đó tiến trình gửi sao chép dữ liệu từ một vùng đệm (buffer) trong không gian người dùng (user space) vào bộ nhớ kernel và tiến trình nhận sao chép theo chiều ngược lại. (Mỗi tiến trình cũng gánh chịu chi phí phát sinh của một System Call để thực hiện thao tác sao chép).</p>
+<p>Mặt khác, việc IPC sử dụng bộ nhớ chia sẻ không được trung gian hóa bởi kernel đồng nghĩa với việc thông thường, cần phải có một phương pháp đồng bộ hóa (synchronization) để các tiến trình không cùng lúc truy cập vào bộ nhớ chia sẻ (ví dụ: hai tiến trình thực hiện cập nhật đồng thời, hoặc một tiến trình lấy dữ liệu từ bộ nhớ chia sẻ trong khi một tiến trình khác đang ở giữa quá trình cập nhật nó). Semaphore System V (System V semaphore) là một phương pháp tự nhiên cho việc đồng bộ hóa như vậy. Các phương pháp khác, chẳng hạn như semaphore POSIX (POSIX semaphore - Chương 53) và khóa tệp (file lock - Chương 55), cũng khả thi.</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Theo thuật ngữ của <code class="inline-code">mmap()</code>, một vùng bộ nhớ được ánh xạ (mapped) tại một địa chỉ, trong khi theo thuật ngữ của System V, một phân đoạn bộ nhớ chia sẻ được gắn (attached) tại một địa chỉ. Các thuật ngữ này là tương đương; sự khác biệt về thuật ngữ là hệ quả từ nguồn gốc phát triển riêng biệt của hai API này.</p></div></div>
+<h2 id="sec-481-tổng-quan-2">48.1 Tổng quan</h2>
+<p>Để sử dụng một phân đoạn bộ nhớ chia sẻ, thông thường chúng ta thực hiện các bước sau:</p>
+<ul class="md-list">
+<li>Gọi <code class="inline-code">shmget()</code> để tạo một phân đoạn bộ nhớ chia sẻ mới hoặc lấy định danh (identifier) của một phân đoạn đã tồn tại (tức là phân đoạn được tạo bởi một tiến trình khác). Lời gọi này trả về một định danh bộ nhớ chia sẻ để sử dụng cho các lời gọi sau đó.</li>
+<li>Sử dụng <code class="inline-code">shmat()</code> để gắn (attach) phân đoạn bộ nhớ chia sẻ; nghĩa là, làm cho phân đoạn trở thành một phần trong bộ nhớ ảo (virtual memory) của tiến trình gọi.</li>
+<li>Tại thời điểm này, phân đoạn bộ nhớ chia sẻ có thể được xử lý giống như bất kỳ vùng nhớ nào khác khả dụng đối với chương trình. Để tham chiếu đến bộ nhớ chia sẻ, chương trình sử dụng giá trị <code class="inline-code">addr</code> do lời gọi <code class="inline-code">shmat()</code> trả về, vốn là một con trỏ (pointer) trỏ đến điểm đầu của phân đoạn bộ nhớ chia sẻ trong không gian địa chỉ ảo (virtual address space) của tiến trình.</li>
+<li>Gọi <code class="inline-code">shmdt()</code> để tách (detach) phân đoạn bộ nhớ chia sẻ. Sau lời gọi này, tiến trình không còn có thể tham chiếu đến bộ nhớ chia sẻ nữa. Bước này là tùy chọn và sẽ tự động diễn ra khi tiến trình kết thúc.</li>
+<li>Gọi <code class="inline-code">shmctl()</code> để xóa phân đoạn bộ nhớ chia sẻ. Phân đoạn sẽ chỉ bị hủy sau khi tất cả các tiến trình hiện đang gắn kết đã tách nó ra. Chỉ cần một tiến trình thực hiện bước này.</li>
+</ul>
+<h2 id="sec-482-tạo-hoặc-mở-một-phân-đoạn-bộ-nhớ-chia-sẻ-shared-memory-segment-3">48.2 Tạo hoặc Mở một Phân đoạn Bộ nhớ Chia sẻ (Shared Memory Segment)</h2>
+<p>System Call <code class="inline-code">shmget()</code> tạo một phân đoạn bộ nhớ chia sẻ (shared memory segment) mới hoặc lấy định danh (identifier) của một phân đoạn đã tồn tại. Nội dung của một phân đoạn bộ nhớ chia sẻ mới được khởi tạo về 0.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-1"><span class="tok-preproc">## include &lt;sys/types.h&gt; ___TOK_0___</span>
+<span class="tok-preproc">## include &lt;sys/shm.h&gt;</span>
+<span class="tok-kw">int</span> shmget(key_t key, <span class="tok-type">size_t</span> size, <span class="tok-kw">int</span> shmflg);
+          Trả về định danh phân đoạn bộ nhớ chia sẻ nếu thành công, hoặc –<span class="tok-num">1</span> nếu lỗi</code></pre></div>
+<p>Đối số <code class="inline-code">key</code> là một khóa được tạo bằng cách sử dụng một trong các phương pháp được mô tả trong Mục <a href="#page-48-1" class="doc-anchor-link">45.2</a> (nghĩa là, thường là giá trị <code class="inline-code">IPC_PRIVATE</code> hoặc một khóa do <code class="inline-code">ftok()</code> trả về).</p>
+<p>Khi chúng ta sử dụng <code class="inline-code">shmget()</code> để tạo một phân đoạn bộ nhớ chia sẻ mới, <code class="inline-code">size</code> chỉ định một số nguyên dương biểu thị kích thước mong muốn của phân đoạn, tính bằng byte. Kernel phân bổ bộ nhớ chia sẻ theo bội số của kích thước trang hệ thống (system page size), do đó <code class="inline-code">size</code> thực tế được làm tròn lên thành bội số tiếp theo của kích thước trang hệ thống. Nếu chúng ta sử dụng <code class="inline-code">shmget()</code> để lấy định danh của một phân đoạn đã tồn tại, thì <code class="inline-code">size</code> không có tác động gì đến phân đoạn đó, nhưng nó phải nhỏ hơn hoặc bằng kích thước của phân đoạn.</p>
+<p>Đối số <code class="inline-code">shmflg</code> thực hiện tác vụ giống như đối với các lệnh gọi lấy IPC khác, chỉ định các quyền (Bảng 15-4, trang 295) được áp dụng cho phân đoạn bộ nhớ chia sẻ mới hoặc được kiểm tra đối với một phân đoạn đã tồn tại. Ngoài ra, có thể kết hợp (dùng toán tử OR <code class="inline-code">|</code>) không hoặc nhiều cờ sau đây trong <code class="inline-code">shmflg</code> để điều khiển hoạt động của <code class="inline-code">shmget()</code>:</p>
+<p><code class="inline-code">IPC_CREAT</code></p>
+<p>Nếu chưa có phân đoạn nào với khóa được chỉ định tồn tại, hãy tạo một phân đoạn mới.</p>
+<p><code class="inline-code">IPC_EXCL</code></p>
+<p>Nếu <code class="inline-code">IPC_CREAT</code> cũng được chỉ định và một phân đoạn với khóa đã cho đã tồn tại, lệnh gọi sẽ thất bại với mã lỗi <code class="inline-code">EEXIST</code>.</p>
+<p>Các cờ trên được mô tả chi tiết hơn trong Mục <a href="#page-45-0" class="doc-anchor-link">45.1</a>. Ngoài ra, Linux cho phép các cờ phi tiêu chuẩn sau:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-2">SHM_HUGETLB (từ Linux 2.6)</code></pre></div>
+<p>Một tiến trình (process) có đặc quyền (<code class="inline-code">CAP_IPC_LOCK</code>) có thể sử dụng cờ này để tạo một phân đoạn bộ nhớ chia sẻ sử dụng trang lớn (huge pages). Huge pages là một tính năng được cung cấp bởi nhiều kiến trúc phần cứng hiện đại để quản lý bộ nhớ sử dụng kích thước trang rất lớn. (Ví dụ: x86-32 cho phép các trang 4-MB như một giải pháp thay thế cho các trang 4-kB.) Trên các hệ thống có lượng lớn bộ nhớ và nơi các ứng dụng yêu cầu các khối bộ nhớ lớn, việc sử dụng huge pages làm giảm số lượng mục cần thiết trong bộ đệm dịch địa chỉ translation look-aside buffer (TLB) của đơn vị quản lý bộ nhớ phần cứng (memory management unit). Điều này có lợi vì các mục trong TLB thường là tài nguyên khan hiếm. Xem tệp mã nguồn kernel <code class="inline-code">Documentation/vm/hugetlbpage.txt</code> để biết thêm thông tin.</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-3">SHM_NORESERVE (từ Linux 2.6.15)</code></pre></div>
+<p>Cờ này phục vụ cùng một mục đích cho <code class="inline-code">shmget()</code> giống như cờ <code class="inline-code">MAP_NORESERVE</code> phục vụ cho <code class="inline-code">mmap()</code>. Xem Mục <a href="#page-161-0" class="doc-anchor-link">49.9</a>.</p>
+<p>Khi thành công, <code class="inline-code">shmget()</code> trả về định danh cho phân đoạn bộ nhớ chia sẻ mới hoặc đã tồn tại.</p>
+<h2 id="sec-483-sử-dụng-bộ-nhớ-chia-sẻ-shared-memory-4">48.3 Sử dụng Bộ nhớ Chia sẻ (Shared Memory)</h2>
+<p>System Call <code class="inline-code">shmat()</code> đính kèm (attach) phân đoạn bộ nhớ chia sẻ được xác định bởi <code class="inline-code">shmid</code> vào không gian địa chỉ ảo (virtual address space) của tiến trình gọi.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-4', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-4"><span class="tok-preproc">## include &lt;sys/types.h&gt; ___TOK_0___</span>
+<span class="tok-preproc">## include &lt;sys/shm.h&gt;</span>
+<span class="tok-kw">void</span> *shmat(<span class="tok-kw">int</span> shmid, <span class="tok-kw">const</span> <span class="tok-kw">void</span> *shmaddr, <span class="tok-kw">int</span> shmflg);
+               Trả về địa chỉ nơi bộ nhớ chia sẻ được đính kèm nếu thành công,
+                                                        hoặc (<span class="tok-kw">void</span> *) –<span class="tok-num">1</span> nếu lỗi</code></pre></div>
+<p>Đối số <code class="inline-code">shmaddr</code> và cài đặt của bit <code class="inline-code">SHM_RND</code> trong đối số mặt nạ bit <code class="inline-code">shmflg</code> kiểm soát cách phân đoạn được đính kèm:</p>
+<ul class="md-list">
+<li>Nếu <code class="inline-code">shmaddr</code> là <code class="inline-code">NULL</code>, thì phân đoạn được đính kèm tại một địa chỉ thích hợp do kernel lựa chọn. Đây là phương pháp đính kèm phân đoạn được ưu tiên.</li>
+<li>Nếu <code class="inline-code">shmaddr</code> không phải là <code class="inline-code">NULL</code> và <code class="inline-code">SHM_RND</code> không được thiết lập, thì phân đoạn được đính kèm tại địa chỉ do <code class="inline-code">shmaddr</code> chỉ định, địa chỉ này phải là bội số của kích thước trang hệ thống (nếu không sẽ dẫn đến lỗi <code class="inline-code">EINVAL</code>).</li>
+<li>Nếu <code class="inline-code">shmaddr</code> không phải là <code class="inline-code">NULL</code> và <code class="inline-code">SHM_RND</code> được thiết lập, thì phân đoạn được ánh xạ (map) tại địa chỉ được cung cấp trong <code class="inline-code">shmaddr</code>, được làm tròn xuống thành bội số gần nhất của hằng số <code class="inline-code">SHMLBA</code> (shared memory low boundary address - địa chỉ ranh giới thấp của bộ nhớ chia sẻ). Hằng số này bằng một số</li>
+</ul>
+<p>bội của kích thước trang hệ thống. Việc đính kèm một phân đoạn tại một địa chỉ là bội số của <code class="inline-code">SHMLBA</code> là cần thiết trên một số kiến trúc nhằm cải thiện hiệu năng bộ nhớ đệm CPU (CPU cache performance) và ngăn ngừa khả năng các lần đính kèm khác nhau của cùng một phân đoạn có các góc nhìn không nhất quán bên trong bộ nhớ đệm CPU.</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Trên các kiến trúc x86, <code class="inline-code">SHMLBA</code> giống với kích thước trang hệ thống, phản ánh thực tế là những sự không nhất quán về bộ nhớ đệm như vậy không thể phát sinh trên các kiến trúc đó.</p></div></div>
+<p>Việc chỉ định một giá trị khác <code class="inline-code">NULL</code> cho <code class="inline-code">shmaddr</code> (tức là tùy chọn thứ hai hoặc thứ ba được liệt kê ở trên) không được khuyến khích vì những lý do sau:</p>
+<ul class="md-list">
+<li>Nó làm giảm tính di động (portability) của ứng dụng. Một địa chỉ hợp lệ trên một cài đặt UNIX này có thể không hợp lệ trên cài đặt khác.</li>
+<li>Nỗ lực đính kèm một phân đoạn bộ nhớ chia sẻ tại một địa chỉ cụ thể sẽ thất bại nếu địa chỉ đó đang được sử dụng. Điều này có thể xảy ra nếu, ví dụ, ứng dụng (có thể nằm bên trong một hàm thư viện) đã đính kèm một phân đoạn khác hoặc tạo một ánh xạ bộ nhớ tại địa chỉ đó.</li>
+</ul>
+<p>Là kết quả của hàm, <code class="inline-code">shmat()</code> trả về địa chỉ mà tại đó phân đoạn bộ nhớ chia sẻ (shared memory segment) được đính kèm (attach). Giá trị này có thể được xử lý giống như một con trỏ C thông thường; phân đoạn trông giống hệt như bất kỳ phần nào khác trong bộ nhớ ảo (virtual memory) của tiến trình (process). Thông thường, chúng ta gán giá trị trả về từ <code class="inline-code">shmat()</code> cho một con trỏ tới một cấu trúc do lập trình viên định nghĩa, nhằm áp đặt cấu trúc đó lên phân đoạn (ví dụ, xem <a href="#page-126-0" class="doc-anchor-link">Listing 48-2</a>).</p>
+<p>Để đính kèm phân đoạn bộ nhớ chia sẻ với quyền chỉ đọc (read-only access), chúng ta chỉ định cờ <code class="inline-code">SHM_RDONLY</code> trong <code class="inline-code">shmflg</code>. Các cố gắng cập nhật nội dung của phân đoạn chỉ đọc sẽ dẫn đến lỗi phân đoạn (segmentation fault) (tín hiệu <code class="inline-code">SIGSEGV</code>). Nếu <code class="inline-code">SHM_RDONLY</code> không được chỉ định, bộ nhớ có thể vừa được đọc vừa được sửa đổi.</p>
+<p>Để đính kèm một phân đoạn bộ nhớ chia sẻ, tiến trình (process) yêu cầu quyền đọc và ghi đối với phân đoạn đó, trừ khi <code class="inline-code">SHM_RDONLY</code> được chỉ định, trong trường hợp này chỉ cần quyền đọc.</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Có thể đính kèm cùng một phân đoạn bộ nhớ chia sẻ nhiều lần trong một tiến trình, và thậm chí làm cho một lần đính kèm là chỉ đọc trong khi lần khác là đọc-ghi. Nội dung của bộ nhớ tại mỗi điểm đính kèm là giống nhau, vì các mục khác nhau trong bảng trang bộ nhớ ảo (virtual memory page tables) của tiến trình đang trỏ đến cùng các trang bộ nhớ vật lý (physical pages) cụ thể.</p></div></div>
+<p>Một giá trị cuối cùng có thể được chỉ định trong <code class="inline-code">shmflg</code> là <code class="inline-code">SHM_REMAP</code>. Trong trường hợp này, <code class="inline-code">shmaddr</code> không được là <code class="inline-code">NULL</code>. Cờ này yêu cầu lệnh gọi <code class="inline-code">shmat()</code> thay thế bất kỳ đính kèm bộ nhớ chia sẻ hoặc ánh xạ bộ nhớ (memory mapping) hiện có nào trong dải bắt đầu từ <code class="inline-code">shmaddr</code> và kéo dài bằng chiều dài của phân đoạn bộ nhớ chia sẻ. Thông thường, nếu chúng ta cố gắng đính kèm một phân đoạn bộ nhớ chia sẻ tại một dải địa chỉ đã được sử dụng, lỗi <code class="inline-code">EINVAL</code> sẽ xảy ra. <code class="inline-code">SHM_REMAP</code> là một phần mở rộng Linux phi tiêu chuẩn (nonstandard Linux extension).</p>
+<p><a href="#page-124-1" class="doc-anchor-link">Table 48-1</a> tóm tắt các hằng số có thể được kết hợp bằng phép OR trong tham số <code class="inline-code">shmflg</code> của <code class="inline-code">shmat()</code>.</p>
+<p>Khi một tiến trình không còn cần truy cập phân đoạn bộ nhớ chia sẻ nữa, nó có thể gọi <code class="inline-code">shmdt()</code> để tách (detach) phân đoạn khỏi không gian địa chỉ ảo (virtual address space) của mình. Tham số <code class="inline-code">shmaddr</code> xác định phân đoạn cần tách. Nó phải là giá trị do lần gọi <code class="inline-code">shmat()</code> trước đó trả về.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-5', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-5"><span class="tok-preproc">## include &lt;sys/types.h&gt; ___TOK_0___</span>
+<span class="tok-preproc">## include &lt;sys/shm.h&gt;</span>
+<span class="tok-kw">int</span> shmdt(<span class="tok-kw">const</span> <span class="tok-kw">void</span> *shmaddr);
+                                           Trả về <span class="tok-num">0</span> nếu thành công, hoặc –<span class="tok-num">1</span> nếu lỗi</code></pre></div>
+<p>Việc tách một phân đoạn bộ nhớ chia sẻ không giống như việc xóa nó. Việc xóa được thực hiện bằng cách sử dụng thao tác <code class="inline-code">shmctl()</code> với <code class="inline-code">IPC_RMID</code>, như được mô tả trong Mục <a href="#page-134-1" class="doc-anchor-link">48.7</a>.</p>
+<p>Tiến trình con được tạo bởi <code class="inline-code">fork()</code> kế thừa các phân đoạn bộ nhớ chia sẻ đã đính kèm của tiến trình cha. Do đó, bộ nhớ chia sẻ cung cấp một phương pháp IPC dễ dàng giữa tiến trình cha và tiến trình con.</p>
+<p>Trong quá trình thực thi <code class="inline-code">exec()</code>, tất cả các phân đoạn bộ nhớ chia sẻ đã đính kèm đều bị tách ra. Các phân đoạn bộ nhớ chia sẻ cũng tự động bị tách ra khi tiến trình chấm dứt (process termination).</p>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Bảng 48-1: Các giá trị mặt nạ bit shmflg cho shmat()</th><th></th></tr></thead><tbody><tr><td>Giá trị</td><td>Mô tả</td></tr><tr><td>SHM_RDONLY</td><td>Đính kèm phân đoạn ở chế độ chỉ đọc</td></tr><tr><td>SHM_REMAP</td><td>Thay thế bất kỳ ánh xạ hiện có nào tại shmaddr</td></tr><tr><td>SHM_RND</td><td>Làm tròn shmaddr xuống bội số của SHMLBA byte</td></tr></tbody></table></div>
+<h2 id="sec-484-ví-dụ-truyền-dữ-liệu-qua-bộ-nhớ-chia-sẻ-5">48.4 Ví dụ: Truyền dữ liệu qua bộ nhớ chia sẻ</h2>
+<p>Bây giờ chúng ta xem xét một ứng dụng mẫu sử dụng bộ nhớ chia sẻ và semaphore System V. Ứng dụng bao gồm hai chương trình: chương trình ghi (writer) và chương trình đọc (reader). Chương trình ghi đọc các khối dữ liệu từ đầu vào chuẩn (standard input) và sao chép (&quot;ghi&quot;) chúng vào một phân đoạn bộ nhớ chia sẻ. Chương trình đọc sao chép (&quot;đọc&quot;) các khối dữ liệu từ phân đoạn bộ nhớ chia sẻ ra đầu ra chuẩn (standard output). Trên thực tế, các chương trình coi bộ nhớ chia sẻ hơi giống một đường ống (pipe).</p>
+<p>Hai chương trình sử dụng một cặp semaphore System V trong một giao thức semaphore nhị phân (binary semaphore protocol) (các hàm <code class="inline-code">initSemAvailable()</code>, <code class="inline-code">initSemInUse()</code>, <code class="inline-code">reserveSem()</code> và <code class="inline-code">releaseSem()</code> được định nghĩa trong Mục <a href="#page-111-0" class="doc-anchor-link">47.9</a>) để đảm bảo rằng:</p>
+<ul class="md-list">
+<li>chỉ có một tiến trình truy cập phân đoạn bộ nhớ chia sẻ tại một thời điểm; và</li>
+<li>các tiến trình luân phiên truy cập phân đoạn (nghĩa là, chương trình ghi ghi một số dữ liệu, sau đó chương trình đọc đọc dữ liệu đó, sau đó chương trình ghi lại ghi tiếp, cứ như vậy).</li>
+</ul>
+<p><a href="#page-125-1" class="doc-anchor-link">Figure 48-1</a> cung cấp cái nhìn tổng quan về việc sử dụng hai semaphore này. Lưu ý rằng chương trình ghi khởi tạo hai semaphore sao cho nó là chương trình đầu tiên trong hai chương trình có thể truy cập phân đoạn bộ nhớ chia sẻ; nghĩa là, semaphore của chương trình ghi ban đầu khả dụng (<code class="inline-code">available</code>), và semaphore của chương trình đọc ban đầu đang được sử dụng (<code class="inline-code">in use</code>).</p>
+<p>Mã nguồn của ứng dụng bao gồm ba tệp. Tệp đầu tiên, <a href="#page-125-0" class="doc-anchor-link">Listing 48-1,</a> là một tệp tiêu đề (header file) được chia sẻ bởi cả chương trình đọc và chương trình ghi. Tệp tiêu đề này định nghĩa cấu trúc <code class="inline-code">shmseg</code> mà chúng ta sử dụng để khai báo các con trỏ tới phân đoạn bộ nhớ chia sẻ. Làm như vậy cho phép chúng ta áp đặt một cấu trúc lên các byte của phân đoạn bộ nhớ chia sẻ.</p>
+<div class="mermaid-card" id="card-code-snip-6"><div class="mermaid-card-header"><div class="mermaid-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="mermaid-lang-badge">📊 MERMAID</span></div><div class="mermaid-header-actions"><button class="btn-mermaid-toggle" onclick="toggleMermaidSource('code-snip-6', this)">Mã nguồn</button><button class="btn-copy-code" onclick="copyCode('code-snip-6', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div></div><div class="mermaid-body"><div class="mermaid-viewport" id="viewport-code-snip-6"><div class="mermaid-render-target" id="render-code-snip-6" data-snippet-id="code-snip-6"><div class="mermaid-loading"><span class="mermaid-spinner"></span><span>Đang dựng sơ đồ...</span></div></div></div><div class="mermaid-source-wrapper" id="source-code-snip-6" style="display: none;"><pre class="ascii-art"><code id="code-snip-6">graph LR
+    subgraph WP["Writer process"]
+        W1["reserveSem(WRITE_SEM);"]
+        W2["copy data block from&lt;br/&gt;stdin to shared memory"]
+        W3["releaseSem(READ_SEM);"]
+        
+        W1 --&gt; W2
+        W2 --&gt; W3
+        W3 -.-&gt; W1
+    end
+    
+    subgraph SM["Shared&lt;br/&gt;memory"]
+        MEM[" "]
+    end
+    
+    subgraph RP["Reader process"]
+        R1["reserveSem(READ_SEM);"]
+        R2["copy data block from&lt;br/&gt;shared memory to stdout"]
+        R3["releaseSem(WRITE_SEM);"]
+        
+        R1 --&gt; R2
+        R2 --&gt; R3
+        R3 -.-&gt; R1
+    end
+    
+    W2 --&gt; MEM
+    MEM --&gt; R2
+    </code></pre></div></div></div>
+<p><strong>Hình 48-1:</strong> Sử dụng Semaphore (semaphore) để đảm bảo quyền truy cập độc quyền, luân phiên vào Shared Memory (bộ nhớ chia sẻ)</p>
+<p><strong>Liệt kê 48-1:</strong> Tệp tiêu đề (Header file) cho <code class="inline-code">svshm_xfr_writer.c</code> và <code class="inline-code">svshm_xfr_reader.c</code></p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-7', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-7">–––––––––––––––––––––––––––––––––––––––––––––––––––––––– svshm/svshm_xfr.h
+<span class="tok-preproc">## include &lt;sys/types.h&gt;</span>
+<span class="tok-preproc">## include &lt;sys/stat.h&gt;</span>
+<span class="tok-preproc">## include &lt;sys/sem.h&gt;</span>
+<span class="tok-preproc">## include &lt;sys/shm.h&gt;</span>
+<span class="tok-preproc">## include "binary_sems.h" ___TOK_0___</span>
+<span class="tok-preproc">## include "tlpi_hdr.h"</span>
+<span class="tok-preproc">## define SHM_KEY 0x1234 ___TOK_1___</span>
+<span class="tok-preproc">## define SEM_KEY 0x5678 ___TOK_2___</span>
+<span class="tok-preproc">## define OBJ_PERMS (S_IRUSR | S_IWUSR | S_IRGRP | S_IWGRP)</span>
+ <span class="tok-comment">/* Quyền truy cập cho các đối tượng IPC của chúng ta */</span>
+<span class="tok-preproc">## define WRITE_SEM 0 ___TOK_4___</span>
+<span class="tok-preproc">## define READ_SEM 1 ___TOK_5___</span>
+<span class="tok-preproc">## ifndef BUF_SIZE ___TOK_6___</span>
+<span class="tok-preproc">## define BUF_SIZE 1024 ___TOK_7___</span>
+<span class="tok-preproc">## endif</span>
+<span class="tok-kw">struct</span> shmseg { <span class="tok-comment">/* Định nghĩa cấu trúc của phân đoạn shared memory */</span>
+ <span class="tok-kw">int</span> cnt; <span class="tok-comment">/* Số byte được sử dụng trong 'buf' */</span>
+ char buf[BUF_SIZE]; <span class="tok-comment">/* Dữ liệu đang được truyền */</span>
+};
+–––––––––––––––––––––––––––––––––––––––––––––––––––––––– svshm/svshm_xfr.h</code></pre></div>
+<p><a href="#page-126-0" class="doc-anchor-link">Liệt kê 48-2</a> là chương trình ghi (writer). Chương trình này thực hiện các bước sau:</p>
+<ul class="md-list">
+<li>Tạo một tập hợp (set) chứa hai semaphore được sử dụng bởi chương trình ghi và đọc để đảm bảo chúng luân phiên truy cập vào phân đoạn shared memory q. Các semaphore được khởi tạo sao cho writer có quyền truy cập vào phân đoạn shared memory trước. Vì writer tạo ra tập hợp semaphore, nó phải được khởi chạy trước reader.</li>
+</ul>
+<ul class="md-list">
+<li>Tạo phân đoạn shared memory và đính kèm (attach) nó vào Virtual Address Space (không gian địa chỉ ảo) của writer tại một địa chỉ do hệ thống lựa chọn w.</li>
+<li>Đi vào một vòng lặp truyền dữ liệu từ Standard Input (đầu vào chuẩn) sang phân đoạn shared memory e. Các bước sau được thực hiện trong mỗi lần lặp của vòng lặp:</li>
+<li>Giữ chỗ / khóa (Reserve - giảm giá trị) semaphore của writer r.</li>
+<li>Đọc dữ liệu từ standard input vào phân đoạn shared memory t.</li>
+<li>Giải phóng (Release - tăng giá trị) semaphore của reader y.</li>
+<li>Vòng lặp kết thúc khi không còn dữ liệu từ standard input u. Ở lần chạy qua vòng lặp cuối cùng, writer báo cho reader biết rằng không còn dữ liệu nữa bằng cách truyền một khối dữ liệu có độ dài bằng 0 (<code class="inline-code">shmp–&gt;cnt</code> bằng 0).</li>
+<li>Sau khi thoát khỏi vòng lặp, writer một lần nữa giữ chỗ semaphore của chính nó, để đảm bảo rằng reader đã hoàn thành lần truy cập cuối cùng vào shared memory i. Sau đó, writer tiến hành gỡ bỏ phân đoạn shared memory và tập hợp semaphore o.</li>
+</ul>
+<p><a href="#page-128-0" class="doc-anchor-link">Liệt kê 48-3</a> là chương trình đọc (reader). Nó truyền các khối dữ liệu từ phân đoạn shared memory đến Standard Output (đầu ra chuẩn). Reader thực hiện các bước sau:</p>
+<ul class="md-list">
+<li>Lấy ID của tập hợp semaphore và phân đoạn shared memory đã được tạo bởi chương trình writer q.</li>
+<li>Đính kèm phân đoạn shared memory ở chế độ chỉ đọc (read-only access) w.</li>
+<li>Đi vào vòng lặp truyền dữ liệu từ phân đoạn shared memory e. Các bước sau được thực hiện trong mỗi lần lặp của vòng lặp:</li>
+<li>Giữ chỗ (giảm giá trị) semaphore của reader r.</li>
+<li>Kiểm tra xem <code class="inline-code">shmp–&gt;cnt</code> có bằng 0 hay không; nếu có, thoát khỏi vòng lặp t.</li>
+<li>Ghi khối dữ liệu trong phân đoạn shared memory ra standard output y.</li>
+<li>Giải phóng (tăng giá trị) semaphore của writer u.</li>
+<li>Sau khi thoát khỏi vòng lặp, tách (detach) phân đoạn shared memory i và giải phóng semaphore của writer o, để chương trình writer có thể xóa các đối tượng IPC (IPC objects).</li>
+</ul>
+<p><strong>Liệt kê 48-2:</strong> Truyền các khối dữ liệu từ stdin sang một phân đoạn System V Shared Memory</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-8', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-8">–––––––––––––––––––––––––––––––––––––––––––––––––– svshm/svshm_xfr_writer.c
+## include "semun.h" /* Định nghĩa union semun */
+## include "svshm_xfr.h"
+  int
+  main(int argc, char *argv[])
+  {
+   int semid, shmid, bytes, xfrs;
+   struct shmseg *shmp;
+   union semun dummy;
+q semid = semget(SEM_KEY, 2, IPC_CREAT | OBJ_PERMS);
+   if (semid == -1)
+   errExit("semget");</code></pre></div>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-9', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-9"> if (initSemAvailable(semid, WRITE_SEM) == -1)
+   errExit("initSemAvailable");
+   if (initSemInUse(semid, READ_SEM) == -1)
+   errExit("initSemInUse");
+w shmid = shmget(SHM_KEY, sizeof(struct shmseg), IPC_CREAT | OBJ_PERMS);
+   if (shmid == -1)
+   errExit("shmget");
+   shmp = shmat(shmid, NULL, 0);
+   if (shmp == (void *) -1)
+   errExit("shmat");
+   /* Truyền các khối dữ liệu từ stdin sang shared memory */
+e for (xfrs = 0, bytes = 0; ; xfrs++, bytes += shmp-&gt;cnt) {
+r if (reserveSem(semid, WRITE_SEM) == -1) /* Chờ đến lượt của chúng ta */
+   errExit("reserveSem");
+t shmp-&gt;cnt = read(STDIN_FILENO, shmp-&gt;buf, BUF_SIZE);
+   if (shmp-&gt;cnt == -1)
+   errExit("read");
+y if (releaseSem(semid, READ_SEM) == -1) /* Nhường lượt cho reader */
+   errExit("releaseSem");
+   /* Chúng ta đã đến EOF (End-of-File) chưa? Chúng ta kiểm tra điều này sau khi nhường lượt
+   cho reader để nó có thể nhìn thấy giá trị 0 trong shmp-&gt;cnt. */
+u if (shmp-&gt;cnt == 0)
+   break;
+   }
+   /* Chờ cho đến khi reader cho phép chúng ta thêm một lượt nữa. Khi đó chúng ta biết
+   rằng reader đã hoàn tất, và do đó chúng ta có thể xóa các đối tượng IPC. */
+i if (reserveSem(semid, WRITE_SEM) == -1)
+   errExit("reserveSem");
+o if (semctl(semid, 0, IPC_RMID, dummy) == -1)
+   errExit("semctl");
+   if (shmdt(shmp) == -1)
+   errExit("shmdt");
+   if (shmctl(shmid, IPC_RMID, 0) == -1)
+   errExit("shmctl");
+   fprintf(stderr, "Đã gửi %d byte (%d lần truyền)\n", bytes, xfrs);
+   exit(EXIT_SUCCESS);
+  }
+  –––––––––––––––––––––––––––––––––––––––––––––––––– svshm/svshm_xfr_writer.c</code></pre></div>
+<p><strong>Listing 48-3:</strong> Chuyển các khối dữ liệu từ một phân vùng bộ nhớ chia sẻ (shared memory segment) System V ra stdout</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-10', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-10">–––––––––––––––––––––––––––––––––––––––––––––––––– svshm/svshm_xfr_reader.c
+## include "svshm_xfr.h"
+  int
+  main(int argc, char *argv[])
+  {
+   int semid, shmid, xfrs, bytes;
+   struct shmseg *shmp;
+   /* Lấy các ID cho tập semaphore và bộ nhớ chia sẻ do tiến trình ghi tạo ra */
+q semid = semget(SEM_KEY, 0, 0);
+   if (semid == -1)
+   errExit("semget");
+   shmid = shmget(SHM_KEY, 0, 0);
+   if (shmid == -1)
+   errExit("shmget");
+w shmp = shmat(shmid, NULL, SHM_RDONLY);
+   if (shmp == (void *) -1)
+   errExit("shmat");
+   /* Chuyển các khối dữ liệu từ bộ nhớ chia sẻ ra stdout */
+e for (xfrs = 0, bytes = 0; ; xfrs++) {
+r if (reserveSem(semid, READ_SEM) == -1) /* Chờ đến lượt chúng ta */
+   errExit("reserveSem");
+t if (shmp-&gt;cnt == 0) /* Tiến trình ghi gặp EOF */
+   break;
+   bytes += shmp-&gt;cnt;
+y if (write(STDOUT_FILENO, shmp-&gt;buf, shmp-&gt;cnt) != shmp-&gt;cnt)
+   fatal("ghi một phần/thất bại");
+u if (releaseSem(semid, WRITE_SEM) == -1) /* Nhường lượt cho tiến trình ghi */
+   errExit("releaseSem");
+   }
+i if (shmdt(shmp) == -1)
+   errExit("shmdt");
+   /* Nhường tiến trình ghi thêm một lượt để nó có thể dọn dẹp */
+o if (releaseSem(semid, WRITE_SEM) == -1)
+   errExit("releaseSem");
+   fprintf(stderr, "Đã nhận %d byte (%d lần chuyển)\n", bytes, xfrs);
+   exit(EXIT_SUCCESS);
+  }
+  –––––––––––––––––––––––––––––––––––––––––––––––––– svshm/svshm_xfr_reader.c</code></pre></div>
+<p>Phiên làm việc shell sau đây minh họa việc sử dụng các chương trình trong <a href="#page-126-0" class="doc-anchor-link">Listing 48-2</a> và <a href="#page-83-1" class="doc-anchor-link">Listing 46-9</a>. Chúng ta gọi tiến trình ghi (writer), sử dụng tệp <code class="inline-code">/etc/services</code> làm đầu vào, và sau đó gọi tiến trình đọc (reader), điều hướng đầu ra của nó sang một tệp khác:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-11', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-11">$ wc -c /etc/services Hiển thị kích thước của tệp kiểm tra
+764360 /etc/services
+$ ./svshm_xfr_writer &lt; /etc/services &amp;
+[1] 9403
+$ ./svshm_xfr_reader &gt; out.txt
+Received 764360 bytes (747 xfrs) Thông điệp từ tiến trình đọc
+Sent 764360 bytes (747 xfrs) Thông điệp từ tiến trình ghi
+[1]+ Done ./svshm_xfr_writer &lt; /etc/services
+$ diff /etc/services out.txt
+$</code></pre></div>
+<p>Lệnh <code class="inline-code">diff</code> không tạo ra đầu ra nào, cho thấy tệp đầu ra do tiến trình đọc tạo ra có nội dung giống hệt với tệp đầu vào mà tiến trình ghi đã sử dụng.</p>
+<h2 id="sec-485-vị-trí-của-bộ-nhớ-chia-sẻ-trong-bộ-nhớ-ảo-6">48.5 Vị trí của Bộ nhớ Chia sẻ trong Bộ nhớ ảo</h2>
+<p>Trong Mục 6.3, chúng ta đã xem xét bố cục của các thành phần khác nhau của một process trong bộ nhớ ảo (virtual memory). Việc xem lại chủ đề này trong bối cảnh đính kèm (attach) các phân vùng bộ nhớ chia sẻ System V là rất hữu ích. Nếu chúng ta tuân theo cách tiếp cận được khuyến nghị là để kernel tự chọn vị trí đính kèm phân vùng bộ nhớ chia sẻ, thì (trên kiến trúc x86-32) bố cục bộ nhớ sẽ xuất hiện như được hiển thị trong <a href="#page-130-0" class="doc-anchor-link">Hình 48-2</a>, với phân vùng được đính kèm trong không gian chưa được cấp phát (unallocated space) giữa heap (phát triển lên trên) và stack (phát triển xuống dưới). Để chừa không gian cho heap và stack phát triển, các phân vùng bộ nhớ chia sẻ được đính kèm bắt đầu từ địa chỉ ảo <code class="inline-code">0x40000000</code>. Các ánh xạ bộ nhớ (memory mappings) (Chương <a href="#page-140-0" class="doc-anchor-link">49</a>) và thư viện chia sẻ (shared libraries) (Chương 41 và 42) cũng được đặt trong khu vực này. (Có một số biến thể về vị trí mặc định nơi các ánh xạ bộ nhớ chia sẻ và phân vùng bộ nhớ được đặt, tùy thuộc vào các phiên bản kernel và cấu hình giới hạn tài nguyên <code class="inline-code">RLIMIT_STACK</code> của process.)</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Địa chỉ <code class="inline-code">0x40000000</code> được định nghĩa là hằng số kernel <code class="inline-code">TASK_UNMAPPED_BASE</code>. Có thể thay đổi địa chỉ này bằng cách định nghĩa hằng số này với một giá trị khác và biên dịch lại kernel.</p></div></div>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Một phân vùng bộ nhớ chia sẻ (hoặc ánh xạ bộ nhớ) có thể được đặt tại một địa chỉ bên dưới <code class="inline-code">TASK_UNMAPPED_BASE</code>, nếu chúng ta áp dụng cách tiếp cận không được khuyến nghị là chỉ định rõ ràng một địa chỉ khi gọi <code class="inline-code">shmat()</code> (hoặc <code class="inline-code">mmap()</code>).</p></div></div>
+<p>Sử dụng tệp <code class="inline-code">/proc/PID/maps</code> đặc trưng của Linux, chúng ta có thể thấy vị trí của các phân vùng bộ nhớ chia sẻ và thư viện chia sẻ được ánh xạ bởi một chương trình, như chúng ta minh họa trong phiên làm việc shell bên dưới.</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Bắt đầu từ kernel 2.6.14, Linux cũng cung cấp tệp <code class="inline-code">/proc/PID/smaps</code>, cung cấp nhiều thông tin hơn về mức tiêu thụ bộ nhớ của từng ánh xạ trong process. Để biết thêm chi tiết, hãy xem trang hướng dẫn thủ công (manual page) <code class="inline-code">proc(5)</code>.</p></div></div>
+<h3 id="sec-địa-chỉ-bộ-nhớ-ảo-hệ-thập-lục-phân-7">Địa chỉ bộ nhớ ảo (hệ thập lục phân)</h3>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-12', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-12">Địa chỉ bộ nhớ ảo
+    (hệ thập lục phân)
+                        ┌─────────────────────────────┐
+    0xC0000000          │      argc, environ          │
+                        ├─────────────────────────────┤
+                        │          Stack              │
+                        ├ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ --┤◄── Đỉnh
+                        │            │                │    stack
+                        │            ▼                │
+                        │                             │
+                        ├ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ --┤
+                        │                             │
+                        │   Bộ nhớ chia sẻ, ánh xạ    │
+                        │   bộ nhớ và thư viện chia   │
+                        │   sẻ được đặt ở đây         │
+                        │                             │
+    0x40000000          ├─────────────────────────────┤
+TASK_UNMAPPED_BASE      │                             │
+                        │ Dành riêng cho việc mở rộng │
+        ▲               │ heap                        │
+        │               │                             │
+        │               │            ▲                │
+        │               ├ ─ ─ ─ ─ ─ ─│─ ─ ─ ─ ─ ─ ─ --┤◄── Program
+        │               │                             │    break
+Địa chỉ ảo tăng dần     │          Heap               │
+        │               ├─────────────────────────────┤
+        │               │ Dữ liệu chưa khởi tạo (bss) │
+        │               ├─────────────────────────────┤
+        │               │    Dữ liệu đã khởi tạo      │
+                        ├─────────────────────────────┤
+    0x08048000          │   Text (mã chương trình)    │
+                        ├─────────────────────────────┤
+    0x00000000          │                             │
+                        └─────────────────────────────┘</code></pre></div>
+<p><strong>Hình 48-2:</strong> Vị trí của bộ nhớ chia sẻ (shared memory), ánh xạ bộ nhớ (memory mappings), và thư viện chia sẻ (shared libraries) (x86-32)</p>
+<p>Trong phiên dòng lệnh (shell session) dưới đây, chúng tôi sử dụng ba chương trình không được minh họa trong chương này, nhưng được cung cấp trong thư mục con <code class="inline-code">svshm</code> thuộc mã nguồn phân phối của cuốn sách này. Các chương trình này thực hiện các tác vụ sau:</p>
+<ul class="md-list">
+<li>Chương trình <code class="inline-code">svshm_create.c</code> tạo một phân đoạn bộ nhớ chia sẻ (shared memory segment). Chương trình này nhận các tùy chọn dòng lệnh tương tự như các chương trình tương ứng mà chúng tôi cung cấp cho hàng đợi thông điệp (message queues) <a href="#page-61-1" class="doc-anchor-link">(\(Liệt kê 46-1</a>, trang <a href="#page-61-1" class="doc-anchor-link">938\)</a> và semaphore, nhưng bao gồm một tham số bổ sung xác định kích thước của phân đoạn.</li>
+<li>Chương trình <code class="inline-code">svshm_attach.c</code> gắn (attach) các phân đoạn bộ nhớ chia sẻ được xác định bởi các tham số dòng lệnh của nó. Mỗi tham số này là một cặp số được phân tách bằng dấu hai chấm, bao gồm định danh bộ nhớ chia sẻ (shared memory identifier) và địa chỉ gắn (attach address). Việc chỉ định giá trị <code class="inline-code">0</code> cho địa chỉ gắn có nghĩa là hệ thống nên tự chọn địa chỉ. Chương trình hiển thị địa chỉ mà tại đó bộ nhớ thực sự được gắn. Vì mục đích cung cấp thông tin, chương trình cũng hiển thị giá trị của hằng số <code class="inline-code">SHMLBA</code> và ID tiến trình (Process ID - PID) của tiến trình đang chạy chương trình đó.</li>
+<li>Chương trình <code class="inline-code">svshm_rm.c</code> xóa các phân đoạn bộ nhớ chia sẻ được xác định bởi các tham số dòng lệnh của nó.</li>
+</ul>
+<p>Chúng ta bắt đầu phiên dòng lệnh bằng cách tạo hai phân đoạn bộ nhớ chia sẻ (có kích thước 100 kB và 3200 kB):</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-13', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-13">$ ./svshm_create -p 102400
+9633796
+$ ./svshm_create -p 3276800
+9666565
+$ ./svshm_create -p 102400
+1015817
+$ ./svshm_create -p 3276800
+1048586</code></pre></div>
+<p>Sau đó, chúng ta khởi động một chương trình gắn hai phân đoạn này tại các địa chỉ do kernel lựa chọn:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-14', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-14">$ ./svshm_attach 9633796:0 9666565:0
+SHMLBA = 4096 (0x1000), PID = 9903
+1: 9633796:0 ==&gt; 0xb7f0d000
+2: 9666565:0 ==&gt; 0xb7bed000
+Sleeping 5 seconds</code></pre></div>
+<p>Đầu ra ở trên hiển thị các địa chỉ mà tại đó các phân đoạn được gắn. Trước khi chương trình hoàn thành thời gian ngủ (sleep), chúng ta tạm dừng (suspend) nó, và sau đó kiểm tra nội dung của tệp <code class="inline-code">/proc/PID/maps</code> tương ứng:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-15', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-15">Nhấn Control-Z để tạm dừng chương trình
+[1]+ Stopped ./svshm_attach 9633796:0 9666565:0
+$ cat /proc/9903/maps</code></pre></div>
+<p>Đầu ra được tạo bởi lệnh <code class="inline-code">cat</code> được thể hiện trong <a href="#page-131-0" class="doc-anchor-link">Liệt kê 48-4.</a></p>
+<p><strong>Liệt kê 48-4:</strong> Ví dụ về nội dung của tệp <code class="inline-code">/proc/PID/maps</code></p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-16', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-16">$ cat /proc/9903/maps
+q 08048000-0804a000 r-xp 00000000 08:05 5526989 /home/mtk/svshm_attach
+  0804a000-0804b000 r--p 00001000 08:05 5526989 /home/mtk/svshm_attach
+  0804b000-0804c000 rw-p 00002000 08:05 5526989 /home/mtk/svshm_attach
+w b7bed000-b7f0d000 rw-s 00000000 00:09 9666565 /SYSV00000000 (deleted)
+  b7f0d000-b7f26000 rw-s 00000000 00:09 9633796 /SYSV00000000 (deleted)
+  b7f26000-b7f27000 rw-p b7f26000 00:00 0
+e b7f27000-b8064000 r-xp 00000000 08:06 122031 /lib/libc-2.8.so
+  b8064000-b8066000 r--p 0013d000 08:06 122031 /lib/libc-2.8.so
+  b8066000-b8067000 rw-p 0013f000 08:06 122031 /lib/libc-2.8.so
+  b8067000-b806b000 rw-p b8067000 00:00 0
+  b8082000-b8083000 rw-p b8082000 00:00 0
+r b8083000-b809e000 r-xp 00000000 08:06 122125 /lib/ld-2.8.so
+  b809e000-b809f000 r--p 0001a000 08:06 122125 /lib/ld-2.8.so
+  b809f000-b80a0000 rw-p 0001b000 08:06 122125 /lib/ld-2.8.so
+t bfd8a000-bfda0000 rw-p bffea000 00:00 0 [stack]
+y ffffe000-fffff000 r-xp 00000000 00:00 0 [vdso]</code></pre></div>
+<p>Trong phần đầu ra từ <code class="inline-code">/proc/PID/maps</code> được hiển thị ở <a href="#page-131-0" class="doc-anchor-link">Liệt kê 48-4,</a> chúng ta có thể thấy các thành phần sau:</p>
+<ul class="md-list">
+<li>Ba dòng cho chương trình chính, <code class="inline-code">shm_attach</code>. Các dòng này tương ứng với các phân đoạn văn bản (text) và dữ liệu (data) của chương trình q. Dòng thứ hai trong số này dành cho một trang chỉ đọc (read-only page) chứa các hằng số chuỗi được sử dụng bởi chương trình.</li>
+<li>Hai dòng cho các phân đoạn bộ nhớ chia sẻ System V đã được gắn w.</li>
+<li>Các dòng tương ứng với các phân đoạn của hai thư viện chia sẻ. Một trong số đó là thư viện C chuẩn (<code class="inline-code">libc-version.so</code>) e. Thư viện còn lại là trình liên kết động (dynamic linker - <code class="inline-code">ld-version.so</code>), mà chúng tôi mô tả trong Mục 41.4.3 r.</li>
+<li>Một dòng được dán nhãn <code class="inline-code">[stack]</code>. Dòng này tương ứng với stack của tiến trình t.</li>
+<li>Một dòng chứa thẻ <code class="inline-code">[vdso]</code> y. Đây là một mục nhập (entry) cho đối tượng chia sẻ động ảo (virtual dynamic shared object - DSO) <code class="inline-code">linux-gate</code>. Mục nhập này chỉ xuất hiện trong các kernel từ phiên bản 2.6.12 trở đi. Xem http://www.trilithium.com/johan/2005/08/linux-gate/ để biết thêm thông tin về mục nhập này.</li>
+</ul>
+<p>Các cột sau đây được hiển thị trong mỗi dòng của <code class="inline-code">/proc/PID/maps</code>, theo thứ tự từ trái sang phải:</p>
+<ul class="md-list">
+<li>1. Một cặp số được ngăn cách bằng dấu gạch ngang cho biết dải địa chỉ ảo (virtual address range) (tính theo hệ thập lục phân - hexadecimal) tại đó phân đoạn bộ nhớ được ánh xạ. Số thứ hai trong các số này là địa chỉ của byte tiếp theo ngay sau phần cuối của phân đoạn.</li>
+<li>2. Quyền bảo vệ (protection) và các cờ (flags) cho phân đoạn bộ nhớ này. Ba chữ cái đầu tiên cho biết quyền bảo vệ của phân đoạn: đọc (<code class="inline-code">r</code>), ghi (<code class="inline-code">w</code>), và thực thi (<code class="inline-code">x</code>). Dấu gạch ngang (<code class="inline-code">-</code>) thay cho bất kỳ chữ cái nào trong số này cho biết quyền bảo vệ tương ứng đã bị vô hiệu hóa. Chữ cái cuối cùng cho biết cờ ánh xạ (mapping flag) cho phân đoạn bộ nhớ; đó là riêng tư (<code class="inline-code">p</code> - private) hoặc chia sẻ (<code class="inline-code">s</code> - shared). Để giải thích về các cờ này, hãy xem phần mô tả về các cờ <code class="inline-code">MAP_PRIVATE</code> và <code class="inline-code">MAP_SHARED</code> trong Mục <a href="#page-143-0" class="doc-anchor-link">49.2</a>. (Một phân đoạn bộ nhớ chia sẻ System V luôn được đánh dấu là chia sẻ).</li>
+</ul>
+<ul class="md-list">
+<li>3. Độ lệch hệ thập lục phân (tính bằng byte) của đoạn (segment) trong tệp được ánh xạ tương ứng. Ý nghĩa của cột này và hai cột tiếp theo sẽ trở nên rõ ràng hơn khi chúng ta mô tả System Call <code class="inline-code">mmap()</code> ở Chương <a href="#page-140-0" class="doc-anchor-link">49</a>. Đối với một đoạn bộ nhớ chia sẻ System V (System V shared memory segment), độ lệch luôn là 0.</li>
+<li>4. Số hiệu thiết bị (ID chính và phụ - major and minor IDs) của thiết bị mà trên đó tệp được ánh xạ tương ứng đang nằm.</li>
+<li>5. Số i-node của tệp được ánh xạ, hoặc đối với các đoạn bộ nhớ chia sẻ System V, là định danh cho đoạn đó.</li>
+<li>6. Tên tệp hoặc thẻ định danh khác được liên kết với đoạn bộ nhớ này. Đối với một đoạn bộ nhớ chia sẻ System V, tên này bao gồm chuỗi <code class="inline-code">SYSV</code> được nối với khóa (key) <code class="inline-code">shmget()</code> của đoạn (được biểu diễn dưới dạng thập lục phân). Trong ví dụ này, theo sau <code class="inline-code">SYSV</code> là các số không vì chúng ta đã tạo các đoạn bằng cách sử dụng khóa <code class="inline-code">IPC_PRIVATE</code> (có giá trị là 0). Chuỗi <code class="inline-code">(deleted)</code> xuất hiện sau trường <code class="inline-code">SYSV</code> đối với một đoạn bộ nhớ chia sẻ System V là một hệ quả từ việc triển khai các đoạn bộ nhớ chia sẻ. Các đoạn như vậy được tạo ra dưới dạng tệp được ánh xạ trong một hệ thống tệp <code class="inline-code">tmpfs</code> ẩn (Mục 14.10), và sau đó bị hủy liên kết (<code class="inline-code">unlinked</code>). Các ánh xạ bộ nhớ ẩn chia sẻ (shared anonymous memory mappings) được thực hiện theo cùng một cách. (Chúng ta mô tả các tệp được ánh xạ và ánh xạ bộ nhớ ẩn chia sẻ ở Chương <a href="#page-140-0" class="doc-anchor-link">49</a>).</li>
+</ul>
+<h2 id="sec-486-lưu-trữ-con-trỏ-trong-bộ-nhớ-chia-sẻ-shared-memory-8">48.6 Lưu trữ Con trỏ trong Bộ nhớ Chia sẻ (Shared Memory)</h2>
+<p>Mỗi tiến trình (process) có thể sử dụng các thư viện chia sẻ và ánh xạ bộ nhớ khác nhau, đồng thời có thể đính kèm các tập hợp đoạn bộ nhớ chia sẻ khác nhau. Do đó, nếu chúng ta tuân theo thực tiễn được khuyến nghị là để kernel (nhân) chọn vị trí đính kèm đoạn bộ nhớ chia sẻ, đoạn đó có thể được đính kèm tại một địa chỉ khác nhau ở mỗi tiến trình. Vì lý do này, khi lưu trữ các tham chiếu bên trong một đoạn bộ nhớ chia sẻ trỏ đến các địa chỉ khác trong cùng đoạn đó, chúng ta nên sử dụng độ lệch (relative offsets) thay vì con trỏ tuyệt đối (absolute pointers).</p>
+<p>Ví dụ, giả sử chúng ta có một đoạn bộ nhớ chia sẻ có địa chỉ bắt đầu được trỏ bởi <code class="inline-code">baseaddr</code> (tức là <code class="inline-code">baseaddr</code> là giá trị trả về bởi <code class="inline-code">shmat()</code>). Hơn nữa, tại vị trí được trỏ bởi <code class="inline-code">p</code>, chúng ta muốn lưu trữ một con trỏ trỏ đến cùng vị trí được trỏ bởi <code class="inline-code">target</code>, như được hiển thị trong <a href="#page-133-0" class="doc-anchor-link">Hình 48-3.</a> Kiểu thao tác này rất điển hình nếu chúng ta đang xây dựng một danh sách liên kết (linked list) hoặc cây nhị phân (binary tree) bên trong đoạn đó. Cách viết C thông thường để thiết lập <code class="inline-code">*p</code> sẽ như sau:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-17', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-17">*p = target;          /* Đặt con trỏ vào *p (SAI!) */
+
+Đoạn bộ nhớ chia sẻ
+              ┌─────────┐
+              │         │
+target ──────&gt;│         │◄─┐
+              │         │  │
+              │         │  │
+              │         │  │
+p ───────────&gt;│         │──┘
+              │         │
+              │         │
+baseaddr ────&gt;└─────────┘</code></pre></div>
+<p><strong>Hình 48-3:</strong> Sử dụng con trỏ trong một đoạn bộ nhớ chia sẻ</p>
+<p>Vấn đề với đoạn mã này là vị trí được trỏ bởi <code class="inline-code">target</code> có thể nằm ở một địa chỉ ảo (virtual address) khác khi đoạn bộ nhớ chia sẻ được đính kèm trong một tiến trình khác, điều đó có nghĩa là giá trị được lưu trữ tại <code class="inline-code"><em>p</code> sẽ vô nghĩa trong tiến trình đó. Cách tiếp cận chính xác là lưu trữ một độ lệch tại <code class="inline-code"></em>p</code>, như trong đoạn mã sau:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-18', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-18">*p = (target - baseaddr); /* Đặt độ lệch vào *p */</code></pre></div>
+<p>Khi tham chiếu ngược (dereferencing) các con trỏ như vậy, chúng ta đảo ngược bước trên:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-19', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-19">target = baseaddr + *p; /* Giải dịch độ lệch */</code></pre></div>
+<p>Ở đây, chúng ta giả định rằng trong mỗi tiến trình, <code class="inline-code">baseaddr</code> trỏ đến phần đầu của đoạn bộ nhớ chia sẻ (tức là nó là giá trị trả về bởi <code class="inline-code">shmat()</code> trong mỗi tiến trình). Với giả định này, một giá trị độ lệch sẽ được diễn giải chính xác, bất kể đoạn bộ nhớ chia sẻ được đính kèm ở đâu trong không gian địa chỉ ảo (virtual address space) của tiến trình.</p>
+<p>Ngoài ra, nếu chúng ta đang liên kết một tập hợp các cấu trúc có kích thước cố định, chúng ta có thể ép kiểu (cast) đoạn bộ nhớ chia sẻ (hoặc một phần của nó) thành một mảng, và sau đó sử dụng các số chỉ mục (index numbers) làm &quot;con trỏ&quot; tham chiếu từ cấu trúc này sang cấu trúc khác.</p>
+<h2 id="sec-487-các-thao-tác-kiểm-soát-bộ-nhớ-chia-sẻ-shared-memory-control-operations-9">48.7 Các Thao tác Kiểm soát Bộ nhớ Chia sẻ (Shared Memory Control Operations)</h2>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-20', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-20">
+System Call `shmctl()` thực hiện một loạt các thao tác kiểm soát trên đoạn bộ nhớ chia sẻ được xác định bởi `shmid`.
+</code></pre></div>
+<h2 id="sec-include-systypesh-cho-tính-di-động-10">include &lt;sys/types.h&gt; / Cho tính di động /</h2>
+<h2 id="sec-include-sysshmh-11">include &lt;sys/shm.h&gt;</h2>
+<p>int shmctl(int shmid, int cmd, struct shmid_ds *buf);</p>
+<p>Trả về 0 khi thành công, hoặc –1 khi lỗi</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-21', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-21">
+Đối số `cmd` chỉ định thao tác kiểm soát cần thực hiện. Đối số `buf` là bắt buộc đối với các thao tác `IPC_STAT` và `IPC_SET` (được mô tả bên dưới), và nên được chỉ định là `NULL` cho các thao tác còn lại.
+
+Trong phần còn lại của mục này, chúng ta mô tả các thao tác khác nhau có thể được chỉ định cho `cmd`.
+</code></pre></div>
+<h2 id="sec-các-thao-tác-điều-khiển-chung-generic-control-operations-12">Các thao tác điều khiển chung (Generic control operations)</h2>
+<p>Các thao tác sau đây giống với các đối tượng System V IPC khác. Các chi tiết bổ sung về các thao tác này, bao gồm các đặc quyền (privilege) và quyền hạn (permission) mà tiến trình gọi (calling process) yêu cầu, được mô tả trong Mục <a href="#page-50-0" class="doc-anchor-link">45.3.</a></p>
+<p>IPC\_RMID</p>
+<p>Đánh dấu đoạn bộ nhớ chia sẻ (shared memory segment) và cấu trúc dữ liệu <code class="inline-code">shmid_ds</code> liên quan của nó để xóa. Nếu hiện tại không có tiến trình nào đang đính kèm (attach) đoạn này, việc xóa sẽ diễn ra ngay lập tức; nếu không, đoạn này sẽ bị gỡ bỏ sau khi tất cả các tiến trình đã gỡ đính kèm (detach) khỏi nó (tức là khi giá trị của trường <code class="inline-code">shm_nattch</code> trong cấu trúc dữ liệu <code class="inline-code">shmid_ds</code> giảm về 0). Trong một số ứng dụng, chúng ta có thể đảm bảo rằng một đoạn bộ nhớ chia sẻ được dọn dẹp sạch sẽ khi ứng dụng kết thúc bằng cách đánh dấu nó để xóa ngay sau khi tất cả các tiến trình đã đính kèm nó vào không gian địa chỉ ảo (virtual address space) của chúng bằng <code class="inline-code">shmat()</code>. Điều này tương tự như việc hủy liên kết (unlink) một file sau khi chúng ta đã mở nó.</p>
+<p>Trên Linux, nếu một đoạn chia sẻ đã được đánh dấu để xóa bằng <code class="inline-code">IPC_RMID</code>, nhưng vẫn chưa bị gỡ bỏ do một số tiến trình vẫn đang đính kèm nó, thì một tiến trình khác vẫn có thể đính kèm đoạn đó. Tuy nhiên, hành vi này không có tính di động (portable): hầu hết các cài đặt UNIX đều ngăn cản việc đính kèm mới vào một đoạn đã bị đánh dấu để xóa. (SUSv3 không đưa ra quy định cụ thể nào về hành vi nên xảy ra trong kịch bản này.) Một số ít ứng dụng Linux phụ thuộc vào hành vi này, đó là lý do tại sao Linux chưa bị thay đổi để khớp với các cài đặt UNIX khác.</p>
+<p>IPC\_STAT</p>
+<p>Đặt một bản sao của cấu trúc dữ liệu <code class="inline-code">shmid_ds</code> liên quan đến đoạn bộ nhớ chia sẻ này vào vùng đệm (buffer) do <code class="inline-code">buf</code> trỏ tới. (Chúng ta mô tả cấu trúc dữ liệu này trong Mục <a href="#page-135-0" class="doc-anchor-link">48.8.</a>)</p>
+<p>IPC\_SET</p>
+<p>Cập nhật các trường được chọn của cấu trúc dữ liệu <code class="inline-code">shmid_ds</code> liên quan đến đoạn bộ nhớ chia sẻ này bằng cách sử dụng các giá trị trong vùng đệm do <code class="inline-code">buf</code> trỏ tới.</p>
+<h2 id="sec-khóa-và-mở-khóa-bộ-nhớ-chia-sẻ-locking-and-unlocking-shared-memory-13">Khóa và mở khóa bộ nhớ chia sẻ (Locking and unlocking shared memory)</h2>
+<p>Một đoạn bộ nhớ chia sẻ có thể được khóa vào RAM, sao cho nó không bao giờ bị hoán đổi ra ngoài (swap out). Điều này mang lại lợi ích về hiệu năng (performance), vì một khi mỗi trang (page) của đoạn này nằm thường trú trong bộ nhớ (memory-resident), ứng dụng được đảm bảo không bao giờ bị chậm trễ bởi lỗi trang (page fault) khi nó truy cập trang đó. Có hai thao tác khóa <code class="inline-code">shmctl()</code>:</p>
+<ul class="md-list">
+<li>Thao tác <code class="inline-code">SHM_LOCK</code> khóa một đoạn bộ nhớ chia sẻ vào trong bộ nhớ.</li>
+<li>Thao tác <code class="inline-code">SHM_UNLOCK</code> mở khóa đoạn bộ nhớ chia sẻ, cho phép nó bị hoán đổi ra ngoài.</li>
+</ul>
+<p>Các thao tác này không được quy định bởi SUSv3 và chúng không được cung cấp trên tất cả các cài đặt UNIX.</p>
+<p>Trong các phiên bản Linux trước 2.6.10, chỉ các tiến trình có đặc quyền (<code class="inline-code">CAP_IPC_LOCK</code>) mới có thể khóa một đoạn bộ nhớ chia sẻ vào bộ nhớ. Kể từ Linux 2.6.10, một tiến trình không có đặc quyền có thể khóa và mở khóa một đoạn bộ nhớ chia sẻ nếu ID người dùng hiệu dụng (effective user ID) của nó khớp với ID người dùng sở hữu hoặc người dùng tạo ra đoạn đó và (trong trường hợp <code class="inline-code">SHM_LOCK</code>) tiến trình đó có giới hạn tài nguyên <code class="inline-code">RLIMIT_MEMLOCK</code> đủ cao. Xem Mục 50.2 để biết chi tiết.</p>
+<p>Việc khóa một đoạn bộ nhớ chia sẻ không đảm bảo rằng tất cả các trang của đoạn đó đều thường trú trong bộ nhớ khi lệnh gọi <code class="inline-code">shmctl()</code> hoàn tất. Thay vào đó, các trang không thường trú (nonresident pages) chỉ được khóa riêng lẻ khi chúng được đưa vào bộ nhớ do lỗi trang bởi các tham chiếu tiếp theo từ các tiến trình đã đính kèm đoạn bộ nhớ chia sẻ đó. Một khi đã được đưa vào bộ nhớ qua cơ chế lỗi trang, các trang sẽ tiếp tục thường trú cho đến khi được mở khóa sau đó, ngay cả khi tất cả các tiến trình đều gỡ đính kèm đoạn đó. (Nói cách khác, thao tác <code class="inline-code">SHM_LOCK</code> thiết lập một thuộc tính của đoạn bộ nhớ chia sẻ, chứ không phải thuộc tính của tiến trình gọi.)</p>
+<blockquote class="md-quote">Được đưa vào bộ nhớ thông qua lỗi trang (faulted into memory) có nghĩa là khi tiến trình tham chiếu đến trang không thường trú, một lỗi trang (page fault) sẽ xảy ra. Tại thời điểm này, nếu trang nằm trong vùng swap, nó sẽ được tải lại vào bộ nhớ. Nếu trang được tham chiếu lần đầu tiên, không có trang tương ứng nào tồn tại trong file swap. Do đó, kernel phân bổ một trang bộ nhớ vật lý mới và điều chỉnh các bảng trang (page table) của tiến trình cũng như các cấu trúc dữ liệu sổ sách (bookkeeping data structures) cho đoạn bộ nhớ chia sẻ.</blockquote>
+<p>Một phương pháp thay thế để khóa bộ nhớ, với ngữ nghĩa hơi khác một chút, là sử dụng <code class="inline-code">mlock()</code>, mà chúng ta mô tả trong Mục 50.2.</p>
+<h2 id="sec-488-cấu-trúc-dữ-liệu-liên-quan-đến-bộ-nhớ-chia-sẻ-shared-memory-associated-data-structure-14">48.8 Cấu trúc dữ liệu liên quan đến bộ nhớ chia sẻ (Shared Memory Associated Data Structure)</h2>
+<p>Mỗi đoạn bộ nhớ chia sẻ có một cấu trúc dữ liệu <code class="inline-code">shmid_ds</code> liên quan có dạng sau:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-22', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-22">
+<span class="tok-kw">struct</span> shmid_ds {
+<span class="tok-kw">struct</span> ipc_perm shm_perm; <span class="tok-comment">/* Quyền sở hữu và quyền hạn */</span>
+<span class="tok-type">size_t</span> shm_segsz; <span class="tok-comment">/* Kích thước của đoạn tính bằng byte */</span>
+time_t shm_atime; <span class="tok-comment">/* Thời gian thực hiện shmat() gần nhất */</span>
+time_t shm_dtime; <span class="tok-comment">/* Thời gian thực hiện shmdt() gần nhất */</span>
+time_t shm_ctime; <span class="tok-comment">/* Thời gian thay đổi gần nhất */</span>
+pid_t shm_cpid; <span class="tok-comment">/* PID của tiến trình tạo */</span>
+pid_t shm_lpid; <span class="tok-comment">/* PID của shmat() / shmdt() gần nhất */</span>
+shmatt_t shm_nattch; <span class="tok-comment">/* Số lượng tiến trình đang đính kèm */</span>
+};
+</code></pre></div>
+<p>SUSv3 yêu cầu tất cả các trường được hiển thị ở đây. Một số cài đặt UNIX khác bao gồm các trường phi chuẩn bổ sung trong cấu trúc <code class="inline-code">shmid_ds</code>.</p>
+<p>Các trường của cấu trúc <code class="inline-code">shmid_ds</code> được cập nhật ngầm định bởi các System Call về bộ nhớ chia sẻ khác nhau, và một số trường con nhất định của trường <code class="inline-code">shm_perm</code> có thể được cập nhật một cách tường minh bằng cách sử dụng thao tác <code class="inline-code">shmctl()</code> <code class="inline-code">IPC_SET</code>. Chi tiết như sau:</p>
+<h3 id="sec-shm_perm-15">shm\_perm</h3>
+<p>Khi phân vùng bộ nhớ chia sẻ (shared memory segment) được tạo, các trường của cấu trúc con này được khởi tạo như được mô tả trong Mục <a href="#page-50-0" class="doc-anchor-link">45.3</a>. Các trường con uid, gid, và mode (9 bit thấp của mode) có thể được cập nhật thông qua lệnh <code class="inline-code">IPC_SET</code>. Ngoài các bit quyền hạn thông thường, trường <code class="inline-code">shm.perm.mode</code> còn chứa hai cờ mặt nạ bit chỉ đọc (read-only bit-mask flag). Cờ đầu tiên, <code class="inline-code">SHM_DEST</code> (destroy - hủy), cho biết liệu phân vùng có được đánh dấu để xóa hay không (thông qua thao tác <code class="inline-code">shmctl()</code> với <code class="inline-code">IPC_RMID</code>) khi tất cả các tiến trình (Process) đã gỡ (detach) nó khỏi không gian địa chỉ (Address Space) của chúng. Cờ thứ hai, <code class="inline-code">SHM_LOCKED</code>, cho biết liệu phân vùng có bị khóa trong bộ nhớ vật lý (Physical Memory) hay không (thông qua thao tác <code class="inline-code">shmctl()</code> với <code class="inline-code">SHM_LOCK</code>). Không có cờ nào trong số này được chuẩn hóa trong SUSv3, và các cờ tương đương chỉ xuất hiện trên một số ít các cài đặt UNIX khác, trong một số trường hợp với các tên gọi khác nhau.</p>
+<h3 id="sec-shm_segsz-16">shm\_segsz</h3>
+<p>Khi tạo phân vùng bộ nhớ chia sẻ, trường này được đặt thành kích thước được yêu cầu của phân vùng tính bằng byte (tức là giá trị của tham số <code class="inline-code">size</code> được chỉ định trong lời gọi <code class="inline-code">shmget()</code>). Như đã lưu ý trong Mục <a href="#page-121-0" class="doc-anchor-link">48.2,</a> bộ nhớ chia sẻ được cấp phát theo đơn vị trang (page), vì vậy kích thước thực tế của phân vùng có thể lớn hơn giá trị này.</p>
+<h3 id="sec-shm_atime-17">shm\_atime</h3>
+<p>Trường này được đặt thành 0 khi phân vùng bộ nhớ chia sẻ được tạo, và được đặt thành thời gian hiện tại bất cứ khi nào một tiến trình gắn (attach) phân vùng (<code class="inline-code">shmat()</code>). Trường này và các trường dấu thời gian (timestamp) khác trong cấu trúc <code class="inline-code">shmid_ds</code> có kiểu dữ liệu là <code class="inline-code">time_t</code>, và lưu trữ thời gian tính bằng giây kể từ mốc thời gian Unix Epoch.</p>
+<h3 id="sec-shm_dtime-18">shm\_dtime</h3>
+<p>Trường này được đặt thành 0 khi phân vùng bộ nhớ chia sẻ được tạo, và được đặt thành thời gian hiện tại bất cứ khi nào một tiến trình gỡ (detach) phân vùng (<code class="inline-code">shmdt()</code>).</p>
+<h3 id="sec-shm_ctime-19">shm\_ctime</h3>
+<p>Trường này được đặt thành thời gian hiện tại khi phân vùng được tạo, và trong mỗi lần thực hiện thao tác <code class="inline-code">IPC_SET</code> thành công.</p>
+<h3 id="sec-shm_cpid-20">shm\_cpid</h3>
+<p>Trường này được đặt thành ID tiến trình (Process ID - PID) của tiến trình đã tạo phân vùng bằng cách sử dụng <code class="inline-code">shmget()</code>.</p>
+<h3 id="sec-shm_lpid-21">shm\_lpid</h3>
+<p>Trường này được đặt thành 0 khi phân vùng bộ nhớ chia sẻ được tạo, và sau đó được đặt thành ID tiến trình của tiến trình gọi trong mỗi thao tác <code class="inline-code">shmat()</code> hoặc <code class="inline-code">shmdt()</code> thành công.</p>
+<h3 id="sec-shm_nattch-22">shm\_nattch</h3>
+<p>Trường này đếm số lượng tiến trình hiện đang gắn phân vùng. Nó được khởi tạo bằng 0 khi phân vùng được tạo, sau đó được tăng lên bởi mỗi thao tác <code class="inline-code">shmat()</code> thành công và giảm xuống bởi mỗi thao tác <code class="inline-code">shmdt()</code> thành công. Kiểu dữ liệu <code class="inline-code">shmatt_t</code> được sử dụng để định nghĩa trường này là một kiểu số nguyên không dấu (unsigned integer) mà SUSv3 yêu cầu phải có kích thước ít nhất bằng kiểu <code class="inline-code">unsigned short</code>. (Trên Linux, kiểu này được định nghĩa là <code class="inline-code">unsigned long</code>.)</p>
+<h2 id="sec-489-giới-hạn-bộ-nhớ-chia-sẻ-shared-memory-limits-23">48.9 Giới hạn Bộ nhớ Chia sẻ (Shared Memory Limits)</h2>
+<p>Hầu hết các bản cài đặt UNIX đều áp đặt các giới hạn khác nhau đối với bộ nhớ chia sẻ System V. Dưới đây là danh sách các giới hạn bộ nhớ chia sẻ của Linux. System Call bị ảnh hưởng bởi giới hạn và mã lỗi trả về nếu đạt đến giới hạn được ghi chú trong dấu ngoặc đơn.</p>
+<p>SHMMNI</p>
+<p>Đây là giới hạn trên toàn hệ thống (system-wide limit) đối với số lượng định danh bộ nhớ chia sẻ (nói cách khác là các phân vùng bộ nhớ chia sẻ) có thể được tạo. (<code class="inline-code">shmget()</code>, <code class="inline-code">ENOSPC</code>)</p>
+<p>SHMMIN</p>
+<p>Đây là kích thước tối thiểu (tính bằng byte) của một phân vùng bộ nhớ chia sẻ. Giới hạn này được định nghĩa với giá trị là 1 (không thể thay đổi giá trị này). Tuy nhiên, giới hạn thực tế hiệu dụng là kích thước trang của hệ thống (system page size). (<code class="inline-code">shmget()</code>, <code class="inline-code">EINVAL</code>)</p>
+<p>SHMMAX</p>
+<p>Đây là kích thước tối đa (tính bằng byte) của một phân vùng bộ nhớ chia sẻ. Giới hạn trên thực tế đối với <code class="inline-code">SHMMAX</code> phụ thuộc vào RAM khả dụng và không gian swap (swap space). (<code class="inline-code">shmget()</code>, <code class="inline-code">EINVAL</code>)</p>
+<p>SHMALL</p>
+<p>Đây là giới hạn trên toàn hệ thống đối với tổng số trang bộ nhớ chia sẻ. Hầu hết các bản cài đặt UNIX khác không cung cấp giới hạn này. Giới hạn trên thực tế đối với <code class="inline-code">SHMALL</code> phụ thuộc vào RAM khả dụng và không gian swap. (<code class="inline-code">shmget()</code>, <code class="inline-code">ENOSPC</code>)</p>
+<p>Một số bản cài đặt UNIX khác cũng áp đặt giới hạn sau (không được hỗ trợ trên Linux):</p>
+<p>SHMSEG</p>
+<p>Đây là giới hạn trên mỗi tiến trình (per-process limit) đối với số lượng phân vùng bộ nhớ chia sẻ được gắn kết.</p>
+<p>Khi khởi động hệ thống, các giới hạn bộ nhớ chia sẻ được đặt thành các giá trị mặc định. (Các giá trị mặc định này có thể khác nhau giữa các phiên bản Kernel, và một số kernel của nhà phân phối đặt các giá trị mặc định khác với các kernel thuần gốc - vanilla kernel). Trên Linux, một số giới hạn có thể được xem hoặc thay đổi thông qua các tệp trong hệ thống tệp <code class="inline-code">/proc</code> (proc file system). <a href="#page-138-0" class="doc-anchor-link">Bảng 48-2</a> liệt kê tệp <code class="inline-code">/proc</code> tương ứng với từng giới hạn. Ví dụ, dưới đây là các giới hạn mặc định mà chúng ta thấy trên Linux 2.6.31 trên một hệ thống x86-32:</p>
+<p>\$ <strong>cd /proc/sys/kernel</strong> \$ <strong>cat shmmni</strong> 4096</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-23', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-23">
+$ cat shmmax
+33554432
+$ cat shmall
+2097152
+</code></pre></div>
+<p>Thao tác <code class="inline-code">IPC_INFO</code> đặc thù của Linux trong <code class="inline-code">shmctl()</code> trích xuất một cấu trúc kiểu <code class="inline-code">shminfo</code>, chứa các giá trị của các giới hạn bộ nhớ chia sẻ khác nhau:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-24', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-24">
+struct shminfo buf;
+shmctl(0, IPC_INFO, (struct shmid_ds *) &amp;buf);
+</code></pre></div>
+<p>Một thao tác liên quan đặc thù của Linux, <code class="inline-code">SHM_INFO</code>, trích xuất một cấu trúc kiểu <code class="inline-code">shm_info</code> chứa thông tin về các tài nguyên thực tế được sử dụng cho các đối tượng bộ nhớ chia sẻ. Một ví dụ về việc sử dụng <code class="inline-code">SHM_INFO</code> được cung cấp trong tệp <code class="inline-code">svshm/svshm_info.c</code> trong mã nguồn phân phối của cuốn sách này.</p>
+<p>Chi tiết về IPC_INFO, SHM_INFO và các cấu trúc shminfo, shm_info có thể được tìm thấy trong trang hướng dẫn thủ công (manual page) shmctl(2).</p>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Giới hạn</th><th>Giá trị trần (x86-32)</th><th>Tệp tương ứng&lt;br&gt;trong /proc/sys/kernel</th></tr></thead><tbody><tr><td>SHMMNI</td><td>32768 (IPCMNI)</td><td>shmmni</td></tr><tr><td>SHMMAX</td><td>Phụ thuộc vào bộ nhớ khả dụng</td><td>shmmax</td></tr><tr><td>SHMALL</td><td>Phụ thuộc vào bộ nhớ khả dụng</td><td>shmall</td></tr></tbody></table></div>
+<p><strong>Bảng 48-2:</strong> Các giới hạn bộ nhớ chia sẻ (shared memory) System V</p>
+<h2 id="sec-4810-tổng-kết-24">48.10 Tổng kết</h2>
+<p>Bộ nhớ chia sẻ (shared memory) cho phép hai hoặc nhiều tiến trình (process) chia sẻ cùng các trang bộ nhớ (memory page). Không cần sự can thiệp của nhân hệ điều hành (kernel) để trao đổi dữ liệu thông qua bộ nhớ chia sẻ. Ngay sau khi một tiến trình sao chép dữ liệu vào một phân đoạn bộ nhớ chia sẻ (shared memory segment), dữ liệu đó sẽ hiển thị ngay lập tức đối với các tiến trình khác. Bộ nhớ chia sẻ cung cấp cơ chế giao tiếp giữa các tiến trình (IPC - Interprocess Communication) tốc độ cao, mặc dù lợi thế về tốc độ này phần nào bị bù trừ bởi thực tế là thông thường chúng ta phải sử dụng một số loại kỹ thuật đồng bộ hóa (synchronization technique), chẳng hạn như semaphore System V, để đồng bộ hóa quyền truy cập vào bộ nhớ chia sẻ.</p>
+<p>Phương pháp được khuyến nghị khi đính kèm (attach) một phân đoạn bộ nhớ chia sẻ là cho phép nhân hệ điều hành (kernel) chọn địa chỉ mà tại đó phân đoạn được đính kèm trong không gian địa chỉ ảo (virtual address space) của tiến trình. Điều này có nghĩa là phân đoạn có thể nằm ở các địa chỉ ảo khác nhau trong các tiến trình khác nhau. Vì lý do này, bất kỳ tham chiếu nào đến các địa chỉ bên trong phân đoạn nên được duy trì dưới dạng các độ lệch tương đối (relative offset), thay vì là con trỏ tuyệt đối (absolute pointer).</p>
+<h3 id="sec-thông-tin-thêm-25">Thông tin thêm</h3>
+<p>Hệ thống quản lý bộ nhớ Linux (Linux memory-management scheme) và một số chi tiết về việc cài đặt bộ nhớ chia sẻ được mô tả trong [Bovet &amp; Cesati, 2005].</p>
+<h2 id="sec-4811-bài-tập-26">48.11 Bài tập</h2>
+<ul class="md-list">
+<li><strong>48-1.</strong> Thay thế việc sử dụng semaphore nhị phân (binary semaphore) trong <a href="#page-126-0" class="doc-anchor-link">Liệt kê 48-2</a> (svshm_xfr_writer.c) và <a href="#page-128-0" class="doc-anchor-link">Liệt kê 48-3</a> (svshm_xfr_reader.c) bằng việc sử dụng cờ sự kiện (event flag) <a href="#page-118-0" class="doc-anchor-link">\(Bài tập 47-5\)</a>.</li>
+<li><strong>48-2.</strong> Giải thích lý do tại sao chương trình trong <a href="#page-128-0" class="doc-anchor-link">Liệt kê 48-3</a> lại báo cáo sai số byte được truyền đi nếu vòng lặp for được sửa đổi như sau:</li>
+</ul>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-25', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-25">
+for (xfrs = 0, bytes = 0; shmp-&gt;cnt != 0; xfrs++, bytes += shmp-&gt;cnt) {
+reserveSem(semid, READ_SEM); /* Chờ đến lượt chúng ta */
+if (write(STDOUT_FILENO, shmp-&gt;buf, shmp-&gt;cnt) != shmp-&gt;cnt)
+fatal("write");
+releaseSem(semid, WRITE_SEM); /* Nhường lượt cho bên ghi */
+}
+</code></pre></div>
+<ul class="md-list">
+<li><strong>48-3.</strong> Thử biên dịch các chương trình trong <a href="#page-126-0" class="doc-anchor-link">Liệt kê 48-2</a> (svshm_xfr_writer.c) và <a href="#page-128-0" class="doc-anchor-link">Liệt kê 48-3</a> (svshm_xfr_reader.c) với một loạt các kích thước khác nhau (được định nghĩa bởi hằng số BUF_SIZE) cho bộ đệm (buffer) dùng để trao đổi dữ liệu giữa hai chương trình. Đo thời gian thực thi của svshm_xfr_reader.c cho mỗi kích thước bộ đệm.</li>
+<li><strong>48-4.</strong> Viết một chương trình hiển thị nội dung của cấu trúc dữ liệu shmid_ds (Mục <a href="#page-135-0" class="doc-anchor-link">48.8</a>) được liên kết với một phân đoạn bộ nhớ chia sẻ. Định danh (identifier) của phân đoạn phải được chỉ định làm tham số dòng lệnh (command-line argument). (Xem chương trình trong <a href="#page-96-1" class="doc-anchor-link">Liệt kê 47-3,</a> ở trang <a href="#page-96-1" class="doc-anchor-link">973,</a> thực hiện tác vụ tương tự đối với semaphore System V.)</li>
+<li><strong>48-5.</strong> Viết một dịch vụ thư mục (directory service) sử dụng một phân đoạn bộ nhớ chia sẻ để công bố các cặp tên-giá trị (name-value pair). Bạn sẽ cần cung cấp một API cho phép người gọi tạo tên mới, sửa đổi tên hiện có, xóa tên hiện có và truy xuất giá trị liên kết với một tên. Sử dụng semaphore để đảm bảo rằng một tiến trình thực hiện cập nhật vào phân đoạn bộ nhớ chia sẻ có quyền truy cập độc quyền (exclusive access) vào phân đoạn đó.</li>
+<li><strong>48-6.</strong> Viết một chương trình (tương tự chương trình trong <a href="#page-76-1" class="doc-anchor-link">Liệt kê 46-6,</a> ở trang <a href="#page-76-1" class="doc-anchor-link">953\)</a> sử dụng các thao tác shmctl() SHM_INFO và SHM_STAT để lấy và hiển thị danh sách tất cả các phân đoạn bộ nhớ chia sẻ trên hệ thống.</li>
+</ul>
+        </article>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+let mermaidRenderCounter = 0;
+function waitForMermaid(maxWaitMs = 5000, intervalMs = 60)
+{
+    return new Promise(resolve =>
+    {
+        if (typeof mermaid !== 'undefined') { resolve(true); return; }
+        const start = Date.now();
+        const timer = setInterval(() =>
+        {
+            if (typeof mermaid !== 'undefined') { clearInterval(timer); resolve(true); }
+            else if (Date.now() - start >= maxWaitMs) { clearInterval(timer); resolve(false); }
+        }, intervalMs);
+    });
+}
+async function renderAllMermaidDiagrams()
+{
+    const targets = document.querySelectorAll('.mermaid-render-target');
+    if (!targets.length) { return; }
+    if (typeof mermaid === 'undefined')
+    {
+        const ok = await waitForMermaid();
+        if (!ok) { return; }
+    }
+    const theme = document.documentElement.getAttribute('data-theme') || 'dark';
+    const isDark = theme === 'dark';
+    try
+    {
+        mermaid.initialize({
+            startOnLoad: false,
+            securityLevel: 'loose',
+            theme: isDark ? 'dark' : 'default',
+            themeVariables: isDark ? {
+                darkMode: true, background: '#18191e', primaryColor: '#202228',
+                primaryTextColor: '#f9fafb', primaryBorderColor: '#454955', lineColor: '#38bdf8',
+                secondaryColor: '#1f2127', tertiaryColor: '#121316',
+                fontFamily: 'JetBrains Mono, Plus Jakarta Sans, monospace', fontSize: '13px'
+            } : {
+                darkMode: false, background: '#f0ece1', primaryColor: '#e2ddd0',
+                primaryTextColor: '#111827', primaryBorderColor: '#b5ac99', lineColor: '#0369a1',
+                secondaryColor: '#faf7f0', tertiaryColor: '#f4f0e6',
+                fontFamily: 'JetBrains Mono, Plus Jakarta Sans, monospace', fontSize: '13px'
+            }
+        });
+    }
+    catch (e) {}
+    for (const target of targets)
+    {
+        const sid = target.getAttribute('data-snippet-id');
+        const codeEl = document.getElementById(sid);
+        if (!codeEl) { continue; }
+        const raw = codeEl.textContent.trim();
+        if (!raw) { continue; }
+        mermaidRenderCounter++;
+        const rid = 'm_' + sid + '_' + mermaidRenderCounter;
+        try
+        {
+            const { svg } = await mermaid.render(rid, raw);
+            target.innerHTML = svg;
+        }
+        catch (err)
+        {
+            const stray = document.getElementById(rid) || document.getElementById('d' + rid);
+            if (stray && stray.parentNode) { stray.parentNode.removeChild(stray); }
+            target.innerHTML = '<div class="mermaid-render-error"><div class="mermaid-err-title">⚠️ Không thể dựng sơ đồ tự động</div><div class="mermaid-err-desc">Nhấn "Mã nguồn" để xem cấu trúc gốc.</div></div>';
+        }
+    }
+}
+function toggleMermaidSource(snippetId, btn)
+{
+    const vp = document.getElementById('viewport-' + snippetId);
+    const src = document.getElementById('source-' + snippetId);
+    if (!vp || !src) { return; }
+    const showing = src.style.display !== 'none';
+    src.style.display = showing ? 'none' : 'block';
+    vp.style.display = showing ? 'flex' : 'none';
+    if (btn)
+    {
+        btn.textContent = showing ? 'Mã nguồn' : 'Xem sơ đồ';
+        btn.classList.toggle('active', !showing);
+    }
+}
+window.addEventListener('DOMContentLoaded', renderAllMermaidDiagrams);
+
+    </script>
+</body>
+</html>

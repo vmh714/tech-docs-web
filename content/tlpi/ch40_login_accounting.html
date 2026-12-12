@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chương 40: Ghi nhận đăng nhập (Login Accounting)</title>
+    <meta name="doc-title" content="Chương 40: Ghi nhận đăng nhập (Login Accounting)">
+    <meta name="doc-tag" content="TLPI">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">TLPI</span>
+                <span class="doc-read-time">⏱️ ~41 phút đọc (7,299 từ)</span>
+            </div>
+            <h1 class="doc-main-title">Chương 40: Ghi nhận đăng nhập (Login Accounting)</h1>
+        </header>
+        <article class="doc-body">
+<h1 id="sec-chương-40-ghi-nhận-đăng-nhập-login-accounting-1">Chương 40: Ghi nhận đăng nhập (Login Accounting)</h1>
+<p>Kế toán đăng nhập (login accounting) liên quan đến việc ghi lại những người dùng nào hiện đang đăng nhập vào hệ thống (system), và ghi lại các phiên đăng nhập (login) cũng như đăng xuất (logout) trong quá khứ. Chương này xem xét các tệp kế toán đăng nhập và các hàm thư viện (library function) được sử dụng để truy xuất và cập nhật thông tin mà chúng chứa đựng. Chúng tôi cũng mô tả các bước mà một ứng dụng cung cấp dịch vụ đăng nhập nên thực hiện để cập nhật các tệp này khi người dùng đăng nhập và đăng xuất.</p>
+<h2 id="sec-401-tổng-quan-về-các-tệp-utmp-và-wtmp-2">40.1 Tổng quan về các tệp utmp và wtmp</h2>
+<p>Các hệ thống UNIX duy trì hai tệp dữ liệu chứa thông tin về việc người dùng đăng nhập và đăng xuất khỏi hệ thống (system):</p>
+<ul class="md-list">
+<li>Tệp utmp duy trì bản ghi về những người dùng hiện đang đăng nhập vào hệ thống (cùng với một số thông tin khác mà chúng ta sẽ mô tả sau). Khi mỗi người dùng đăng nhập, một bản ghi được ghi vào tệp utmp. Một trong các trường (field) trong bản ghi này, <code class="inline-code">ut_user</code>, ghi lại tên đăng nhập (login name) của người dùng. Bản ghi này sau đó sẽ bị xóa khi người dùng đăng xuất. Các chương trình như who(1) sử dụng thông tin trong tệp utmp để hiển thị danh sách những người dùng hiện đang đăng nhập.</li>
+<li>Tệp wtmp là một dấu vết kiểm toán (audit trail) của tất cả các lần người dùng đăng nhập và đăng xuất (cùng với một số thông tin khác mà chúng ta mô tả sau). Trong mỗi lần đăng nhập, một bản ghi chứa cùng thông tin được ghi vào tệp utmp sẽ được nối thêm (appended) vào tệp wtmp. Khi đăng xuất, một bản ghi bổ sung được nối thêm vào tệp. Bản ghi này chứa thông tin tương tự, ngoại trừ việc trường <code class="inline-code">ut_user</code> được đặt về giá trị không (zeroed out). Lệnh last(1) có thể được sử dụng để hiển thị và lọc nội dung của tệp wtmp.</li>
+</ul>
+<p>Trên Linux, tệp utmp nằm tại <code class="inline-code">/var/run/utmp</code>, và tệp wtmp nằm tại <code class="inline-code">/var/log/wtmp</code>. Nhìn chung, các ứng dụng không cần phải biết về các đường dẫn (pathname) này, vì chúng được biên dịch sẵn (compiled into) vào glibc. Các chương trình cần tham chiếu đến vị trí của các tệp này nên sử dụng các hằng số đường dẫn <code class="inline-code">_PATH_UTMP</code> và <code class="inline-code">_PATH_WTMP</code>, được định nghĩa trong <code class="inline-code">&lt;paths.h&gt;</code> (và <code class="inline-code">&lt;utmpx.h&gt;</code>), thay vì mã hóa cứng (hard-coding) các đường dẫn trực tiếp vào chương trình.</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>SUSv3 không chuẩn hóa bất kỳ tên ký hiệu nào cho đường dẫn của các tệp utmp và wtmp. Các tên <code class="inline-code">_PATH_UTMP</code> và <code class="inline-code">_PATH_WTMP</code> được sử dụng trên Linux và các hệ thống BSD. Nhiều cài đặt UNIX khác thay vào đó định nghĩa các hằng số <code class="inline-code">UTMP_FILE</code> và <code class="inline-code">WTMP_FILE</code> cho các đường dẫn này. Linux cũng định nghĩa các tên này trong <code class="inline-code">&lt;utmp.h&gt;</code>, nhưng không định nghĩa chúng trong <code class="inline-code">&lt;utmpx.h&gt;</code> hay <code class="inline-code">&lt;paths.h&gt;</code>.</p></div></div>
+<h2 id="sec-402-giao-diện-lập-trình-ứng-dụng-utmpx-utmpx-api-3">40.2 Giao diện lập trình ứng dụng utmpx (utmpx API)</h2>
+<p>Các tệp utmp và wtmp đã xuất hiện trong hệ thống UNIX từ những ngày đầu, nhưng đã trải qua quá trình tiến hóa liên tục và phân kỳ giữa các phiên bản cài đặt UNIX khác nhau, đặc biệt là giữa BSD và System V. System V Release 4 đã mở rộng đáng kể API, qua đó tạo ra một cấu trúc <code class="inline-code">utmpx</code> mới (song song) cùng với các tệp <code class="inline-code">utmpx</code> và <code class="inline-code">wtmpx</code> liên quan. Ký tự <code class="inline-code">x</code> cũng được đưa vào tên của các tệp header (header file) và các hàm bổ sung để xử lý các tệp mới này. Nhiều cài đặt UNIX khác cũng thêm các phần mở rộng của riêng họ vào API.</p>
+<p>Trong chương này, chúng tôi mô tả utmpx API của Linux, đây là một hệ lai (hybrid) giữa các bản cài đặt BSD và System V. Linux không tuân theo System V trong việc tạo ra các tệp utmpx và wtmpx song song; thay vào đó, các tệp utmp và wtmp chứa tất cả thông tin cần thiết. Tuy nhiên, để tương thích với các cài đặt UNIX khác, Linux cung cấp cả API utmp truyền thống lẫn API utmpx bắt nguồn từ System V để truy cập nội dung của các tệp này. Trên Linux, hai API này trả về thông tin hoàn toàn giống nhau. (Một trong số ít khác biệt giữa hai API này là utmp API chứa các phiên bản tái nhập (reentrant) của một số hàm, trong khi utmpx API thì không.) Tuy nhiên, chúng ta sẽ giới hạn thảo luận ở giao diện utmpx, vì đó là API được chỉ định trong SUSv3 và do đó được ưu tiên để đảm bảo tính di động (portability) sang các cài đặt UNIX khác.</p>
+<p>Đặc tả SUSv3 không bao hàm tất cả các khía cạnh của utmpx API (ví dụ: vị trí của các tệp utmp và wtmp không được chỉ định). Nội dung chính xác của các tệp kế toán đăng nhập có phần khác nhau giữa các phiên bản cài đặt, và các cài đặt khác nhau cung cấp các hàm kế toán đăng nhập bổ sung không được quy định trong SUSv3.</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Chương 17 của [Frisch, 2002] tóm tắt một số biến thể về vị trí và cách sử dụng của các tệp wtmp và utmp trên các cài đặt UNIX khác nhau. Nó cũng mô tả việc sử dụng lệnh ac(1), có thể được dùng để tổng hợp thông tin đăng nhập từ tệp wtmp.</p></div></div>
+<h2 id="sec-403-cấu-trúc-utmpx-4">40.3 Cấu trúc utmpx</h2>
+<p>Các tệp utmp và wtmp bao gồm các bản ghi (record) <code class="inline-code">utmpx</code>. Cấu trúc <code class="inline-code">utmpx</code> được định nghĩa trong <code class="inline-code">&lt;utmpx.h&gt;</code>, như được minh họa trong <a href="#page-86-0" class="doc-anchor-link">Liệt kê 40-1</a>.</p>
+<p>Đặc tả SUSv3 của cấu trúc <code class="inline-code">utmpx</code> không bao gồm các trường <code class="inline-code">ut_host</code>, <code class="inline-code">ut_exit</code>, <code class="inline-code">ut_session</code>, hoặc <code class="inline-code">ut_addr_v6</code>. Các trường <code class="inline-code">ut_host</code> và <code class="inline-code">ut_exit</code> hiện diện trên hầu hết các cài đặt (implementation) khác; <code class="inline-code">ut_session</code> có mặt trên một số ít cài đặt khác; và <code class="inline-code">ut_addr_v6</code> là đặc trưng của Linux (Linux-specific). SUSv3 định nghĩa các trường <code class="inline-code">ut_line</code> và <code class="inline-code">ut_user</code>, nhưng không quy định độ dài của chúng.</p>
+<p>Kiểu dữ liệu <code class="inline-code">int32_t</code> được sử dụng để định nghĩa trường <code class="inline-code">ut_addr_v6</code> của cấu trúc <code class="inline-code">utmpx</code> là một số nguyên 32-bit (32-bit integer).</p>
+<p><strong>Liệt kê 40-1:</strong> Định nghĩa cấu trúc <code class="inline-code">utmpx</code></p>
+<h2 id="sec-define-_gnu_source-nếu-không-có-_gnu_source-hai-tên-trường-5">define _GNU_SOURCE / Nếu không có _GNU_SOURCE, hai tên trường</h2>
+<p>struct exit_status { ở dưới sẽ có tiền tố &quot;__&quot; ở phía trước */</p>
+<p>short e_termination; /<em> Trạng thái kết thúc tiến trình (signal) </em>/</p>
+<p>short e_exit; /<em> Trạng thái thoát của tiến trình </em>/</p>
+<p>};</p>
+<h2 id="sec-define-__ut_linesize-32-6">define __UT_LINESIZE 32</h2>
+<h2 id="sec-define-__ut_namesize-32-7">define __UT_NAMESIZE 32</h2>
+<h2 id="sec-define-__ut_hostsize-256-8">define __UT_HOSTSIZE 256</h2>
+<p>struct utmpx {</p>
+<p>short ut_type; /<em> Loại bản ghi </em>/</p>
+<p>pid_t ut_pid; /<em> PID của tiến trình đăng nhập </em>/</p>
+<p>char ut_line[__UT_LINESIZE]; /<em> Tên thiết bị terminal </em>/</p>
+<p>char ut_id[4]; /* Hậu tố từ tên terminal, hoặc</p>
+<p>trường ID từ inittab(5) */</p>
+<p>char ut_user[__UT_NAMESIZE]; /<em> Tên người dùng </em>/</p>
+<p>char ut_host[__UT_HOSTSIZE]; /* Tên máy cho đăng nhập từ xa, hoặc phiên bản</p>
+<p>kernel cho thông báo mức chạy (run-level) */</p>
+<p>struct exit_status ut_exit; /* Trạng thái thoát của tiến trình được đánh dấu</p>
+<p>là DEAD_PROCESS (không được điền</p>
+<p>bởi init(8) trên Linux) */</p>
+<p>long ut_session; /<em> ID phiên làm việc (Session ID) </em>/</p>
+<p>struct timeval ut_tv; /<em> Thời điểm bản ghi được tạo </em>/</p>
+<p>int32_t ut_addr_v6[4]; /* Địa chỉ IP của máy chủ từ xa (địa chỉ IPv4</p>
+<p>chỉ sử dụng ut_addr_v6[0],</p>
+<p>các phần tử còn lại được đặt thành 0) */</p>
+<p>char __unused[20]; /<em> Dành riêng cho sử dụng trong tương lai </em>/</p>
+<p>};</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-1">
+Mỗi trường chuỗi (string field) trong cấu trúc `utmpx` đều được kết thúc bằng ký tự null (null-terminated) trừ khi nó lấp đầy hoàn toàn mảng tương ứng.
+
+Đối với các tiến trình đăng nhập (login process), thông tin được lưu trữ trong các trường `ut_line` và `ut_id` được suy ra từ tên của thiết bị terminal. Trường `ut_line` chứa tên tệp hoàn chỉnh của thiết bị terminal. Trường `ut_id` chứa phần hậu tố của tên tệp—tức là chuỗi theo sau `tty`, `pts`, hoặc `pty` (hai cái sau lần lượt dành cho các pseudoterminal kiểu System-V và BSD). Do đó, đối với terminal `/dev/tty2`, `ut_line` sẽ là `tty2` và `ut_id` sẽ là `2`.
+
+Trong môi trường có giao diện cửa sổ (windowing environment), một số trình giả lập terminal (terminal emulator) sử dụng trường `ut_session` để ghi lại ID phiên làm việc (session ID) cho cửa sổ terminal. (Tham khảo Mục 34.3 để biết lời giải thích về session ID.)
+
+Trường `ut_type` là một số nguyên xác định loại bản ghi đang được ghi vào tệp. Tập hợp các hằng số sau đây (với các giá trị số tương ứng được hiển thị trong ngoặc đơn) có thể được sử dụng làm giá trị cho trường này:
+</code></pre></div>
+<h3 id="sec-empty-0-9">EMPTY (0)</h3>
+<p>Bản ghi này không chứa thông tin kế toán (accounting information) hợp lệ.</p>
+<h3 id="sec-run_lvl-1-10">RUN\_LVL (1)</h3>
+<p>Bản ghi này cho biết sự thay đổi về mức chạy (run-level) của hệ thống trong quá trình khởi động hoặc tắt máy. (Thông tin về các mức chạy có thể được tìm thấy trong trang hướng dẫn (manual page) <code class="inline-code">init(8)</code>). Macro kiểm tra tính năng <code class="inline-code">_GNU_SOURCE</code> phải được định nghĩa để lấy được định nghĩa của hằng số này từ <code class="inline-code">&lt;utmpx.h&gt;</code>.</p>
+<h3 id="sec-boot_time-2-11">BOOT\_TIME (2)</h3>
+<p>Bản ghi này chứa thời gian khởi động hệ thống trong trường <code class="inline-code">ut_tv</code>. Tiến trình thường khởi tạo và ghi các bản ghi <code class="inline-code">RUN_LVL</code> và <code class="inline-code">BOOT_TIME</code> là <code class="inline-code">init</code>. Các bản ghi này được ghi vào cả tệp utmp và tệp wtmp.</p>
+<h3 id="sec-new_time-3-12">NEW\_TIME (3)</h3>
+<p>Bản ghi này chứa thời gian mới sau khi thay đổi đồng hồ hệ thống, được ghi lại trong trường <code class="inline-code">ut_tv</code>.</p>
+<h3 id="sec-old_time-4-13">OLD\_TIME (4)</h3>
+<p>Bản ghi này chứa thời gian cũ trước khi thay đổi đồng hồ hệ thống, được ghi lại trong trường <code class="inline-code">ut_tv</code>. Các bản ghi loại <code class="inline-code">OLD_TIME</code> và <code class="inline-code">NEW_TIME</code> được ghi vào tệp utmp và wtmp bởi tiến trình nền (daemon) NTP (hoặc tương tự) khi nó thực hiện thay đổi đối với đồng hồ hệ thống.</p>
+<h3 id="sec-init_process-5-14">INIT\_PROCESS (5)</h3>
+<p>Đây là bản ghi cho một tiến trình được sinh ra (spawn) bởi <code class="inline-code">init</code>, chẳng hạn như tiến trình <code class="inline-code">getty</code>. Tham khảo trang hướng dẫn <code class="inline-code">inittab(5)</code> để biết chi tiết.</p>
+<h3 id="sec-login_process-6-15">LOGIN\_PROCESS (6)</h3>
+<p>Đây là bản ghi cho một tiến trình trưởng nhóm phiên làm việc (session leader process) dùng cho việc đăng nhập của người dùng, chẳng hạn như tiến trình <code class="inline-code">login(1)</code>.</p>
+<h3 id="sec-user_process-7-16">USER\_PROCESS (7)</h3>
+<p>Đây là bản ghi cho một tiến trình người dùng (user process), thường là một phiên đăng nhập, với tên người dùng xuất hiện trong trường <code class="inline-code">ut_user</code>. Phiên đăng nhập có thể được bắt đầu bởi <code class="inline-code">login(1)</code> hoặc bởi một ứng dụng nào đó cung cấp tiện ích đăng nhập từ xa, chẳng hạn như <code class="inline-code">ftp</code> hoặc <code class="inline-code">ssh</code>.</p>
+<h3 id="sec-dead_process-8-17">DEAD\_PROCESS (8)</h3>
+<p>Bản ghi này xác định một tiến trình đã thoát (exited).</p>
+<p>Chúng tôi hiển thị các giá trị số của các hằng số này vì nhiều ứng dụng phụ thuộc vào việc các hằng số có thứ tự số như trên. Ví dụ, trong mã nguồn của chương trình <code class="inline-code">agetty</code>, chúng ta bắt gặp các phép kiểm tra như sau:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-2">
+utp-&gt;ut_type &gt;= INIT_PROCESS &amp;&amp; utp-&gt;ut_type &lt;= DEAD_PROCESS
+</code></pre></div>
+<p>Các bản ghi loại <code class="inline-code">INIT_PROCESS</code> thường tương ứng với việc gọi <code class="inline-code">getty(8)</code> (hoặc một chương trình tương tự, chẳng hạn như <code class="inline-code">agetty(8)</code> hoặc <code class="inline-code">mingetty(8)</code>). Khi khởi động hệ thống, tiến trình <code class="inline-code">init</code> tạo ra một tiến trình con cho mỗi đường truyền terminal (terminal line) và console ảo, và mỗi tiến trình con sẽ gọi <code class="inline-code">exec</code> chương trình <code class="inline-code">getty</code>. Chương trình <code class="inline-code">getty</code> mở terminal, nhắc người dùng nhập tên đăng nhập, và sau đó gọi <code class="inline-code">exec</code> <code class="inline-code">login(1)</code>. Sau khi xác thực thành công người dùng và thực hiện các bước khác nhau, <code class="inline-code">login</code> tạo ra một tiến trình con (fork) gọi <code class="inline-code">exec</code> shell đăng nhập của người dùng. Toàn bộ vòng đời của một phiên đăng nhập như vậy được thể hiện bằng bốn bản ghi được ghi vào tệp wtmp theo thứ tự sau:</p>
+<ul class="md-list">
+<li>một bản ghi <code class="inline-code">INIT_PROCESS</code>, được ghi bởi <code class="inline-code">init</code>;</li>
+<li>một bản ghi <code class="inline-code">LOGIN_PROCESS</code>, được ghi bởi <code class="inline-code">getty</code>;</li>
+<li>một bản ghi <code class="inline-code">USER_PROCESS</code>, được ghi bởi <code class="inline-code">login</code>; và</li>
+<li>một bản ghi <code class="inline-code">DEAD_PROCESS</code>, được ghi bởi <code class="inline-code">init</code> khi nó phát hiện tiến trình (process) con <code class="inline-code">login</code> kết thúc (xảy ra khi người dùng đăng xuất).</li>
+</ul>
+<p>Các chi tiết bổ sung về hoạt động của <code class="inline-code">getty</code> và <code class="inline-code">login</code> trong quá trình người dùng đăng nhập có thể được tìm thấy trong Chương 9 của [Stevens &amp; Rago, 2005].</p>
+<blockquote class="md-quote">Một số phiên bản của <code class="inline-code">init</code> khởi tạo (spawn) tiến trình <code class="inline-code">getty</code> trước khi cập nhật tệp <code class="inline-code">wtmp</code>. Do đó, <code class="inline-code">init</code> và <code class="inline-code">getty</code> tranh chấp (race) với nhau để cập nhật tệp <code class="inline-code">wtmp</code>, dẫn đến việc các bản ghi <code class="inline-code">INIT_PROCESS</code> và <code class="inline-code">LOGIN_PROCESS</code> có thể được ghi theo thứ tự ngược lại so với mô tả trong phần chính.</blockquote>
+<h2 id="sec-404-truy-xuất-thông-tin-từ-các-tệp-utmp-và-wtmp-18">40.4 Truy xuất thông tin từ các tệp utmp và wtmp</h2>
+<p>Các hàm được mô tả trong phần này truy xuất các bản ghi từ các tệp chứa các bản ghi định dạng utmpx. Theo mặc định, các hàm này sử dụng tệp <code class="inline-code">utmp</code> tiêu chuẩn, nhưng điều này có thể được thay đổi bằng cách sử dụng hàm <code class="inline-code">utmpxname()</code> (được mô tả bên dưới).</p>
+<p>Các hàm này áp dụng khái niệm vị trí hiện tại trong tệp mà từ đó chúng đang truy xuất các bản ghi. Vị trí này được cập nhật bởi mỗi hàm.</p>
+<p>Hàm <code class="inline-code">setutxent()</code> đưa con trỏ tệp <code class="inline-code">utmp</code> quay lại vị trí ban đầu.</p>
+<h2 id="sec-include-utmpxh-19">include &lt;utmpx.h&gt;</h2>
+<p>void setutxent(void);</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-3">
+Thông thường, chúng ta nên gọi `setutxent()` trước khi sử dụng bất kỳ hàm `getutx*()` nào (được mô tả bên dưới). Điều này giúp ngăn ngừa sự nhầm lẫn có thể xảy ra nếu một hàm của bên thứ ba nào đó mà chúng ta đã gọi trước đó đã sử dụng các hàm này. Tùy thuộc vào tác vụ được thực hiện, việc gọi lại `setutxent()` tại các thời điểm thích hợp sau đó trong chương trình cũng có thể là cần thiết.
+
+Hàm `setutxent()` và các hàm `getutx*()` sẽ mở tệp `utmp` nếu nó chưa được mở. Khi chúng ta đã sử dụng xong tệp, chúng ta có thể đóng nó lại bằng hàm `endutxent()`.
+
+## include &lt;utmpx.h&gt;
+
+void endutxent(void);
+</code></pre></div>
+<p>Các hàm <code class="inline-code">getutxent()</code>, <code class="inline-code">getutxid()</code>, và <code class="inline-code">getutxline()</code> đọc một bản ghi từ tệp <code class="inline-code">utmp</code> và trả về một con trỏ trỏ đến một cấu trúc (structure) <code class="inline-code">utmpx</code> (được cấp phát tĩnh).</p>
+<h2 id="sec-include-utmpxh-20">include &lt;utmpx.h&gt;</h2>
+<p>struct utmpx *getutxent(void);</p>
+<p>struct utmpx <em>getutxid(const struct utmpx </em>ut);</p>
+<p>struct utmpx <em>getutxline(const struct utmpx </em>ut);</p>
+<p>Tất cả đều trả về một con trỏ trỏ đến cấu trúc utmpx được cấp phát tĩnh,</p>
+<p>hoặc NULL nếu không tìm thấy bản ghi phù hợp hoặc gặp ký tự kết thúc tệp EOF</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-4', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-4">
+Hàm `getutxent()` truy xuất bản ghi tuần tự tiếp theo từ tệp `utmp`. Các hàm `getutxid()` và `getutxline()` thực hiện tìm kiếm, bắt đầu từ vị trí tệp hiện tại, cho một bản ghi khớp với các tiêu chí được chỉ định trong cấu trúc `utmpx` mà đối tượng `ut` trỏ tới.
+
+Hàm `getutxid()` tìm kiếm trong tệp `utmp` một bản ghi dựa trên các giá trị được chỉ định trong các trường `ut_type` và `ut_id` của đối số `ut`:
+
+- Nếu trường `ut_type` là `RUN_LVL`, `BOOT_TIME`, `NEW_TIME`, hoặc `OLD_TIME`, thì `getutxid()` sẽ tìm bản ghi tiếp theo có trường `ut_type` khớp với giá trị được chỉ định. (Các bản ghi thuộc các loại này không tương ứng với việc người dùng đăng nhập.) Điều này cho phép tìm kiếm các bản ghi về việc thay đổi thời gian hệ thống và mức chạy (run-level).
+- Nếu trường `ut_type` là một trong các giá trị hợp lệ còn lại (`INIT_PROCESS`, `LOGIN_PROCESS`, `USER_PROCESS`, hoặc `DEAD_PROCESS`), thì `getutxid()` sẽ tìm bản ghi tiếp theo có trường `ut_type` khớp với bất kỳ giá trị nào trong số này và có trường `ut_id` khớp với giá trị được chỉ định trong đối số `ut` của nó. Điều này cho phép quét tệp để tìm các bản ghi tương ứng với một thiết bị đầu cuối (terminal) cụ thể.
+
+Hàm `getutxline()` tìm kiếm hướng về phía trước để tìm một bản ghi có trường `ut_type` là `LOGIN_PROCESS` hoặc `USER_PROCESS`, và có trường `ut_line` khớp với giá trị được chỉ định trong đối số `ut`. Điều này rất hữu ích để tìm các bản ghi tương ứng với việc người dùng đăng nhập.
+
+Cả `getutxid()` và `getutxline()` đều trả về `NULL` nếu việc tìm kiếm thất bại (tức là gặp kết thúc tệp mà không tìm thấy bản ghi phù hợp).
+
+Trên một số triển khai UNIX, `getutxline()` và `getutxid()` coi vùng nhớ tĩnh dùng để trả về cấu trúc `utmpx` giống như một dạng bộ đệm (cache). Nếu chúng xác định rằng bản ghi được lưu trong bộ đệm này bởi một lệnh gọi `getutx*()` trước đó khớp với các tiêu chí được chỉ định trong `ut`, thì sẽ không có thao tác đọc tệp nào được thực hiện; lệnh gọi đơn giản là trả về lại chính bản ghi đó (SUSv3 cho phép hành vi này). Do đó, để tránh việc cùng một bản ghi bị trả về lặp đi lặp lại khi gọi `getutxline()` và `getutxid()` bên trong một vòng lặp (loop), chúng ta phải xóa sạch cấu trúc dữ liệu tĩnh này về 0, bằng cách sử dụng mã nguồn như sau:
+</code></pre></div>
+<p>struct utmpx *res = NULL;</p>
+<p>/<em> Các mã nguồn khác được lược bỏ </em>/</p>
+<p>if (res != NULL) /<em> Nếu &#x27;res&#x27; được thiết lập thông qua lệnh gọi trước đó </em>/</p>
+<p>memset(res, 0, sizeof(struct utmpx));</p>
+<p>res = getutxline(&amp;ut);</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-5', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-5">
+Việc triển khai trong glibc không thực hiện kiểu bộ đệm này, nhưng chúng ta vẫn nên áp dụng kỹ thuật này vì mục đích tính di động (portability).
+</code></pre></div>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Do các hàm <code class="inline-code">getutx*()</code> trả về một con trỏ trỏ đến một cấu trúc được cấp phát tĩnh, nên chúng không thể tái nhập (non-reentrant). Thư viện GNU C cung cấp các phiên bản tái nhập cho các hàm <code class="inline-code">utmp</code> truyền thống (<code class="inline-code">getutent_r()</code>, <code class="inline-code">getutid_r()</code>, và <code class="inline-code">getutline_r()</code>), nhưng không cung cấp các phiên bản tái nhập cho các hàm tương đương thuộc <code class="inline-code">utmpx</code>. (SUSv3 không quy định các phiên bản tái nhập này.)</p></div></div>
+<p>Theo mặc định, tất cả các hàm getutx\*() đều hoạt động trên tệp utmp tiêu chuẩn. Nếu chúng ta muốn sử dụng một tệp khác, chẳng hạn như tệp wtmp, thì trước tiên chúng ta phải gọi hàm utmpxname(), chỉ định đường dẫn tệp (pathname) mong muốn.</p>
+<h2 id="sec-define-_gnu_source-21">define _GNU_SOURCE</h2>
+<h2 id="sec-include-utmpxh-22">include &lt;utmpx.h&gt;</h2>
+<p>int utmpxname(const char *file);</p>
+<p>Trả về 0 khi thành công, hoặc –1 nếu có lỗi</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-6', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-6">
+Hàm utmpxname() chỉ đơn thuần ghi lại một bản sao của đường dẫn (pathname) được truyền cho nó. Hàm này không mở tệp, nhưng sẽ đóng bất kỳ tệp nào đã được mở trước đó bởi một trong các lời gọi khác. Điều này có nghĩa là utmpxname() không trả về lỗi nếu một đường dẫn không hợp lệ được chỉ định. Thay vào đó, khi một trong các hàm getutx\*() được gọi sau đó, nó sẽ trả về lỗi (tức là trả về NULL, đồng thời biến errno được thiết lập thành ENOENT) khi không thể mở tệp.
+
+&gt; Mặc dù không được quy định trong tiêu chuẩn SUSv3, hầu hết các cài đặt UNIX đều cung cấp hàm utmpxname() hoặc hàm utmpname() tương tự.
+</code></pre></div>
+<h3 id="sec-chương-trình-ví-dụ-23">Chương trình ví dụ</h3>
+<p>Chương trình trong <a href="#page-91-0" class="doc-anchor-link">Liệt kê 40-2</a> sử dụng một số hàm được mô tả trong phần này để kết xuất (dump) nội dung của một tệp định dạng utmpx. Nhật ký phiên dòng lệnh (shell session log) sau đây minh họa kết quả khi chúng ta sử dụng chương trình này để kết xuất nội dung của <code class="inline-code">/var/run/utmp</code> (tệp mặc định được sử dụng bởi các hàm này nếu hàm utmpxname() không được gọi):</p>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>\$ ./dump_utmpx</th><th></th><th></th><th></th><th></th><th></th><th></th></tr></thead><tbody><tr><td>user</td><td>type</td><td>PID line</td><td></td><td>id host</td><td>date/time</td><td></td></tr><tr><td>LOGIN</td><td>LOGIN_PR</td><td>1761 tty1</td><td>1</td><td></td><td>Sat Oct 23 09:29:37 2010</td><td></td></tr><tr><td>LOGIN</td><td>LOGIN_PR</td><td>1762 tty2</td><td>2</td><td></td><td>Sat Oct 23 09:29:37 2010</td><td></td></tr><tr><td>lynley</td><td>USER_PR</td><td>10482 tty3</td><td>3</td><td></td><td>Sat Oct 23 10:19:43 2010</td><td></td></tr><tr><td>david</td><td>USER_PR</td><td>9664 tty4</td><td>4</td><td></td><td>Sat Oct 23 10:07:50 2010</td><td></td></tr><tr><td>liz</td><td>USER_PR</td><td>1985 tty5</td><td>5</td><td></td><td>Sat Oct 23 10:50:12 2010</td><td></td></tr><tr><td>mtk</td><td>USER_PR</td><td>10111 pts/0 /0</td><td></td><td></td><td>Sat Oct 23 09:30:57 2010</td><td></td></tr></tbody></table></div>
+<p>Vì lý do ngắn gọn, chúng tôi đã lược bỏ phần lớn đầu ra do chương trình tạo ra. Các dòng khớp với từ <code class="inline-code">tty1</code> đến <code class="inline-code">tty5</code> dùng cho các phiên đăng nhập trên các console ảo (<code class="inline-code">/dev/tty[1-6]</code>). Dòng đầu ra cuối cùng dành cho một phiên xterm trên một thiết bị giả (pseudoterminal).</p>
+<p>Đầu ra sau đây được tạo ra bằng cách kết xuất tệp <code class="inline-code">/var/log/wtmp</code> cho thấy rằng khi một người dùng đăng nhập và đăng xuất, hai bản ghi (record) được ghi vào tệp wtmp. (Chúng tôi đã lược bỏ tất cả các đầu ra khác do chương trình tạo ra). Bằng cách tìm kiếm tuần tự (sequential search) qua tệp wtmp (sử dụng getutxline()), các bản ghi này có thể được khớp thông qua trường <code class="inline-code">ut_line</code>.</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-7', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-7">
+$ ./dump_utmpx /var/log/wtmp
+user type PID line id host date/time
+lynley USER_PR 10482 tty3 3 Sat Oct 23 10:19:43 2010
+DEAD_PR 10482 tty3 3 2.4.20-4G Sat Oct 23 10:32:54 2010
+</code></pre></div>
+<p><strong>Liệt kê 40-2:</strong> Hiển thị nội dung của một tệp định dạng utmpx</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-8', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-8">
+–––––––––––––––––––––––––––––––––––––––––––––––––––– loginacct/dump_utmpx.c
+
+## define _GNU_SOURCE
+
+## include &lt;time.h&gt;
+
+## include &lt;utmpx.h&gt;
+
+## include &lt;paths.h&gt;
+
+## include "tlpi_hdr.h"
+
+int
+main(int argc, char *argv[])
+{
+struct utmpx *ut;
+if (argc &gt; 1 &amp;&amp; strcmp(argv[1], "--help") == 0)
+usageErr("%s [utmp-pathname]\n", argv[0]);
+if (argc &gt; 1) /* Sử dụng tệp thay thế nếu được cung cấp */
+if (utmpxname(argv[1]) == -1)
+errExit("utmpxname");
+setutxent();
+printf("user type PID line id host date/time\n");
+while ((ut = getutxent()) != NULL) { /* Quét tuần tự đến EOF */
+printf("%-8s ", ut-&gt;ut_user);
+printf("%-9.9s ",
+(ut-&gt;ut_type == EMPTY) ? "EMPTY" :
+(ut-&gt;ut_type == RUN_LVL) ? "RUN_LVL" :
+(ut-&gt;ut_type == BOOT_TIME) ? "BOOT_TIME" :
+(ut-&gt;ut_type == NEW_TIME) ? "NEW_TIME" :
+(ut-&gt;ut_type == OLD_TIME) ? "OLD_TIME" :
+(ut-&gt;ut_type == INIT_PROCESS) ? "INIT_PR" :
+(ut-&gt;ut_type == LOGIN_PROCESS) ? "LOGIN_PR" :
+(ut-&gt;ut_type == USER_PROCESS) ? "USER_PR" :
+(ut-&gt;ut_type == DEAD_PROCESS) ? "DEAD_PR" : "???");
+printf("%5ld %-6.6s %-3.5s %-9.9s ", (long) ut-&gt;ut_pid,
+ut-&gt;ut_line, ut-&gt;ut_id, ut-&gt;ut_host);
+printf("%s", ctime((time_t *) &amp;(ut-&gt;ut_tv.tv_sec)));
+}
+endutxent();
+exit(EXIT_SUCCESS);
+}
+</code></pre></div>
+<p>–––––––––––––––––––––––––––––––––––––––––––––––––––– <strong>loginacct/dump\_utmpx.c</strong></p>
+<h2 id="sec-405-truy-xuất-tên-đăng-nhập-getlogin-24">40.5 Truy xuất Tên Đăng nhập: getlogin()</h2>
+<p>Hàm <code class="inline-code">getlogin()</code> trả về tên của người dùng đang đăng nhập trên thiết bị đầu cuối điều khiển (controlling terminal) của tiến trình gọi (<code class="inline-code">calling process</code>). Hàm này sử dụng thông tin được duy trì trong tệp <code class="inline-code">utmp</code>.</p>
+<h2 id="sec-include-unistdh-25">include &lt;unistd.h&gt;</h2>
+<p>char *getlogin(void);</p>
+<p>Trả về con trỏ tới chuỗi tên người dùng, hoặc NULL nếu có lỗi</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-9', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-9">
+Hàm `getlogin()` gọi `ttyname()` (Mục 62.10) để tìm tên của thiết bị đầu cuối (terminal) được liên kết với luồng đầu vào chuẩn (standard input) của tiến trình gọi. Sau đó, hàm này tìm kiếm trong tệp `utmp` một bản ghi (record) có giá trị trường `ut_line` khớp với tên terminal này. Nếu tìm thấy bản ghi khớp, `getlogin()` sẽ trả về chuỗi `ut_user` từ bản ghi đó.
+
+Nếu không tìm thấy bản ghi khớp hoặc xảy ra lỗi, `getlogin()` trả về `NULL` và thiết lập `errno` để chỉ ra mã lỗi. Một lý do khiến `getlogin()` có thể thất bại là tiến trình không có terminal nào được liên kết với đầu vào chuẩn của nó (lỗi `ENOTTY`), có thể vì đó là một tiến trình nền (`daemon`). Một khả năng khác là phiên terminal này không được ghi lại trong tệp `utmp`; ví dụ, một số phần mềm mô phỏng terminal (terminal emulator) không tạo mục nhập trong tệp `utmp`.
+
+Ngay cả trong trường hợp (không phổ biến) khi một ID người dùng (user ID) có nhiều tên đăng nhập trong `/etc/passwd`, `getlogin()` vẫn có thể trả về tên người dùng thực tế đã được sử dụng để đăng nhập trên terminal này nhờ dựa vào tệp `utmp`. Ngược lại, việc sử dụng `getpwuid(getuid())` luôn truy xuất bản ghi khớp đầu tiên từ `/etc/passwd`, bất kể tên nào đã thực sự được sử dụng để đăng nhập.
+</code></pre></div>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Một phiên bản tái nhập (reentrant version) của <code class="inline-code">getlogin()</code> được quy định bởi chuẩn SUSv3 dưới dạng <code class="inline-code">getlogin_r()</code>, và hàm này được cung cấp bởi glibc.</p></div></div>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Biến môi trường <code class="inline-code">LOGNAME</code> cũng có thể được sử dụng để tìm tên đăng nhập của người dùng. Tuy nhiên, giá trị của biến này có thể bị thay đổi bởi người dùng, đồng nghĩa với việc nó không thể được dùng để định danh người dùng một cách bảo mật.</p></div></div>
+<h2 id="sec-406-cập-nhật-các-tệp-utmp-và-wtmp-cho-một-phiên-đăng-nhập-26">40.6 Cập nhật các Tệp utmp và wtmp cho một Phiên Đăng nhập</h2>
+<p>Khi viết một ứng dụng tạo phiên đăng nhập (theo cách thức của <code class="inline-code">login</code> hoặc <code class="inline-code">sshd</code>, chẳng hạn), chúng ta nên cập nhật các tệp <code class="inline-code">utmp</code> và <code class="inline-code">wtmp</code> như sau:</p>
+<p>Khi đăng nhập, một bản ghi phải được ghi vào tệp <code class="inline-code">utmp</code> để chỉ ra rằng người dùng này đã đăng nhập. Ứng dụng phải kiểm tra xem bản ghi cho terminal này đã tồn tại trong tệp <code class="inline-code">utmp</code> hay chưa. Nếu đã tồn tại bản ghi trước đó, nó sẽ bị ghi đè; ngược lại, một bản ghi mới sẽ được nối thêm (appended) vào tệp. Thường thì việc gọi hàm <code class="inline-code">pututxline()</code> (được mô tả ngay sau đây) là đủ để đảm bảo các bước này được thực hiện chính xác (xem <a href="#page-95-0" class="doc-anchor-link">Liệt kê 40-3</a> để biết ví dụ). Bản ghi <code class="inline-code">utmpx</code> đầu ra phải được điền ít nhất các trường <code class="inline-code">ut_type</code>, <code class="inline-code">ut_user</code>, <code class="inline-code">ut_tv</code>, <code class="inline-code">ut_pid</code>, <code class="inline-code">ut_id</code>, và <code class="inline-code">ut_line</code>. Trường <code class="inline-code">ut_type</code> phải được đặt thành <code class="inline-code">USER_PROCESS</code>. Trường <code class="inline-code">ut_id</code> phải chứa phần hậu tố (suffix) của tên thiết bị (tức là terminal hoặc pseudoterminal) mà người dùng đang đăng nhập, và trường <code class="inline-code">ut_line</code> phải chứa tên của thiết bị đăng nhập, với chuỗi <code class="inline-code">/dev/</code> ở đầu đã được loại bỏ. (Ví dụ về nội dung của hai trường này được hiển thị trong các lần chạy mẫu của chương trình tại <a href="#page-91-0" class="doc-anchor-link">Liệt kê 40-2.</a>) Một bản ghi chứa thông tin y hệt được nối thêm vào tệp <code class="inline-code">wtmp</code>.</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Tên terminal đóng vai trò (thông qua các trường <code class="inline-code">ut_line</code> và <code class="inline-code">ut_id</code>) như một khóa duy nhất (unique key) cho các bản ghi trong tệp <code class="inline-code">utmp</code>.</p></div></div>
+<p>Khi đăng xuất (logout), bản ghi đã được ghi trước đó vào tệp <code class="inline-code">utmp</code> phải được xóa sạch. Thao tác này được thực hiện bằng cách tạo một bản ghi có <code class="inline-code">ut_type</code> được đặt thành <code class="inline-code">DEAD_PROCESS</code>, cùng giá trị <code class="inline-code">ut_id</code> và <code class="inline-code">ut_line</code> như bản ghi được ghi trong quá trình đăng nhập, nhưng với trường <code class="inline-code">ut_user</code> được đặt về giá trị không (zeroed out). Bản ghi này được ghi đè lên bản ghi trước đó. Một bản sao của chính bản ghi này được nối thêm vào tệp <code class="inline-code">wtmp</code>.</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Nếu chúng ta không dọn dẹp bản ghi <code class="inline-code">utmp</code> khi đăng xuất, có thể do chương trình bị treo/sập (crash), thì ở lần khởi động lại (<code class="inline-code">reboot</code>) tiếp theo, <code class="inline-code">init</code> sẽ tự động dọn dẹp bản ghi đó, thiết lập <code class="inline-code">ut_type</code> thành <code class="inline-code">DEAD_PROCESS</code> và đặt các trường khác của bản ghi về giá trị không.</p></div></div>
+<p>Các tệp <code class="inline-code">utmp</code> và <code class="inline-code">wtmp</code> thường được bảo vệ sao cho chỉ người dùng có đặc quyền (<code class="inline-code">privileged users</code>) mới có thể thực hiện cập nhật trên các tệp này. Tính chính xác của <code class="inline-code">getlogin()</code> phụ thuộc vào tính toàn vẹn của tệp <code class="inline-code">utmp</code>. Vì lý do này, cũng như các lý do khác, quyền hạn trên các tệp <code class="inline-code">utmp</code> và <code class="inline-code">wtmp</code> không bao giờ được thiết lập cho phép người dùng không có đặc quyền ghi dữ liệu vào.</p>
+<p>Thế nào được coi là một phiên đăng nhập? Đúng như chúng ta dự đoán, các lượt đăng nhập thông qua <code class="inline-code">login</code>, <code class="inline-code">telnet</code>, và <code class="inline-code">ssh</code> được ghi lại trong các tệp kế toán đăng nhập (login accounting files). Hầu hết các cài đặt <code class="inline-code">ftp</code> cũng tạo các bản ghi kế toán đăng nhập. Tuy nhiên, liệu các bản ghi kế toán đăng nhập có được tạo cho mỗi cửa sổ terminal được khởi động trên hệ thống hay cho các lệnh gọi <code class="inline-code">su</code> chẳng hạn hay không? Câu trả lời cho câu hỏi đó khác nhau tùy theo các bản cài đặt UNIX khác nhau.</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Dưới một số chương trình mô phỏng terminal (ví dụ: <code class="inline-code">xterm</code>), các tùy chọn dòng lệnh (command-line options) hoặc các cơ chế khác có thể được sử dụng để xác định xem chương trình có cập nhật các tệp kế toán đăng nhập hay không.</p></div></div>
+<p>Hàm <code class="inline-code">pututxline()</code> ghi cấu trúc <code class="inline-code">utmpx</code> được trỏ tới bởi <code class="inline-code">ut</code> vào tệp <code class="inline-code">/var/run/utmp</code> (hoặc một tệp thay thế nếu hàm <code class="inline-code">utmpxname()</code> đã được gọi trước đó).</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-10', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-10"><span class="tok-preproc">## include &lt;utmpx.h&gt;</span>
+<span class="tok-kw">struct</span> utmpx *pututxline(<span class="tok-kw">const</span> <span class="tok-kw">struct</span> utmpx *ut);
+             Trả về con trỏ trỏ đến bản sao của bản tin được cập nhật thành công nếu thành công,
+                                                                  hoặc NULL nếu có lỗi</code></pre></div>
+<p>Trước khi ghi bản ghi (record), <code class="inline-code">pututxline()</code> trước tiên sử dụng <code class="inline-code">getutxid()</code> để tìm kiếm tiến về phía trước một bản ghi có thể bị ghi đè. Nếu tìm thấy một bản ghi như vậy, nó sẽ bị ghi đè; nếu không, một bản ghi mới sẽ được nối thêm (append) vào cuối tệp (file). Trong nhiều trường hợp, một ứng dụng gọi một trong các hàm <code class="inline-code">getutx*()</code> trước lệnh gọi <code class="inline-code">pututxline()</code>, hàm này thiết lập vị trí tệp hiện tại đến bản ghi chính xác — nghĩa là bản ghi khớp với các tiêu chí kiểu <code class="inline-code">getutxid()</code> trong cấu trúc <code class="inline-code">utmpx</code> được trỏ bởi <code class="inline-code">ut</code>. Nếu <code class="inline-code">pututxline()</code> xác định rằng điều này đã xảy ra, nó sẽ không gọi <code class="inline-code">getutxid()</code>.</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Nếu <code class="inline-code">pututxline()</code> thực hiện một lệnh gọi nội bộ đến <code class="inline-code">getutxid()</code>, lệnh gọi này không làm thay đổi vùng tĩnh (static area) được sử dụng bởi các hàm <code class="inline-code">getutx*()</code> để trả về cấu trúc <code class="inline-code">utmpx</code>. Tiêu chuẩn SUSv3 yêu cầu hành vi này từ một bản cài đặt (implementation).</p></div></div>
+<p>Khi cập nhật tệp <code class="inline-code">wtmp</code>, chúng ta chỉ đơn giản là mở tệp và nối thêm một bản ghi vào đó. Vì đây là một thao tác tiêu chuẩn, glibc đóng gói nó trong hàm <code class="inline-code">updwtmpx()</code>.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-11', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-11"><span class="tok-preproc">## define _GNU_SOURCE</span>
+<span class="tok-preproc">## include &lt;utmpx.h&gt;</span>
+<span class="tok-kw">void</span> updwtmpx(char *wtmpx_file, <span class="tok-kw">struct</span> utmpx *ut);</code></pre></div>
+<p>Hàm <code class="inline-code">updwtmpx()</code> nối thêm bản ghi <code class="inline-code">utmpx</code> được trỏ bởi <code class="inline-code">ut</code> vào tệp được chỉ định trong <code class="inline-code">wtmpx_file</code>.</p>
+<p>Tiêu chuẩn SUSv3 không quy định hàm <code class="inline-code">updwtmpx()</code>, và hàm này chỉ xuất hiện trên một số ít các bản cài đặt UNIX khác. Các bản cài đặt khác cung cấp các hàm liên quan — <code class="inline-code">login(3)</code>, <code class="inline-code">logout(3)</code>, và <code class="inline-code">logwtmp(3)</code> — cũng có trong glibc và được mô tả trong các trang manual (manual pages). Nếu các hàm này không có sẵn, chúng ta cần tự viết các hàm tương đương của riêng mình. (Việc cài đặt các hàm này không phức tạp).</p>
+<h3 id="sec-chương-trình-ví-dụ-27">Chương trình ví dụ</h3>
+<p><a href="#page-95-0" class="doc-anchor-link">Liệt kê 40-3</a> sử dụng các hàm được mô tả trong phần này để cập nhật các tệp <code class="inline-code">utmp</code> và <code class="inline-code">wtmp</code>. Chương trình này thực hiện các bản cập nhật cần thiết cho <code class="inline-code">utmp</code> và <code class="inline-code">wtmp</code> để đăng nhập người dùng có tên trên dòng lệnh (command line), và sau đó, sau khi tạm dừng (sleep) vài giây, lại đăng xuất họ. Thông thường, các hành động như vậy sẽ gắn liền với việc tạo và chấm dứt một phiên đăng nhập (login session) cho người dùng. Chương trình này sử dụng <code class="inline-code">ttyname()</code> để lấy tên của thiết bị terminal được liên kết với một file descriptor (mô tả tệp). Chúng ta mô tả <code class="inline-code">ttyname()</code> trong Mục 62.10.</p>
+<p>Nhật ký phiên làm việc shell (shell session log) sau đây minh họa hoạt động của chương trình trong <a href="#page-95-0" class="doc-anchor-link">Liệt kê 40-3</a>. Chúng ta giả định quyền đặc quyền (privilege) để có thể cập nhật các tệp kế toán đăng nhập (login accounting files), sau đó sử dụng chương trình để tạo một bản ghi cho người dùng <code class="inline-code">mtk</code>:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">BASH</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-12', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-12">$ su
+Password:
+<span class="tok-comment">## ./utmpx_login mtk</span>
+Creating login entries in utmp and wtmp
+ using pid 1471, line pts/7, id /7
+Type Control-Z to suspend program
+[1]+ Stopped ./utmpx_login mtk</code></pre></div>
+<p>Trong khi chương trình <code class="inline-code">utmpx_login</code> đang tạm dừng, chúng ta gõ Control-Z để tạm dừng chương trình và đẩy nó xuống nền sau (background). Tiếp theo, chúng ta sử dụng chương trình trong <a href="#page-91-0" class="doc-anchor-link">Liệt kê 40-2</a> để kiểm tra nội dung của tệp <code class="inline-code">utmp</code>:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">BASH</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-13', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-13"><span class="tok-comment">## ./dump_utmpx /var/run/utmp</span>
+user type PID line id host date/time
+cecilia USER_PR 249 tty1 1 Fri Feb 1 21:39:07 2008
+mtk USER_PR 1471 pts/7 /7 Fri Feb 1 22:08:06 2008</code></pre></div>
+<h2 id="sec-who-28">who</h2>
+<p>cecilia tty1 Feb 1 21:39</p>
+<p>mtk pts/7 Feb 1 22:08</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-14', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-14">
+Ở trên, chúng ta đã sử dụng lệnh `who(1)` để cho thấy rằng đầu ra của `who` bắt nguồn từ `utmp`.
+
+Tiếp theo, chúng ta sử dụng chương trình của mình để kiểm tra nội dung của tệp `wtmp`:
+</code></pre></div>
+<h2 id="sec-dump_utmpx-varlogwtmp-29">./dump_utmpx /var/log/wtmp</h2>
+<p>user type PID line id host date/time</p>
+<p>cecilia USER_PR 249 tty1 1 Fri Feb 1 21:39:07 2008</p>
+<p>mtk USER_PR 1471 pts/7 /7 Fri Feb 1 22:08:06 2008</p>
+<h2 id="sec-last-mtk-30">last mtk</h2>
+<p>mtk pts/7 Fri Feb 1 22:08 still logged in</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-15', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-15">
+Ở trên, chúng ta đã sử dụng lệnh `last(1)` để cho thấy rằng đầu ra của `last` bắt nguồn từ `wtmp`. (Để ngắn gọn, chúng tôi đã chỉnh sửa đầu ra của các lệnh `dump_utmpx` và `last` trong nhật ký phiên shell này để loại bỏ các dòng đầu ra không liên quan đến thảo luận của chúng ta.)
+
+Tiếp theo, chúng ta sử dụng lệnh `fg` để tiếp tục chương trình `utmpx_login` ở nền trước (foreground). Sau đó, chương trình này ghi các bản ghi đăng xuất (logout records) vào các tệp `utmp` và `wtmp`.
+</code></pre></div>
+<h2 id="sec-fg-31">fg</h2>
+<p>./utmpx_login mtk</p>
+<p>Creating logout entries in utmp and wtmp</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-16', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-16">
+Sau đó, chúng ta kiểm tra lại nội dung của tệp `utmp` một lần nữa. Chúng ta thấy rằng bản ghi `utmp` đã bị ghi đè:
+</code></pre></div>
+<h2 id="sec-dump_utmpx-varrunutmp-32">./dump_utmpx /var/run/utmp</h2>
+<p>user type PID line id host date/time</p>
+<p>cecilia USER_PR 249 tty1 1 Fri Feb 1 21:39:07 2008</p>
+<p>DEAD_PR 1471 pts/7 /7 Fri Feb 1 22:09:09 2008</p>
+<h2 id="sec-who-33">who</h2>
+<p>cecilia tty1 Feb 1 21:39</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-17', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-17">
+Dòng đầu ra cuối cùng cho thấy rằng `who` đã bỏ qua bản ghi `DEAD_PROCESS`.
+
+Khi chúng ta kiểm tra tệp `wtmp`, chúng ta thấy rằng bản ghi `wtmp` đã được ghi nối tiếp vào tệp:
+</code></pre></div>
+<h2 id="sec-dump_utmpx-varlogwtmp-34">./dump_utmpx /var/log/wtmp</h2>
+<p>user type PID line id host date/time</p>
+<p>cecilia USER_PR 249 tty1 1 Fri Feb 1 21:39:07 2008</p>
+<p>mtk USER_PR 1471 pts/7 /7 Fri Feb 1 22:08:06 2008</p>
+<p>DEAD_PR 1471 pts/7 /7 Fri Feb 1 22:09:09 2008</p>
+<h2 id="sec-last-mtk-35">last mtk</h2>
+<p>mtk pts/7 Fri Feb 1 22:08 - 22:09 (00:01)</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-18', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-18">
+Dòng đầu ra cuối cùng ở trên minh họa rằng `last` khớp các bản ghi đăng nhập và đăng xuất trong `wtmp` để hiển thị thời gian bắt đầu và kết thúc của phiên đăng nhập đã hoàn tất.
+
+**Liệt kê 40-3:** Cập nhật các tệp utmp và wtmp
+</code></pre></div>
+<p>––––––––––––––––––––––––––––––––––––––––––––––––––– loginacct/utmpx_login.c</p>
+<h2 id="sec-define-_gnu_source-36">define _GNU_SOURCE</h2>
+<h2 id="sec-include-timeh-37">include &lt;time.h&gt;</h2>
+<h2 id="sec-include-utmpxh-38">include &lt;utmpx.h&gt;</h2>
+<h2 id="sec-include-pathsh-definitions-of-_path_utmp-and-_path_wtmp-39">include &lt;paths.h&gt; / Definitions of _PATH_UTMP and _PATH_WTMP /</h2>
+<h2 id="sec-include-tlpi_hdrh-40">include &quot;tlpi_hdr.h&quot;</h2>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-19', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-19"></code></pre></div>
+<p>int</p>
+<p>main(int argc, char *argv[])</p>
+<p>struct utmpx ut;</p>
+<p>char *devName;</p>
+<p>if (argc &lt; 2 || strcmp(argv[1], &quot;--help&quot;) == 0)</p>
+<p>usageErr(&quot;%s username [sleep-time]\n&quot;, argv[0]);</p>
+<p>/<em> Initialize login record for utmp and wtmp files </em>/</p>
+<p>memset(&amp;ut, 0, sizeof(struct utmpx));</p>
+<p>ut.ut_type = USER_PROCESS; /<em> This is a user login </em>/</p>
+<p>strncpy(ut.ut_user, argv[1], sizeof(ut.ut_user));</p>
+<p>if (time((time_t *) &amp;ut.ut_tv.tv_sec) == -1)</p>
+<p>errExit(&quot;time&quot;); /<em> Stamp with current time </em>/</p>
+<p>ut.ut_pid = getpid();</p>
+<p>/* Set ut_line and ut_id based on the terminal associated with</p>
+<p>&#x27;stdin&#x27;. This code assumes terminals named &quot;/dev/[pt]t[sy]*&quot;.</p>
+<p>The &quot;/dev/&quot; dirname is 5 characters; the &quot;[pt]t[sy]&quot; filename</p>
+<p>prefix is 3 characters (making 8 characters in all). */</p>
+<p>devName = ttyname(STDIN_FILENO);</p>
+<p>if (devName == NULL)</p>
+<p>errExit(&quot;ttyname&quot;);</p>
+<p>if (strlen(devName) &lt;= 8) /<em> Should never happen </em>/</p>
+<p>fatal(&quot;Terminal name is too short: %s&quot;, devName);</p>
+<p>strncpy(ut.ut_line, devName + 5, sizeof(ut.ut_line));</p>
+<p>strncpy(ut.ut_id, devName + 8, sizeof(ut.ut_id));</p>
+<p>printf(&quot;Creating login entries in utmp and wtmp\n&quot;);</p>
+<p>printf(&quot; using pid %ld, line %.<em>s, id %.</em>s\n&quot;,</p>
+<p>(long) ut.ut_pid, (int) sizeof(ut.ut_line), ut.ut_line,</p>
+<p>(int) sizeof(ut.ut_id), ut.ut_id);</p>
+<p>setutxent(); /<em> Rewind to start of utmp file </em>/</p>
+<p>if (pututxline(&amp;ut) == NULL) /<em> Write login record to utmp </em>/</p>
+<p>errExit(&quot;pututxline&quot;);</p>
+<p>updwtmpx(_PATH_WTMP, &amp;ut); /<em> Append login record to wtmp </em>/</p>
+<p>/<em> Sleep a while, so we can examine utmp and wtmp files </em>/</p>
+<p>sleep((argc &gt; 2) ? getInt(argv[2], GN_NONNEG, &quot;sleep-time&quot;) : 15);</p>
+<p>/* Now do a &quot;logout&quot;; use values from previously initialized &#x27;ut&#x27;,</p>
+<p>except for changes below */</p>
+<p>ut.ut_type = DEAD_PROCESS; /<em> Required for logout record </em>/</p>
+<p>time((time_t <em>) &amp;ut.ut_tv.tv_sec); /</em> Stamp with logout time */</p>
+<p>memset(&amp;ut.ut_user, 0, sizeof(ut.ut_user));</p>
+<p>/<em> Logout record has null username </em>/</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-20', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-20">
+{
+</code></pre></div>
+<p>printf(&quot;Creating logout entries in utmp and wtmp\n&quot;);</p>
+<p>setutxent(); /<em> Rewind to start of utmp file </em>/</p>
+<p>if (pututxline(&amp;ut) == NULL) /<em> Overwrite previous utmp record </em>/</p>
+<p>errExit(&quot;pututxline&quot;);</p>
+<p>updwtmpx(_PATH_WTMP, &amp;ut); /<em> Append logout record to wtmp </em>/</p>
+<p>endutxent();</p>
+<p>exit(EXIT_SUCCESS);</p>
+<p>}</p>
+<p>––––––––––––––––––––––––––––––––––––––––––––––––––– loginacct/utmpx_login.c</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-21', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-21"></code></pre></div>
+<h2 id="sec-407-tệp-lastlog-41">40.7 Tệp lastlog</h2>
+<p>Tệp lastlog ghi lại thời điểm mỗi người dùng đăng nhập (login) vào hệ thống lần gần đây nhất. (Điều này khác với tệp wtmp, vốn ghi lại tất cả các lần đăng nhập và đăng xuất của mọi người dùng). Trong số các tính năng khác, tệp lastlog cho phép chương trình đăng nhập thông báo cho người dùng (vào đầu phiên đăng nhập mới) thời điểm họ đăng nhập lần gần nhất. Ngoài việc cập nhật các tệp utmp và wtmp, các ứng dụng cung cấp dịch vụ đăng nhập cũng nên cập nhật tệp lastlog.</p>
+<p>Giống như các tệp utmp và wtmp, vị trí và định dạng của tệp lastlog có sự khác biệt tùy theo hệ thống. (Một số ít bản cài đặt UNIX không cung cấp tệp này). Trên Linux, tệp này nằm ở <code class="inline-code">/var/log/lastlog</code>, và hằng số <code class="inline-code">_PATH_LASTLOG</code> được định nghĩa trong <code class="inline-code">&lt;paths.h&gt;</code> để trỏ đến vị trí này. Tương tự như các tệp utmp và wtmp, tệp lastlog thường được bảo vệ để mọi người dùng đều có thể đọc nhưng chỉ các tiến trình có đặc quyền (privileged process) mới có thể cập nhật.</p>
+<p>Các bản ghi (record) trong tệp lastlog có định dạng sau (được định nghĩa trong <code class="inline-code">&lt;lastlog.h&gt;</code>):</p>
+<h2 id="sec-define-ut_namesize-32-42">define UT_NAMESIZE 32</h2>
+<h2 id="sec-define-ut_hostsize-256-43">define UT_HOSTSIZE 256</h2>
+<p>struct lastlog {</p>
+<p>time_t ll_time; /<em> Time of last login </em>/</p>
+<p>char ll_line[UT_NAMESIZE]; /<em> Terminal for remote login </em>/</p>
+<p>char ll_host[UT_HOSTSIZE]; /<em> Hostname for remote login </em>/</p>
+<p>};</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-22', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-22">
+Lưu ý rằng các bản ghi này không bao gồm tên người dùng (username) hoặc ID người dùng (user ID). Thay vào đó, tệp lastlog bao gồm một chuỗi các bản ghi được chỉ mục (index) theo user ID. Do đó, để tìm bản ghi lastlog cho user ID 1000, chúng ta sẽ dịch chuyển con trỏ tệp (seek) đến byte `(1000 * sizeof(struct lastlog))` của tệp. Điều này được minh họa trong [Liệt kê 40-4](#page-98-0), một chương trình cho phép chúng ta xem các bản ghi lastlog cho (các) người dùng được liệt kê trên dòng lệnh của nó. Điều này tương tự với chức năng được cung cấp bởi lệnh `lastlog(1)`. Dưới đây là ví dụ về đầu ra được tạo ra khi chạy chương trình này:
+</code></pre></div>
+<p>$ ./view_lastlog annie paulh</p>
+<p>annie tty2 Mon Jan 17 11:00:12 2011</p>
+<p>paulh pts/11 Sat Aug 14 09:22:14 2010</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-23', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-23">
+Việc thực hiện cập nhật trên tệp lastlog cũng tương tự, bao gồm việc mở tệp, dịch chuyển con trỏ đến đúng vị trí và thực hiện ghi dữ liệu (write).
+
+Vì tệp lastlog được chỉ mục theo user ID, nên không thể phân biệt được các lần đăng nhập dưới các tên người dùng khác nhau nhưng lại có cùng một user ID. (Trong Mục 8.1, chúng ta đã lưu ý rằng có thể tồn tại nhiều tên đăng nhập có cùng một user ID, mặc dù điều này ít khi xảy ra).
+
+**Liệt kê 40-4:** Hiển thị thông tin từ tệp lastlog
+</code></pre></div>
+<p>–––––––––––––––––––––––––––––––––––––––––––––––––– loginacct/view_lastlog.c</p>
+<h2 id="sec-include-timeh-44">include &lt;time.h&gt;</h2>
+<h2 id="sec-include-lastlogh-45">include &lt;lastlog.h&gt;</h2>
+<h2 id="sec-include-pathsh-định-nghĩa-của-_path_lastlog-46">include &lt;paths.h&gt; / Định nghĩa của _PATH_LASTLOG /</h2>
+<h2 id="sec-include-fcntlh-47">include &lt;fcntl.h&gt;</h2>
+<h2 id="sec-include-ugid_functionsh-khai-báo-của-useridfromname-48">include &quot;ugid_functions.h&quot; / Khai báo của userIdFromName() /</h2>
+<h2 id="sec-include-tlpi_hdrh-49">include &quot;tlpi_hdr.h&quot;</h2>
+<p>int</p>
+<p>main(int argc, char *argv[])</p>
+<p>{</p>
+<p>struct lastlog llog;</p>
+<p>int fd, j;</p>
+<p>uid_t uid;</p>
+<p>if (argc &gt; 1 &amp;&amp; strcmp(argv[1], &quot;--help&quot;) == 0)</p>
+<p>usageErr(&quot;%s [username...]\n&quot;, argv[0]);</p>
+<p>fd = open(_PATH_LASTLOG, O_RDONLY);</p>
+<p>if (fd == -1)</p>
+<p>errExit(&quot;open&quot;);</p>
+<p>for (j = 1; j &lt; argc; j++) {</p>
+<p>uid = userIdFromName(argv[j]);</p>
+<p>if (uid == -1) {</p>
+<p>printf(&quot;No such user: %s\n&quot;, argv[j]);</p>
+<p>continue;</p>
+<p>}</p>
+<p>if (lseek(fd, uid * sizeof(struct lastlog), SEEK_SET) == -1)</p>
+<p>errExit(&quot;lseek&quot;);</p>
+<p>if (read(fd, &amp;llog, sizeof(struct lastlog)) &lt;= 0) {</p>
+<p>printf(&quot;read failed for %s\n&quot;, argv[j]); /<em> EOF hoặc lỗi </em>/</p>
+<p>continue;</p>
+<p>}</p>
+<p>printf(&quot;%-8.8s %-6.6s %-20.20s %s&quot;, argv[j], llog.ll_line,</p>
+<p>llog.ll_host, ctime((time_t *) &amp;llog.ll_time));</p>
+<p>}</p>
+<p>close(fd);</p>
+<p>exit(EXIT_SUCCESS);</p>
+<p>}</p>
+<p>–––––––––––––––––––––––––––––––––––––––––––––––––– loginacct/view_lastlog.c</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-24', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-24"></code></pre></div>
+<h2 id="sec-408-tổng-kết-50">40.8 Tổng kết</h2>
+<p>Tính toán kế toán đăng nhập (login accounting) ghi lại những người dùng hiện đang đăng nhập, cũng như tất cả các phiên đăng nhập trước đó. Thông tin này được duy trì trong ba tệp: tệp <code class="inline-code">utmp</code>, duy trì bản ghi của tất cả người dùng hiện đang đăng nhập; tệp <code class="inline-code">wtmp</code>, là một luồng kiểm toán (audit trail) của tất cả các lần đăng nhập và đăng xuất; và tệp <code class="inline-code">lastlog</code>, ghi lại thời gian đăng nhập lần cuối của mỗi người dùng. Các lệnh khác nhau, chẳng hạn như <code class="inline-code">who</code> và <code class="inline-code">last</code>, sử dụng thông tin trong các tệp này.</p>
+<p>Thư viện C cung cấp các hàm để truy xuất và cập nhật thông tin trong các tệp kế toán đăng nhập. Các ứng dụng cung cấp dịch vụ đăng nhập (login services) nên sử dụng các hàm này để cập nhật tệp kế toán đăng nhập, sao cho các lệnh phụ thuộc vào thông tin này hoạt động chính xác.</p>
+<h3 id="sec-thông-tin-thêm-51">Thông tin thêm</h3>
+<p>Ngoài trang hướng dẫn sử dụng (manual page) <code class="inline-code">utmp(5)</code>, nơi hữu ích nhất để tìm thêm thông tin về các hàm kế toán đăng nhập là trong mã nguồn (source code) của các ứng dụng khác nhau sử dụng các hàm này. Ví dụ: hãy xem mã nguồn của mingetty (hoặc agetty), login, init, telnet, ssh và ftp.</p>
+<h2 id="sec-409-bài-tập-52">40.9 Bài tập</h2>
+<ul class="md-list">
+<li><strong>40-1.</strong> Hiện thực hàm <code class="inline-code">getlogin()</code>. Như đã lưu ý ở Mục <a href="#page-92-0" class="doc-anchor-link">40.5,</a> <code class="inline-code">getlogin()</code> có thể không hoạt động chính xác đối với các tiến trình (process) chạy dưới một số bộ giả lập thiết bị đầu cuối phần mềm (software terminal emulator); trong trường hợp đó, hãy kiểm tra từ một bảng điều khiển ảo (virtual console) thay thế.</li>
+<li><strong>40-2.</strong> Sửa đổi chương trình trong <a href="#page-95-0" class="doc-anchor-link">Liệt kê 40-3</a> (<code class="inline-code">utmpx_login.c</code>) để nó cập nhật tệp <code class="inline-code">lastlog</code> ngoài các tệp <code class="inline-code">utmp</code> và <code class="inline-code">wtmp</code>.</li>
+<li><strong>40-3.</strong> Đọc các trang hướng dẫn sử dụng cho <code class="inline-code">login(3)</code>, <code class="inline-code">logout(3)</code> và <code class="inline-code">logwtmp(3)</code>. Hiện thực các hàm này.</li>
+<li><strong>40-4.</strong> Hiện thực một phiên bản đơn giản của lệnh <code class="inline-code">who(1)</code>.</li>
+</ul>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bài học C++: Tìm hiểu sâu hơn về Lập trình hướng đối tượng (OOP)</title>
+    <meta name="doc-title" content="Bài học C++: Tìm hiểu sâu hơn về Lập trình hướng đối tượng (OOP)">
+    <meta name="doc-tag" content="C++ Slide">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">C++ Slide</span>
+                <span class="doc-read-time">⏱️ ~12 phút đọc (2,126 từ)</span>
+            </div>
+            <h1 class="doc-main-title">Bài học C++: Tìm hiểu sâu hơn về Lập trình hướng đối tượng (OOP)</h1>
+        </header>
+        <article class="doc-body">
+<p>Dưới đây là toàn bộ nội dung slide giảng dạy đã được chuyển đổi sang định dạng Markdown chuẩn đẹp, kèm theo bản dịch tiếng Việt chính xác, chuyên nghiệp và giàu tính sư phạm.</p>
+<hr>
+<h1 id="sec-bài-học-c-tìm-hiểu-sâu-hơn-về-lập-trình-hướng-đối-tượng-oop-1">Bài học C++: Tìm hiểu sâu hơn về Lập trình hướng đối tượng (OOP)</h1>
+<h2 id="sec-mục-tiêu-bài-học-2">Mục tiêu bài học</h2>
+<p>Sau khi hoàn thành bài học này, người học sẽ:</p>
+<ul class="md-list">
+<li>Nắm vững cách <strong>Khai báo</strong> (Declaration) và <strong>Định nghĩa</strong> (Definition) trong Lớp (Class).</li>
+<li>Hiểu cơ chế hoạt động của <strong>con trỏ ẩn <code class="inline-code">this</code></strong>.</li>
+<li>Phân biệt và ứng dụng <strong>biến thành viên tĩnh</strong> (Static member variable) và <strong>hàm thành viên tĩnh</strong> (Static member function).</li>
+<li>Sử dụng thành thạo <strong>đối tượng hằng</strong> (Const class objects) và <strong>hàm thành viên hằng</strong> (Const member functions).</li>
+<li>Hiểu rõ khái niệm và cách dùng <strong>hàm bạn</strong> (Friend functions) và <strong>lớp bạn</strong> (Friend classes).</li>
+</ul>
+<hr>
+<h2 id="sec-phần-1-khai-báo-và-định-nghĩa-lớp-class-declaration-and-definition-3">Phần 1: Khai báo và Định nghĩa Lớp (Class Declaration and Definition)</h2>
+<hr>
+<h2 id="sec-khai-báo-và-định-nghĩa-lớp-nội-dung-chính-4">Khai báo và Định nghĩa Lớp - Nội dung chính</h2>
+<ul class="md-list">
+<li>Khai báo (Declaration) và Cài đặt (Implementation).</li>
+<li>Tại sao cần tách biệt giữa Khai báo và Cài đặt?</li>
+<li>Quy định đặt mã nguồn: File Header (<code class="inline-code">.h</code>) vs File Source (<code class="inline-code">.cpp</code>); Mã nguồn bên trong Class vs Bên ngoài Class.</li>
+</ul>
+<hr>
+<h2 id="sec-khai-báo-và-cài-đặt-lớp-5">Khai báo và Cài đặt Lớp</h2>
+<h3 id="sec-1-khai-báo-lớp-declaration-of-class-6">1. Khai báo Lớp (Declaration of class)</h3>
+<ul class="md-list">
+<li>Khai báo tên lớp, danh sách các biến thành viên và nguyên mẫu (prototype) của các hàm thành viên.</li>
+<li>Được đặt <strong>bên trong phần định nghĩa lớp</strong> (thường nằm trong file Header <code class="inline-code">.h</code> hoặc <code class="inline-code">.hpp</code>).</li>
+</ul>
+<h3 id="sec-2-cài-đặt-lớp-implementation-of-class-7">2. Cài đặt Lớp (Implementation of class)</h3>
+<ul class="md-list">
+<li>Viết mã chi tiết (thân hàm) cho các hàm thành viên đã được khai báo trước đó.</li>
+<li>Được đặt <strong>bên ngoài phần định nghĩa lớp</strong> (thường nằm trong file Source <code class="inline-code">.cpp</code>).</li>
+</ul>
+<hr>
+<h2 id="sec-tại-sao-cần-tách-biệt-giữa-khai-báo-và-cài-đặt-8">Tại sao cần tách biệt giữa Khai báo và Cài đặt?</h2>
+<ol class="md-ol">
+<li><strong>Quản lý mã nguồn dễ dàng hơn</strong>: Khi các lớp trở nên lớn và phức tạp, việc nhồi nhét toàn bộ định nghĩa hàm vào bên trong lớp sẽ khiến mã nguồn trở nên rối rắm và khó bảo trì.</li>
+<li><strong>Ẩn chi tiết cài đặt</strong>: Người sử dụng một lớp đã viết sẵn chỉ cần hiểu <strong>giao diện công khai (public interface)</strong> của nó chứ không cần quan tâm đến cách nó được cài đặt bên trong.</li>
+<li><strong>Tối ưu hóa thời gian biên dịch (Recompile time)</strong>:</li>
+</ol>
+<ul class="md-list">
+<li>Nếu bạn thay đổi mã nguồn trong file Header, mọi file bao hàm (<code class="inline-code">#include</code>) header đó đều phải biên dịch lại.</li>
+<li>Nếu bạn chỉ thay đổi mã nguồn trong file <code class="inline-code">.cpp</code>, compiler chỉ cần biên dịch lại duy nhất file <code class="inline-code">.cpp</code> đó.</li>
+</ul>
+<ol class="md-ol">
+<li><strong>Phù hợp cho việc phát triển Thư viện (Libraries)</strong>:</li>
+</ol>
+<ul class="md-list">
+<li>Đẩy nhanh tốc độ build dự án.</li>
+<li>Dễ dàng chia sẻ thư viện đã biên dịch trước (precompiled library) cho nhiều ứng dụng khác nhau.</li>
+<li>Bảo vệ bản quyền trí tuệ (Intellectual property) do không cần cung cấp mã nguồn triển khai (<code class="inline-code">.cpp</code>).</li>
+</ul>
+<hr>
+<h2 id="sec-quy-tắc-đặt-mã-nguồn-file-header-vs-file-cpp-9">Quy tắc đặt mã nguồn: File Header vs File CPP</h2>
+<ul class="md-list">
+<li><strong>Lớp chỉ dùng trong một file duy nhất (không tái sử dụng)</strong>: Định nghĩa trực tiếp trong file <code class="inline-code">.cpp</code> sử dụng nó.</li>
+<li><strong>Lớp dùng trong nhiều file (có tính tái sử dụng)</strong>: Định nghĩa trong file Header (<code class="inline-code">.h</code>) có tên trùng với tên lớp.</li>
+<li><strong>Hàm thành viên đơn giản (Trivial functions)</strong>: Viết định nghĩa ngay bên trong lớp (thường tự động được hiểu là <code class="inline-code">inline</code>).</li>
+<li><strong>Hàm thành viên phức tạp (Non-trivial functions)</strong>: Viết định nghĩa trong file <code class="inline-code">.cpp</code> có tên trùng với tên lớp.</li>
+</ul>
+<hr>
+<h2 id="sec-phần-2-con-trỏ-ẩn-this-hidden-this-pointer-10">Phần 2: Con trỏ ẩn &quot;this&quot; (Hidden &quot;this&quot; pointer)</h2>
+<hr>
+<h2 id="sec-con-trỏ-ẩn-this-nội-dung-chính-11">Con trỏ ẩn &quot;this&quot; - Nội dung chính</h2>
+<ul class="md-list">
+<li>Cơ chế hoạt động của con trỏ ẩn <code class="inline-code">this</code>.</li>
+<li>Tham chiếu tường minh tới <code class="inline-code">this</code>.</li>
+<li>Gọi chuỗi hàm thành viên (Chaining member functions).</li>
+</ul>
+<hr>
+<h2 id="sec-cơ-chế-hoạt-động-của-con-trỏ-ẩn-this-12">Cơ chế hoạt động của Con trỏ ẩn &quot;this&quot;</h2>
+<p>Xét đoạn mã nguồn sau:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-1"><span class="tok-kw">class</span> Simple
+{
+<span class="tok-kw">private</span>:
+    <span class="tok-kw">int</span> m_id = <span class="tok-num">0</span>;
+
+<span class="tok-kw">public</span>:
+    <span class="tok-kw">void</span> setID(<span class="tok-kw">int</span> id) 
+    { 
+        m_id = id; 
+    }
+};
+
+<span class="tok-kw">int</span> main()
+{
+    Simple simple;
+    simple.setID(<span class="tok-num">2</span>);
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<p><strong>Cơ chế thực thi bên dưới của Trình biên dịch (Compiler):</strong></p>
+<ol class="md-ol">
+<li>Khi bạn gọi lệnh <code class="inline-code">simple.setID(2);</code>, trình biên dịch thực chất sẽ chuyển đổi thành: <code class="inline-code">setID(&amp;simple, 2);</code>.</li>
+<li>Bên trong hàm <code class="inline-code">setID()</code>, con trỏ ẩn <code class="inline-code">this</code> sẽ nắm giữ địa chỉ của đối tượng <code class="inline-code">simple</code>.</li>
+<li>Mọi biến thành viên bên trong <code class="inline-code">setID()</code> đều tự động được thêm tiền tố <code class="inline-code">this ➔ </code>. Do đó, câu lệnh <code class="inline-code">m_id = id;</code> thực chất là <code class="inline-code">this ➔ m_id = id;</code>. Trong trường hợp này, nó cập nhật giá trị <code class="inline-code">simple.m_id</code> thành <code class="inline-code">id</code>.</li>
+</ol>
+<hr>
+<h2 id="sec-tham-chiếu-tường-minh-tới-this-13">Tham chiếu tường minh tới &quot;this&quot;</h2>
+<ul class="md-list">
+<li>Khi một hàm thành viên có tham số truyền vào trùng tên với biến thành viên của lớp, bạn có thể phân biệt chúng bằng cách sử dụng con trỏ <code class="inline-code">this</code>.</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-2"><span class="tok-kw">class</span> Something
+{
+<span class="tok-kw">private</span>:
+    <span class="tok-kw">int</span> data;
+
+<span class="tok-kw">public</span>:
+    Something(<span class="tok-kw">int</span> data)
+    {
+        <span class="tok-comment">// this-&gt;data là biến thành viên của lớp</span>
+        <span class="tok-comment">// data là tham số cục bộ được truyền vào hàm</span>
+        <span class="tok-kw">this</span>-&gt;data = data; 
+    }
+};</code></pre></div>
+<blockquote class="md-quote"><strong>Lời khuyên sư phạm</strong>: Bạn nên đặt tiền tố <code class="inline-code">m_</code> cho các biến thành viên (ví dụ: <code class="inline-code">m_data</code>). Cách làm này giúp mã nguồn rõ ràng và tránh việc phải dùng <code class="inline-code">this ➔ </code> một cách không cần thiết.</blockquote>
+<hr>
+<h2 id="sec-gọi-chuỗi-hàm-thành-viên-chaining-member-functions-14">Gọi chuỗi hàm thành viên (Chaining member functions)</h2>
+<ul class="md-list">
+<li>Ta có thể tạo khả năng gọi chuỗi hàm (method chaining) bằng cách cho mỗi hàm thành viên trả về tham chiếu đến đối tượng hiện tại (<code class="inline-code">*this</code>).</li>
+<li>Kỹ thuật này thường được áp dụng nhất khi quá tải các toán tử (operator overloading).</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-3"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+
+<span class="tok-kw">class</span> Calc
+{
+<span class="tok-kw">private</span>:
+    <span class="tok-kw">int</span> m_value;
+
+<span class="tok-kw">public</span>:
+    Calc() { m_value = <span class="tok-num">0</span>; }
+
+    Calc&amp; add(<span class="tok-kw">int</span> value) 
+    { 
+        m_value += value; 
+        <span class="tok-kw">return</span> *<span class="tok-kw">this</span>; <span class="tok-comment">// Trả về chính đối tượng hiện tại</span>
+    }
+
+    Calc&amp; sub(<span class="tok-kw">int</span> value) 
+    { 
+        m_value -= value; 
+        <span class="tok-kw">return</span> *<span class="tok-kw">this</span>; 
+    }
+};
+
+<span class="tok-kw">int</span> main()
+{
+    Calc calc;
+    <span class="tok-comment">// Gọi liên tiếp các hàm trên cùng một đối tượng</span>
+    calc.add(<span class="tok-num">5</span>).sub(<span class="tok-num">3</span>); 
+    
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<hr>
+<h2 id="sec-phần-3-biến-thành-viên-tĩnh-và-hàm-thành-viên-tĩnh-static-15">Phần 3: Biến thành viên tĩnh và Hàm thành viên tĩnh (Static)</h2>
+<hr>
+<h2 id="sec-thành-viên-tĩnh-nội-dung-chính-16">Thành viên Tĩnh - Nội dung chính</h2>
+<ul class="md-list">
+<li>Biến thành viên tĩnh (Static member variable) vs Biến thành viên thông thường.</li>
+<li>Hàm thành viên tĩnh (Static member function) vs Hàm thành viên thông thường.</li>
+</ul>
+<hr>
+<h2 id="sec-biến-thành-viên-tĩnh-vs-biến-thành-viên-thông-thường-17">Biến thành viên tĩnh vs Biến thành viên thông thường</h2>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Đặc điểm</th><th>Biến thành viên tĩnh (Static)</th><th>Biến thành viên thông thường</th></tr></thead><tbody><tr><td><strong>Sở hữu</strong></td><td>Thuộc về <strong>Lớp</strong> (Class).</td><td>Thuộc về một <strong>đối tượng cụ thể</strong> (Instance/Object).</td></tr><tr><td><strong>Tỉnh chia sẻ</strong></td><td>Dùng chung cho tất cả các đối tượng $\rightarrow$ Có cùng giá trị với mọi đối tượng.</td><td>Mỗi đối tượng sở hữu một bản sao riêng biệt $\rightarrow$ Giá trị độc lập giữa các đối tượng.</td></tr><tr><td><strong>Vòng đời</strong></td><td>Tồn tại ngay cả khi chưa có đối tượng nào được khởi tạo. Tạo ra khi chương trình bắt đầu và hủy khi chương trình kết thúc.</td><td>Được tạo ra khi đối tượng khởi tạo và bị hủy khi đối tượng bị giải phóng.</td></tr></tbody></table></div>
+<hr>
+<h2 id="sec-hàm-thành-viên-tĩnh-vs-hàm-thành-viên-thông-thường-18">Hàm thành viên tĩnh vs Hàm thành viên thông thường</h2>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Đặc điểm</th><th>Hàm thành viên tĩnh (Static)</th><th>Hàm thành viên thông thường</th></tr></thead><tbody><tr><td><strong>Gắn kết</strong></td><td>Thuộc về <strong>Lớp</strong>, không gắn liền với bất kỳ đối tượng nào.</td><td>Gắn liền với một <strong>đối tượng cụ thể</strong>.</td></tr><tr><td><strong>Cách gọi</strong></td><td>Có thể gọi ngay cả khi chưa có đối tượng nào của lớp được tạo ra (gọi qua tên lớp <code class="inline-code">Class::Func()</code>).</td><td>Chỉ có thể gọi thông qua một đối tượng đã được khởi tạo.</td></tr><tr><td><strong>Quyền truy cập</strong></td><td><strong>Chỉ có thể</strong> truy cập các biến/hàm thành viên tĩnh khác.</td><td>Có thể truy cập cả thành viên tĩnh và thành viên thông thường.</td></tr><tr><td><strong>Con trỏ <code class="inline-code">this</code></strong></td><td><strong>Không có</strong> con trỏ <code class="inline-code">this</code>.</td><td>Có con trỏ <code class="inline-code">this</code> trỏ tới đối tượng gọi hàm.</td></tr></tbody></table></div>
+<hr>
+<h2 id="sec-phần-4-đối-tượng-hằng-và-hàm-thành-viên-hằng-const-19">Phần 4: Đối tượng Hằng và Hàm thành viên Hằng (Const)</h2>
+<hr>
+<h2 id="sec-đối-tượng-và-hàm-hằng-nội-dung-chính-20">Đối tượng và Hàm Hằng - Nội dung chính</h2>
+<ul class="md-list">
+<li>Đối tượng Hằng (Const class objects).</li>
+<li>Hàm thành viên Hằng (Const member functions).</li>
+</ul>
+<hr>
+<h2 id="sec-đối-tượng-hằng-const-class-objects-21">Đối tượng Hằng (Const Class Objects)</h2>
+<ul class="md-list">
+<li>Sau khi một đối tượng hằng được khởi tạo, mọi thao tác tìm cách sửa đổi các biến thành viên của đối tượng đó đều <strong>bị cấm</strong>:</li>
+<li>Không thể thay đổi trực tiếp biến thành viên.</li>
+<li>Không thể gọi các hàm thành viên có khả năng làm thay đổi biến thành viên.</li>
+<li>Đối tượng hằng <strong>chỉ có thể gọi được các Hàm thành viên Hằng (Const member functions)</strong>.</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-4', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-4"><span class="tok-kw">class</span> Something
+{
+<span class="tok-kw">public</span>:
+    <span class="tok-kw">int</span> m_value = <span class="tok-num">0</span>;
+    <span class="tok-kw">void</span> setValue(<span class="tok-kw">int</span> value) { m_value = value; }
+};
+
+<span class="tok-kw">int</span> main()
+{
+    <span class="tok-kw">const</span> Something something; <span class="tok-comment">// Gọi constructor mặc định</span>
+
+    something.m_value = <span class="tok-num">5</span>;  <span class="tok-comment">// LỖI BIÊN DỊCH: Vi phạm tính hằng (const)</span>
+    something.setValue(<span class="tok-num">5</span>); <span class="tok-comment">// LỖI BIÊN DỊCH: Vi phạm tính hằng (const)</span>
+
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<hr>
+<h2 id="sec-hàm-thành-viên-hằng-const-member-functions-22">Hàm thành viên Hằng (Const Member Functions)</h2>
+<ul class="md-list">
+<li>Hàm thành viên Hằng là hàm <strong>cam kết không sửa đổi</strong> bất kỳ biến thành viên nào của đối tượng và <strong>không gọi</strong> bất kỳ hàm thành viên nào không phải là <code class="inline-code">const</code>.</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-5', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-5"><span class="tok-kw">class</span> Something
+{
+<span class="tok-kw">private</span>:
+    <span class="tok-kw">int</span> m_value = <span class="tok-num">0</span>;
+
+<span class="tok-kw">public</span>:
+    <span class="tok-comment">// Chú ý từ khóa 'const' nằm sau danh sách tham số, nhưng trước thân hàm</span>
+    <span class="tok-kw">int</span> getValue() <span class="tok-kw">const</span>
+    {
+        <span class="tok-kw">return</span> m_value; <span class="tok-comment">// Đọc dữ liệu, không thay đổi m_value -&gt; Hợp lệ</span>
+    }
+};</code></pre></div>
+<hr>
+<h2 id="sec-phần-5-hàm-bạn-và-lớp-bạn-friend-functions-classes-23">Phần 5: Hàm Bạn và Lớp Bạn (Friend Functions &amp; Classes)</h2>
+<hr>
+<h2 id="sec-hàm-bạn-và-lớp-bạn-nội-dung-chính-24">Hàm Bạn và Lớp Bạn - Nội dung chính</h2>
+<ul class="md-list">
+<li>Hàm bạn (Friend functions).</li>
+<li>Lớp bạn (Friend classes).</li>
+<li>Khi nào nên sử dụng?</li>
+</ul>
+<hr>
+<h2 id="sec-hàm-bạn-friend-function-25">Hàm Bạn (Friend Function)</h2>
+<ul class="md-list">
+<li><strong>Hàm bạn</strong> là một hàm độc lập (không phải thành viên của lớp) nhưng được cấp quyền truy cập vào các thành viên riêng tư (<code class="inline-code">private</code> và <code class="inline-code">protected</code>) của lớp đó.</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-6', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-6"><span class="tok-kw">class</span> Accumulator
+{
+<span class="tok-kw">private</span>:
+    <span class="tok-kw">int</span> m_value;
+
+<span class="tok-kw">public</span>:
+    <span class="tok-comment">// Khai báo hàm reset() là "bạn" của lớp này</span>
+    <span class="tok-kw">friend</span> <span class="tok-kw">void</span> reset(Accumulator &amp;accumulator);
+};
+
+<span class="tok-comment">// Hàm reset() thông thường (không thuộc lớp Accumulator)</span>
+<span class="tok-kw">void</span> reset(Accumulator &amp;accumulator)
+{
+    <span class="tok-comment">// Nhờ từ khóa 'friend', hàm này có thể truy cập trực tiếp biến private</span>
+    accumulator.m_value = <span class="tok-num">0</span>; 
+}</code></pre></div>
+<hr>
+<h2 id="sec-lớp-bạn-friend-class-26">Lớp Bạn (Friend Class)</h2>
+<ul class="md-list">
+<li><strong>Lớp bạn</strong> là lớp mà tất cả các hàm thành viên của nó đều có quyền truy cập vào các thành viên riêng tư (<code class="inline-code">private</code> và <code class="inline-code">protected</code>) của một lớp khác.</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-7', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-7"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+
+<span class="tok-kw">class</span> Storage
+{
+<span class="tok-kw">private</span>:
+    <span class="tok-kw">int</span> m_nValue;
+
+<span class="tok-kw">public</span>:
+    <span class="tok-comment">// Khai báo Display là lớp bạn của Storage</span>
+    <span class="tok-kw">friend</span> <span class="tok-kw">class</span> Display; 
+};
+
+<span class="tok-kw">class</span> Display
+{
+<span class="tok-kw">public</span>:
+    <span class="tok-kw">void</span> displayItem(<span class="tok-kw">const</span> Storage &amp;storage)
+    {
+        <span class="tok-comment">// Truy cập trực tiếp vào biến private m_nValue của Storage</span>
+        <span class="tok-type">std::cout</span> &lt;&lt; storage.m_nValue &lt;&lt; <span class="tok-string">'\n'</span>; 
+    }
+};</code></pre></div>
+<hr>
+<h2 id="sec-khi-nào-nên-sử-dụng-friend-27">Khi nào nên sử dụng &quot;Friend&quot;?</h2>
+<ol class="md-ol">
+<li>Khi hai hoặc nhiều lớp cần <strong>hợp tác rất chặt chẽ với nhau</strong> (Lớp này cần truy cập trực tiếp vào thành viên <code class="inline-code">private</code> của lớp kia), nhưng bạn lại không muốn công khai (<code class="inline-code">public</code>) các thành viên đó ra bên ngoài cho toàn bộ ứng dụng.</li>
+<li>Thường áp dụng trong các mẫu thiết kế như <strong>Private class data pattern</strong>.</li>
+</ol>
+<hr>
+<h2 id="sec-tài-liệu-tham-khảo-28">Tài liệu tham khảo</h2>
+<ol class="md-ol">
+<li><a href="http://www.learncpp.com/cpp-tutorial/89-class-code-and-header-files/" target="_blank" rel="noopener noreferrer">LearnCPP - Class Code and Header Files</a></li>
+<li><a href="http://www.learncpp.com/cpp-tutorial/8-8-the-hidden-this-pointer/" target="_blank" rel="noopener noreferrer">LearnCPP - The Hidden &quot;this&quot; Pointer</a></li>
+<li><a href="http://www.learncpp.com/cpp-tutorial/811-static-member-variables/" target="_blank" rel="noopener noreferrer">LearnCPP - Static Member Variables</a></li>
+<li><a href="http://www.learncpp.com/cpp-tutorial/812-static-member-functions/" target="_blank" rel="noopener noreferrer">LearnCPP - Static Member Functions</a></li>
+<li><a href="https://www.learncpp.com/cpp-tutorial/810-const-class-objects-and-member-functions/" target="_blank" rel="noopener noreferrer">LearnCPP - Const Class Objects and Member Functions</a></li>
+<li><a href="http://www.learncpp.com/cpp-tutorial/813-friend-functions-and-classes/" target="_blank" rel="noopener noreferrer">LearnCPP - Friend Functions and Classes</a></li>
+</ol>
+<hr>
+<h2 id="sec-tóm-tắt-bài-học-29">Tóm tắt bài học</h2>
+<p>Qua bài học này, chúng ta đã nắm vững các kiến thức nâng cao trong OOP với C++:</p>
+<ol class="md-ol">
+<li><strong>Tách biệt Khai báo &amp; Cài đặt</strong>: Đặt <code class="inline-code">.h</code> (Header) và <code class="inline-code">.cpp</code> (Source) để tối ưu thời gian biên dịch và quản lý mã nguồn.</li>
+<li><strong>Con trỏ <code class="inline-code">this</code></strong>: Cơ chế ẩn giúp phân biệt đối tượng đang thực thi và hỗ trợ Method Chaining.</li>
+<li><strong>Thành viên Tĩnh (<code class="inline-code">static</code>)</strong>: Dùng chung cho cả Lớp, tồn tại độc lập với việc tạo đối tượng.</li>
+<li><strong>Tính Hằng (<code class="inline-code">const</code>)</strong>: Đảm bảo tính an toàn dữ liệu, đối tượng <code class="inline-code">const</code> bắt buộc chỉ gọi hàm <code class="inline-code">const</code>.</li>
+<li><strong>Cơ chế Bạn (<code class="inline-code">friend</code>)</strong>: Cho phép hàm hoặc lớp bên ngoài truy cập dữ liệu <code class="inline-code">private</code> khi có sự phối hợp chặt chẽ.</li>
+</ol>
+<hr>
+<h3 id="sec-cảm-ơn-bạn-đã-theo-dõi-bài-học-30">Cảm ơn bạn đã theo dõi bài học!</h3>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bài giảng C++: Tính Kế Thừa (Inheritance)</title>
+    <meta name="doc-title" content="Bài giảng C++: Tính Kế Thừa (Inheritance)">
+    <meta name="doc-tag" content="C++ Slide">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">C++ Slide</span>
+                <span class="doc-read-time">⏱️ ~15 phút đọc (2,551 từ)</span>
+            </div>
+            <h1 class="doc-main-title">Bài giảng C++: Tính Kế Thừa (Inheritance)</h1>
+        </header>
+        <article class="doc-body">
+<p>Dưới đây là toàn bộ nội dung slide bài giảng <strong>C++ Inheritance (Kế thừa trong C++)</strong> đã được chuyển đổi sang định dạng Markdown đẹp mắt, chuẩn mực và diễn đạt bằng tiếng Việt sư phạm, dễ hiểu.</p>
+<hr>
+<h1 id="sec-bài-giảng-c-tính-kế-thừa-inheritance-1">Bài giảng C++: Tính Kế Thừa (Inheritance)</h1>
+<h2 id="sec-mục-tiêu-bài-học-2">Mục tiêu bài học</h2>
+<ul class="md-list">
+<li>Hiểu về tính kế thừa (Inheritance) trong C++.</li>
+<li>Hiểu về hàm khởi tạo (constructor) và quá trình khởi tạo trong kế thừa.</li>
+<li>Hiểu về kế thừa và các từ khóa quy định phạm vi truy cập (access specifiers).</li>
+<li>Hiểu về ghi đè (overriding) và ẩn chức năng (hiding functionality).</li>
+<li>Hiểu về đa kế thừa (multiple inheritance).</li>
+</ul>
+<hr>
+<h2 id="sec-phần-1-giới-thiệu-về-kế-thừa-trong-c-inheritance-in-c-3">Phần 1: Giới thiệu về Kế thừa trong C++ (Inheritance in C++)</h2>
+<h3 id="sec-nội-dung-chính-4">Nội dung chính</h3>
+<ul class="md-list">
+<li>Giới thiệu về kế thừa</li>
+<li>Kế thừa cơ bản trong C++</li>
+<li>Tại sao kế thừa lại hữu ích?</li>
+</ul>
+<hr>
+<h3 id="sec-giới-thiệu-về-kế-thừa-5">Giới thiệu về Kế thừa</h3>
+<ul class="md-list">
+<li><strong>Tính kế thừa (Inheritance):</strong></li>
+<li>Mô hình hóa mối quan hệ <strong>&quot;is-a&quot;</strong> (là một) giữa hai đối tượng.</li>
+<li>Tạo ra các đối tượng mới bằng cách tiếp nhận trực tiếp các thuộc tính và hành vi của đối tượng khác, sau đó mở rộng hoặc chuyên biệt hóa chúng.</li>
+</ul>
+<hr>
+<h3 id="sec-cấu-trúc-phân-cấp-hierarchies-6">Cấu trúc phân cấp (Hierarchies)</h3>
+<ul class="md-list">
+<li><strong>Cấu trúc phân cấp (Hierarchies):</strong> Sơ đồ thể hiện mối quan hệ giữa các đối tượng khác nhau.</li>
+<li><strong>Sự phát triển theo thời gian:</strong> <code class="inline-code">386</code> $\rightarrow$ <code class="inline-code">486</code> $\rightarrow$ <code class="inline-code">Pentium</code>.</li>
+<li><strong>Phân loại từ tổng quát đến cụ thể:</strong> Trái cây (<code class="inline-code">Fruit</code>) $\rightarrow$ Quả táo (<code class="inline-code">Apple</code>) $\rightarrow$ Táo đỏ Delicious (<code class="inline-code">Red Delicious</code>).</li>
+</ul>
+<hr>
+<h3 id="sec-kế-thừa-cơ-bản-trong-c-7">Kế thừa cơ bản trong C++</h3>
+<ul class="md-list">
+<li>Trong C++, sự kế thừa diễn ra giữa các lớp (<strong>classes</strong>):</li>
+<li><strong>Lớp được kế thừa:</strong> Gọi là lớp cha (parent class), lớp cơ sở (base class), hoặc lớp siêu cấp (superclass).</li>
+<li><strong>Lớp thực hiện kế thừa:</strong> Gọi là lớp con (child class), lớp dẫn xuất (derived class), hoặc lớp con (subclass).</li>
+<li>Lớp con kế thừa cả <strong>hành vi (phương thức)</strong> và <strong>thuộc tính (biến)</strong> từ lớp cha.</li>
+<li>Lớp con có thể có các thành viên riêng biệt phù hợp với chức năng của nó.</li>
+</ul>
+<hr>
+<h3 id="sec-ví-dụ-về-kế-thừa-cơ-bản-8">Ví dụ về Kế thừa cơ bản</h3>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-1"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-preproc">#include &lt;string&gt;</span>
+<span class="tok-kw">using</span> <span class="tok-kw">namespace</span> std;
+
+<span class="tok-comment">// Lớp cơ sở (Base Class)</span>
+<span class="tok-kw">class</span> Person
+{
+<span class="tok-kw">private</span>:
+    string m_name;
+    <span class="tok-kw">int</span> m_age;
+
+<span class="tok-kw">public</span>:
+    Person(string name = "", <span class="tok-kw">int</span> age = <span class="tok-num">0</span>)
+        : m_name(name), m_age(age)
+    {
+    }
+
+    string getName() { <span class="tok-kw">return</span> m_name; }
+    <span class="tok-kw">int</span> getAge() { <span class="tok-kw">return</span> m_age; }
+};
+
+<span class="tok-comment">// Lớp dẫn xuất (Derived Class) kế thừa từ Person</span>
+<span class="tok-kw">class</span> Employee : <span class="tok-kw">public</span> Person
+{
+<span class="tok-kw">private</span>:
+    <span class="tok-kw">int</span> m_salary;
+
+<span class="tok-kw">public</span>:
+    Employee(string name = "", <span class="tok-kw">int</span> age = <span class="tok-num">0</span>, <span class="tok-kw">int</span> salary = <span class="tok-num">0</span>)
+        : Person(name, age) <span class="tok-comment">// Gọi constructor của lớp cha</span>
+        , m_salary(salary)
+    {
+    }
+
+    <span class="tok-kw">void</span> printNameAndSalary()
+    {
+        cout &lt;&lt; getName() &lt;&lt; ": " &lt;&lt; m_salary &lt;&lt; endl;
+    }
+};</code></pre></div>
+<hr>
+<h3 id="sec-tại-sao-kế-thừa-lại-hữu-ích-9">Tại sao Kế thừa lại hữu ích?</h3>
+<ul class="md-list">
+<li><strong>Tái sử dụng mã nguồn (Reusability):</strong> Không cần phải định nghĩa lại thông tin từ lớp cơ sở trong các lớp dẫn xuất. Chỉ cần thêm các hàm hoặc biến thành viên mới $\rightarrow$ Tiết kiệm thời gian và công sức.</li>
+<li><strong>Dễ dàng bảo trì (Easy to maintain):</strong> Khi cập nhật hoặc sửa đổi lớp cơ sở, tất cả các lớp dẫn xuất sẽ tự động nhận được những thay đổi đó.</li>
+<li><strong>Tư duy Lập trình Hướng đối tượng (OOP Thinking):</strong> Dễ dàng thiết kế kiến trúc hệ thống từ mức tổng quan (high level) đến mức chi tiết (low level).</li>
+</ul>
+<hr>
+<h2 id="sec-phần-2-hàm-khởi-tạo-và-quá-trình-khởi-tạo-constructor-and-initialization-10">Phần 2: Hàm khởi tạo và Quá trình khởi tạo (Constructor and Initialization)</h2>
+<h3 id="sec-nội-dung-chính-11">Nội dung chính</h3>
+<ul class="md-list">
+<li>Thứ tự khởi tạo của lớp dẫn xuất.</li>
+<li>Các bước khởi tạo lớp cơ sở.</li>
+<li>Các bước khởi tạo lớp dẫn xuất.</li>
+</ul>
+<hr>
+<h3 id="sec-thứ-tự-khởi-tạo-của-lớp-dẫn-xuất-12">Thứ tự khởi tạo của Lớp dẫn xuất</h3>
+<ul class="md-list">
+<li>C++ khởi tạo các lớp dẫn xuất theo từng giai đoạn (phases):</li>
+<li>Bắt đầu từ <strong>lớp cơ sở cao nhất</strong> (đỉnh của cây kế thừa).</li>
+<li>Kết thúc ở <strong>lớp con cụ thể nhất</strong> (đáy của cây kế thừa).</li>
+<li>Khi mỗi lớp được khởi tạo, <strong>constructor tương ứng của lớp đó sẽ được gọi</strong> để khởi tạo phần dữ liệu thuộc về lớp đó.</li>
+</ul>
+<hr>
+<h3 id="sec-các-bước-khởi-tạo-lớp-cơ-sở-13">Các bước khởi tạo Lớp cơ sở</h3>
+<ol class="md-ol">
+<li>Bộ nhớ cho lớp cơ sở được cấp phát.</li>
+<li>Hàm khởi tạo (Constructor) phù hợp của lớp cơ sở được gọi.</li>
+<li>Danh sách khởi tạo (Initialization list) khởi tạo các biến thành viên.</li>
+<li>Thân hàm khởi tạo (Body) được thực thi.</li>
+<li>Quyền điều khiển được trả về cho bên gọi.</li>
+</ol>
+<hr>
+<h3 id="sec-các-bước-khởi-tạo-lớp-dẫn-xuất-14">Các bước khởi tạo Lớp dẫn xuất</h3>
+<ol class="md-ol">
+<li>Bộ nhớ cho lớp dẫn xuất được cấp phát (bao gồm cả phần của Lớp cơ sở và Lớp dẫn xuất).</li>
+<li>Hàm khởi tạo (Constructor) phù hợp của Lớp dẫn xuất được gọi.</li>
+<li><strong>Đối tượng lớp cơ sở được khởi tạo trước</strong> bằng constructor phù hợp của lớp cơ sở. Nếu không chỉ định constructor cụ thể, constructor mặc định (default constructor) sẽ được sử dụng.</li>
+<li>Danh sách khởi tạo của Lớp dẫn xuất khởi tạo các biến thành viên của nó.</li>
+<li>Thân hàm khởi tạo của Lớp dẫn xuất được thực thi.</li>
+<li>Quyền điều khiển được trả về cho bên gọi.</li>
+</ol>
+<hr>
+<h3 id="sec-ví-dụ-về-thứ-tự-khởi-tạo-15">Ví dụ về Thứ tự khởi tạo</h3>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-2"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-kw">using</span> <span class="tok-kw">namespace</span> std;
+
+<span class="tok-kw">class</span> Base
+{
+<span class="tok-kw">private</span>:
+    <span class="tok-kw">int</span> m_id;
+
+<span class="tok-kw">public</span>:
+    Base(<span class="tok-kw">int</span> id = <span class="tok-num">0</span>)
+        : m_id(id)
+    {
+        cout &lt;&lt; "Base" &lt;&lt; endl;
+    }
+};
+
+<span class="tok-kw">class</span> Derived : <span class="tok-kw">public</span> Base
+{
+<span class="tok-kw">private</span>:
+    <span class="tok-kw">double</span> m_cost;
+
+<span class="tok-kw">public</span>:
+    Derived(<span class="tok-kw">int</span> id = <span class="tok-num">0</span>, <span class="tok-kw">double</span> cost = <span class="tok-num">0.0</span>)
+        : Base(id)      <span class="tok-comment">// Gọi constructor của Base trước</span>
+        , m_cost(cost)
+    {
+        cout &lt;&lt; "Derived" &lt;&lt; endl;
+    }
+};
+
+<span class="tok-kw">int</span> main()
+{
+    Derived derived(<span class="tok-num">1</span>, <span class="tok-num">2.5</span>); 
+    <span class="tok-comment">// Kết quả in ra màn hình:</span>
+    <span class="tok-comment">// Base</span>
+    <span class="tok-comment">// Derived</span>
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<hr>
+<h2 id="sec-phần-3-kế-thừa-và-các-từ-khóa-quy-định-phạm-vi-truy-cập-inheritance-and-access-specifiers-16">Phần 3: Kế thừa và Các từ khóa quy định phạm vi truy cập (Inheritance and Access Specifiers)</h2>
+<h3 id="sec-nội-dung-chính-17">Nội dung chính</h3>
+<ul class="md-list">
+<li>Các từ khóa quy định phạm vi truy cập trong C++.</li>
+<li>Các kiểu kế thừa.</li>
+</ul>
+<hr>
+<h3 id="sec-phạm-vi-truy-cập-trong-c-18">Phạm vi truy cập trong C++</h3>
+<p>Các từ khóa quy định phạm vi truy cập được dùng để cho phép hoặc hạn chế quyền truy cập vào các thành viên của lớp:</p>
+<ul class="md-list">
+<li><code class="inline-code">public</code>: Có thể được truy cập từ <strong>bất kỳ đâu</strong>.</li>
+<li><code class="inline-code">protected</code>: Có thể được truy cập bởi các <strong>thành viên bên trong lớp</strong>, <strong>hàm/lớp bạn (friends)</strong>, và các <strong>lớp dẫn xuất (derived classes)</strong>.</li>
+<li><code class="inline-code">private</code>: <strong>Chỉ</strong> có thể được truy cập bởi các thành viên bên trong lớp đó và hàm/lớp bạn (lớp dẫn xuất <strong>không</strong> có quyền truy cập trực tiếp).</li>
+<li>Nếu không khai báo từ khóa, phạm vi truy cập mặc định trong <code class="inline-code">class</code> là <code class="inline-code">private</code>.</li>
+</ul>
+<hr>
+<h3 id="sec-ví-dụ-về-phạm-vi-truy-cập-19">Ví dụ về Phạm vi truy cập</h3>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-3"><span class="tok-kw">class</span> Base 
+{
+<span class="tok-kw">public</span>:
+    <span class="tok-kw">int</span> m_public;     <span class="tok-comment">// Có thể truy cập từ bất kỳ đâu</span>
+<span class="tok-kw">protected</span>:
+    <span class="tok-kw">int</span> m_protected;  <span class="tok-comment">// Có thể truy cập bởi Base, lớp bạn (friends) và lớp dẫn xuất</span>
+<span class="tok-kw">private</span>:
+    <span class="tok-kw">int</span> m_private;    <span class="tok-comment">// Chỉ có thể truy cập bởi Base và lớp bạn (không bao gồm lớp dẫn xuất)</span>
+};
+
+<span class="tok-kw">class</span> Derived : <span class="tok-kw">public</span> Base 
+{
+<span class="tok-kw">public</span>:
+    Derived() 
+    {
+        m_public = <span class="tok-num">1</span>;     <span class="tok-comment">// HỢP LỆ: Có thể truy cập public member từ lớp dẫn xuất</span>
+        m_protected = <span class="tok-num">2</span>;  <span class="tok-comment">// HỢP LỆ: Có thể truy cập protected member từ lớp dẫn xuất</span>
+        m_private = <span class="tok-num">3</span>;    <span class="tok-comment">// KHÔNG HỢP LỆ: Không thể truy cập private member của lớp cha</span>
+    }
+};
+
+<span class="tok-kw">int</span> main() 
+{
+    Base base;
+    base.m_public = <span class="tok-num">1</span>;    <span class="tok-comment">// HỢP LỆ: Có thể truy cập public member từ bên ngoài</span>
+    base.m_protected = <span class="tok-num">2</span>; <span class="tok-comment">// KHÔNG HỢP LỆ: Không thể truy cập protected member từ bên ngoài</span>
+    base.m_private = <span class="tok-num">3</span>;   <span class="tok-comment">// KHÔNG HỢP LỆ: Không thể truy cập private member từ bên ngoài</span>
+}</code></pre></div>
+<hr>
+<h3 id="sec-các-kiểu-kế-thừa-20">Các kiểu kế thừa</h3>
+<p>C++ hỗ trợ 3 kiểu kế thừa:</p>
+<ul class="md-list">
+<li>Kế thừa <code class="inline-code">public</code></li>
+<li>Kế thừa <code class="inline-code">protected</code></li>
+<li>Kế thừa <code class="inline-code">private</code></li>
+</ul>
+<blockquote class="md-quote"><strong>Lưu ý:</strong> Nếu không chỉ định rõ kiểu kế thừa, mặc định sẽ là kế thừa <code class="inline-code">private</code>.</blockquote>
+<blockquote class="md-quote">Khi các thành viên được kế thừa, phạm vi truy cập của chúng trong lớp dẫn xuất có thể bị thay đổi tùy thuộc vào <strong>kiểu kế thừa</strong>.</blockquote>
+<hr>
+<h3 id="sec-bảng-tổng-hợp-các-kiểu-kế-thừa-21">Bảng tổng hợp các kiểu kế thừa</h3>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Phạm vi trong Lớp Cơ Sở (Base class)</th><th>Khi Kế thừa <code class="inline-code">public</code></th><th>Khi Kế thừa <code class="inline-code">protected</code></th><th>Khi Kế thừa <code class="inline-code">private</code></th></tr></thead><tbody><tr><td><strong>Public</strong></td><td>Public</td><td>Protected</td><td>Private</td></tr><tr><td><strong>Protected</strong></td><td>Protected</td><td>Protected</td><td>Private</td></tr><tr><td><strong>Private</strong></td><td>Không thể truy cập (<em>Inaccessible</em>)</td><td>Không thể truy cập (<em>Inaccessible</em>)</td><td>Không thể truy cập (<em>Inaccessible</em>)</td></tr></tbody></table></div>
+<hr>
+<h2 id="sec-phần-4-ghi-đè-và-ẩn-chức-năng-overriding-and-hiding-functionality-22">Phần 4: Ghi đè và Ẩn chức năng (Overriding and Hiding Functionality)</h2>
+<h3 id="sec-nội-dung-chính-23">Nội dung chính</h3>
+<ul class="md-list">
+<li>Hành vi ghi đè (Overriding behavior).</li>
+<li>Che ẩn các chức năng được kế thừa (Hiding inherited functionality).</li>
+</ul>
+<hr>
+<h3 id="sec-hành-vi-ghi-đè-overriding-behavior-24">Hành vi Ghi đè (Overriding Behavior)</h3>
+<ul class="md-list">
+<li><strong>Gọi một hàm của lớp cơ sở:</strong></li>
+</ul>
+<p>When a member function is called with a derived class object, the compiler first looks to see if that member exists in the derived class. If not, it begins walking up the inheritance chain and checking whether the member has been defined in any of the parent classes. It uses the first one it finds.</p>
+<p><em>(Khi một hàm thành viên được gọi từ đối tượng thuộc lớp dẫn xuất, trình biên dịch sẽ tìm xem hàm đó có trong lớp dẫn xuất hay không. Nếu không, nó sẽ tìm ngược lên cây kế thừa và lấy hàm đầu tiên tìm thấy ở lớp cha).</em></p>
+<ul class="md-list">
+<li><strong>Định nghĩa lại hành vi (Redefining behaviors):</strong></li>
+</ul>
+<p>Nếu chúng ta định nghĩa lại hàm đó trong lớp dẫn xuất, hàm mới sẽ được sử dụng thay thế. Điều này giúp chúng ta thay đổi cách hoạt động của phương thức ở lớp con.</p>
+<ul class="md-list">
+<li><strong>Bổ sung vào chức năng đã có (Adding to existing functionality):</strong></li>
+</ul>
+<p>Đôi khi chúng ta không muốn thay thế hoàn toàn phương thức của lớp cha mà chỉ muốn <strong>bổ sung thêm</strong> chức năng. Ta có thể gọi hàm của lớp cha theo cú pháp: <code class="inline-code">&lt;Tên_Lớp_Cơ_Sở&gt;::&lt;Tên_Hàm&gt;()</code>.</p>
+<hr>
+<h3 id="sec-ví-dụ-về-ghi-đè-và-bổ-sung-chức-năng-25">Ví dụ về Ghi đè và Bổ sung chức năng</h3>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-4', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-4"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-kw">using</span> <span class="tok-kw">namespace</span> std;
+
+<span class="tok-kw">class</span> Base
+{
+<span class="tok-kw">public</span>:
+    <span class="tok-kw">void</span> print()
+    {
+        cout &lt;&lt; "Base" &lt;&lt; endl;
+    }
+};
+
+<span class="tok-kw">class</span> Derived : <span class="tok-kw">public</span> Base
+{
+<span class="tok-kw">public</span>:
+    <span class="tok-kw">void</span> print()
+    {
+        Base::print(); <span class="tok-comment">// Gọi hàm print() của lớp cha</span>
+        cout &lt;&lt; "Derived" &lt;&lt; endl; <span class="tok-comment">// Bổ sung chức năng cho lớp con</span>
+    }
+};
+
+<span class="tok-kw">int</span> main()
+{
+    Base base;
+    base.print(); <span class="tok-comment">// In ra: Base</span>
+
+    Derived derived;
+    derived.print(); <span class="tok-comment">// In ra: Base \n Derived</span>
+
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<hr>
+<h3 id="sec-thay-đổi-phạm-vi-truy-cập-của-thành-viên-được-kế-thừa-26">Thay đổi phạm vi truy cập của thành viên được kế thừa</h3>
+<p>Ta có thể thay đổi lại phạm vi truy cập của thành viên từ lớp cha trong lớp con bằng từ khóa <code class="inline-code">using</code>:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-5', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-5"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+
+<span class="tok-kw">class</span> Base
+{
+<span class="tok-kw">private</span>:
+    <span class="tok-kw">int</span> m_value;
+
+<span class="tok-kw">public</span>:
+    Base(<span class="tok-kw">int</span> value) : m_value(value) {}
+
+<span class="tok-kw">protected</span>:
+    <span class="tok-kw">void</span> printValue() { <span class="tok-type">std::cout</span> &lt;&lt; m_value; }
+};
+
+<span class="tok-kw">class</span> Derived : <span class="tok-kw">public</span> Base
+{
+<span class="tok-kw">public</span>:
+    Derived(<span class="tok-kw">int</span> value) : Base(value) {}
+
+    <span class="tok-comment">// Nâng phạm vi truy cập của printValue từ protected lên public</span>
+    <span class="tok-kw">using</span> Base::printValue; 
+};</code></pre></div>
+<hr>
+<h3 id="sec-vô-hiệu-hóa-che-ẩn-chức-năng-được-kế-thừa-27">Vô hiệu hóa / Che ẩn chức năng được kế thừa</h3>
+<p>Ta có thể vô hiệu hóa hàm của lớp cha hoặc ẩn biến thành viên khỏi lớp con bằng cách chuyển phạm vi về <code class="inline-code">private</code> hoặc sử dụng từ khóa <code class="inline-code">= delete</code>:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-6', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-6"><span class="tok-kw">class</span> Base
+{
+<span class="tok-kw">public</span>:
+    <span class="tok-kw">int</span> m_value;
+    Base(<span class="tok-kw">int</span> value) : m_value(value) {}
+    <span class="tok-kw">int</span> getValue() { <span class="tok-kw">return</span> m_value; }
+};
+
+<span class="tok-kw">class</span> Derived : <span class="tok-kw">public</span> Base
+{
+<span class="tok-kw">private</span>:
+    <span class="tok-comment">// Chuyển m_value thành private trong Derived</span>
+    <span class="tok-kw">using</span> Base::m_value; 
+
+<span class="tok-kw">public</span>:
+    Derived(<span class="tok-kw">int</span> value) : Base(value) {}
+
+    <span class="tok-comment">// Đánh dấu hàm này bị cấm sử dụng (Inaccessible) trong Derived</span>
+    <span class="tok-kw">int</span> getValue() = <span class="tok-kw">delete</span>; 
+};</code></pre></div>
+<hr>
+<h2 id="sec-phần-5-đa-kế-thừa-multiple-inheritance-28">Phần 5: Đa kế thừa (Multiple Inheritance)</h2>
+<h3 id="sec-nội-dung-chính-29">Nội dung chính</h3>
+<ul class="md-list">
+<li>Đa kế thừa trong C++.</li>
+<li>Các vấn đề gặp phải với đa kế thừa.</li>
+<li>Thảo luận &amp; Lời khuyên về đa kế thừa.</li>
+</ul>
+<hr>
+<h3 id="sec-đa-kế-thừa-trong-c-30">Đa kế thừa trong C++</h3>
+<ul class="md-list">
+<li>C++ cung cấp khả năng <strong>Đa kế thừa (Multiple Inheritance)</strong>, cho phép một lớp dẫn xuất có thể kế thừa các thành viên từ <strong>nhiều hơn một lớp cha</strong>.</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-7', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-7"><span class="tok-kw">class</span> BaseA { <span class="tok-comment">/* ... */</span> };
+<span class="tok-kw">class</span> BaseB { <span class="tok-comment">/* ... */</span> };
+
+<span class="tok-comment">// Derived kế thừa từ cả BaseA và BaseB</span>
+<span class="tok-kw">class</span> Derived : <span class="tok-kw">public</span> BaseA, <span class="tok-kw">public</span> BaseB { <span class="tok-comment">/* ... */</span> };</code></pre></div>
+<hr>
+<h3 id="sec-các-vấn-đề-với-đa-kế-thừa-31">Các vấn đề với Đa kế thừa</h3>
+<ul class="md-list">
+<li><strong>Sự xung đột/Mơ hồ (Ambiguity):</strong> Xảy ra khi nhiều lớp cơ sở chứa các phương thức hoặc thuộc tính có cùng tên. Trình biên dịch sẽ không biết phải gọi phương thức từ lớp cha nào.</li>
+<li><strong>Vấn đề Kim cương (Diamond Problem):</strong> Xảy ra khi một lớp con kế thừa từ hai lớp cha, mà cả hai lớp cha đó lại cùng kế thừa từ một lớp cơ sở ban đầu. Dẫn đến việc lớp con chứa hai bản sao không mong muốn của lớp cơ sở ban đầu.</li>
+</ul>
+<hr>
+<h3 id="sec-thảo-luận-về-đa-kế-thừa-32">Thảo luận về Đa kế thừa</h3>
+<ul class="md-list">
+<li>Hầu hết các vấn đề giải quyết được bằng đa kế thừa <strong>đều có thể giải quyết được bằng đơn kế thừa (Single Inheritance)</strong>.</li>
+<li>Nhiều ngôn ngữ Lập trình Hướng đối tượng (Smalltalk, PHP,...) <strong>không hỗ trợ</strong> đa kế thừa.</li>
+<li>Các ngôn ngữ hiện đại (như Java, C#...) <strong>giới hạn</strong> lớp chỉ được đơn kế thừa từ các lớp thông thường, nhưng cho phép đa kế thừa từ các giao diện (Interfaces).</li>
+<li>Đa kế thừa làm cho ngôn ngữ trở nên phức tạp và thường <strong>gây ra nhiều rắc rối hơn là lợi ích</strong> mà nó mang lại.</li>
+</ul>
+<blockquote class="md-quote">💡 <strong>Lời khuyên:</strong> <strong>Hãy tránh sử dụng đa kế thừa</strong> trừ khi các giải pháp thay thế khác tạo ra độ phức tạp lớn hơn nhiều.</blockquote>
+<hr>
+<h2 id="sec-tài-liệu-tham-khảo-33">Tài liệu tham khảo</h2>
+<ul class="md-list">
+<li><a href="https://www.learncpp.com/cpp-tutorial/111-introduction-to-inheritance/" target="_blank" rel="noopener noreferrer">Introduction to Inheritance - LearnCPP</a></li>
+<li><a href="https://www.learncpp.com/cpp-tutorial/112-basic-inheritance-in-c/" target="_blank" rel="noopener noreferrer">Basic Inheritance in C++ - LearnCPP</a></li>
+<li><a href="https://www.learncpp.com/cpp-tutorial/113-order-of-construction-of-derived-classes/" target="_blank" rel="noopener noreferrer">Order of Construction of Derived Classes - LearnCPP</a></li>
+<li><a href="https://www.learncpp.com/cpp-tutorial/114-constructors-and-initialization-of-derived-classes/" target="_blank" rel="noopener noreferrer">Constructors and Initialization of Derived Classes - LearnCPP</a></li>
+<li><a href="https://www.learncpp.com/cpp-tutorial/115-inheritance-and-access-specifiers/" target="_blank" rel="noopener noreferrer">Inheritance and Access Specifiers - LearnCPP</a></li>
+<li><a href="https://www.learncpp.com/cpp-tutorial/11-6a-calling-inherited-functions-and-overriding-behavior/" target="_blank" rel="noopener noreferrer">Calling Inherited Functions and Overriding Behavior - LearnCPP</a></li>
+<li><a href="https://www.learncpp.com/cpp-tutorial/11-6b-hiding-inherited-functionality/" target="_blank" rel="noopener noreferrer">Hiding Inherited Functionality - LearnCPP</a></li>
+<li><a href="https://www.learncpp.com/cpp-tutorial/117-multiple-inheritance/" target="_blank" rel="noopener noreferrer">Multiple Inheritance - LearnCPP</a></li>
+</ul>
+<hr>
+<h2 id="sec-tóm-tắt-bài-học-34">Tóm tắt bài học</h2>
+<ul class="md-list">
+<li><strong>Tính kế thừa trong C++:</strong> Mô hình hóa mối quan hệ &quot;is-a&quot;, tái sử dụng mã nguồn.</li>
+<li><strong>Hàm khởi tạo và Khởi tạo:</strong> Lớp cha luôn được khởi tạo trước, lớp con khởi tạo sau.</li>
+<li><strong>Phạm vi truy cập:</strong> Phân biệt <code class="inline-code">public</code>, <code class="inline-code">protected</code>, <code class="inline-code">private</code> và ảnh hưởng của các kiểu kế thừa.</li>
+<li><strong>Ghi đè và Ẩn chức năng:</strong> Tùy biến lại hành vi của lớp cha trong lớp con hoặc vô hiệu hóa các phương thức không mong muốn.</li>
+<li><strong>Đa kế thừa:</strong> Cho phép kế thừa từ nhiều lớp cha nhưng nên hạn chế dùng do vấn đề xung đột và độ phức tạp cao (Diamond Problem).</li>
+</ul>
+<hr>
+<h3 id="sec-cảm-ơn-bạn-đã-theo-dõi-bài-học-35">Cảm ơn bạn đã theo dõi bài học!</h3>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

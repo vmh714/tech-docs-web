@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>STL Containers &amp; Algorithms — Hiểu Sâu Để Chọn Đúng</title>
+    <meta name="doc-title" content="STL Containers &amp; Algorithms — Hiểu Sâu Để Chọn Đúng">
+    <meta name="doc-tag" content="C++ Core">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">C++ Core</span>
+                <span class="doc-read-time">⏱️ ~22 phút đọc (3,837 từ)</span>
+            </div>
+            <h1 class="doc-main-title">STL Containers &amp; Algorithms — Hiểu Sâu Để Chọn Đúng</h1>
+        </header>
+        <article class="doc-body">
+<h1 id="sec-stl-containers-algorithms-hiểu-sâu-để-chọn-đúng-1">STL Containers &amp; Algorithms — Hiểu Sâu Để Chọn Đúng</h1>
+<div class="callout-box callout-important"><div class="callout-header">⭐ ĐIỂM NEO TƯ DUY / IMPORTANT</div><div class="callout-content"><p><strong>Mục tiêu</strong>:</p><p>Tổng hợp kiến thức chuyên sâu về STL containers (memory layout, complexity) và STL algorithms. Mục tiêu: biết chọn đúng container cho đúng use case, tránh performance pitfall trong image/video processing pipeline.</p></div></div>
+<hr>
+<h2 id="sec-1-sequence-containers-2">1. Sequence Containers</h2>
+<h3 id="sec-11-stdvector-3">1.1 <code class="inline-code">std::vector</code></h3>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p><strong>Memory Layout &amp; Đặc điểm:</strong></p><p>Contiguous memory (như mảng C). <code class="inline-code">size()</code> = số phần tử hiện tại, <code class="inline-code">capacity()</code> = số phần tử có thể chứa trước khi realloc. Growth factor thường 2x (GCC) hoặc 1.5x (MSVC).</p><p></p><p>```cpp</p><p>std::vector&lt;int&gt; vec;</p><p>vec.push_back(1);  // O(1) amortized</p><p>vec.push_back(2);</p><p>int first = vec[0];       // O(1) random access</p><p>int second = vec.at(1);   // O(1) + bounds check</p><p>int f = vec.front();      // first element</p><p>int l = vec.back();       // last element</p><p>```</p><p></p><p>Slide FPT: &quot;Best for dynamic arrays with fast random access and infrequent insertions/deletions.&quot;</p></div></div>
+<div class="callout-box callout-warning"><div class="callout-header">🚨 CẢNH BÁO / WARNING</div><div class="callout-content"><p><strong>Iterator Invalidation:</strong></p><p><code class="inline-code">push_back()</code> CÓ THỂ invalidate <strong>TẤT CẢ</strong> iterators (nếu capacity không đủ → realloc → copy toàn bộ data sang vùng nhớ mới). <code class="inline-code">erase()</code> invalidate từ vị trí erase trở đi. <code class="inline-code">insert()</code> tương tự.</p><p></p><p><strong>Quy tắc:</strong> Không giữ iterator/pointer vào vector qua các thao tác có thể thay đổi size.</p></div></div>
+<div class="callout-box callout-tip"><div class="callout-header">💡 MẸO THỰC CHIẾN / TIP</div><div class="callout-content"><p><strong>Tối ưu vector:</strong></p><p></p><p>```cpp</p><p>vec.reserve(1000);          // Pre-allocate — tránh realloc khi biết trước số lượng</p><p>vec.shrink_to_fit();        // Giải phóng capacity thừa</p><p>vec.emplace_back(10, 5);    // Construct in-place — tránh copy/move</p><p></p><p>// Iterate đúng cách:</p><p>for (const auto&amp; val : vec) { cout &lt;&lt; val &lt;&lt; &quot; &quot;; }</p><p></p><p>// Size vs Capacity:</p><p>cout &lt;&lt; vec.size();      // Số phần tử hiện tại</p><p>cout &lt;&lt; vec.capacity();  // Số phần tử có thể chứa trước khi realloc</p><p>```</p></div></div>
+<h3 id="sec-12-stddeque-4">1.2 <code class="inline-code">std::deque</code></h3>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p><strong>Double-ended array</strong> (chunked memory, không contiguous). O(1) insert/remove ở CẢ HAI đầu. O(1) random access. Không dùng được cho SIMD/pointer arithmetic vì không contiguous. Slide FPT: &quot;Best for double-ended operations with efficient insertions and deletions at both ends.&quot;</p></div></div>
+<h3 id="sec-13-stdlist-stdforward_list-5">1.3 <code class="inline-code">std::list</code> / <code class="inline-code">std::forward_list</code></h3>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p><strong>Doubly linked list</strong> (<code class="inline-code">std::list</code>) / Singly linked list (<code class="inline-code">std::forward_list</code>). O(1) insert/erase bất kỳ đâu NẾU có iterator. Không có random access (phải <code class="inline-code">std::advance(it, n)</code> — O(n)). Cache-unfriendly → hiếm khi dùng trong CV/embedded. Slide FPT: &quot;Best for scenarios with frequent insertions/deletions and where random access is not needed.&quot;</p></div></div>
+<h3 id="sec-14-stdarray-c11-6">1.4 <code class="inline-code">std::array</code> (C++11)</h3>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p><strong>Mảng tĩnh cố định kích thước, phân bổ trên Stack.</strong> Zero overhead so với mảng C thuần. Kích thước <code class="inline-code">N</code> phải biết lúc compile-time.</p><p></p><p>```cpp</p><p>#include &lt;array&gt;</p><p>std::array&lt;int, 5&gt; arr = {1, 2, 3, 4, 5};</p><p>arr[0] = 10;                    // O(1) random access</p><p>arr.at(10);                     // throws std::out_of_range</p><p>constexpr auto size = arr.size(); // constexpr compatible</p><p>int* raw = arr.data();          // Con trỏ tới vùng nhớ liên tục</p><p>```</p><p></p></div></div>
+<h3 id="sec-15-case-study-thảm-họa-chọn-sai-container-stdlist-cho-khung-hình-camera-adas-nghẽn-cache-miss-87-và-tối-ưu-bằng-circular-buffer-7">1.5 Case Study: Thảm Họa Chọn Sai Container std::list Cho Khung Hình Camera ADAS — Nghẽn Cache Miss 87% Và Tối Ưu Bằng Circular Buffer</h3>
+<div class="callout-box callout-caution"><div class="callout-header">⚠️ CẢNH BÁO BẪY / CAUTION</div><div class="callout-content"><p><strong>Bối cảnh:</strong> Pipeline xử lý ảnh thời gian thực (Computer Vision ADAS) trên SoC ô tô: Module camera thu nhận 30 khung hình/giây (mỗi frame 2MB raw Bayer data). Module tiền xử lý cần giữ bộ đệm 60 frame gần nhất để khử nhiễu đa khung hình (Temporal Denoising). Lập trình viên chọn <code class="inline-code">std::list&lt;FrameData&gt;</code> vì lý do &quot;cần push_back và pop_front liên tục ở cả 2 đầu trong <span class="complexity-badge">O(1)</span>&quot;.</p><p></p><p><strong>Hạn chế của phương án cũ (std::list gây nghẽn bộ nhớ đệm):</strong></p><p>1. <code class="inline-code">std::list</code> là danh sách liên kết đôi (Doubly-Linked List) — mỗi node được cấp phát rời rạc bằng <code class="inline-code">malloc</code> trên heap. Các node nằm rải rác cách nhau hàng chục đến hàng trăm kilobytes trong không gian địa chỉ.</p><p>2. Khi chạy vòng lặp xử lý 60 frames, con trỏ CPU nhảy cóc liên tục (Pointer Chasing). Trình dự đoán phần cứng (Hardware Prefetcher) hoàn toàn bất lực $\rightarrow$ Công cụ <code class="inline-code">perf stat</code> đo được <strong>tỉ lệ Cache Miss lên tới 87.4%</strong>!</p><p>3. CPU liên tục bị treo (Memory Stall) chờ nạp dữ liệu từ DRAM. Pipeline bị tụt tốc độ từ 30 FPS xuống vỏn vẹn <strong>8.2 FPS</strong>, gây trễ cảnh báo tiền va chạm.</p></div></div>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-1">┌─────────────────────────────────────────────────────────────────────────────┐
+│ CƠ CHẾ CACHE MISS CỦA STD::LIST VS CIRCULAR BUFFER LIÊN TỤC TRÊN BỘ NHỚ     │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ 1. STD::LIST (POINTER CHASING — MỖI LẦN TRUY CẬP = 1 LẦN CACHE MISS):       │
+│    0x7F00_1000 ┌──────────┐                                                 │
+│    Node 0:     │ [2MB RAW]│──next (Nhảy cóc xa 48KB trên Heap) ──┐          │
+│                └──────────┘                                      │          │
+│    0x7F00_D000 ┌──────────┐                                      │          │
+│    Node 1:     │ [2MB RAW]│&lt;─────────────────────────────────────┘          │
+│                └──────────┘ ──▶ Prefetcher thất bại, CPU chờ DRAM 200 cycles!│
+│                                                                             │
+│ 2. INDEX-BASED CIRCULAR BUFFER (VÙNG NHỚ MẢNG LIÊN TỤC 100%):               │
+│    ┌──────────┬──────────┬──────────┬──────────┬──────────┬──────────┐      │
+│    │ Frame 0  │ Frame 1  │ Frame 2  │ Frame 3  │ Frame 4  │ Frame N  │      │
+│    └──────────┴──────────┴──────────┴──────────┴──────────┴──────────┘      │
+│    ▲                     ▲                                                  │
+│    [Tail: Đọc cũ nhất]   [Head: Ghi đè mới nhất - O(1) modulo index]        │
+│    ──▶ Dữ liệu liên tục, L1/L2 Cache hit 97%, CPU chạy trơn tru 60 FPS!     │
+└─────────────────────────────────────────────────────────────────────────────┘</code></pre></div>
+<h4 id="sec-code-trước-stdlist-rải-rác-khắp-heap-gây-sập-hiệu-năng-8">Code TRƯỚC (std::list rải rác khắp heap gây sập hiệu năng)</h4>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-2"><span class="tok-comment">// ❌ PHƯƠNG ÁN CŨ: Dùng std::list cho pipeline xử lý ảnh</span>
+<span class="tok-kw">struct</span> FrameData
+{
+    <span class="tok-type">uint8_t</span> rawPixels[<span class="tok-num">1920</span> * <span class="tok-num">1080</span>];
+};
+
+<span class="tok-type">std::list</span>&lt;FrameData&gt; g_frameList;
+
+<span class="tok-kw">void</span> onNewFrameBad(<span class="tok-kw">const</span> FrameData&amp; frame)
+{
+    g_frameList.push_back(frame); <span class="tok-comment">// Cấp phát node mới trên heap rải rác</span>
+    <span class="tok-kw">if</span> (g_frameList.size() &gt; <span class="tok-num">60</span>)
+    {
+        g_frameList.pop_front();  <span class="tok-comment">// Giải phóng tạo lỗ hổng heap</span>
+    }
+}
+
+<span class="tok-kw">void</span> processFramesBad()
+{
+    <span class="tok-comment">// Duyệt qua 60 node: Mỗi node là 1 lần nhảy pointer -&gt; 87% cache miss!</span>
+    <span class="tok-kw">for</span> (<span class="tok-kw">const</span> <span class="tok-kw">auto</span>&amp; frame : g_frameList)
+    {
+        <span class="tok-comment">// Áp dụng thuật toán lọc nhiễu -&gt; Chạy chậm chạm 8.2 FPS</span>
+    }
+}</code></pre></div>
+<h4 id="sec-code-sau-circular-buffer-với-mảng-liên-tục-trượt-index-o1-zero-copy-9">Code SAU (Circular Buffer với mảng liên tục &amp; trượt index O(1) Zero-Copy)</h4>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-3"><span class="tok-comment">// ✅ PHƯƠNG ÁN MỚI: Index-based Circular Buffer chuẩn Allman Style</span>
+<span class="tok-kw">template</span> &lt;<span class="tok-kw">typename</span> T, <span class="tok-type">size_t</span> Capacity&gt;
+<span class="tok-kw">class</span> CircularFrameBuffer
+{
+<span class="tok-kw">private</span>:
+    <span class="tok-type">std::array</span>&lt;T, Capacity&gt; m_buffer; <span class="tok-comment">// Bộ nhớ liên tục 100%</span>
+    <span class="tok-type">size_t</span> m_head{<span class="tok-num">0</span>};
+    <span class="tok-type">size_t</span> m_tail{<span class="tok-num">0</span>};
+    <span class="tok-type">size_t</span> m_size{<span class="tok-num">0</span>};
+
+<span class="tok-kw">public</span>:
+    <span class="tok-kw">void</span> push(T&amp;&amp; frame)
+    {
+        m_buffer[m_head] = <span class="tok-type">std::move</span>(frame); <span class="tok-comment">// Ghi đè trực tiếp in-place</span>
+        m_head = (m_head + <span class="tok-num">1</span>) % Capacity;
+
+        <span class="tok-kw">if</span> (m_size &lt; Capacity)
+        {
+            ++m_size;
+        }
+        <span class="tok-kw">else</span>
+        {
+            m_tail = (m_tail + <span class="tok-num">1</span>) % Capacity; <span class="tok-comment">// Trượt tail O(1), không memmove dữ liệu</span>
+        }
+    }
+
+    <span class="tok-type">size_t</span> size() <span class="tok-kw">const</span> <span class="tok-kw">noexcept</span> { <span class="tok-kw">return</span> m_size; }
+
+    <span class="tok-kw">const</span> T&amp; <span class="tok-kw">operator</span>[](<span class="tok-type">size_t</span> idx) <span class="tok-kw">const</span> <span class="tok-kw">noexcept</span>
+    {
+        <span class="tok-kw">return</span> m_buffer[(m_tail + idx) % Capacity]; <span class="tok-comment">// O(1) contiguous random access</span>
+    }
+};
+
+<span class="tok-kw">static</span> CircularFrameBuffer&lt;FrameData, <span class="tok-num">60</span>&gt; g_safeFrameBuffer;
+
+<span class="tok-kw">void</span> onNewFrameFast(FrameData&amp;&amp; frame)
+{
+    g_safeFrameBuffer.push(<span class="tok-type">std::move</span>(frame)); <span class="tok-comment">// O(1) Zero Heap Allocation</span>
+}
+
+<span class="tok-kw">void</span> processFramesFast()
+{
+    <span class="tok-comment">// Dữ liệu nằm liên tục -&gt; CPU prefetcher nạp thẳng vào L1 Cache</span>
+    <span class="tok-kw">for</span> (<span class="tok-type">size_t</span> i = <span class="tok-num">0</span>; i &lt; g_safeFrameBuffer.size(); ++i)
+    {
+        <span class="tok-kw">const</span> FrameData&amp; frame = g_safeFrameBuffer[i];
+        <span class="tok-comment">// Xử lý bộ lọc nhiễu: Cache miss &lt; 2.5%, đạt đỉnh 60 FPS mượt mà!</span>
+    }
+}</code></pre></div>
+<div class="callout-box callout-tip"><div class="callout-header">💡 MẸO THỰC CHIẾN / TIP</div><div class="callout-content"><p><strong>Bài học rút ra:</strong></p><p>- Trong xử lý luồng dữ liệu thông lượng cao (High-throughput streams: Video, Audio, Telemetry), <strong>tính cục bộ bộ nhớ đệm (Cache Locality)</strong> quan trọng hơn nhiều so với độ phức tạp thuật toán lý thuyết.</p><p>- Luôn ưu tiên các container cấp phát bộ nhớ liên tục (<code class="inline-code">std::vector</code>, <code class="inline-code">std::array</code>, Ring Buffer) thay vì các cấu trúc dữ liệu dựa trên liên kết node (<code class="inline-code">std::list</code>, <code class="inline-code">std::forward_list</code>).</p></div></div>
+<hr>
+<h2 id="sec-2-associative-containers-10">2. Associative Containers</h2>
+<h3 id="sec-21-stdmap-stdset-11">2.1 <code class="inline-code">std::map</code> / <code class="inline-code">std::set</code></h3>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p><strong>Cây đỏ đen (Red-Black Tree)</strong> — phần tử luôn được sắp xếp theo key. Mọi thao tác đều <span class="complexity-badge">O(\log N)</span>.</p><p></p><p>```cpp</p><p>std::map&lt;std::string, int&gt; scores;</p><p>scores[&quot;Alice&quot;] = 95;            // Insert hoặc update: O(log N)</p><p>scores.insert({&quot;Bob&quot;, 87});      // Chỉ insert nếu key chưa tồn tại</p><p>auto it = scores.find(&quot;Alice&quot;);  // O(log N) — trả iterator</p><p>if (it != scores.end()) { std::cout &lt;&lt; it ➔ second; }  // 95</p><p></p><p>// Duyệt theo thứ tự key tăng dần (tự động sorted):</p><p>for (const auto&amp; [name, score] : scores) { /<em> Alice → Bob </em>/ }</p><p></p><p>// Custom comparator (sắp giảm dần):</p><p>std::map&lt;int, std::string, std::greater&lt;int&gt;&gt; desc_map;</p><p>```</p><p></p><p><code class="inline-code">std::set&lt;T&gt;</code> tương tự nhưng chỉ lưu key (không có value). <code class="inline-code">std::multimap</code> / <code class="inline-code">std::multiset</code> cho phép key trùng lặp.</p></div></div>
+<h3 id="sec-22-stdunordered_map-stdunordered_set-12">2.2 <code class="inline-code">std::unordered_map</code> / <code class="inline-code">std::unordered_set</code></h3>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p><strong>Bảng băm (Hash Table)</strong> — trung bình <span class="complexity-badge">O(1)</span> cho insert/find/erase, tệ nhất <span class="complexity-badge">O(N)</span> khi nhiều hash collision.</p><p></p><p>```cpp</p><p>std::unordered_map&lt;std::string, int&gt; cache;</p><p>cache.reserve(1000);              // Pre-allocate buckets — tránh rehash</p><p>cache[&quot;sensor_01&quot;] = 42;          // O(1) average</p><p>cache.count(&quot;sensor_01&quot;);         // 1 nếu tồn tại, 0 nếu không</p><p></p><p>// Custom hash function (bắt buộc cho user-defined key type):</p><p>struct PairHash {</p><p>size_t operator()(const std::pair&lt;int,int&gt;&amp; p) const {</p><p>return std::hash&lt;int&gt;{}(p.first) ^ (std::hash&lt;int&gt;{}(p.second) &lt;&lt; 16);</p><p>}</p><p>};</p><p>std::unordered_map&lt;std::pair&lt;int,int&gt;, float, PairHash&gt; pixel_cache;</p><p>```</p></div></div>
+<div class="callout-box callout-tip"><div class="callout-header">💡 MẸO THỰC CHIẾN / TIP</div><div class="callout-content"><p><strong>Khi nào <code class="inline-code">map</code> vs <code class="inline-code">unordered_map</code>:</strong></p><p></p><p></p></div></div>
+<h3 id="sec-23-case-study-tiến-hóa-từ-stdmap-node-based-sang-flat-vector-stdunordered_map-trong-bảng-tra-cứu-tín-hiệu-can-id-ô-tô-13">2.3 Case Study: Tiến Hóa Từ std::map Node-Based Sang Flat Vector &amp; std::unordered_map Trong Bảng Tra Cứu Tín Hiệu CAN ID Ô Tô</h3>
+<div class="callout-box callout-caution"><div class="callout-header">⚠️ CẢNH BÁO BẪY / CAUTION</div><div class="callout-content"><p><strong>Bối cảnh:</strong> Module Gateway ô tô (<code class="inline-code">CanMessageDispatcher</code>) xử lý giải mã tín hiệu từ mạng CAN Bus ở tần số 1,000 frames/giây. Xe có 128 mã CAN ID cố định (ví dụ: <code class="inline-code">0x120</code> = Phanh ABS, <code class="inline-code">0x240</code> = Góc lái EPS, <code class="inline-code">0x320</code> = Tốc độ bánh xe). Cần tra cứu nhanh handler tương ứng cho mỗi frame nhận được.</p><p></p><p><strong>Hạn chế của phương án cũ (Lạm dụng std::map cây đỏ đen):</strong></p><p>Lập trình viên sử dụng <code class="inline-code">std::map&lt;uint32_t, CanHandler&gt;</code>:</p><p>1. <strong>Overhead bộ nhớ node khổng lồ:</strong> Mỗi phần tử trong <code class="inline-code">std::map</code> là một node cấp phát riêng trên Heap chứa: con trỏ <code class="inline-code">parent</code>, <code class="inline-code">left</code>, <code class="inline-code">right</code> (24 bytes trên 64-bit) + <code class="inline-code">color</code> (1 byte) + 7 bytes padding $\rightarrow$ Tốn tới <strong>32 bytes overhead</strong> chỉ để lưu 8 bytes dữ liệu!</p><p>2. <strong>Nghẽn bộ nhớ do Pointer Dereferencing:</strong> Để tìm một CAN ID, CPU phải duyệt cây đỏ đen qua $\log_2(128) = 7$ bước nhảy con trỏ ngẫu nhiên khắp bộ nhớ Heap $\rightarrow$ Gây ra chuỗi Cache Misses liên tục và Branch Mispredictions.</p><p>3. Đo đạc bằng profiler: Thao tác tra cứu bản tin ngốn tới <strong>16.5% thời gian CPU</strong> của vi điều khiển Gateway.</p></div></div>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-4', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-4">┌─────────────────────────────────────────────────────────────────────────────┐
+│ SO SÁNH TRA CỨU: STD::MAP (CÂY PHÂN MẢNH) VS FLAT MAP (MẢNG LIÊN TỤC)       │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ 1. STD::MAP (CÂY ĐỎ ĐEN — 7 BƯỚC NHẢY CON TRỎ TRÊN HEAP RẢI RÁC):           │
+│             [Root Node ID 0x300] (0x7F00_1000)                              │
+│             ├── Left (Nhảy 40KB) ──▶ [Node 0x150] (0x7F00_B000)             │
+│             └── Right (Nhảy 80KB) ─▶ [Node 0x480] (0x7F01_5000)             │
+│    ──▶ Mỗi bước so sánh là 1 lần Cache Miss! CPU stall chờ RAM 7 lần.       │
+│                                                                             │
+│ 2. FLAT MAP DỰA TRÊN VECTOR / ARRAY (CONTIGUOUS MEMORY + BINARY SEARCH):    │
+│    Mảng liên tục đã được sort sẵn lúc boot:                                 │
+│    ┌──────────┬──────────┬──────────┬──────────┬──────────┬──────────┐      │
+│    │ ID:0x050 │ ID:0x120 │ ID:0x180 │ ID:0x240 │ ID:0x310 │ ID:0x480 │      │
+│    └──────────┴──────────┴──────────┴──────────┴──────────┴──────────┘      │
+│    ▲────────────────── 1 Cache Line 64B nạp trọn 8 phần tử ─────────▲       │
+│    ──▶ std::lower_bound chạy nhị phân hoàn toàn trong CPU Cache!            │
+│    ──▶ Nhanh hơn 3.8 lần, 0 byte cấp phát heap, 100% Deterministic!         │
+└─────────────────────────────────────────────────────────────────────────────┘</code></pre></div>
+<h4 id="sec-code-trước-stdmap-gây-nghẽn-tra-cứu-can-14">Code TRƯỚC (std::map gây nghẽn tra cứu CAN)</h4>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-5', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-5"><span class="tok-comment">// ❌ PHƯƠNG ÁN CŨ: Dùng std::map cho dữ liệu ít thay đổi</span>
+<span class="tok-kw">using</span> CanHandler = <span class="tok-kw">void</span> (*)(<span class="tok-kw">const</span> <span class="tok-type">uint8_t</span>*);
+
+<span class="tok-kw">class</span> CanDispatcherBad
+{
+<span class="tok-kw">private</span>:
+    <span class="tok-type">std::map</span>&lt;<span class="tok-type">uint32_t</span>, CanHandler&gt; m_handlerMap; <span class="tok-comment">// Red-Black Tree rải rác</span>
+
+<span class="tok-kw">public</span>:
+    <span class="tok-kw">void</span> registerHandler(<span class="tok-type">uint32_t</span> canId, CanHandler handler)
+    {
+        m_handlerMap[canId] = handler; <span class="tok-comment">// Cấp phát node heap</span>
+    }
+
+    <span class="tok-kw">void</span> dispatch(<span class="tok-type">uint32_t</span> canId, <span class="tok-kw">const</span> <span class="tok-type">uint8_t</span>* data)
+    {
+        <span class="tok-comment">// Tra cứu 7 bước nhảy con trỏ: 16.5% CPU bottleneck!</span>
+        <span class="tok-kw">auto</span> it = m_handlerMap.find(canId);
+        <span class="tok-kw">if</span> (it != m_handlerMap.end())
+        {
+            it-&gt;second(data);
+        }
+    }
+};</code></pre></div>
+<h4 id="sec-code-sau-flat-map-với-sorted-stdvector-stdlower_bound-chuẩn-allman-15">Code SAU (Flat Map với Sorted std::vector + std::lower_bound chuẩn Allman)</h4>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-6', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-6"><span class="tok-comment">// ✅ PHƯƠNG ÁN MỚI: Flat Map bộ nhớ phẳng liên tục (Flat Contiguous Map)</span>
+<span class="tok-kw">class</span> CanDispatcherOptimized
+{
+<span class="tok-kw">private</span>:
+    <span class="tok-kw">struct</span> Entry
+    {
+        <span class="tok-type">uint32_t</span> canId;
+        CanHandler handler;
+
+        <span class="tok-comment">// Toán tử so sánh phục vụ tìm kiếm nhị phân</span>
+        <span class="tok-kw">bool</span> <span class="tok-kw">operator</span>&lt;(<span class="tok-kw">const</span> Entry&amp; other) <span class="tok-kw">const</span> <span class="tok-kw">noexcept</span>
+        {
+            <span class="tok-kw">return</span> canId &lt; other.canId;
+        }
+    };
+
+    <span class="tok-type">std::vector</span>&lt;Entry&gt; m_entries; <span class="tok-comment">// Mảng phẳng contiguous memory</span>
+
+<span class="tok-kw">public</span>:
+    <span class="tok-kw">void</span> registerHandler(<span class="tok-type">uint32_t</span> canId, CanHandler handler)
+    {
+        m_entries.push_back({canId, handler});
+    }
+
+    <span class="tok-kw">void</span> finalizeSetup()
+    {
+        <span class="tok-comment">// Sắp xếp mảng một lần duy nhất lúc khởi động xe (Boot phase)</span>
+        <span class="tok-type">std::sort</span>(m_entries.begin(), m_entries.end());
+    }
+
+    <span class="tok-kw">void</span> dispatch(<span class="tok-type">uint32_t</span> canId, <span class="tok-kw">const</span> <span class="tok-type">uint8_t</span>* data) <span class="tok-kw">const</span>
+    {
+        Entry dummy{canId, <span class="tok-kw">nullptr</span>};
+        <span class="tok-comment">// Tìm kiếm nhị phân O(log N) trên bộ nhớ liên tục bằng std::lower_bound</span>
+        <span class="tok-kw">auto</span> it = <span class="tok-type">std::lower_bound</span>(m_entries.begin(), m_entries.end(), dummy);
+
+        <span class="tok-kw">if</span> (it != m_entries.end() &amp;&amp; it-&gt;canId == canId)
+        {
+            it-&gt;handler(data); <span class="tok-comment">// Cache hit 99%, CPU load giảm từ 16.5% xuống 4.1%!</span>
+        }
+    }
+};</code></pre></div>
+<div class="callout-box callout-tip"><div class="callout-header">💡 MẸO THỰC CHIẾN / TIP</div><div class="callout-content"><p><strong>Bài học rút ra:</strong></p><p>- Khi tập dữ liệu có kích thước nhỏ đến trung bình ($N &lt; 256$) và <strong>chủ yếu đọc, hiếm khi thêm/xóa lúc runtime</strong> (như cấu hình, bảng mã lỗi DTC, bảng tín hiệu CAN): <strong>Flat Map (Sorted Vector + Binary Search)</strong> luôn vượt trội <code class="inline-code">std::map</code> về tốc độ, cache locality và tiết kiệm RAM.</p><p>- Chỉ dùng <code class="inline-code">std::unordered_map</code> khi số lượng phần tử rất lớn ($N &gt; 1000$) và yêu cầu tốc độ <span class="complexity-badge">O(1)</span> mà không quan tâm đến thứ tự sắp xếp.</p></div></div>
+<hr>
+<h2 id="sec-3-container-adaptors-16">3. Container Adaptors</h2>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p><strong><code class="inline-code">std::stack</code>, <code class="inline-code">std::queue</code>, <code class="inline-code">std::priority_queue</code>:</strong></p><p>Container adaptors — bọc container bên dưới (mặc định <code class="inline-code">deque</code>) và chỉ expose interface giới hạn.</p><p></p><p>| Adaptor | Interface | Container mặc định | Use case |</p><p>|:--|:--|:--|:--|</p><p>| <code class="inline-code">std::stack&lt;T&gt;</code> | <code class="inline-code">push()</code>, <code class="inline-code">top()</code>, <code class="inline-code">pop()</code> — LIFO | <code class="inline-code">deque</code> | Undo history, DFS, expression parsing |</p><p>| <code class="inline-code">std::queue&lt;T&gt;</code> | <code class="inline-code">push()</code>, <code class="inline-code">front()</code>, <code class="inline-code">pop()</code> — FIFO | <code class="inline-code">deque</code> | BFS, task queue, message queue |</p><p>| <code class="inline-code">std::priority_queue&lt;T&gt;</code> | <code class="inline-code">push()</code>, <code class="inline-code">top()</code>, <code class="inline-code">pop()</code> — Max-heap | <code class="inline-code">vector</code> | Event scheduling, Dijkstra, A* |</p></div></div>
+<hr>
+<h2 id="sec-4-bảng-so-sánh-complexity-17">4. Bảng So Sánh Complexity</h2>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Thao tác</th><th><code class="inline-code">vector</code></th><th><code class="inline-code">deque</code></th><th><code class="inline-code">list</code></th><th><code class="inline-code">map</code></th><th><code class="inline-code">unordered_map</code></th></tr></thead><tbody><tr><td>Access [i]</td><td>O(1)</td><td>O(1)</td><td>O(n)</td><td>O(log n)</td><td>O(1) avg</td></tr><tr><td>Insert front</td><td>O(n)</td><td>O(1)</td><td>O(1)</td><td>N/A</td><td>N/A</td></tr><tr><td>Insert back</td><td>O(1)*</td><td>O(1)</td><td>O(1)</td><td>N/A</td><td>N/A</td></tr><tr><td>Insert middle</td><td>O(n)</td><td>O(n)</td><td>O(1)</td><td>O(log n)</td><td>O(1) avg</td></tr><tr><td>Find</td><td>O(n)</td><td>O(n)</td><td>O(n)</td><td>O(log n)</td><td>O(1) avg</td></tr><tr><td>Erase</td><td>O(n)</td><td>O(n)</td><td>O(1)</td><td>O(log n)</td><td>O(1) avg</td></tr></tbody></table></div>
+<hr>
+<h2 id="sec-5-stl-algorithms-18">5. STL Algorithms</h2>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p><strong>Các algorithm hay dùng nhất:</strong></p><p></p><p>| Algorithm | Header | Mô tả | Ví dụ |</p><p>|:--|:--|:--|:--|</p><p>| <code class="inline-code">std::find</code> | <code class="inline-code">&lt;algorithm&gt;</code> | Tìm phần tử | <code class="inline-code">auto it = std::find(v.begin(), v.end(), 42);</code> |</p><p>| <code class="inline-code">std::find_if</code> | <code class="inline-code">&lt;algorithm&gt;</code> | Tìm theo điều kiện | <code class="inline-code">std::find_if(v.begin(), v.end(), [](int x){ return x &gt; 10; });</code> |</p><p>| <code class="inline-code">std::count_if</code> | <code class="inline-code">&lt;algorithm&gt;</code> | Đếm theo điều kiện | <code class="inline-code">int n = std::count_if(v.begin(), v.end(), is_even);</code> |</p><p>| <code class="inline-code">std::sort</code> | <code class="inline-code">&lt;algorithm&gt;</code> | Sắp xếp (<span class="complexity-badge">O(N \log N)</span>) | <code class="inline-code">std::sort(v.begin(), v.end());</code> |</p><p>| <code class="inline-code">std::binary_search</code> | <code class="inline-code">&lt;algorithm&gt;</code> | Tìm nhị phân (cần sorted) | <code class="inline-code">bool found = std::binary_search(v.begin(), v.end(), 42);</code> |</p><p>| <code class="inline-code">std::lower_bound</code> | <code class="inline-code">&lt;algorithm&gt;</code> | Iterator tới phần tử ≥ val | <code class="inline-code">auto it = std::lower_bound(v.begin(), v.end(), 42);</code> |</p><p>| <code class="inline-code">std::transform</code> | <code class="inline-code">&lt;algorithm&gt;</code> | Biến đổi mỗi phần tử | <code class="inline-code">std::transform(v.begin(), v.end(), out.begin(), square);</code> |</p><p>| <code class="inline-code">std::copy_if</code> | <code class="inline-code">&lt;algorithm&gt;</code> | Copy có điều kiện | <code class="inline-code">std::copy_if(v.begin(), v.end(), std::back_inserter(out), pred);</code> |</p><p>| <code class="inline-code">std::accumulate</code> | <code class="inline-code">&lt;numeric&gt;</code> | Tổng / reduce | <code class="inline-code">int sum = std::accumulate(v.begin(), v.end(), 0);</code> |</p><p>| <code class="inline-code">std::all_of</code> | <code class="inline-code">&lt;algorithm&gt;</code> | Tất cả thỏa mãn? | <code class="inline-code">bool ok = std::all_of(v.begin(), v.end(), is_positive);</code> |</p></div></div>
+<div class="callout-box callout-tip"><div class="callout-header">💡 MẸO THỰC CHIẾN / TIP</div><div class="callout-content"><p><strong>Erase-Remove Idiom (C++11/14) &amp; C++20 <code class="inline-code">std::ranges</code>:</strong></p><p><code class="inline-code">std::remove_if</code> <strong>không thực sự xóa</strong> phần tử — nó dồn phần tử giữ lại về đầu và trả iterator tới vùng &quot;rác&quot; phía sau. Cần gọi <code class="inline-code">erase()</code> để thực sự cắt bỏ. Từ C++20, dùng trực tiếp <code class="inline-code">std::erase_if(v, pred)</code>.</p></div></div>
+<h3 id="sec-53-case-study-cạm-bẫy-vừa-duyệt-vừa-xóa-iterator-invalidation-trong-bộ-lọc-nhiễu-điểm-mây-lidar-tiến-hóa-từ-vòng-lặp-thô-sang-erase-remove-idiom-stderase_if-19">5.3 Case Study: Cạm Bẫy Vừa Duyệt Vừa Xóa (Iterator Invalidation) Trong Bộ Lọc Nhiễu Điểm Mây LiDAR — Tiến Hóa Từ Vòng Lặp Thô Sang Erase-Remove Idiom &amp; std::erase_if</h3>
+<div class="callout-box callout-caution"><div class="callout-header">⚠️ CẢNH BÁO BẪY / CAUTION</div><div class="callout-content"><p><strong>Bối cảnh:</strong> Module tiền xử lý dữ liệu LiDAR ADAS (<code class="inline-code">LidarFilterNode</code>) nhận $100{,}000$ điểm 3D mỗi chu kỳ 50ms. Nhiệm vụ là loại bỏ toàn bộ các điểm có cường độ phản xạ yếu (<code class="inline-code">intensity &lt; 15.0f</code>) được coi là bụi đường hoặc sương mù.</p><p></p><p><strong>Hạn chế của phương án cũ (Vòng lặp thô sơ với vector.erase):</strong></p><p>Lập trình viên viết vòng lặp <code class="inline-code">for</code> thủ công để duyệt và gọi <code class="inline-code">points.erase(it)</code>:</p><p>1. <strong>Undefined Behavior do Iterator Invalidation:</strong> Trong <code class="inline-code">std::vector</code>, thao tác <code class="inline-code">erase(it)</code> làm vô hiệu hóa (invalidate) iterator <code class="inline-code">it</code> và toàn bộ các iterator trỏ vào các phần tử phía sau. Bước lặp tiếp theo <code class="inline-code">++it</code> truy cập vào vùng nhớ không xác định $\rightarrow$ Gây <strong>Segmentation Fault ngẫu nhiên</strong>, hoặc nhảy cóc bỏ sót 50% số điểm nhiễu liên tiếp!</p><p>2. <strong>Độ phức tạp <span class="complexity-badge">O(N^2)</span> làm nghẽn CPU trầm trọng:</strong> Mỗi lần gọi <code class="inline-code">erase()</code>, toàn bộ các phần tử phía sau phải dịch lùi (memmove) 1 vị trí. Khi lọc 30,000 điểm nhiễu, số lượng thao tác sao chép lên tới hàng trăm triệu lần $\rightarrow$ Thời gian xử lý mất tới <strong>340 ms</strong> (vượt xa chu kỳ thời gian thực 50ms của xe tự hành).</p></div></div>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-7', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-7">┌─────────────────────────────────────────────────────────────────────────────┐
+│ SO SÁNH THUẬT TOÁN: VÒNG LẶP THÔ O(N^2) VS ERASE-REMOVE IDIOM O(N)          │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ 1. VÒNG LẶP THÔ ERASE() (O(N^2) — LIÊN TỤC MEMMOVE DỜI TOÀN BỘ MẢNG):       │
+│    [P0] [P1: Xóa] [P2] [P3] ... [PN] ──▶ Dời P2..PN sang trái 1 bước        │
+│    ──▶ 30,000 lần xóa = 30,000 × 70,000 bước copy = 2.1 TỶ THAO TÁC (340ms)!│
+│    ──▶ it bị vô hiệu hóa ──▶ ++it nhảy cóc phần tử hoặc CRASH CORE DUMP!    │
+│                                                                             │
+│ 2. ERASE-REMOVE IDIOM / STD::ERASE_IF (O(N) — QUÉT 1 LẦN DUY NHẤT):         │
+│    Bước 1: std::remove_if (Two-Pointer In-Place Shift):                     │
+│    ┌──────────┬──────────┬──────────┬──────────┬────────────────────────┐   │
+│    │ Hợp lệ 0 │ Hợp lệ 1 │ Hợp lệ 2 │ Hợp lệ K │ RÁC CẦN CẮT BỎ...      │   │
+│    └──────────┴──────────┴──────────┴──────────┴────────────────────────┘   │
+│                                                ▲ it mới trả về              │
+│    Bước 2: points.erase(it, points.end()) ──▶ Cắt bỏ đúng 1 lần duy nhất!   │
+│    ──▶ Quét tuyến tính O(N) đúng 1.2ms, an toàn tuyệt đối 100%!             │
+└─────────────────────────────────────────────────────────────────────────────┘</code></pre></div>
+<h4 id="sec-code-trước-vòng-lặp-thô-gây-crash-và-giật-lag-340ms-20">Code TRƯỚC (Vòng lặp thô gây crash và giật lag 340ms)</h4>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-8', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-8"><span class="tok-comment">// ❌ PHƯƠNG ÁN CŨ: Vừa lặp vừa erase gây Iterator Invalidation &amp; O(N^2)</span>
+<span class="tok-kw">struct</span> LidarPoint
+{
+    <span class="tok-kw">float</span> x, y, z;
+    <span class="tok-kw">float</span> intensity;
+};
+
+<span class="tok-kw">void</span> filterNoiseBad(<span class="tok-type">std::vector</span>&lt;LidarPoint&gt;&amp; points)
+{
+    <span class="tok-comment">// ❌ LỖI 1: ++it sau khi erase là Undefined Behavior!</span>
+    <span class="tok-comment">// ❌ LỖI 2: O(N^2) dời mảng làm nghẽn CPU 340ms!</span>
+    <span class="tok-kw">for</span> (<span class="tok-kw">auto</span> it = points.begin(); it != points.end(); ++it)
+    {
+        <span class="tok-kw">if</span> (it-&gt;intensity &lt; <span class="tok-num">15.0f</span>)
+        {
+            points.erase(it); <span class="tok-comment">// Invalidate iterator it!</span>
+        }
+    }
+}</code></pre></div>
+<h4 id="sec-code-sau-erase-remove-idiom-stderase_if-chuẩn-modern-c-allman-style-21">Code SAU (Erase-Remove Idiom &amp; std::erase_if chuẩn Modern C++ Allman Style)</h4>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-9', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-9"><span class="tok-comment">// ✅ PHƯƠNG ÁN MỚI: Erase-Remove Idiom O(N) chuẩn mực</span>
+
+<span class="tok-comment">// Cách 1 (C++11/C++14/C++17): 2 bước chuẩn công nghiệp</span>
+<span class="tok-kw">void</span> filterNoiseEraseRemove(<span class="tok-type">std::vector</span>&lt;LidarPoint&gt;&amp; points)
+{
+    <span class="tok-comment">// Bước 1: std::remove_if dồn các phần tử giữ lại về đầu mảng trong O(N)</span>
+    <span class="tok-kw">auto</span> itGarbageStart = <span class="tok-type">std::remove_if</span>(points.begin(), points.end(),
+        [](<span class="tok-kw">const</span> LidarPoint&amp; pt) <span class="tok-kw">noexcept</span>
+        {
+            <span class="tok-kw">return</span> pt.intensity &lt; <span class="tok-num">15.0f</span>; <span class="tok-comment">// Điều kiện bị lọc bỏ</span>
+        }
+    );
+
+    <span class="tok-comment">// Bước 2: Cắt bỏ vùng rác phía sau đúng 1 lần duy nhất trong O(1)</span>
+    points.erase(itGarbageStart, points.end());
+    <span class="tok-comment">// Thời gian chạy đo được: 1.2ms (Nhanh hơn 280 lần so với vòng lặp thô!)</span>
+}
+
+<span class="tok-comment">// Cách 2 (C++20 Best Practice): 1 bước duy nhất, zero boilerplate</span>
+<span class="tok-kw">void</span> filterNoiseCpp20(<span class="tok-type">std::vector</span>&lt;LidarPoint&gt;&amp; points)
+{
+    <span class="tok-type">std::erase_if</span>(points, [](<span class="tok-kw">const</span> LidarPoint&amp; pt) <span class="tok-kw">noexcept</span>
+    {
+        <span class="tok-kw">return</span> pt.intensity &lt; <span class="tok-num">15.0f</span>;
+    });
+}</code></pre></div>
+<div class="callout-box callout-tip"><div class="callout-header">💡 MẸO THỰC CHIẾN / TIP</div><div class="callout-content"><p><strong>Bài học rút ra:</strong></p><p>- Tuyệt đối không bao giờ gọi <code class="inline-code">container.erase(it)</code> bên trong vòng lặp <code class="inline-code">for</code> thông thường mà không cập nhật lại iterator trả về từ hàm <code class="inline-code">erase()</code> (<code class="inline-code">it = container.erase(it);</code>).</p><p>- Luôn ưu tiên sử dụng <strong>Erase-Remove Idiom (<code class="inline-code">std::remove_if</code> + <code class="inline-code">erase</code>)</strong> hoặc <strong><code class="inline-code">std::erase_if</code> (C++20)</strong> cho mọi thao tác xóa có điều kiện trên các mảng liên tục (<code class="inline-code">vector</code>, <code class="inline-code">deque</code>, <code class="inline-code">string</code>).</p></div></div>
+<hr>
+<h2 id="sec-6-iterator-categories-22">6. Iterator Categories</h2>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p><strong>Iterator Hierarchy (từ yếu → mạnh):</strong></p><p></p><p>```</p><p>Input Iterator (istream) ──┐</p><p>├──▶ Forward Iterator (forward_list) ──▶ Bidirectional (list, map) ──▶ Random Access (vector, deque)</p><p>Output Iterator (ostream) ─┘                                                                          │</p><p>Contiguous (C++17)</p><p>(vector, array, string)</p><p>```</p><p></p><p>| Loại | Operations | Container tiêu biểu |</p><p>|:--|:--|:--|</p><p>| <strong>Input</strong> | <code class="inline-code">++</code>, <code class="inline-code">*</code> (đọc), <code class="inline-code">==</code>/<code class="inline-code">!=</code> | <code class="inline-code">istream_iterator</code> |</p><p>| <strong>Output</strong> | <code class="inline-code">++</code>, <code class="inline-code">*</code> (ghi) | <code class="inline-code">ostream_iterator</code>, <code class="inline-code">back_inserter</code> |</p><p>| <strong>Forward</strong> | Input + multi-pass | <code class="inline-code">forward_list</code>, <code class="inline-code">unordered_map</code> |</p><p>| <strong>Bidirectional</strong> | Forward + <code class="inline-code">--</code> | <code class="inline-code">list</code>, <code class="inline-code">map</code>, <code class="inline-code">set</code> |</p><p>| <strong>Random Access</strong> | Bidirectional + <code class="inline-code">[]</code>, <code class="inline-code">+n</code>, <code class="inline-code">-n</code>, <code class="inline-code">&lt;</code> | <code class="inline-code">vector</code>, <code class="inline-code">deque</code>, <code class="inline-code">array</code> |</p><p>| <strong>Contiguous</strong> (C++17) | Random Access + bộ nhớ liên tục | <code class="inline-code">vector</code>, <code class="inline-code">array</code>, <code class="inline-code">string</code> |</p></div></div>
+<hr>
+<h2 id="sec-tài-liệu-tham-khảo-23">Tài Liệu Tham Khảo</h2>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Nguồn</th><th>Nội dung tham chiếu</th></tr></thead><tbody><tr><td><a href="https://en.cppreference.com/w/cpp/container" target="_blank" rel="noopener noreferrer">cppreference: Containers library</a></td><td>Memory layout, Đảm bảo độ phức tạp (Complexity guarantees), Iterator Invalidation</td></tr><tr><td><a href="https://en.cppreference.com/w/cpp/algorithm" target="_blank" rel="noopener noreferrer">cppreference: Algorithms library</a></td><td>Thuật toán chuẩn STL, Search/Sort, Modifying sequence operations</td></tr><tr><td><a href="https://en.cppreference.com/w/cpp/ranges" target="_blank" rel="noopener noreferrer">cppreference: Ranges library</a></td><td>C++20 Ranges &amp; Views pipeline, Lazy evaluation, Composable operations</td></tr><tr><td><span class="doc-missing-badge" title="Chưa có tệp chương này">⏳ Effective Modern C++ — Item 41, 42 (Bản dịch TV)</span></td><td>Truyền tham trị cho tham số copyable giá rẻ; Cân nhắc Emplacement (<code class="inline-code">emplace_back</code>) thay vì Insertion (xem thêm <span class="doc-missing-badge" title="Chưa có tệp chương này">⏳ Item 42</span>)</td></tr><tr><td><em>Effective STL</em> (Scott Meyers) — Item 1-50</td><td>Best practices về lựa chọn Containers, Vector reserve, Erase-remove idiom</td></tr><tr><td><em>C++ Core Guidelines</em> — Standard Library (SL.1 - SL.4)</td><td>Nguyên tắc ưu tiên STL Algorithms thay vì vòng lặp tay thô</td></tr></tbody></table></div>
+<hr>
+<h2 id="sec-bảng-tóm-tắt-tra-cứu-nhanh-cheatsheet-24">Bảng Tóm Tắt Tra Cứu Nhanh (Cheatsheet)</h2>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Nhu Cầu</th><th>Container / Algorithm</th></tr></thead><tbody><tr><td>Mảng động, truy cập ngẫu nhiên nhanh</td><td><code class="inline-code">std::vector</code> — contiguous, O(1) access</td></tr><tr><td>Key-value lookup nhanh</td><td><code class="inline-code">std::unordered_map&lt;K,V&gt;</code> — O(1) average, <code class="inline-code">reserve()</code> trước</td></tr><tr><td>Dữ liệu sắp xếp, range query</td><td><code class="inline-code">std::map&lt;K,V&gt;</code> — O(log N), <code class="inline-code">lower_bound</code>/<code class="inline-code">upper_bound</code></td></tr><tr><td>FIFO queue</td><td><code class="inline-code">std::queue&lt;T&gt;</code> — <code class="inline-code">push()</code>, <code class="inline-code">front()</code>, <code class="inline-code">pop()</code></td></tr><tr><td>Fixed-size array trên stack</td><td><code class="inline-code">std::array&lt;T, N&gt;</code> — zero overhead, constexpr, WCET O(1)</td></tr><tr><td>Lọc phần tử theo điều kiện</td><td><code class="inline-code">v.erase(std::remove_if(v.begin(), v.end(), pred), v.end())</code> (C++20: <code class="inline-code">std::erase_if(v, pred)</code>)</td></tr><tr><td>Biến đổi mỗi phần tử</td><td><code class="inline-code">std::transform(v.begin(), v.end(), out.begin(), func)</code></td></tr><tr><td>Tìm phần tử</td><td><code class="inline-code">std::find(v.begin(), v.end(), val)</code> / <code class="inline-code">std::find_if(v.begin(), v.end(), pred)</code></td></tr></tbody></table></div>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

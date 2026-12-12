@@ -66,6 +66,28 @@
           "prepend": true
         }
       ]
+    },
+    {
+      "id": "cpp_slide",
+      "category": "5. C++ Training Slides",
+      "icon": "🎞️",
+      "tag": "C++ Slide",
+      "desc": "Slide bài giảng C++ & bài tập chuyên sâu",
+      "source_dir": "20_Languages_Dev/C++/slide",
+      "sort": "numeric",
+      "recursive": true,
+      "skip_files": []
+    },
+    {
+      "id": "rust",
+      "category": "6. Rust Systems Programming",
+      "icon": "🦀",
+      "tag": "Rust",
+      "desc": "Lộ trình và tài liệu chuyên sâu Rust Systems Programming",
+      "source_dir": "20_Languages_Dev/Rust",
+      "sort": "numeric",
+      "recursive": true,
+      "skip_files": []
     }
   ]
 }

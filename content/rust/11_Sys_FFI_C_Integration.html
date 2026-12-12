@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>11 Sys Ffi C Integration</title>
+    <meta name="doc-title" content="11 Sys Ffi C Integration">
+    <meta name="doc-tag" content="Rust">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">Rust</span>
+                <span class="doc-read-time">⏱️ ~4 phút đọc (712 từ)</span>
+            </div>
+            <h1 class="doc-main-title">11 Sys Ffi C Integration</h1>
+        </header>
+        <article class="doc-body">
+<hr>
+<p>tags:</p>
+<ul class="md-list">
+<li>rust</li>
+<li>ffi</li>
+<li>bindgen</li>
+<li>cbindgen</li>
+<li>c-interop</li>
+</ul>
+<p>aliases:</p>
+<ul class="md-list">
+<li>Mở rộng 3 - FFI &amp; Tích hợp C/C++</li>
+</ul>
+<hr>
+<h1 id="sec-mở-rộng-3-foreign-function-interface-ffi-tích-hợp-cc-1">MỞ RỘNG 3: FOREIGN FUNCTION INTERFACE (FFI) &amp; TÍCH HỢP C/C++</h1>
+<blockquote class="md-quote">[!INFO] Liên kết Lộ trình</blockquote>
+<blockquote class="md-quote">Trước: [[10_Sys_Unsafe_Safe_Abstractions]] | Mục lục: [[00_Rust_Master_Roadmap]] | Tiếp theo: [[12_Sys_Linux_System_Programming]]</blockquote>
+<hr>
+<h2 id="sec-1-nền-tảng-abi-kiểu-dữ-liệu-biên-giới-c-coreffi-2">1. Nền tảng ABI &amp; Kiểu Dữ liệu Biên giới C (<code class="inline-code">core::ffi</code>)</h2>
+<p>Mặc định Rust không ổn định ABI (<code class="inline-code">#[repr(Rust)]</code> không có chuẩn calling convention hay layout cố định giữa các phiên bản <code class="inline-code">rustc</code>). Để giao tiếp với C/C++ (ESP-IDF, STM32 HAL, FreeRTOS, POSIX):</p>
+<ul class="md-list">
+<li>Bắt buộc dùng calling convention <strong><code class="inline-code">extern &quot;C&quot;</code></strong>.</li>
+<li>Bắt buộc gắn <strong><code class="inline-code">#[repr(C)]</code></strong> cho mọi <code class="inline-code">struct</code>/<code class="inline-code">enum</code> đi qua biên giới FFI.</li>
+<li>Dùng các kiểu ánh xạ chuẩn trong <code class="inline-code">core::ffi</code> (<code class="inline-code">c_int</code>, <code class="inline-code">c_uint</code>, <code class="inline-code">c_char</code>, <code class="inline-code">c_void</code>) thay vì đoán <code class="inline-code">int</code> luôn là <code class="inline-code">i32</code>.</li>
+<li>Chuỗi C (<code class="inline-code">\0</code>-terminated) dùng <code class="inline-code">CStr</code> (borrowed) và <code class="inline-code">CString</code> (owned, <code class="inline-code">alloc</code>).</li>
+</ul>
+<hr>
+<h2 id="sec-2-rust-gọi-cc-với-bindgen-3">2. Rust gọi C/C++ với <code class="inline-code">bindgen</code></h2>
+<p><strong><code class="inline-code">bindgen</code></strong> phân tích file header <code class="inline-code">.h</code> của C (qua <code class="inline-code">libclang</code>) và sinh ra file Rust chứa <code class="inline-code">extern &quot;C&quot; fn</code>, <code class="inline-code">#[repr(C)] struct</code>, <code class="inline-code">const</code> tương ứng ngay trong <code class="inline-code">build.rs</code>.</p>
+<h3 id="sec-21-tích-hợp-vào-buildrs-ví-dụ-stm32-hal-freertos-esp-idf-4">2.1 Tích hợp vào <code class="inline-code">build.rs</code> (Ví dụ STM32 HAL / FreeRTOS / ESP-IDF)</h3>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-1"><span class="tok-comment">// build.rs</span>
+<span class="tok-kw">fn</span> main()
+{
+    println!("cargo:rerun-<span class="tok-kw">if</span>-changed=c_src/wrapper.h");
+    <span class="tok-comment">// Liên kết static library C đã build sẵn (hoặc dùng crate `cc` để compile .c)</span>
+    println!("cargo:rustc-link-search=native=c_src/build");
+    println!("cargo:rustc-link-lib=<span class="tok-kw">static</span>=my_rtos_driver");
+
+    <span class="tok-kw">let</span> bindings = bindgen::Builder::default()
+        .header("c_src/wrapper.h")
+        .use_core()                  <span class="tok-comment">// Dùng `core::ffi` cho môi trường #![no_std]</span>
+        .ctypes_prefix("core::ffi")
+        .generate()
+        .expect("Unable to generate bindings");
+
+    <span class="tok-kw">let</span> out_path = std::path::PathBuf::from(std::env::var("OUT_DIR").unwrap());
+    bindings
+        .write_to_file(out_path.join("bindings.rs"))
+        .expect("Couldn't write bindings!");
+}</code></pre></div>
+<ul class="md-list">
+<li>Với <strong>ESP-IDF</strong>, crate <code class="inline-code">esp-idf-sys</code> đã chạy sẵn <code class="inline-code">bindgen</code> lên toàn bộ ESP-IDF SDK (FreeRTOS, Wi-Fi, LwIP, GPIO/SPI/I2C drivers), cho phép code Rust gọi trực tiếp hoặc qua lớp wrapper an toàn <code class="inline-code">esp-idf-hal</code>.</li>
+</ul>
+<h3 id="sec-22-quy-tắc-bọc-wrapper-an-toàn-5">2.2 Quy tắc Bọc Wrapper An toàn</h3>
+<ol class="md-ol">
+<li>Không phơi bày trực tiếp module <code class="inline-code">bindings</code> (<code class="inline-code">raw::*</code>) ra tầng ứng dụng.</li>
+<li>Tạo Struct RAII bọc handle C (ví dụ <code class="inline-code">struct SpiDevice { handle: *mut raw::spi_device_t }</code>) và tự động gọi <code class="inline-code">raw::spi_bus_remove_device()</code> trong <code class="inline-code">Drop</code>.</li>
+<li>Chuyển mã lỗi số nguyên của C (<code class="inline-code">esp_err_t</code>, <code class="inline-code">HAL_StatusTypeDef</code>) sang <code class="inline-code">Result&lt;T, DriverError&gt;</code>.</li>
+</ol>
+<hr>
+<h2 id="sec-3-cc-gọi-rust-với-cbindgen-6">3. C/C++ gọi Rust với <code class="inline-code">cbindgen</code></h2>
+<p>Khi dự án hiện tại đang là codebase firmware C/C++ lớn (CMake/Keil/CubeIDE) và cần viết các module mới (parser giao thức, state machine, thuật toán lọc) bằng Rust để đảm bảo memory-safety:</p>
+<h3 id="sec-31-cấu-hình-cargotoml-7">3.1 Cấu hình <code class="inline-code">Cargo.toml</code></h3>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-2">[lib]
+name = "proto_parser"
+crate-type = ["staticlib"] # Sinh ra libproto_parser.a cho firmware/MCU (hoặc "cdylib" cho .so/.dll)</code></pre></div>
+<h3 id="sec-32-xuất-hàm-struct-rust-sang-c-8">3.2 Xuất Hàm &amp; Struct Rust sang C</h3>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-3"><span class="tok-comment">// src/lib.rs</span>
+<span class="tok-preproc">#[repr(C)]</span>
+<span class="tok-kw">pub</span> <span class="tok-kw">struct</span> ParsedFrame
+{
+    <span class="tok-kw">pub</span> msg_id: <span class="tok-type">u16</span>,
+    <span class="tok-kw">pub</span> payload_len: <span class="tok-type">u8</span>,
+}
+
+<span class="tok-preproc">#[no_mangle]</span> <span class="tok-comment">// Cấm Rust name-mangling để Linker C tìm đúng symbol `parse_mqtt_header`</span>
+<span class="tok-kw">pub</span> <span class="tok-kw">extern</span> "C" <span class="tok-kw">fn</span> parse_mqtt_header(
+    buf: *<span class="tok-kw">const</span> <span class="tok-type">u8</span>,
+    len: <span class="tok-type">usize</span>,
+    out: *<span class="tok-kw">mut</span> ParsedFrame,
+) -&gt; <span class="tok-type">i32</span>
+{
+    <span class="tok-kw">if</span> buf.is_null() || out.is_null()
+    {
+        <span class="tok-kw">return</span> -<span class="tok-num">1</span>;
+    }
+
+    <span class="tok-comment">// SAFETY: Caller C đảm bảo `buf` hợp lệ cho `len` bytes và `out` trỏ tới vùng ghi hợp lệ.</span>
+    <span class="tok-kw">let</span> slice = <span class="tok-kw">unsafe</span> { core::slice::from_raw_parts(buf, len) };
+    <span class="tok-kw">if</span> slice.len() &lt; <span class="tok-num">2</span>
+    {
+        <span class="tok-kw">return</span> -<span class="tok-num">2</span>;
+    }
+
+    <span class="tok-kw">unsafe</span>
+    {
+        (*out).msg_id = slice[<span class="tok-num">0</span>] <span class="tok-kw">as</span> <span class="tok-type">u16</span>;
+        (*out).payload_len = slice[<span class="tok-num">1</span>];
+    }
+    <span class="tok-num">0</span>
+}</code></pre></div>
+<h3 id="sec-33-sinh-file-header-h-tự-động-bằng-cbindgen-9">3.3 Sinh File Header <code class="inline-code">.h</code> Tự động bằng <code class="inline-code">cbindgen</code></h3>
+<p>Chạy <code class="inline-code">cbindgen --config cbindgen.toml --crate proto_parser --output include/proto_parser.h</code> (hoặc đặt trong <code class="inline-code">build.rs</code>):</p>
+<ul class="md-list">
+<li>Sinh file C/C++ header sạch sẽ (<code class="inline-code">#ifndef</code>, <code class="inline-code">extern &quot;C&quot;</code>, <code class="inline-code">typedef struct ParsedFrame</code>).</li>
+<li>Phía C/CMake chỉ cần <code class="inline-code">#include &quot;proto_parser.h&quot;</code> và link thêm <code class="inline-code">libproto_parser.a</code>.</li>
+</ul>
+<hr>
+<h2 id="sec-4-bẫy-chí-mạng-qua-biên-giới-ffi-10">4. Bẫy Chí mạng qua Biên giới FFI</h2>
+<div class="callout-box callout-caution"><div class="callout-header">⚠️ CẢNH BÁO BẪY / CAUTION</div><div class="callout-content"><p>Panic Across FFI Boundary là Undefined Behavior</p><p>Nếu hàm Rust <code class="inline-code">pub extern &quot;C&quot; fn</code> xảy ra <code class="inline-code">panic!</code> (unwind) tràn qua ranh giới sang stack frame của C/C++, chương trình rơi vào <strong>Undefined Behavior</strong>.</p><p>- Với <code class="inline-code">panic = &quot;abort&quot;</code> (khuyến nghị trên embedded): MCU dừng/reset an toàn theo panic handler.</p><p>- Với <code class="inline-code">std</code> desktop: bọc thân hàm bằng <code class="inline-code">std::panic::catch_unwind(|| { ... })</code> và trả về mã lỗi <code class="inline-code">-1</code> cho C thay vì để unwind thoát ra ngoài.</p></div></div>
+<ul class="md-list">
+<li><strong>Ownership xuyên biên giới</strong>: Bên nào cấp phát bộ nhớ (<code class="inline-code">Box::into_raw</code> ở Rust hoặc <code class="inline-code">malloc</code> ở C), <strong>chính bên đó phải cung cấp hàm giải phóng</strong> (<code class="inline-code">Box::from_raw</code> ở Rust hoặc <code class="inline-code">free</code> ở C) — tuyệt đối không dùng <code class="inline-code">free()</code> của C để giải phóng bộ nhớ cấp phát bởi Rust allocator (và ngược lại).</li>
+</ul>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

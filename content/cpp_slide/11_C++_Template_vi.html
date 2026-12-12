@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bài giảng C++ Nâng cao: Khuôn mẫu (Template)</title>
+    <meta name="doc-title" content="Bài giảng C++ Nâng cao: Khuôn mẫu (Template)">
+    <meta name="doc-tag" content="C++ Slide">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">C++ Slide</span>
+                <span class="doc-read-time">⏱️ ~11 phút đọc (1,856 từ)</span>
+            </div>
+            <h1 class="doc-main-title">Bài giảng C++ Nâng cao: Khuôn mẫu (Template)</h1>
+        </header>
+        <article class="doc-body">
+<h1 id="sec-bài-giảng-c-nâng-cao-khuôn-mẫu-template-1">Bài giảng C++ Nâng cao: Khuôn mẫu (Template)</h1>
+<hr>
+<h2 id="sec-1-giới-thiệu-về-template-overview-2">1. Giới thiệu về Template (Overview)</h2>
+<ul class="md-list">
+<li><strong>Khái niệm:</strong> Template (Khuôn mẫu) là nền tảng của <strong>Lập trình tổng quát (Generic Programming)</strong>, cho phép viết code độc lập với bất kỳ kiểu dữ liệu cụ thể nào.</li>
+<li><strong>Mục đích:</strong> Giúp lập trình viên tránh việc phải viết lại cùng một đoạn mã xử lý cho từng kiểu dữ liệu khác nhau.</li>
+<li><strong>Tính chất:</strong></li>
+<li>Là một hình thức đa hình khác trong C++ (<strong>Polymorphism at Compile-time</strong>).</li>
+<li>Đơn giản hóa việc nạp chồng hàm (Function Overloading).</li>
+<li><strong>Từ khóa hỗ trợ:</strong> C++ bổ sung hai từ khóa để hỗ trợ template: <code class="inline-code">template</code> và <code class="inline-code">typename</code>. Từ khóa <code class="inline-code">typename</code> có thể thay thế hoàn toàn bằng từ khóa <code class="inline-code">class</code>.</li>
+<li><strong>Phân loại Template:</strong></li>
+</ul>
+<ol class="md-ol">
+<li><strong>Function Template</strong> (Khuôn mẫu hàm)</li>
+<li><strong>Class Template</strong> (Khuôn mẫu lớp)</li>
+</ol>
+<hr>
+<h2 id="sec-2-function-template-mục-đích-sử-dụng-3">2. Function Template: Mục đích sử dụng</h2>
+<h3 id="sec-bối-cảnh-4">Bối cảnh</h3>
+<p>Xét hàm trả về giá trị lớn nhất giữa hai số nguyên đơn giản:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-1"><span class="tok-kw">int</span> getMax(<span class="tok-kw">int</span> a, <span class="tok-kw">int</span> b) {
+    <span class="tok-kw">return</span> (a &gt; b) ? a : b;
+}</code></pre></div>
+<ul class="md-list">
+<li><strong>Vấn đề:</strong> Hàm này <strong>chỉ hoạt động</strong> với kiểu dữ liệu <code class="inline-code">int</code>.</li>
+<li><strong>Thắc mắc:</strong> Làm thế nào để hàm này có thể hoạt động với các kiểu dữ liệu khác (như <code class="inline-code">double</code>, <code class="inline-code">float</code>, <code class="inline-code">long</code>)?</li>
+</ul>
+<hr>
+<h2 id="sec-3-function-template-giải-pháp-5">3. Function Template: Giải pháp</h2>
+<h3 id="sec-cách-1-sử-dụng-nạp-chồng-hàm-function-overloading-6">Cách 1: Sử dụng Nạp chồng hàm (Function Overloading)</h3>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-2"><span class="tok-kw">int</span> getMax(<span class="tok-kw">int</span> a, <span class="tok-kw">int</span> b) { <span class="tok-kw">return</span> (a &gt; b) ? a : b; }
+<span class="tok-kw">double</span> getMax(<span class="tok-kw">double</span> a, <span class="tok-kw">double</span> b) { <span class="tok-kw">return</span> (a &gt; b) ? a : b; }
+<span class="tok-kw">long</span> getMax(<span class="tok-kw">long</span> a, <span class="tok-kw">long</span> b) { <span class="tok-kw">return</span> (a &gt; b) ? a : b; }</code></pre></div>
+<blockquote class="md-quote"><strong>Nhược điểm:</strong> Code bị lặp lại quá nhiều dù thuật toán giữ nguyên.</blockquote>
+<h3 id="sec-cách-2-sử-dụng-function-template-giải-pháp-thông-minh-hơn-7">Cách 2: Sử dụng Function Template (Giải pháp thông minh hơn)</h3>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-3"><span class="tok-kw">template</span> &lt;<span class="tok-kw">typename</span> T&gt;
+T getMax(T a, T b) {
+    <span class="tok-kw">return</span> (a &gt; b) ? a : b;
+}</code></pre></div>
+<hr>
+<h2 id="sec-4-function-template-nguyên-lý-hoạt-động-8">4. Function Template: Nguyên lý hoạt động</h2>
+<ul class="md-list">
+<li><strong>Cách thức hoạt động:</strong></li>
+<li>Template được mở rộng/sinh mã (<strong>expanded</strong>) tại <strong>thời điểm biên dịch (compile-time)</strong>, cơ chế này khá giống với <code class="inline-code">macro</code>.</li>
+<li><strong>Điểm khác biệt:</strong> Trình biên dịch sẽ thực hiện <strong>kiểm tra kiểu dữ liệu (type checking)</strong> trước khi sinh mã template.</li>
+<li><strong>Ý tưởng cốt lõi:</strong></li>
+<li>Mã nguồn của bạn chỉ chứa <strong>một</strong> định nghĩa hàm/lớp duy nhất.</li>
+<li>Mã máy sau khi biên dịch có thể chứa <strong>nhiều phiên bản (bản sao)</strong> của hàm/lớp đó cho từng kiểu dữ liệu được gọi trong chương trình.</li>
+</ul>
+<hr>
+<h2 id="sec-5-function-template-nguyên-lý-và-vấn-đề-suy-luận-kiểu-9">5. Function Template: Nguyên lý và Vấn đề suy luận kiểu</h2>
+<h3 id="sec-thắc-mắc-10">Thắc mắc</h3>
+<p>Xét ví dụ sau, tại sao đoạn mã lại gặp lỗi biên dịch?</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-4', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-4"><span class="tok-kw">template</span> &lt;<span class="tok-kw">typename</span> T&gt;
+T getMax(T a, T b) {
+    <span class="tok-kw">return</span> (a &gt; b) ? a : b;
+}
+
+<span class="tok-kw">int</span> main() {
+    <span class="tok-comment">// Lỗi biên dịch!</span>
+    <span class="tok-kw">auto</span> result = getMax(<span class="tok-num">5</span>, <span class="tok-num">4.5</span>); 
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<ul class="md-list">
+<li><strong>Giải thích:</strong> Tham số thứ nhất <code class="inline-code">5</code> có kiểu <code class="inline-code">int</code>, tham số thứ hai <code class="inline-code">4.5</code> có kiểu <code class="inline-code">double</code>. Trình biên dịch không thể tự suy luận kiểu <code class="inline-code">T</code> là <code class="inline-code">int</code> hay <code class="inline-code">double</code>.</li>
+<li><strong>Khắc phục:</strong></li>
+</ul>
+<ol class="md-ol">
+<li>Ép kiểu tham số: <code class="inline-code">getMax(double(5), 4.5)</code></li>
+<li>Chỉ định rõ kiểu dữ liệu khi gọi: <code class="inline-code">getMax&lt;double&gt;(5, 4.5)</code></li>
+</ol>
+<hr>
+<h2 id="sec-6-function-template-cú-pháp-và-ví-dụ-11">6. Function Template: Cú pháp và Ví dụ</h2>
+<h3 id="sec-cú-pháp-chung-12">Cú pháp chung</h3>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-5', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-5"><span class="tok-kw">template</span> &lt;<span class="tok-kw">class</span> type&gt; 
+ret-type func-name(parameter list) 
+{
+    <span class="tok-comment">// Thân hàm</span>
+}</code></pre></div>
+<h3 id="sec-ví-dụ-thực-thi-hoàn-chỉnh-13">Ví dụ thực thi hoàn chỉnh</h3>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-6', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-6"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-kw">using</span> <span class="tok-kw">namespace</span> std; 
+
+<span class="tok-comment">// Định nghĩa Function Template</span>
+<span class="tok-kw">template</span> &lt;<span class="tok-kw">class</span> T&gt; 
+T getMax(T a, T b) 
+{ 
+    T result; 
+    result = (a &gt; b) ? a : b; 
+    <span class="tok-kw">return</span> result; 
+} 
+
+<span class="tok-kw">int</span> main() 
+{ 
+    <span class="tok-kw">int</span> i = <span class="tok-num">5</span>, j = <span class="tok-num">6</span>, k; 
+    <span class="tok-kw">long</span> l = <span class="tok-num">10</span>, m = <span class="tok-num">5</span>, n; 
+
+    k = getMax&lt;<span class="tok-kw">int</span>&gt;(i, j);    <span class="tok-comment">// Gọi hàm với kiểu int</span>
+    n = getMax&lt;<span class="tok-kw">long</span>&gt;(l, m);  <span class="tok-comment">// Gọi hàm với kiểu long </span>
+
+    cout &lt;&lt; k &lt;&lt; endl; 
+    cout &lt;&lt; n &lt;&lt; endl; 
+
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>; 
+}</code></pre></div>
+<hr>
+<h2 id="sec-7-function-template-nhiều-tham-số-kiểu-dữ-liệu-14">7. Function Template: Nhiều tham số kiểu dữ liệu</h2>
+<ul class="md-list">
+<li><strong>Hỏi:</strong> Function template có thể chứa nhiều hơn 1 tham số kiểu dữ liệu không?</li>
+<li><strong>Trả lời:</strong> <strong>Có</strong>. Tương tự tham số của hàm thông thường, ta có thể truyền nhiều kiểu dữ liệu làm tham số khuôn mẫu.</li>
+<li><strong>Quy tắc quan trọng:</strong> Không được có tham số template &quot;không sử dụng&quot; (unused template parameters). Mỗi tham số khai báo đều phải xuất hiện trong định nghĩa hàm, nếu không sẽ phát sinh <strong>lỗi biên dịch</strong>.</li>
+</ul>
+<h3 id="sec-ví-dụ-15">Ví dụ</h3>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-7', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-7"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-kw">using</span> <span class="tok-kw">namespace</span> std; 
+
+<span class="tok-kw">template</span> &lt;<span class="tok-kw">class</span> T, <span class="tok-kw">class</span> U&gt; 
+T multiple(T a, U b) 
+{ 
+    T result = a * b;
+    <span class="tok-kw">return</span> result;
+} 
+
+<span class="tok-kw">int</span> main() 
+{ 
+    <span class="tok-kw">int</span> i = <span class="tok-num">5</span>;
+    <span class="tok-kw">double</span> j = <span class="tok-num">1.5</span>;
+
+    <span class="tok-comment">// T = int, U = double</span>
+    <span class="tok-kw">double</span> result = multiple&lt;<span class="tok-kw">int</span>, <span class="tok-kw">double</span>&gt;(i, j);
+
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>; 
+}</code></pre></div>
+<hr>
+<h2 id="sec-8-function-template-các-lỗi-thiết-kế-thường-gặp-phần-1-16">8. Function Template: Các lỗi thiết kế thường gặp (Phần 1)</h2>
+<p>Xét các ví dụ về Function Template dưới đây và xác định vấn đề:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-8', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-8"><span class="tok-comment">// Vấn đề: Tham số U không được sử dụng trong danh sách tham số hàm</span>
+<span class="tok-comment">// dẫn đến trình biên dịch không thể tự suy luận kiểu U nếu không chỉ định rõ.</span>
+<span class="tok-kw">template</span> &lt;<span class="tok-kw">class</span> T, <span class="tok-kw">class</span> U&gt;
+T process(T a) {
+    U temp;
+    <span class="tok-comment">// ...</span>
+    <span class="tok-kw">return</span> a;
+}</code></pre></div>
+<hr>
+<h2 id="sec-9-function-template-các-lỗi-thiết-kế-thường-gặp-phần-2-17">9. Function Template: Các lỗi thiết kế thường gặp (Phần 2)</h2>
+<p>Xét trường hợp trả về con trỏ/tham chiếu hoặc xung đột kiểu dữ liệu:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-9', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-9"><span class="tok-comment">// Vấn đề xung đột kiểu dữ liệu trả về hoặc chuyển đổi kiểu không an toàn</span>
+<span class="tok-kw">template</span> &lt;<span class="tok-kw">class</span> T, <span class="tok-kw">class</span> U&gt;
+T add(T a, U b) {
+    <span class="tok-kw">return</span> a + b; <span class="tok-comment">// Có thể gây mất mát dữ liệu nếu U có kích thước lớn hơn T</span>
+}</code></pre></div>
+<hr>
+<h2 id="sec-10-class-template-cú-pháp-18">10. Class Template: Cú pháp</h2>
+<p>Chúng ta cũng có thể định nghĩa các <strong>Class Template</strong>, đây được xem như các lớp &quot;khái quát hóa&quot; (generalized classes).</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-10', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-10"><span class="tok-kw">template</span> &lt;<span class="tok-kw">class</span> T&gt;
+<span class="tok-kw">class</span> ClassName {
+<span class="tok-kw">private</span>:
+    T memberVariable;
+<span class="tok-kw">public</span>:
+    T getMember();
+    <span class="tok-kw">void</span> setMember(T value);
+};</code></pre></div>
+<hr>
+<h2 id="sec-11-class-template-cách-sử-dụng-19">11. Class Template: Cách sử dụng</h2>
+<h3 id="sec-cú-pháp-khai-báo-đối-tượng-20">Cú pháp khai báo đối tượng</h3>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-11', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-11">ClassName&lt;Type&gt; objectName;</code></pre></div>
+<h3 id="sec-ví-dụ-21">Ví dụ</h3>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-12', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-12"><span class="tok-kw">template</span> &lt;<span class="tok-kw">class</span> T&gt;
+<span class="tok-kw">class</span> MyContainer {
+    T element;
+<span class="tok-kw">public</span>:
+    MyContainer(T arg) : element(arg) {}
+    T increase() { <span class="tok-kw">return</span> ++element; }
+};
+
+<span class="tok-kw">int</span> main() {
+    MyContainer&lt;<span class="tok-kw">int</span>&gt; myint(<span class="tok-num">7</span>);
+    MyContainer&lt;char&gt; mychar(<span class="tok-string">'j'</span>);
+    
+    cout &lt;&lt; myint.increase() &lt;&lt; endl;  <span class="tok-comment">// In ra 8</span>
+    cout &lt;&lt; mychar.increase() &lt;&lt; endl; <span class="tok-comment">// In ra 'k'</span>
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<hr>
+<h2 id="sec-12-class-template-truyền-class-template-làm-tham-số-hàm-22">12. Class Template: Truyền Class Template làm tham số hàm</h2>
+<p>Để tránh việc phải nạp chồng hàm cho nhiều phiên bản Class Template khác nhau, chúng ta có thể định nghĩa một <strong>Function Template</strong> nhận tham số là một <strong>Class Template</strong>.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-13', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-13"><span class="tok-kw">template</span> &lt;<span class="tok-kw">class</span> T&gt;
+<span class="tok-kw">void</span> printContainer(MyContainer&lt;T&gt;&amp; container) {
+    <span class="tok-comment">// Xử lý container tổng quát</span>
+}</code></pre></div>
+<hr>
+<h2 id="sec-13-class-template-nhiều-tham-số-kiểu-dữ-liệu-23">13. Class Template: Nhiều tham số kiểu dữ liệu</h2>
+<p>Class Template có thể nhận nhiều tham số kiểu dữ liệu giống như Function Template.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-14', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-14"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-kw">using</span> <span class="tok-kw">namespace</span> std; 
+
+<span class="tok-kw">template</span> &lt;<span class="tok-kw">class</span> T, <span class="tok-kw">class</span> U&gt; 
+<span class="tok-kw">class</span> A {
+    T x;
+    U y;
+<span class="tok-kw">public</span>:
+    <span class="tok-kw">void</span> func();
+};
+
+<span class="tok-kw">int</span> main() 
+{ 
+    A&lt;char, char&gt; a;   <span class="tok-comment">// x: char, y: char</span>
+    A&lt;<span class="tok-kw">int</span>, <span class="tok-kw">double</span>&gt; b;  <span class="tok-comment">// x: int,  y: double</span>
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<hr>
+<h2 id="sec-14-định-nghĩa-phương-thức-template-bên-trong-lớp-thông-thường-24">14. Định nghĩa Phương thức Template bên trong Lớp thông thường</h2>
+<p>Chúng ta có thể khai báo một phương thức của lớp thông thường thành một <strong>Template Function</strong>.</p>
+<h3 id="sec-cú-pháp-và-ví-dụ-25">Cú pháp và Ví dụ</h3>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-15', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-15"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-kw">using</span> <span class="tok-kw">namespace</span> std;
+
+<span class="tok-kw">class</span> MyClass {
+<span class="tok-kw">public</span>:
+    <span class="tok-comment">// Khai báo phương thức template</span>
+    <span class="tok-kw">template</span>&lt;<span class="tok-kw">typename</span> T&gt;
+    T add(T first, T second);
+};
+
+<span class="tok-comment">// Định nghĩa phương thức template bên ngoài lớp</span>
+<span class="tok-kw">template</span>&lt;<span class="tok-kw">typename</span> T&gt;
+T MyClass::add(T first, T second)
+{
+    <span class="tok-kw">return</span> first + second;
+}
+
+<span class="tok-kw">int</span> main() 
+{
+    MyClass obj;
+    cout &lt;&lt; obj.add(<span class="tok-num">10</span>, <span class="tok-num">40</span>) &lt;&lt; endl;     <span class="tok-comment">// Kiểu int</span>
+    cout &lt;&lt; obj.add(<span class="tok-num">10.4</span>, <span class="tok-num">10.5</span>) &lt;&lt; endl; <span class="tok-comment">// Kiểu double</span>
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<hr>
+<h2 id="sec-15-template-non-type-parameter-tham-số-không-phải-kiểu-dữ-liệu-26">15. Template Non-Type Parameter (Tham số không phải kiểu dữ liệu)</h2>
+<ul class="md-list">
+<li><strong>Khái niệm:</strong> Ngoài tham số là kiểu dữ liệu (<code class="inline-code">typename</code> hoặc <code class="inline-code">class</code>), Template còn chấp nhận <strong>tham số không phải kiểu dữ liệu (Non-type parameter)</strong>.</li>
+<li>Tham số này là một biểu thức có giá trị được xác định ngay tại <strong>thời điểm biên dịch (Compile-time constant)</strong>.</li>
+</ul>
+<h3 id="sec-ví-dụ-về-mảng-tĩnh-tổng-quát-27">Ví dụ về Mảng tĩnh tổng quát</h3>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-16', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-16"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-kw">using</span> <span class="tok-kw">namespace</span> std;
+
+<span class="tok-comment">// size là một Non-type Template Parameter</span>
+<span class="tok-kw">template</span> &lt;<span class="tok-kw">class</span> T, <span class="tok-kw">int</span> size&gt;
+<span class="tok-kw">class</span> MyArray {
+    T data[size]; <span class="tok-comment">// Mảng có kích thước cố định tại compile-time</span>
+<span class="tok-kw">public</span>:
+    T&amp; <span class="tok-kw">operator</span>[](<span class="tok-kw">int</span> index)
+    {
+        <span class="tok-kw">return</span> data[index];
+    }
+};
+
+<span class="tok-kw">int</span> main() 
+{
+    MyArray&lt;<span class="tok-kw">int</span>, <span class="tok-num">20</span>&gt; obj; <span class="tok-comment">// Khai báo mảng kiểu int với 20 phần tử</span>
+    obj[<span class="tok-num">0</span>] = <span class="tok-num">100</span>;
+    <span class="tok-kw">int</span> value = obj[<span class="tok-num">0</span>];
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<hr>
+<h2 id="sec-16-template-chuyên-biệt-hóa-một-phần-partial-specialization-28">16. Template: Chuyên biệt hóa một phần (Partial Specialization)</h2>
+<ul class="md-list">
+<li><strong>Khái niệm:</strong> Trái ngược với Chuyên biệt hóa toàn phần (Full Specialization), <strong>Partial Specialization</strong> cho phép tạo ra một bản template mới bằng cách cố định <strong>một số</strong> tham số khuôn mẫu của template ban đầu.</li>
+<li><strong>Quy tắc quan trọng:</strong> Partial Specialization <strong>chỉ áp dụng cho Class Template</strong>, KHÔNG áp dụng cho Function Template!</li>
+<li>Khi một Class Template được khởi tạo, trình biên dịch sẽ ưu tiên chọn phiên bản chuyên biệt hóa phù hợp nhất (<strong>most suitable specialization</strong>).</li>
+</ul>
+<hr>
+<h2 id="sec-17-template-ví-dụ-về-partial-specialization-29">17. Template: Ví dụ về Partial Specialization</h2>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-17', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-17"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-kw">using</span> <span class="tok-kw">namespace</span> std;
+
+<span class="tok-comment">// 1. Template gốc (Primary Template)</span>
+<span class="tok-kw">template</span> &lt;<span class="tok-kw">class</span> T, <span class="tok-kw">class</span> U&gt;
+<span class="tok-kw">class</span> mypair {
+<span class="tok-kw">public</span>:
+    mypair() { cout &lt;&lt; "Primary Template\n"; }
+};
+
+<span class="tok-comment">// 2. Partial Specialization: Cố định tham số thứ hai là int</span>
+<span class="tok-kw">template</span> &lt;<span class="tok-kw">class</span> T&gt;
+<span class="tok-kw">class</span> mypair&lt;T, <span class="tok-kw">int</span>&gt; {
+<span class="tok-kw">public</span>:
+    mypair() { cout &lt;&lt; "Partial Specialization (U = <span class="tok-kw">int</span>)\n"; }
+};
+
+<span class="tok-kw">int</span> main() {
+    mypair&lt;<span class="tok-kw">double</span>, <span class="tok-kw">double</span>&gt; a; <span class="tok-comment">// Gọi Primary Template</span>
+    mypair&lt;<span class="tok-kw">double</span>, <span class="tok-kw">int</span>&gt; b;    <span class="tok-comment">// Gọi Partial Specialization</span>
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<hr>
+<h2 id="sec-18-template-chuyên-biệt-hóa-hàm-function-template-specialization-30">18. Template: Chuyên biệt hóa Hàm (Function Template Specialization)</h2>
+<ul class="md-list">
+<li>Như đã đề cập ở slide trước, <strong>Function Template chỉ hỗ trợ Chuyên biệt hóa toàn phần (Full Specialization)</strong>, không hỗ trợ chuyên biệt hóa một phần.</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-18', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-18"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-kw">using</span> <span class="tok-kw">namespace</span> std;
+
+<span class="tok-comment">// Function Template gốc</span>
+<span class="tok-kw">template</span> &lt;<span class="tok-kw">typename</span> T&gt;
+<span class="tok-kw">void</span> print(T val) {
+    cout &lt;&lt; "Gia tri chung: " &lt;&lt; val &lt;&lt; endl;
+}
+
+<span class="tok-comment">// Full Specialization cho kiểu char*</span>
+<span class="tok-kw">template</span> &lt;&gt;
+<span class="tok-kw">void</span> print&lt;<span class="tok-kw">const</span> char*&gt;(<span class="tok-kw">const</span> char* val) {
+    cout &lt;&lt; "Chuoi chuoi char*: " &lt;&lt; val &lt;&lt; endl;
+}
+
+<span class="tok-kw">int</span> main() {
+    print(<span class="tok-num">100</span>);           <span class="tok-comment">// Gọi template gốc</span>
+    print("Hello C++");   <span class="tok-comment">// Gọi phiên bản full specialization</span>
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<hr>
+<h2 id="sec-tổng-kết-31">Tổng kết</h2>
+<ol class="md-ol">
+<li><strong>Template</strong> giúp tối ưu hóa mã nguồn bằng việc viết code độc lập với kiểu dữ liệu (<strong>Generic Programming</strong>).</li>
+<li><strong>Function Template</strong> giúp giảm thiểu việc nạp chồng hàm thủ công.</li>
+<li><strong>Class Template</strong> giúp tạo ra các cấu trúc dữ liệu tổng quát (ví dụ: <code class="inline-code">vector</code>, <code class="inline-code">list</code>, <code class="inline-code">stack</code> trong C++ STL).</li>
+<li>Template hỗ trợ truyền <strong>Non-type Parameters</strong> (hằng số compile-time).</li>
+<li>Class Template hỗ trợ cả <strong>Full</strong> và <strong>Partial Specialization</strong>, trong khi Function Template chỉ hỗ trợ <strong>Full Specialization</strong>.</li>
+</ol>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chương 6: Trình điều khiển nối tiếp (Serial Drivers)</title>
+    <meta name="doc-title" content="Chương 6: Trình điều khiển nối tiếp (Serial Drivers)">
+    <meta name="doc-tag" content="ELDD">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">ELDD</span>
+                <span class="doc-read-time">⏱️ ~60 phút đọc (10,776 từ)</span>
+            </div>
+            <h1 class="doc-main-title">Chương 6: Trình điều khiển nối tiếp (Serial Drivers)</h1>
+        </header>
+        <article class="doc-body">
+<h1 id="sec-chương-6-trình-điều-khiển-nối-tiếp-serial-drivers-1">Chương 6: Trình điều khiển nối tiếp (Serial Drivers)</h1>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-1">Trong chương này
+
+• Kiến trúc phân tầng .................. 173
+• Trình điều khiển UART .................. 176
+• Trình điều khiển TTY .................. 192
+• Quy luật đường truyền (Line Disciplines)  ............. 194
+• Khảo sát mã nguồn .................. 205</code></pre></div>
+<p>Cổng nối tiếp (serial port) là một kênh truyền thông cơ bản được sử dụng bởi hàng loạt công nghệ và ứng dụng. Một chip gọi là <em>Bộ thu phát bất đồng bộ vạn năng</em> (Universal Asynchronous Receiver Transmitter - UART) thường được sử dụng để triển khai giao tiếp nối tiếp. Trên phần cứng tương thích PC, UART là một phần của chipset Super I/O, như được thể hiện trong Hình 6.1.</p>
+<p><strong>Hình 6.1. Sơ đồ kết nối của cổng nối tiếp PC.</strong></p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-2">           +-----------+
+           | Processor |
+           +-----------+
+                 ^
+                 |
+                 v
+           +--------------+
+           | North Bridge |
+           +--------------+
+                 ^
+                 |
+                 v
+           +--------------+
+           | South Bridge |
+           +--------------+
+                 |
+               LPC Bus
+                 |
+        +----------------+
+        |    Super I/O   |
+        +----------------+
+                 |
+               UART
+                 |
+        +----------------------+
+        | RS-232 Line Shifter |
+        +----------------------+
+                 |
+           +-------------+
+           | Serial Port |
+           +-------------+</code></pre></div>
+<p>Mặc dù các kênh truyền thông RS-232 là loại phần cứng nối tiếp phổ biến, hệ thống con nối tiếp (serial subsystem) của kernel được kiến trúc theo cách tổng quát để phục vụ các đối tượng sử dụng đa dạng. Bạn sẽ tiếp xúc với hệ thống con nối tiếp nếu bạn:</p>
+<ul class="md-list">
+<li>Chạy một phiên terminal qua liên kết nối tiếp RS-232</li>
+<li>Kết nối Internet thông qua modem quay số (dialup), di động (cellular), hoặc modem phần mềm</li>
+<li>Giao tiếp với các thiết bị như bộ điều khiển cảm ứng (touch controller), thẻ thông minh (smart card), chip Bluetooth, hoặc các thiết bị khóa hồng ngoại (Infrared dongle), vốn sử dụng phương thức truyền tải nối tiếp</li>
+<li>Mô phỏng cổng nối tiếp bằng bộ chuyển đổi USB sang nối tiếp (USB-to-serial)</li>
+<li>Giao tiếp qua liên kết RS-485, một biến thể đa điểm (multidrop) của RS-232 có phạm vi lớn hơn và khả năng chống nhiễu tốt hơn</li>
+</ul>
+<p>Trong chương này, chúng ta hãy cùng tìm hiểu cách kernel cấu trúc hệ thống con nối tiếp. Chúng ta sẽ sử dụng ví dụ về một chiếc điện thoại di động Linux để tìm hiểu về các trình điều khiển UART cấp thấp (low-level driver) và ví dụ về bộ điều khiển cảm ứng nối tiếp để khám phá các chi tiết triển khai của quy luật đường truyền (line discipline) cấp cao hơn.</p>
+<p>UART thường thấy trên PC là chip 16550 của National Semiconductor, hoặc các chip tương thích từ các nhà cung cấp khác, vì vậy bạn sẽ thấy các tài liệu tham khảo về &quot;UART loại 16550&quot; trong mã nguồn và tài liệu. Chip 8250 là tiền thân của 16550, do đó trình điều khiển Linux cho UART trên PC được đặt tên là <em>8250.c</em>.</p>
+<h2 id="sec-kiến-trúc-phân-tầng-layered-architecture-2">Kiến trúc phân tầng (Layered Architecture)</h2>
+<p>Như bạn vừa thấy, những người dùng của hệ thống con nối tiếp rất nhiều và khác nhau. Điều này đã thúc đẩy các nhà phát triển kernel cấu trúc một kiến trúc nối tiếp phân tầng bằng cách sử dụng các khối xây dựng sau:</p>
+<ul class="md-list">
+<li><strong>1.</strong> Các trình điều khiển cấp thấp (low-level driver) quan tâm đến các chi tiết bên trong của UART hoặc phần cứng nối tiếp cơ sở khác.</li>
+<li><strong>2.</strong> Một tầng trình điều khiển tty giao tiếp với trình điều khiển cấp thấp. Trình điều khiển tty cách ly các tầng cao hơn khỏi sự phức tạp của phần cứng.</li>
+<li><strong>3.</strong> Các kỷ luật đường truyền (line disciplines) &quot;xử lý&quot; (cook) dữ liệu được trao đổi với trình điều khiển tty. Line disciplines định hình hành vi của tầng nối tiếp và giúp tái sử dụng các tầng thấp hơn để hỗ trợ các công nghệ khác nhau.</li>
+</ul>
+<p>Để hỗ trợ việc triển khai trình điều khiển tùy chỉnh, hệ thống con nối tiếp cũng cung cấp các API cốt lõi (core API) nhằm tách biệt các điểm chung ra khỏi các tầng này.</p>
+<p>Hình 6.2 minh họa mối liên hệ giữa các tầng. N_TTY, N_IRDA, và N_PPP là các line discipline có thể cắm-vào (drop-in) giúp uốn nắn hệ thống con nối tiếp để lần lượt hỗ trợ các terminal, hồng ngoại (Infrared), và mạng quay số (dialup networking). Hình 6.3 ánh xạ hệ thống con nối tiếp tới các tệp mã nguồn kernel.</p>
+<p><strong>Hình 6.2. Mối liên hệ giữa các tầng trong hệ thống con nối tiếp.</strong></p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-3">                       /dev/ttySX        /dev/ircommX          ppp0
+                          ^                  ^                  ^
+                          |                  |                  |
++-------------------+   +------+          +------+          +------+
+|   TTY I/O Core    |---| N_TTY|----------|N_IRDA|----------|N_PPP |
++-------------------+   +------+          +------+          +------+
+         ^                                               Line Disciplines
+         |
+         v
++-------------+
+| TTY Driver  |
++-------------+
+       ^
+       |
+       v
++----------------------+
+| UART/Low-Level Driver|
++----------------------+
+       ^
+       |
+       v
++----------------------------+
+| Serial Port/Low-Level HW   |
++----------------------------+</code></pre></div>
+<p><strong>Hình 6.3. Các tầng nối tiếp được ánh xạ tới mã nguồn kernel.</strong></p>
+<p>[Xem hình ảnh kích thước đầy đủ]</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-4', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-4">------------------ Ứng dụng người dùng (Giao diện System Call) ------------------
+
+                +-----------------+          +-----------------+     |    +-------------------+
+                |     N_TTY       |          |     N_IRDA      |     |---&gt;|     tty_io.c      |
+                |    (n_tty.c)    |          |  (irtty_sir.c)  |     |    |    (Core Module)  |
+                +-----------------+          +-----------------+     |    +-------------------+
+                        ^
+                        |
+------------------------|-- Tầng Quy luật đường truyền (Line Discipline Layer) ----------------
+                        |
+                +-----------------+                                         
+                |  serial_core.c  |                                              +-----------------+  
+                +-----------------+                                              |  usb-serial.c   | 
+                        ^                       +--------------------------+     | (Core Module)   |
+                        |                       |  USB-Serial Converter    |&lt;---&gt;+-----------------+
+------------------------|------ Tầng TTY -------|          Driver          |----------
+                        |                       +--------------------------+
+                +-----------------+                              ^
+                |     8250.c      |                              |
+                +-----------------+                              |
+                        ^                                        |
+------------------------|--- Trình điều khiển cấp thấp (Low-Level driver) -------|-------------
+                        v                                        v
+          16550-type UART           Infrared            USB-Serial Converter
+                                                                 
+                
+
+------------------------------ Tầng vật lý (Physical Layer) --------------------------------</code></pre></div>
+<p>Để minh họa các ưu điểm của kiến trúc nối tiếp phân lớp (layered serial architecture), chúng ta hãy sử dụng một ví dụ. Giả sử bạn đang sử dụng bộ chuyển đổi USB sang cổng nối tiếp (USB-to-serial adapter) để có được khả năng giao tiếp nối tiếp trên một máy tính xách tay (laptop) vốn không có cổng serial. Một kịch bản khả thi là khi bạn đang gỡ lỗi (debugging) nhân hệ điều hành (kernel) trên một thiết bị nhúng đích (target embedded device) từ laptop chủ (host laptop) bằng cách sử dụng <code class="inline-code">kgdb</code> (kgdb được thảo luận trong Chương 21, &quot;Debugging Device Drivers&quot;), như được minh họa trong Hình 6.4.</p>
+<p><strong>Hình 6.4. Sử dụng bộ chuyển đổi USB sang serial.</strong></p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-5', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-5">[Host Laptop] --USB--&gt; [USB–UART Adapter] --UART--&gt; [Target Embedded Device]</code></pre></div>
+<p>Như được hiển thị trong Hình 6.3, trước tiên bạn cần một trình điều khiển tầng vật lý USB phù hợp (phương án tương đương USB của trình điều khiển UART) trên laptop chủ của bạn. Trình điều khiển này có mặt trong hệ thống con USB của nhân (kernel USB subsystem), <em>drivers/usb/.</em> Tiếp theo, bạn cần một trình điều khiển tty (tty driver) nằm phía trên tầng vật lý USB. Trình điều khiển <code class="inline-code">usbserial</code> (<em>drivers/usb/serial/usb-serial.c</em>) là tầng cốt lõi (core layer) thực thi một tty tổng quát (generic tty) thông qua các bộ chuyển đổi USB-serial. Trình điều khiển này, phối hợp với các phương thức tty đặc thù của thiết bị được đăng ký bởi trình điều khiển bộ chuyển đổi (<em>drivers/usb/serial/keyspan.c</em> nếu bạn đang sử dụng bộ chuyển đổi Keyspan chẳng hạn), tạo nên tầng tty (tty layer). Cuối cùng nhưng không kém phần quan trọng, bạn cần kỷ luật đường truyền N_TTY (N_TTY line discipline) để xử lý I/O của thiết bị đầu cuối (terminal I/O).</p>
+<p>Trình điều khiển tty cách ly kỷ luật đường truyền (line discipline) và các tầng cao hơn khỏi các chi tiết bên trong của USB. Trên thực tế, kỷ luật đường truyền vẫn nghĩ rằng nó đang chạy trên một UART thông thường. Sở dĩ như vậy là vì trình điều khiển tty kéo dữ liệu từ các <em>Khối Yêu Cầu USB</em> hay URBs (USB Request Blocks - được thảo luận trong Chương 11, &quot;Universal Serial Bus&quot;) và đóng gói nó theo định dạng mà kỷ luật đường truyền N_TTY mong đợi. Do đó, kiến trúc phân lớp giúp cho việc triển khai trở nên đơn giản hơn—tất cả các khối từ kỷ luật đường truyền trở lên đều có thể được tái sử dụng mà không cần thay đổi.</p>
+<p>Ví dụ trước sử dụng một trình điều khiển tty đặc thù theo công nghệ (technology-specific tty driver) và một kỷ luật đường truyền tổng quát (generic line discipline). Cách sử dụng ngược lại cũng rất phổ biến. Ngăn xếp Hồng ngoại (Infrared stack), được thảo luận trong Chương 16, &quot;Linux Without Wires,&quot; sử dụng một trình điều khiển tty tổng quát và một kỷ luật đường truyền đặc thù theo công nghệ có tên là <code class="inline-code">N_IRDA</code>.</p>
+<p>Như bạn có thể nhận thấy trong Hình 6.2 và Hình 6.3, mặc dù các trình điều khiển UART là các trình điều khiển ký tự (char drivers), chúng không trực tiếp lộ ra các giao diện (expose interfaces) cho các lời gọi hệ thống của nhân (kernel system calls) giống như các trình điều khiển ký tự thông thường mà chúng ta đã thấy ở chương trước. Thay vào đó, các trình điều khiển UART (giống như các trình điều khiển bàn phím được thảo luận trong chương tiếp theo) phục vụ một tầng nhân khác, đó là tầng tty (tty layer). Các lời gọi hệ thống I/O (I/O system calls) bắt đầu hành trình của chúng ở phía trên các kỷ luật đường truyền cấp cao (top-level line disciplines) và cuối cùng lan truyền xuống các trình điều khiển UART thông qua tầng tty.</p>
+<p>Trong phần còn lại của chương này, chúng ta hãy cùng xem xét kỹ hơn các thành phần trình điều khiển khác nhau của tầng nối tiếp (serial layer). Chúng ta bắt đầu từ đáy của ngăn xếp nối tiếp (serial stack) với các trình điều khiển UART mức thấp (low-level UART drivers), chuyển sang các trình điều khiển tty mức trung (middle-level tty drivers), và sau đó tiến đến các trình điều khiển kỷ luật đường truyền mức cao (top-level line discipline drivers).</p>
+<p>Các trình điều khiển UART xoay quanh ba cấu trúc dữ liệu chính. Cả ba đều được định nghĩa trong <em>include/linux/serial_core.h</em> :</p>
+<p>Cấu trúc trình điều khiển trên mỗi UART (per-UART driver structure), <code class="inline-code">struct uart_driver</code> : <strong>1.</strong></p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-6', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-6">struct uart_driver {
+ struct module *owner; /* Module sở hữu cấu trúc này */
+ const char *driver_name; /* Tên */
+ const char *dev_name; /* Tên nút /dev như ttyS */
+ /* ... */
+ int major; /* Số Major */
+ int minor; /* Số Minor */
+ /* ... */
+ struct tty_driver *tty_driver; /* Trình điều khiển tty */
+};</code></pre></div>
+<p>Các chú thích tương ứng với mỗi trường (field) giải thích ngữ nghĩa của chúng. Trường <code class="inline-code">owner</code> mang lại các lợi ích tương tự như đã được thảo luận trong chương trước đối với cấu trúc <code class="inline-code">file_operations</code>.</p>
+<p><code class="inline-code">struct uart_port</code> . Một thể hiện (instance) của cấu trúc này tồn tại cho mỗi cổng do trình điều khiển UART sở hữu: <strong>2.</strong></p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-7', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-7">struct uart_port {
+ spinlock_t lock; /* Khóa cổng */
+ unsigned int iobase; /* in/out[bwl]*/
+ unsigned char __iomem *membase; /* read/write[bwl]*/
+ unsigned int irq; /* Số ngắt irq */
+ unsigned int uartclk; /* Xung nhịp UART cơ sở */
+ unsigned char fifosize; /* Kích thước FIFO phát (tx fifo size) */
+ unsigned char x_char; /* Điều khiển luồng xon/xoff */
+ /* ... */
+};</code></pre></div>
+<p><code class="inline-code">struct uart_ops</code> . Đây là một tập siêu (superset) của các điểm nhập (entry points) mà mỗi trình điều khiển UART phải hỗ trợ và mô tả các thao tác có thể thực hiện trên phần cứng vật lý. Các phương thức trong cấu trúc này được gọi bởi tầng tty: <strong>3.</strong></p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-8', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-8">struct uart_ops {
+ uint (*tx_empty)(struct uart_port *); /* TX FIFO có trống không? */
+ void (*set_mctrl)(struct uart_port *,
+ unsigned int mctrl); /* Thiết lập tham số điều khiển modem */
+ uint (*get_mctrl)(struct uart_port *); /* Lấy tham số điều khiển modem */
+ void (*stop_tx)(struct uart_port *); /* Dừng truyền */
+ void (*start_tx)(struct uart_port *); /* Bắt đầu truyền */
+ /* ... */
+ void (*shutdown)(struct uart_port *); /* Vô hiệu hóa cổng */</code></pre></div>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-9', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-9"> void (*set_termios)(struct uart_port *,
+ struct termios *new,
+ struct termios *old); /* Thiết lập tham số giao diện terminal */
+ /* ... */
+ void (*config_port)(struct uart_port *,
+ int); /* Cấu hình cổng UART */
+ /* ... */
+};</code></pre></div>
+<p>Có hai bước quan trọng mà một UART driver (trình điều khiển UART) phải thực hiện để liên kết chính nó với kernel (nhân hệ điều hành): <strong>1.</strong></p>
+<p>Đăng ký với serial core (lõi serial) bằng cách gọi</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-10', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-10">uart_register_driver(<span class="tok-kw">struct</span> uart_driver *);</code></pre></div>
+<p><strong>2.</strong> Gọi hàm <code class="inline-code">uart_add_one_port(struct uart_driver <em> , struct uart_port </em>)</code> để đăng ký từng port (cổng) riêng lẻ mà nó hỗ trợ. Nếu phần cứng serial của bạn hỗ trợ hotplug (cắm nóng), các port sẽ được đăng ký với core từ điểm vào (entry point) dùng để dò tìm sự hiện diện của thiết bị. Hãy xem trình điều khiển CardBus Modem trong Liệt kê 10.4 ở Chương 10, &quot;Peripheral Component Interconnect,&quot; để có ví dụ về trường hợp thiết bị serial được cắm nóng. Lưu ý rằng một số trình điều khiển sử dụng hàm đăng ký bao bọc <code class="inline-code">serial8250_register_port(struct uart_port *)</code>, hàm này sẽ gọi nội bộ <code class="inline-code">uart_add_one_port()</code>.</p>
+<p>Các cấu trúc dữ liệu (data structures) và hàm đăng ký này cấu thành nên mẫu số chung tối thiểu có mặt ở tất cả các UART driver. Được trang bị các cấu trúc và hàm này, chúng ta hãy cùng phát triển một UART driver mẫu.</p>
+<h2 id="sec-ví-dụ-về-thiết-bị-điện-thoại-di-động-3">Ví dụ về Thiết bị: Điện thoại Di động</h2>
+<p>Hãy xem xét một chiếc điện thoại di động chạy Linux được xây dựng dựa trên một <em>System-on-Chip</em> (SoC) nhúng. SoC này có hai UART tích hợp sẵn, nhưng như được hiển thị trong Hình 6.5, cả hai đều đã được sử dụng hết: một để giao tiếp với cellular modem (modem di động), và cái còn lại để giao tiếp với một Bluetooth chipset (chipset Bluetooth). Vì không có UART nào rảnh rỗi cho mục đích gỡ lỗi (debug), chiếc điện thoại này sử dụng hai chip chuyển đổi USB sang serial (USB-to-serial converter): một chip để cung cấp một terminal gỡ lỗi cho máy tính host (PC host), và chip còn lại để lấy một port dự phòng. Các bộ chuyển đổi USB sang serial, như bạn đã thấy ở phần trước của chương này, cho phép bạn kết nối các thiết bị serial với PC của mình thông qua USB. Chúng ta sẽ thảo luận nhiều hơn về các bộ chuyển đổi USB sang serial trong Chương 11.</p>
+<p><strong>Hình 6.5. Các port USB_UART trên một điện thoại di động Linux.</strong></p>
+<p>[Xem hình ảnh kích thước đầy đủ]</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-11', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-11">                            Linux Cell Phone
+     --------------------------------------------------------------------------|
+     |                                                                         |          
+     |   +----------+       UART1                        /dev/ttyUU1           |
+     |   |GSM/GPRS  |&lt;------------------------------.        ^                 |
+     |   +----------+                               |        |                 |
+     |                                              |        |                 |
+     |   +-------------+        UART3          +-----------------------+       |
+     |   | Embedded SoC|&lt;---------------------&gt;|         CPLD          |       |
+     |   +-------------+        UART4          +-----------------------+       |
+     |                                              ^            ^             |
+     |   +----------+       UART2                   | Serial     | Serial      |
+     |   |Bluetooth |&lt;------------------------------'            |             |
+     |   +----------+                                            |             |
+     |                                              +-----------------------+  |
+     |                                              | USB‑to‑Serial chip     |  |
+     |                              USB &lt;----------&gt;|                       |  |
+     |                                              +-----------------------+  |
+     |                                              +-----------------------+  |
+     |                                              | USB‑to‑Serial chip     |  |
+     |                              USB &lt;----------&gt;|                       |  |
+     |                                              +-----------------------+  |
+     |                                      /dev/ttyUU0                     |  |
+     ---------------------------------------------------------------------------
+                                          |
+                                          |
+                                     /dev/ttyUSB0
+                                          |
+                                   +---------------+
+                                   | Host Laptop   |
+                                   +---------------+</code></pre></div>
+<p>Các đầu serial của hai chip chuyển đổi USB sang serial được kết nối với SoC thông qua một <em>Complex Programmable Logic Device</em> hay CPLD (xem mục &quot;CPLD/FPGA&quot; trong Chương 18, &quot;Nhúng Linux&quot;). CPLD tạo ra hai UART ảo (hoặc USB_UART) bằng cách cung cấp một giao diện gồm ba thanh ghi để truy cập vào mỗi chip chuyển đổi USB sang serial, như được hiển thị trong Bảng 6.1: một thanh ghi trạng thái (status register), một thanh ghi đọc dữ liệu (read-data register), và một thanh ghi ghi dữ liệu (write-data register). Để ghi một ký tự vào một USB_UART, hãy lặp trên một bit trong thanh ghi trạng thái—bit này sẽ được xóa (clear) khi có khoảng trống trong bộ nhớ <em>first-in first-out</em> (FIFO) truyền nội bộ của chip—và sau đó ghi byte đó vào thanh ghi ghi dữ liệu. Để đọc một ký tự, hãy đợi cho đến khi một bit được chỉ định trong thanh ghi trạng thái cho biết sự hiện diện của dữ liệu trong FIFO nhận và sau đó đọc từ thanh ghi đọc dữ liệu.</p>
+<h4 id="sec-uu_status_register-4">UU\_STATUS\_REGISTER</h4>
+<p>Các bit dùng để kiểm tra xem FIFO truyền (transmit FIFO) có đầy hay FIFO nhận (receive FIFO) có trống hay không 0x0</p>
+<p>UU\_READ\_DATA\_REGISTER</p>
+<p>Đọc một ký tự từ USB\_UART</p>
+<p>0x1</p>
+<p>UU\_WRITE\_DATA\_REGISTER</p>
+<p>Ghi một ký tự vào USB\_UART 0x2</p>
+<p><strong>Bảng 6.1. Bố cục thanh ghi của USB\_UART</strong></p>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Tên thanh ghi</th><th>Mô tả</th><th>Độ lệch (Offset) từ USB_UART</th></tr></thead><tbody><tr><td></td><td></td><td>Vùng nhớ cơ sở (Memory Base)</td></tr></tbody></table></div>
+<p>Ở phía PC, hãy sử dụng driver <em>usbserial</em> thích hợp của Linux (ví dụ: <em>drivers/usb/serial/ftdi\_sio.c</em> nếu bạn đang sử dụng chip FT232AM trên điện thoại di động) để tạo và quản lý các node thiết bị <em>/dev/ttyUSBX</em> tương ứng với các cổng USB-serial. Bạn có thể chạy các trình giả lập terminal (terminal emulator) như <em>minicom</em> thông qua một trong các node thiết bị này để lấy console hoặc terminal gỡ lỗi (debug terminal) từ điện thoại di động. Ở phía điện thoại di động, chúng ta phải triển khai một UART driver cho USB\_UART. Driver này tạo và quản lý các node <em>/dev/ttyUUX</em> chịu trách nhiệm giao tiếp ở phía thiết bị của liên kết (link).</p>
+<p>Điện thoại di động được hiển thị trong Hình 6.5 có thể đóng vai trò là một cổng thông minh (intelligent gateway) cho các thiết bị Bluetooth — kết nối với mạng GSM và từ đó kết nối với Internet. Ví dụ, điện thoại có thể chuyển tiếp dữ liệu từ thiết bị theo dõi huyết áp Bluetooth của bạn tới máy chủ của nhà cung cấp dịch vụ y tế trên Internet. Hoặc nó có thể cảnh báo bác sĩ nếu phát hiện ra sự cố trong quá trình giao tiếp với thiết bị theo dõi nhịp tim hỗ trợ Bluetooth của bạn. Thiết bị phát MP3 Bluetooth được sử dụng trong Chương 13, &quot;Driver Âm thanh&quot; (Audio Drivers), và hộp chia thuốc Bluetooth được sử dụng trong Chương 16 cũng là những ví dụ về các thiết bị có thể sử dụng điện thoại di động Linux để hỗ trợ kết nối Internet.</p>
+<p>Liệt kê 6.1 triển khai USB\_UART driver. Nó được triển khai như một <em>platform driver</em>. Platform là một pseudo-bus (giả bu-sơ) thường được sử dụng để liên kết các thiết bị gọn nhẹ tích hợp trong SoC với Linux device model (mô hình thiết bị Linux). Một platform bao gồm:</p>
+<p>Một platform device (thiết bị nền tảng). Mã thiết lập dành riêng cho kiến trúc (architecture-specific setup code) sẽ thêm platform device bằng cách sử dụng <code class="inline-code">platform_device_register()</code> hoặc phiên bản đơn giản hơn của nó là <code class="inline-code">platform_device_register_simple()</code>. Bạn cũng có thể đăng ký nhiều platform device cùng lúc bằng cách sử dụng <code class="inline-code">platform_add_devices()</code>. Cấu trúc <code class="inline-code">platform_device</code> được định nghĩa trong <em>include/linux/platform\_device.h</em> đại diện cho một platform device: <strong>1.</strong></p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-12', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-12">struct platform_device {
+ const char *name; /* Tên thiết bị */
+ u32 id; /* Sử dụng trường này để đăng ký nhiều 
+ thể hiện (instance) của một platform device. Trong
+ ví dụ này, hai USB_UART có các ID khác nhau. */
+ struct device dev; /* Chứa phương thức release() và
+ dữ liệu platform */
+ /* ... */
+};</code></pre></div>
+<p>Một platform driver. Platform driver tự đăng ký vào hệ thống platform bằng cách sử dụng <code class="inline-code">platform_driver_register()</code>. Cấu trúc <code class="inline-code">platform_driver</code>, cũng được định nghĩa trong <em>include/linux/platform\_device.h</em>, đại diện cho một platform driver: <strong>2.</strong></p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-13', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-13">struct platform_driver {
+ int (*probe)(struct platform_device *); /* Phương thức probe */
+ int (*remove)(struct platform_device *);/* Phương thức remove */
+ /* ... */
+ /* Trường name trong cấu trúc sau phải khớp
+ với trường name trong cấu trúc platform_device
+ tương ứng */
+ struct device_driver driver;
+};</code></pre></div>
+<p>Xem <em>Documentation/driver-model/platform.txt</em> để biết thêm chi tiết về platform device và driver. Để đơn giản, driver mẫu của chúng ta đăng ký cả platform device lẫn platform driver.</p>
+<p>Trong quá trình khởi tạo (initialization), USB\_UART driver trước tiên đăng ký chính nó với serial core bằng cách sử dụng <code class="inline-code">uart_register_driver()</code>. Khi hoàn tất, bạn sẽ thấy một dòng mới bắt đầu bằng <code class="inline-code">usb_uart</code> trong <em>/proc/tty/drivers</em>. Tiếp theo, driver đăng ký hai platform device (mỗi cổng một USB\_UART) bằng cách sử dụng <code class="inline-code">platform_device_register_simple()</code>. Như đã đề cập trước đó, việc đăng ký platform device thường được thực hiện trong quá trình thiết lập bo mạch khi khởi động (boot-time board setup). Sau đó, driver đăng ký các điểm vào (entry point) của platform driver (<code class="inline-code">probe()</code>, <code class="inline-code">remove()</code>, <code class="inline-code">suspend()</code>, và <code class="inline-code">resume()</code>) bằng cách sử dụng <code class="inline-code">platform_driver_register()</code>. USB\_UART platform driver liên kết với cả hai platform device trên và có tên trùng khớp (<code class="inline-code">usb_uart</code>). Sau bước này, bạn sẽ thấy hai thư mục mới xuất hiện trong sysfs, mỗi thư mục tương ứng với một cổng USB\_UART: <em>/sys/devices/platform/usb\_uart.0/</em> và <em>/sys/devices/platform/usb\_uart.1/</em>.</p>
+<p>Vì Linux device layer (tầng thiết bị Linux) hiện phát hiện ra một platform driver khớp với tên của các USB\_UART platform device đã đăng ký, nên nó sẽ gọi điểm vào <code class="inline-code">probe()</code>[1] (<code class="inline-code">usb_uart_probe()</code>) thuộc về platform driver, mỗi lần cho một USB\_UART. Điểm vào probe thêm cổng USB\_UART tương ứng bằng cách sử dụng <code class="inline-code">uart_add_one_port()</code>. Thao tác này kích hoạt việc gọi điểm vào <code class="inline-code">config_port()</code> (một phần của cấu trúc <code class="inline-code">uart_ops</code> đã thảo luận trước đó), dùng để yêu cầu (claim) và ánh xạ (map) vùng nhớ thanh ghi của USB\_UART. Nếu cả hai cổng USB\_UART được thêm thành công, serial core sẽ phát ra các thông điệp kernel sau:</p>
+<p>[1] Các platform device như vậy thường không thể tháo lắp nóng (hotplugged). Ngữ nghĩa gọi của phương thức <code class="inline-code">probe()</code> này khác với những gì bạn sẽ tìm hiểu trong các chương sau đối với các thiết bị có thể tháo lắp nóng như PCMCIA, PCI và USB, nhưng cấu trúc tương tự của các điểm vào driver giúp Linux device model có cái nhìn đồng nhất và nhất quán đối với tất cả các thiết bị.</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-14', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-14">ttyUU0 tại MMIO 0xe8000000 (irq = 3) là một USB_UART
+ttyUU1 tại MMIO 0xe9000000 (irq = 4) là một USB_UART</code></pre></div>
+<p>Tuy nhiên, việc yêu cầu ngắt (claiming the IRQ) được hoãn lại cho đến khi một ứng dụng mở cổng USB\_UART. Ngắt (IRQ) sẽ được giải phóng khi ứng dụng đóng USB\_UART. Bảng 6.2 mô tả chi tiết đường dẫn mã nguồn (code path) của trình điều khiển (driver) để yêu cầu và giải phóng các vùng nhớ (memory region) cũng như ngắt (IRQ).</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-15', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-15">Module Insert
+usb_uart_init()
+uart_register_driver()
+usb_uart_probe()
+uart_add_one_port()
+usb_uart_config_port()
+request_mem_region()
+Module Unload
+usb_uart_exit()
+usb_unregister_driver()
+usb_uart_remove()
+uart_remove_one_port()
+usb_uart_release_port()
+release_mem_region()
+Open /dev/ttyUUX
+usb_uart_startup()
+request_irq()
+Close /dev/ttyUUX
+usb_uart_shutdown()
+free_irq()
+Bảng 6.2.
+Yêu cầu
+   và
+ Giải phóng
+ Tài nguyên
+ Bộ nhớ
+ và IRQ</code></pre></div>
+<p>Trong đường dẫn truyền dữ liệu (transmit path), driver thu thập dữ liệu đi ra (egress data) từ bộ đệm vòng (circular buffer) liên kết với cổng UART. Dữ liệu nằm trong <code class="inline-code">port ➔ info ➔ xmit.buf[port ➔ info ➔ xmit.tail]</code> như đã thể hiện rõ từ điểm nhập (entry point) <code class="inline-code">start_tx()</code> của UART driver, cụ thể là hàm <code class="inline-code">usb_uart_start_tx()</code>.</p>
+<p>Trong đường dẫn nhận dữ liệu (receive path), driver đẩy dữ liệu thu thập được từ USB\_UART sang TTY driver tương ứng bằng cách sử dụng <code class="inline-code">tty_insert_flip_char()</code> và <code class="inline-code">tty_flip_buffer_push()</code>. Quá trình này được thực hiện trong trình xử lý ngắt nhận (receive interrupt handler), hàm <code class="inline-code">usb_uart_rxint()</code>. Hãy xem lại hàm này sau khi đọc phần tiếp theo, &quot;Trình điều khiển TTY (TTY Drivers).&quot;</p>
+<p>Liệt kê 6.1 sử dụng các chú thích (comment) để giải thích mục đích của các điểm nhập (entry point) trong driver và hoạt động của chúng. Nó bỏ qua một số điểm nhập trong cấu trúc <code class="inline-code">uart_ops</code> để lược bớt các chi tiết phụ.</p>
+<h4 id="sec-liệt-kê-61-trình-điều-khiển-usb_uart-cho-điện-thoại-linux-5">Liệt kê 6.1. Trình điều khiển USB\_UART cho Điện thoại Linux</h4>
+<h2 id="sec-include-linuxconsoleh-6">include &lt;linux/console.h&gt;</h2>
+<h2 id="sec-include-linuxplatform_deviceh-7">include &lt;linux/platform_device.h&gt;</h2>
+<h2 id="sec-include-linuxttyh-8">include &lt;linux/tty.h&gt;</h2>
+<h2 id="sec-include-linuxtty_fliph-9">include &lt;linux/tty_flip.h&gt;</h2>
+<h2 id="sec-include-linuxserial_coreh-10">include &lt;linux/serial_core.h&gt;</h2>
+<h2 id="sec-include-linuxserialh-11">include &lt;linux/serial.h&gt;</h2>
+<h2 id="sec-include-asmirqh-12">include &lt;asm/irq.h&gt;</h2>
+<h2 id="sec-include-asmioh-13">include &lt;asm/io.h&gt;</h2>
+<h2 id="sec-define-usb_uart_major-200-bạn-phải-đăng-ký-số-major-này-14">define USB_UART_MAJOR 200 / Bạn phải đăng ký số major này /</h2>
+<h2 id="sec-define-usb_uart_minor_start-70-bắt-đầu-đánh-số-minor-từ-đây-15">define USB_UART_MINOR_START 70 / Bắt đầu đánh số minor từ đây /</h2>
+<h2 id="sec-define-usb_uart_ports-2-điện-thoại-có-2-cổng-usb_uart-16">define USB_UART_PORTS 2 / Điện thoại có 2 cổng USB_UART /</h2>
+<h2 id="sec-define-port_usb_uart-30-kiểu-uart-thêm-giá-trị-này-vào-17">define PORT_USB_UART 30 / Kiểu UART. Thêm giá trị này vào</h2>
+<p>include/linux/serial_core.h */</p>
+<p>/* Mỗi USB_UART có một tập thanh ghi 3 byte bao gồm</p>
+<p>UU_STATUS_REGISTER tại offset 0, UU_READ_DATA_REGISTER tại</p>
+<p>offset 1, và UU_WRITE_DATA_REGISTER tại offset 2 như hiển thị</p>
+<p>trong Bảng 6.1 */</p>
+<h2 id="sec-define-usb_uart1_base-0xe8000000-địa-chỉ-cơ-sở-bộ-nhớ-cho-usb_uart1-18">define USB_UART1_BASE 0xe8000000 / Địa chỉ cơ sở bộ nhớ cho USB_UART1 /</h2>
+<h2 id="sec-define-usb_uart2_base-0xe9000000-địa-chỉ-cơ-sở-bộ-nhớ-cho-usb_uart2-19">define USB_UART2_BASE 0xe9000000 / Địa chỉ cơ sở bộ nhớ cho USB_UART2 /</h2>
+<h2 id="sec-define-usb_uart_register_space-0x3-20">define USB_UART_REGISTER_SPACE 0x3</h2>
+<p>/<em> Ngữ nghĩa của các bit trong thanh ghi trạng thái </em>/</p>
+<h2 id="sec-define-usb_uart_tx_full-0x20-tx-fifo-đã-đầy-21">define USB_UART_TX_FULL 0x20 / TX FIFO đã đầy /</h2>
+<h2 id="sec-define-usb_uart_rx_empty-0x10-tx-fifo-đang-trống-22">define USB_UART_RX_EMPTY 0x10 / TX FIFO đang trống /</h2>
+<h2 id="sec-define-usb_uart_status-0x0f-lỗi-parityframeoverrun-23">define USB_UART_STATUS 0x0F / Lỗi Parity/frame/overrun? /</h2>
+<h2 id="sec-define-usb_uart1_irq-3-ngắt-irq-của-usb_uart1-24">define USB_UART1_IRQ 3 / Ngắt IRQ của USB_UART1 /</h2>
+<h2 id="sec-define-usb_uart2_irq-4-ngắt-irq-của-usb_uart2-25">define USB_UART2_IRQ 4 / Ngắt IRQ của USB_UART2 /</h2>
+<h2 id="sec-define-usb_uart_fifo_size-32-kích-thước-fifo-26">define USB_UART_FIFO_SIZE 32 / Kích thước FIFO /</h2>
+<h2 id="sec-define-usb_uart_clk_freq-16000000-27">define USB_UART_CLK_FREQ 16000000</h2>
+<p>static struct uart_port usb_uart_port[]; /<em> Được định nghĩa sau </em>/</p>
+<p>/<em> Ghi một ký tự vào cổng USB_UART </em>/</p>
+<p>static void</p>
+<p>usb_uart_putc(struct uart_port *port, unsigned char c)</p>
+<p>{</p>
+<p>/* Chờ cho đến khi có không gian trống trong TX FIFO của USB_UART.</p>
+<p>Nhận biết điều này bằng cách quan sát bit USB_UART_TX_FULL trong</p>
+<p>thanh ghi trạng thái */</p>
+<p>while (__raw_readb(port ➔ membase) &amp; USB_UART_TX_FULL);</p>
+<p>/<em> Ghi ký tự vào cổng dữ liệu </em>/</p>
+<p>__raw_writeb(c, (port ➔ membase+1));</p>
+<p>}</p>
+<p>/<em> Đọc một ký tự từ USB_UART </em>/</p>
+<p>static unsigned char</p>
+<p>usb_uart_getc(struct uart_port *port)</p>
+<p>{</p>
+<p>/<em> Chờ cho đến khi có sẵn dữ liệu trong RX_FIFO </em>/</p>
+<p>while (__raw_readb(port ➔ membase) &amp; USB_UART_RX_EMPTY);</p>
+<p>/<em> Lấy dữ liệu </em>/</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-16', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-16"></code></pre></div>
+<p>return(__raw_readb(port ➔ membase+2));</p>
+<p>}</p>
+<p>/<em> Lấy trạng thái của USB_UART </em>/</p>
+<p>static unsigned char</p>
+<p>usb_uart_status(struct uart_port *port)</p>
+<p>{</p>
+<p>return(__raw_readb(port ➔ membase) &amp; USB_UART_STATUS);</p>
+<p>}</p>
+<p>/*</p>
+<ul class="md-list">
+<li>Yêu cầu vùng nhớ (memory region) gắn với cổng USB_UART. Được gọi</li>
+<li>khi driver thêm một cổng USB_UART thông qua hàm uart_add_one_port().</li>
+</ul>
+<p>*/</p>
+<p>static int</p>
+<p>usb_uart_request_port(struct uart_port *port)</p>
+<p>{</p>
+<p>if (!request_mem_region(port ➔ mapbase, USB_UART_REGISTER_SPACE,</p>
+<p>&quot;usb_uart&quot;)) {</p>
+<p>return -EBUSY;</p>
+<p>}</p>
+<p>return 0;</p>
+<p>}</p>
+<p>/* Giải phóng vùng nhớ gắn với cổng USB_UART.</p>
+<ul class="md-list">
+<li>Được gọi khi driver gỡ bỏ một cổng USB_UART thông qua</li>
+<li>hàm uart_remove_one_port().</li>
+</ul>
+<p>*/</p>
+<p>static void</p>
+<p>usb_uart_release_port(struct uart_port *port)</p>
+<p>{</p>
+<p>release_mem_region(port ➔ mapbase, USB_UART_REGISTER_SPACE);</p>
+<p>}</p>
+<p>/*</p>
+<ul class="md-list">
+<li>Cấu hình USB_UART. Được gọi khi driver thêm một cổng USB_UART.</li>
+</ul>
+<p>*/</p>
+<p>static void</p>
+<p>usb_uart_config_port(struct uart_port *port, int flags)</p>
+<p>{</p>
+<p>if (flags &amp; UART_CONFIG_TYPE &amp;&amp; usb_uart_request_port(port) == 0)</p>
+<p>{</p>
+<p>port ➔ type = PORT_USB_UART;</p>
+<p>}</p>
+<p>}</p>
+<p>/<em> Trình xử lý ngắt nhận dữ liệu (Receive interrupt handler) </em>/</p>
+<p>static irqreturn_t</p>
+<p>usb_uart_rxint(int irq, void *dev_id)</p>
+<p>{</p>
+<p>struct uart_port <em>port = (struct uart_port </em>) dev_id;</p>
+<p>struct tty_struct *tty = port ➔ info ➔ tty;</p>
+<p>unsigned int status, data;</p>
+<p>/<em> ... </em>/</p>
+<p>do {</p>
+<p>/<em> ... </em>/</p>
+<p>/<em> Đọc dữ liệu </em>/</p>
+<p>data = usb_uart_getc(port);</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-17', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-17"></code></pre></div>
+<p>/<em> Normal, overrun, parity, frame error? </em>/</p>
+<p>status = usb_uart_status(port);</p>
+<p>/<em> Dispatch to the tty layer </em>/</p>
+<p>tty_insert_flip_char(tty, data, status);</p>
+<p>/<em> ... </em>/</p>
+<p>} while (more_chars_to_be_read()); /<em> More chars </em>/</p>
+<p>/<em> ... </em>/</p>
+<p>tty_flip_buffer_push(tty);</p>
+<p>return IRQ_HANDLED;</p>
+<p>}</p>
+<p>/<em> Được gọi khi một ứng dụng mở một USB_UART </em>/</p>
+<p>static int</p>
+<p>usb_uart_startup(struct uart_port *port)</p>
+<p>{</p>
+<p>int retval = 0;</p>
+<p>/<em> ... </em>/</p>
+<p>/<em> Yêu cầu IRQ (Request IRQ) </em>/</p>
+<p>if ((retval = request_irq(port ➔ irq, usb_uart_rxint, 0,</p>
+<p>&quot;usb_uart&quot;, (void *)port))) {</p>
+<p>return retval;</p>
+<p>}</p>
+<p>/<em> ... </em>/</p>
+<p>return retval;</p>
+<p>}</p>
+<p>/<em> Được gọi khi một ứng dụng đóng một USB_UART </em>/</p>
+<p>static void</p>
+<p>usb_uart_shutdown(struct uart_port *port)</p>
+<p>{</p>
+<p>/<em> ... </em>/</p>
+<p>/<em> Giải phóng IRQ (Free IRQ) </em>/</p>
+<p>free_irq(port ➔ irq, port);</p>
+<p>/* Vô hiệu hóa ngắt (Interrupt) bằng cách ghi vào các thanh ghi</p>
+<p>thích hợp */</p>
+<p>/<em> ... </em>/</p>
+<p>}</p>
+<p>/<em> Đặt loại UART thành USB_UART </em>/</p>
+<p>static const char *</p>
+<p>usb_uart_type(struct uart_port *port)</p>
+<p>{</p>
+<p>return port ➔ type == PORT_USB_UART ? &quot;USB_UART&quot; : NULL;</p>
+<p>}</p>
+<p>/<em> Bắt đầu truyền các byte dữ liệu </em>/</p>
+<p>static void</p>
+<p>usb_uart_start_tx(struct uart_port *port)</p>
+<p>{</p>
+<p>while (1) {</p>
+<p>/* Lấy dữ liệu từ bộ đệm vòng (circular buffer) của UART và</p>
+<p>ghi nó vào thanh ghi WRITE_DATA của USB_UART */</p>
+<p>usb_uart_putc(port,</p>
+<p>port ➔ info ➔ xmit.buf[port ➔ info ➔ xmit.tail]);</p>
+<p>/<em> Điều chỉnh con trỏ cuối (tail) của bộ đệm UART </em>/</p>
+<p>port ➔ info ➔ xmit.tail = (port ➔ info ➔ xmit.tail + 1) &amp;</p>
+<p>(UART_XMIT_SIZE - 1);</p>
+<p>/<em> Thống kê </em>/</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-18', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-18"></code></pre></div>
+<p>port ➔ icount.tx++;</p>
+<p>/<em> Kết thúc nếu không còn dữ liệu trong bộ đệm UART </em>/</p>
+<p>if (uart_circ_empty(&amp;port ➔ info ➔ xmit)) break;</p>
+<p>}</p>
+<p>/<em> ... </em>/</p>
+<p>}</p>
+<p>/<em> Cấu trúc các thao tác UART (UART operations) </em>/</p>
+<p>static struct uart_ops usb_uart_ops = {</p>
+<p>.start_tx = usb_uart_start_tx, /<em> Bắt đầu truyền </em>/</p>
+<p>.startup = usb_uart_startup, /<em> Ứng dụng mở USB_UART </em>/</p>
+<p>.shutdown = usb_uart_shutdown, /<em> Ứng dụng đóng USB_UART </em>/</p>
+<p>.type = usb_uart_type, /<em> Đặt loại UART </em>/</p>
+<p>.config_port = usb_uart_config_port, /* Cấu hình khi trình điều khiển</p>
+<p>thêm một cổng USB_UART */</p>
+<p>.request_port = usb_uart_request_port,/* Yêu cầu cấp phát tài nguyên</p>
+<p>liên quan đến cổng</p>
+<p>USB_UART */</p>
+<p>.release_port = usb_uart_release_port,/* Giải phóng tài nguyên</p>
+<p>liên quan đến cổng</p>
+<p>USB_UART */</p>
+<h2 id="sec-if-0-để-trống-chưa-triển-khai-cho-usb_uart-28">if 0 / Để trống (chưa triển khai) cho USB_UART /</h2>
+<p>.tx_empty = usb_uart_tx_empty, /<em> Bộ phát có bận không? </em>/</p>
+<p>.set_mctrl = usb_uart_set_mctrl, /<em> Đặt điều khiển modem </em>/</p>
+<p>.get_mctrl = usb_uart_get_mctrl, /<em> Lấy điều khiển modem </em>/</p>
+<p>.stop_tx = usb_uart_stop_tx, /<em> Dừng truyền </em>/</p>
+<p>.stop_rx = usb_uart_stop_rx, /<em> Dừng nhận </em>/</p>
+<p>.enable_ms = usb_uart_enable_ms, /<em> Bật tín hiệu trạng thái modem </em>/</p>
+<p>.set_termios = usb_uart_set_termios, /<em> Đặt termios </em>/</p>
+<h2 id="sec-endif-29">endif</h2>
+<p>};</p>
+<p>static struct uart_driver usb_uart_reg = {</p>
+<p>.owner = THIS_MODULE, /<em> Chủ sở hữu (Owner) </em>/</p>
+<p>.driver_name = &quot;usb_uart&quot;, /<em> Tên trình điều khiển </em>/</p>
+<p>.dev_name = &quot;ttyUU&quot;, /<em> Tên node thiết bị </em>/</p>
+<p>.major = USB_UART_MAJOR, /<em> Số Major </em>/</p>
+<p>.minor = USB_UART_MINOR_START, /<em> Số Minor bắt đầu </em>/</p>
+<p>.nr = USB_UART_PORTS, /<em> Số lượng cổng UART </em>/</p>
+<p>.cons = &amp;usb_uart_console, /* Con trỏ đến cấu trúc console.</p>
+<p>Được thảo luận trong Chương 12,</p>
+<p>&quot;Video Drivers&quot; */</p>
+<p>};</p>
+<p>/<em> Được gọi khi trình điều khiển nền tảng (platform driver) bị hủy đăng ký </em>/</p>
+<p>static int</p>
+<p>usb_uart_remove(struct platform_device *dev)</p>
+<p>{</p>
+<p>platform_set_drvdata(dev, NULL);</p>
+<p>/<em> Xóa cổng USB_UART khỏi serial core </em>/</p>
+<p>uart_remove_one_port(&amp;usb_uart_reg, &amp;usb_uart_port[dev ➔ id]);</p>
+<p>return 0;</p>
+<p>}</p>
+<p>/<em> Sự kiện quản lý nguồn (Power Management) tạm ngưng (Suspend) </em>/</p>
+<p>static int</p>
+<p>usb_uart_suspend(struct platform_device *dev, pm_message_t state)</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-19', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-19"></code></pre></div>
+<p>{</p>
+<p>uart_suspend_port(&amp;usb_uart_reg, &amp;usb_uart_port[dev ➔ id]);</p>
+<p>return 0;</p>
+<p>}</p>
+<p>/<em> Phục hồi (Resume) sau khi tạm ngưng </em>/</p>
+<p>static int</p>
+<p>usb_uart_resume(struct platform_device *dev)</p>
+<p>{</p>
+<p>uart_resume_port(&amp;usb_uart_reg, &amp;usb_uart_port[dev ➔ id]);</p>
+<p>return 0;</p>
+<p>}</p>
+<p>/<em> Tham số của từng cổng USB_UART được hỗ trợ </em>/</p>
+<p>static struct uart_port usb_uart_port[] = {</p>
+<p>{</p>
+<p>.mapbase = (unsigned int) USB_UART1_BASE,</p>
+<p>.iotype = UPIO_MEM, /<em> Ánh xạ bộ nhớ (Memory mapped) </em>/</p>
+<p>.irq = USB_UART1_IRQ, /<em> IRQ </em>/</p>
+<p>.uartclk = USB_UART_CLK_FREQ, /<em> Tần số xung nhịp HZ </em>/</p>
+<p>.fifosize = USB_UART_FIFO_SIZE, /<em> Kích thước FIFO </em>/</p>
+<p>.ops = &amp;usb_uart_ops, /<em> Các thao tác UART </em>/</p>
+<p>.flags = UPF_BOOT_AUTOCONF, /<em> Cờ cổng UART </em>/</p>
+<p>.line = 0, /<em> Số thứ tự cổng UART </em>/</p>
+<p>},</p>
+<p>{</p>
+<p>.mapbase = (unsigned int)USB_UART2_BASE,</p>
+<p>.iotype = UPIO_MEM, /<em> Ánh xạ bộ nhớ (Memory mapped) </em>/</p>
+<p>.irq = USB_UART2_IRQ, /<em> IRQ </em>/</p>
+<p>.uartclk = USB_UART_CLK_FREQ, /<em> Tần số xung nhịp HZ </em>/</p>
+<p>.fifosize = USB_UART_FIFO_SIZE, /<em> Kích thước FIFO </em>/</p>
+<p>.ops = &amp;usb_uart_ops, /<em> Các thao tác UART </em>/</p>
+<p>.flags = UPF_BOOT_AUTOCONF, /<em> Cờ cổng UART </em>/</p>
+<p>.line = 1, /<em> Số thứ tự cổng UART </em>/</p>
+<p>}</p>
+<p>};</p>
+<p>/<em> Hàm thăm dò (Probe) của platform driver </em>/</p>
+<p>static int __init</p>
+<p>usb_uart_probe(struct platform_device *dev)</p>
+<p>{</p>
+<p>/<em> ... </em>/</p>
+<p>/* Thêm một cổng USB_UART. Hàm này cũng đăng ký thiết bị này</p>
+<p>với tầng tty (tty layer) và kích hoạt việc gọi điểm vào (entry point) config_port() */</p>
+<p>uart_add_one_port(&amp;usb_uart_reg, &amp;usb_uart_port[dev ➔ id]);</p>
+<p>platform_set_drvdata(dev, &amp;usb_uart_port[dev ➔ id]);</p>
+<p>return 0;</p>
+<p>}</p>
+<p>struct platform_device <em>usb_uart_plat_device1; /</em> Thiết bị nền tảng</p>
+<p>cho USB_UART 1 */</p>
+<p>struct platform_device <em>usb_uart_plat_device2; /</em> Thiết bị nền tảng</p>
+<p>cho USB_UART 2 */</p>
+<p>static struct platform_driver usb_uart_driver = {</p>
+<p>.probe = usb_uart_probe, /<em> Phương thức probe </em>/</p>
+<p>.remove = __exit_p(usb_uart_remove), /<em> Phương thức gỡ bỏ </em>/</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-20', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-20"></code></pre></div>
+<p>.suspend = usb_uart_suspend, /<em> Power suspend </em>/</p>
+<p>.resume = usb_uart_resume, /<em> Resume after a suspend </em>/</p>
+<p>.driver = {</p>
+<p>.name = &quot;usb_uart&quot;, /<em> Driver name </em>/</p>
+<p>},</p>
+<p>};</p>
+<p>/<em> Driver Initialization </em>/</p>
+<p>static int __init</p>
+<p>usb_uart_init(void)</p>
+<p>{</p>
+<p>int retval;</p>
+<p>/<em> Register the USB_UART driver with the serial core </em>/</p>
+<p>if ((retval = uart_register_driver(&amp;usb_uart_reg))) {</p>
+<p>return retval;</p>
+<p>}</p>
+<p>/* Register platform device for USB_UART 1. Usually called</p>
+<p>during architecture-specific setup */</p>
+<p>usb_uart_plat_device1 =</p>
+<p>platform_device_register_simple(&quot;usb_uart&quot;, 0, NULL, 0);</p>
+<p>if (IS_ERR(usb_uart_plat_device1)) {</p>
+<p>uart_unregister_driver(&amp;usb_uart_reg);</p>
+<p>return PTR_ERR(usb_uart_plat_device1);</p>
+<p>}</p>
+<p>/* Register platform device for USB_UART 2. Usually called</p>
+<p>during architecture-specific setup */</p>
+<p>usb_uart_plat_device2 =</p>
+<p>platform_device_register_simple(&quot;usb_uart&quot;, 1, NULL, 0);</p>
+<p>if (IS_ERR(usb_uart_plat_device2)) {</p>
+<p>uart_unregister_driver(&amp;usb_uart_reg);</p>
+<p>platform_device_unregister(usb_uart_plat_device1);</p>
+<p>return PTR_ERR(usb_uart_plat_device2);</p>
+<p>}</p>
+<p>/* Announce a matching driver for the platform</p>
+<p>devices registered above */</p>
+<p>if ((retval = platform_driver_register(&amp;usb_uart_driver))) {</p>
+<p>uart_unregister_driver(&amp;usb_uart_reg);</p>
+<p>platform_device_unregister(usb_uart_plat_device1);</p>
+<p>platform_device_unregister(usb_uart_plat_device2);</p>
+<p>}</p>
+<p>return 0;</p>
+<p>}</p>
+<p>/<em> Driver Exit </em>/</p>
+<p>static void __exit</p>
+<p>usb_uart_exit(void)</p>
+<p>{</p>
+<p>/* The order of unregistration is important. Unregistering the</p>
+<p>UART driver before the platform driver will crash the system */</p>
+<p>/<em> Unregister the platform driver </em>/</p>
+<p>platform_driver_unregister(&amp;usb_uart_driver);</p>
+<p>/<em> Unregister the platform devices </em>/</p>
+<p>platform_device_unregister(usb_uart_plat_device1);</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-21', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-21"></code></pre></div>
+<p>platform_device_unregister(usb_uart_plat_device2);</p>
+<p>/<em> Unregister the USB_UART driver </em>/</p>
+<p>uart_unregister_driver(&amp;usb_uart_reg);</p>
+<p>}</p>
+<p>module_init(usb_uart_init);</p>
+<p>module_exit(usb_uart_exit);</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-22', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-22"></code></pre></div>
+<h2 id="sec-rs-485-30">RS-485</h2>
+<p>RS-485 không phải là một chuẩn giao tiếp PC phổ biến như RS-232, nhưng trong lĩnh vực hệ thống nhúng (embedded space), bạn có thể bắt gặp các máy tính sử dụng kết nối RS-485 để giao tiếp ổn định với các hệ thống điều khiển. RS-485 sử dụng tín hiệu vi sai (differential signals) cho phép trao đổi dữ liệu trên khoảng cách lên tới vài nghìn feet, khác với RS-232 chỉ có phạm vi vài chục feet. Về phía bộ xử lý (processor), giao diện RS-485 thực chất là một UART hoạt động ở chế độ bán song công (half-duplex mode). Do đó, trước khi truyền dữ liệu từ FIFO truyền (transmit FIFO) ra đường truyền, trình điều khiển thiết bị UART (UART device driver) cần kích hoạt bộ phát RS-485 và vô hiệu hóa bộ thu, thông qua việc thao tác trên các chân GPIO liên quan. Để nhận dữ liệu từ đường truyền vào FIFO nhận (receive FIFO), trình điều khiển UART phải thực hiện thao tác ngược lại.</p>
+<p>Bạn phải bật/tắt bộ phát/bộ thu RS-485 tại đúng các vị trí trong tầng nối tiếp (serial layer). Nếu bạn tắt bộ phát quá sớm, nó có thể không có đủ thời gian để xả (drain) các byte cuối cùng từ FIFO truyền, điều này có thể dẫn đến việc mất mát/cắt cụt dữ liệu (data truncation). Ngược lại, nếu bạn tắt bộ phát quá muộn, bạn sẽ ngăn cản việc nhận dữ liệu trong khoảng thời gian đó, có thể dẫn đến mất dữ liệu nhận (receive data loss).</p>
+<p>RS-485 hỗ trợ đa điểm (multidrop), vì vậy giao thức tầng trên (higher-layer protocol) phải triển khai một cơ chế đánh địa chỉ phù hợp nếu bạn có nhiều thiết bị được kết nối vào bus. RS-485 không hỗ trợ các đường điều khiển luồng phần cứng (hardware flow control lines) sử dụng tín hiệu <em>Request To Send</em> (RTS) và <em>Clear To Send</em> (CTS).</p>
+<h2 id="sec-trình-điều-khiển-tty-tty-drivers-31">Trình điều khiển TTY (TTY Drivers)</h2>
+<p>Bây giờ, chúng ta hãy xem xét các cấu trúc và hàm đăng ký cốt lõi của các trình điều khiển tty. Có ba cấu trúc quan trọng đối với hoạt động của chúng:</p>
+<p>Cấu trúc <code class="inline-code">struct tty_struct</code> được định nghĩa trong <em>include/linux/tty.h</em>. Cấu trúc này chứa tất cả thông tin trạng thái liên quan đến một tty đang mở. Đây là một cấu trúc rất lớn, nhưng dưới đây là một số trường quan trọng: <strong>1.</strong></p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-23', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-23">
+<span class="tok-kw">struct</span> tty_struct {
+<span class="tok-kw">int</span> magic; <span class="tok-comment">/* Magic marker */</span>
+<span class="tok-kw">struct</span> tty_driver *driver; <span class="tok-comment">/* Pointer to the tty
+driver */</span>
+<span class="tok-kw">struct</span> tty_ldisc ldisc; <span class="tok-comment">/* Attached Line
+discipline */</span>
+<span class="tok-comment">/* ... */</span>
+<span class="tok-kw">struct</span> tty_flip_buffer flip; <span class="tok-comment">/* Flip Buffer. See
+below. */</span>
+<span class="tok-comment">/* ... */</span>
+wait_queue_head_t write_wait; <span class="tok-comment">/* See the section
+"Line Disciplines" */</span>
+wait_queue_head_t read_wait; <span class="tok-comment">/* See the section
+"Line Disciplines" */</span>
+<span class="tok-comment">/* ... */</span>
+};
+</code></pre></div>
+<p>Cấu trúc <code class="inline-code">struct tty_flip_buffer</code> hoặc <em>flip buffer</em> được nhúng bên trong <code class="inline-code">tty_struct</code>. Đây là trung tâm của cơ chế thu thập và xử lý dữ liệu: <strong>2.</strong></p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-24', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-24">
+<span class="tok-kw">struct</span> tty_flip_buffer {
+<span class="tok-comment">/* ... */</span>
+<span class="tok-kw">struct</span> semaphore pty_sem; <span class="tok-comment">/* Serialize */</span>
+char *char_buf_ptr; <span class="tok-comment">/* Pointer to the flip
+buffer */</span>
+<span class="tok-comment">/* ... */</span>
+<span class="tok-kw">unsigned</span> char char_buf[<span class="tok-num">2</span>*TTY_FLIPBUF_SIZE]; <span class="tok-comment">/* The flip
+buffer */</span>
+<span class="tok-comment">/* ... */</span>
+};
+</code></pre></div>
+<p>Trình điều khiển nối tiếp mức thấp (low-level serial driver) sử dụng một nửa của flip buffer để thu thập dữ liệu, trong khi kỷ luật dòng (line discipline) sử dụng nửa còn lại để xử lý dữ liệu đó. Các con trỏ bộ nhớ đệm (buffer pointers) được sử dụng bởi trình điều khiển nối tiếp và kỷ luật dòng sau đó được hoán đổi (flipped), và quá trình tiếp tục diễn ra. Hãy xem hàm <code class="inline-code">flush_to_ldisc()</code> trong <em>drivers/char/tty_io.c</em> để thấy quá trình hoán đổi này hoạt động thực tế như thế nào.</p>
+<p>Trong các phiên bản kernel gần đây, cấu trúc <code class="inline-code">tty_flip_buffer</code> đã được thiết kế lại phần nào. Nó hiện được cấu thành từ một phần đầu bộ đệm (<code class="inline-code">tty_bufhead</code>) và một danh sách bộ đệm (<code class="inline-code">tty_buffer</code>):</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-25', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-25">
+struct tty_bufhead {
+/* ... */
+struct semaphore pty_sem; /* Serialize */
+</code></pre></div>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-26', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-26">
+struct tty_buffer *head, tail, free; /* Xem bên dưới */
+/* ... */
+};
+struct tty_buffer {
+struct tty_buffer *next;
+char *char_buf_ptr; /* Con trỏ tới flip buffer */
+/* ... */
+unsigned long data[0]; /* Flip buffer, vùng nhớ cho nó
+được cấp phát động */
+};
+</code></pre></div>
+<p>Cấu trúc <code class="inline-code">struct tty_driver</code> được định nghĩa trong <em>include/linux/tty_driver.h</em>. Cấu trúc này chỉ định giao diện lập trình giữa các tty driver và các tầng cao hơn: <strong>3.</strong></p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-27', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-27">
+struct tty_driver {
+int magic; /* Số Magic */
+/* ... */
+int major; /* Số Major */
+int minor_start; /* Bắt đầu số minor */
+/* ... */
+/* Các hàm giao diện giữa tty driver và các tầng cao hơn */
+int (*open)(struct tty_struct *tty, struct file *filp);
+void (*close)(struct tty_struct *tty, struct file *filp);
+int (*write)(struct tty_struct *tty,
+const unsigned char *buf, int count);
+void (*put_char)(struct tty_struct *tty,
+unsigned char ch);
+/* ... */
+};
+</code></pre></div>
+<p>Giống như một UART driver, một tty driver cần thực hiện hai bước để đăng ký chính nó với nhân hệ thống (kernel):</p>
+<ul class="md-list">
+<li><strong>1.</strong> Gọi <code class="inline-code">tty_register_driver(struct tty_driver *tty_d)</code> để đăng ký chính nó với tty core.</li>
+<li><strong>2.</strong> Gọi</li>
+</ul>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-28', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-28">
+tty_register_device(struct tty_driver *tty_d,
+unsigned device_index,
+struct device *device)
+</code></pre></div>
+<p>để đăng ký từng thiết bị tty riêng lẻ mà nó hỗ trợ.</p>
+<p>Chúng ta sẽ không phát triển một tty driver mẫu, nhưng dưới đây là một số driver phổ biến được sử dụng trên Linux:</p>
+<ul class="md-list">
+<li>Mô phỏng cổng nối tiếp (serial emulation) qua Bluetooth, được thảo luận trong Chương 16, được hiện thực dưới dạng một tty driver. Driver này (<em>drivers/net/bluetooth/rfcomm/tty.c</em>) gọi <code class="inline-code">tty_register_driver()</code> trong quá trình khởi tạo (initialization) và gọi <code class="inline-code">tty_register_device()</code> khi xử lý từng kết nối Bluetooth đến.</li>
+<li>Để làm việc với console của hệ thống trên Linux desktop, bạn cần các dịch vụ của <em>virtual terminal</em> (VT) nếu bạn đang ở chế độ văn bản (text mode) hoặc <em>pseudo terminal</em> (PTY) nếu bạn đang ở chế độ đồ họa (graphics mode). VT và PTY được hiện thực dưới dạng các tty driver và nằm lần lượt trong <em>drivers/char/vt.c</em> và <em>drivers/char/pty.c</em>.</li>
+<li>Tty driver được sử dụng qua các UART thông thường nằm trong <em>drivers/serial/serial_core.c</em>.</li>
+<li>Tty driver cho USB-serial nằm trong <em>drivers/usb/serial/usb-serial.c</em>.</li>
+</ul>
+<h2 id="sec-line-disciplines-kỷ-luật-đường-truyền-32">Line Disciplines (Kỷ luật đường truyền)</h2>
+<p>Line disciplines cung cấp một cơ chế tao nhã cho phép bạn sử dụng cùng một serial driver để chạy các công nghệ khác nhau. Trình điều khiển vật lý mức thấp (low-level physical driver) và tty driver xử lý việc truyền dữ liệu đến và đi từ phần cứng, trong khi các line discipline chịu trách nhiệm xử lý dữ liệu và chuyển đổi dữ liệu giữa kernel space (không gian nhân) và user space (không gian người dùng).</p>
+<p>Hệ thống con serial hỗ trợ 17 tiêu chuẩn line discipline mặc định. Line discipline mặc định được đính kèm khi bạn mở một cổng serial (serial port) là <code class="inline-code">N_TTY</code>, cấu trúc này thực hiện việc xử lý I/O của terminal. <code class="inline-code">N_TTY</code> chịu trách nhiệm &quot;xử lý&quot; (cooking) các ký tự nhận được từ bàn phím. Tùy thuộc vào yêu cầu của người dùng, nó ánh xạ ký tự điều khiển thành ký tự xuống dòng, chuyển đổi chữ thường thành chữ hoa, mở rộng các tab và hiển thị lại (echo) các ký tự ra VT tương ứng. <code class="inline-code">N_TTY</code> cũng hỗ trợ chế độ <em>raw</em> (thô) được sử dụng bởi các trình soạn thảo, chế độ này để lại toàn bộ quá trình xử lý trước đó cho các ứng dụng người dùng. Xem Hình 7.3 trong chương tiếp theo, &quot;Input Drivers&quot; (Các trình điều khiển đầu vào), để tìm hiểu cách hệ thống con bàn phím được kết nối với <code class="inline-code">N_TTY</code>. Các tty driver mẫu được liệt kê ở cuối phần trước, &quot;TTY Drivers&quot;, sử dụng <code class="inline-code">N_TTY</code> theo mặc định.</p>
+<p>Các line discipline cũng hiện thực các giao diện mạng qua các giao thức truyền dẫn serial. Ví dụ, các line discipline là một phần của hệ thống con <em>Point-to-Point Protocol</em> (N_PPP) và <em>Serial Line Internet Protocol</em> (N_SLIP), thực hiện đóng gói các gói tin (frame packets), cấp phát và điền thông tin vào các cấu trúc dữ liệu mạng liên quan, sau đó chuyển dữ liệu sang ngăn xếp giao thức mạng (network protocol stack) tương ứng. Các line discipline khác xử lý <em>Infrared Data</em> (N_IRDA) và <em>Bluetooth Host Control Interface</em> (N_HCI).</p>
+<h3 id="sec-ví-dụ-về-thiết-bị-bộ-điều-khiển-cảm-ứng-touch-controller-33">Ví dụ về Thiết bị: Bộ điều khiển Cảm ứng (Touch Controller)</h3>
+<p>Hãy cùng tìm hiểu sâu hơn về hoạt động bên trong của một line discipline (kỷ luật đường truyền) thông qua việc hiện thực hóa một line discipline đơn giản cho một bộ điều khiển màn hình cảm ứng nối tiếp (serial touchscreen controller). Hình 6.6 minh họa cách bộ điều khiển cảm ứng được kết nối trên một hệ thống máy tính xách tay nhúng phái sinh. <em>Máy trạng thái hữu hạn</em> (<em>Finite State Machine</em> - FSM) của bộ điều khiển cảm ứng là một ứng cử viên sáng giá để được hiện thực hóa dưới dạng một line discipline, vì nó có thể tận dụng các tiện ích và giao diện do tầng serial (serial layer) cung cấp.</p>
+<p><strong>Hình 6.6. Sơ đồ kết nối của bộ điều khiển cảm ứng trên một thiết bị phái sinh từ PC.</strong></p>
+<h4 id="sec-mở-và-đóng-open-and-close-34">Mở và Đóng (Open and Close)</h4>
+<p>Để tạo một line discipline, hãy định nghĩa một <code class="inline-code">struct tty_ldisc</code> và đăng ký một tập hợp các điểm đầu vào (entry points) được quy định với kernel (nhân hệ điều hành). Liệt kê 6.2 chứa một đoạn mã thực hiện cả hai thao tác này cho ví dụ bộ điều khiển cảm ứng.</p>
+<h4 id="sec-liệt-kê-62-các-thao-tác-của-line-discipline-35">Liệt kê 6.2. Các Thao tác của Line Discipline</h4>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-29', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-29">
+<span class="tok-kw">struct</span> tty_ldisc n_touch_ldisc = {
+TTY_LDISC_MAGIC, <span class="tok-comment">/* Magic */</span>
+"n_tch", <span class="tok-comment">/* Tên của line discipline */</span>
+N_TCH, <span class="tok-comment">/* Số định danh ID của line discipline */</span>
+n_touch_open, <span class="tok-comment">/* Mở line discipline */</span>
+n_touch_close, <span class="tok-comment">/* Đóng line discipline */</span>
+n_touch_flush_buffer, <span class="tok-comment">/* Xóa bộ đệm đọc (read buffer) của line discipline */</span>
+n_touch_chars_in_buffer, <span class="tok-comment">/* Lấy số lượng ký tự đã xử lý trong bộ đệm đọc của line discipline */</span>
+n_touch_read, <span class="tok-comment">/* Được gọi khi dữ liệu được yêu cầu từ không gian người dùng (user space) */</span>
+n_touch_write, <span class="tok-comment">/* Phương thức ghi (write method) */</span>
+n_touch_ioctl, <span class="tok-comment">/* Các lệnh điều khiển I/O (I/O Control) */</span>
+NULL, <span class="tok-comment">/* Chúng ta không có hàm set_termios */</span>
+n_touch_poll, <span class="tok-comment">/* Poll */</span>
+n_touch_receive_buf, <span class="tok-comment">/* Được gọi bởi trình điều khiển tầng thấp (low-level driver) để truyền dữ liệu tới user space*/</span>
+n_touch_receive_room, <span class="tok-comment">/* Trả về dung lượng còn trống trong bộ đệm đọc của line discipline */</span>
+n_touch_write_wakeup <span class="tok-comment">/* Được gọi khi trình điều khiển thiết bị tầng thấp sẵn sàng truyền thêm dữ liệu */</span>
+};
+<span class="tok-comment">/* ... */</span>
+<span class="tok-kw">if</span> ((err = tty_register_ldisc(N_TCH, &amp;n_touch_ldisc))) {
+<span class="tok-kw">return</span> err;
+}
+</code></pre></div>
+<p>Trong Liệt kê 6.2, <code class="inline-code">n_tch</code> là tên của line discipline và <code class="inline-code">N_TCH</code> là số định danh của line discipline. Bạn phải chỉ định giá trị của <code class="inline-code">N_TCH</code> trong <code class="inline-code">include/linux/tty.h</code>, tệp tiêu đề (header file) chứa tất cả các định nghĩa line discipline. Các line discipline đang hoạt động trên hệ thống của bạn có thể được tìm thấy trong <code class="inline-code">/proc/tty/ldiscs</code>.</p>
+<p>Các line discipline thu thập dữ liệu từ nửa phần của chúng trong bộ đệm lật tty (tty flip buffer), xử lý dữ liệu đó và sao chép dữ liệu kết quả vào một bộ đệm <em>read</em> cục bộ. Đối với <code class="inline-code">N_TCH</code>, hàm <code class="inline-code">n_touch_receive_room()</code> trả về dung lượng bộ nhớ còn lại trong bộ đệm đọc, trong khi <code class="inline-code">n_touch_chars_in_buffer()</code> trả về số lượng ký tự đã xử lý trong bộ đệm đọc sẵn sàng được chuyển giao cho user space. <code class="inline-code">n_touch_write()</code> và <code class="inline-code">n_touch_write_wakeup()</code> không làm gì cả vì <code class="inline-code">N_TCH</code> là thiết bị chỉ đọc (read-only). <code class="inline-code">n_touch_open()</code> đảm nhận việc cấp phát bộ nhớ cho các cấu trúc dữ liệu chính của line discipline, như được hiển thị trong Liệt kê 6.3.</p>
+<h4 id="sec-liệt-kê-63-mở-line-discipline-36">Liệt kê 6.3. Mở Line Discipline</h4>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-30', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-30">
+<span class="tok-comment">/* Cấu trúc riêng tư được sử dụng để hiện thực hóa Máy trạng thái hữu hạn (FSM)
+cho bộ điều khiển cảm ứng. Bộ điều khiển và bộ vi xử lý giao tiếp với nhau
+bằng một giao thức cụ thể mà FSM hiện thực hóa */</span>
+<span class="tok-kw">struct</span> n_touch {
+<span class="tok-kw">int</span> current_state; <span class="tok-comment">/* Máy trạng thái hữu hạn (Finite State Machine) */</span>
+spinlock_t touch_lock; <span class="tok-comment">/* Khóa quay (Spinlock) */</span>
+<span class="tok-kw">struct</span> tty_struct *tty; <span class="tok-comment">/* Cấu trúc tty liên kết */</span>
+<span class="tok-comment">/* Thống kê và các tác vụ quản trị khác */</span>
+<span class="tok-comment">/* ... */</span>
+} *n_tch;
+<span class="tok-comment">/* Mở thiết bị open() */</span>
+<span class="tok-kw">static</span> <span class="tok-kw">int</span>
+n_touch_open(<span class="tok-kw">struct</span> tty_struct *tty)
+{
+<span class="tok-comment">/* Cấp phát bộ nhớ cho n_tch */</span>
+<span class="tok-kw">if</span> (!(n_tch = kmalloc(<span class="tok-kw">sizeof</span>(<span class="tok-kw">struct</span> n_touch), GFP_KERNEL))) {
+<span class="tok-kw">return</span> -ENOMEM;
+}
+memset(n_tch, <span class="tok-num">0</span>, <span class="tok-kw">sizeof</span>(<span class="tok-kw">struct</span> n_touch));
+tty-&gt;disc_data = n_tch; <span class="tok-comment">/* Các điểm đầu vào khác giờ đây có thể truy cập trực tiếp vào n_tch */</span>
+<span class="tok-comment">/* Cấp phát bộ nhớ đệm đọc cục bộ của line discipline
+được sử dụng để sao chép dữ liệu ra khỏi tty flip buffer */</span>
+tty-&gt;read_buf = kmalloc(BUFFER_SIZE, GFP_KERNEL);
+<span class="tok-kw">if</span> (!tty-&gt;read_buf) <span class="tok-kw">return</span> -ENOMEM;
+<span class="tok-comment">/* Xóa sạch bộ đệm đọc */</span>
+memset(tty-&gt;read_buf, <span class="tok-num">0</span>, BUFFER_SIZE);
+<span class="tok-comment">/* Khởi tạo khóa */</span>
+spin_lock_init(&amp;ntch-&gt;touch_lock);
+<span class="tok-comment">/* Khởi tạo các trường tty cần thiết khác.
+Xem drivers/char/n_tty.c để biết ví dụ */</span>
+<span class="tok-comment">/* ... */</span>
+<span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}
+</code></pre></div>
+<p>Bạn có thể muốn thiết lập <code class="inline-code">N_TCH</code> làm line discipline mặc định (thay vì <code class="inline-code">N_TTY</code>) bất cứ khi nào cổng nối tiếp được kết nối với bộ điều khiển cảm ứng được mở. Hãy tham khảo phần &quot;Thay đổi Line Discipline&quot; (&quot;Changing Line Disciplines&quot;) để xem cách thay đổi các line discipline từ user space.</p>
+<h4 id="sec-luồng-đọc-read-path-37">Luồng Đọc (Read Path)</h4>
+<p>Đối với các thiết bị điều khiển bằng ngắt (interrupt-driven devices), luồng dữ liệu đọc thường bao gồm hai luồng (thread) hoạt động song song:</p>
+<p><strong>1.</strong> Một luồng phía trên (top thread) bắt nguồn từ tiến trình người dùng (user process) yêu cầu đọc.</p>
+<p><strong>2.</strong> Một luồng phía dưới (bottom thread) xuất phát từ trình phục vụ ngắt (interrupt service routine) thu thập dữ liệu từ thiết bị.</p>
+<p>Hình 6.7 minh họa các luồng này được liên kết với luồng dữ liệu đọc. Trình xử lý ngắt (interrupt handler) đưa phương thức <code class="inline-code">receive_buf()</code> (<code class="inline-code">n_touch_receive_buf()</code> trong ví dụ của chúng ta) vào hàng đợi như một tác vụ (task). Bạn có thể ghi đè hành vi này bằng cách thiết lập cờ <code class="inline-code">tty ➔ low_latency</code>.</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-31', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-31">
+read()
+
+Terminal I/O                           Network I/O
+(TTY, TCH)                 (PPP, SLIP, Bluetooth, IrDA)
+\                                  /
+\                                /
+v                              v
+tty_read()              Networking Protocols
+^                             ^
+
+|                             |
+------------ Ranh giới User Space / Kernel Space ------------
+
+Tầng Line Discipline
+-----------------------------------------------------------------
+{ Bộ đệm đọc cục bộ (tty-&gt;read_buf) }          { sk_buff }
+
+ldisc.read()  --read_wait_queue--&gt;  ldisc.receive_buf()
+
+|                             ^         |
+| Unthrottle                  |         |Throttle
+v                             |         v
+ldisc.chars_in_buf()                 |     ldisc.receive_room()
+
+|
+|
+----------- queue_task -------------
+^
+
+|
+|
+tty_flip_buffer_push()      { Bộ đệm lật (tty-&gt;flip.char_buf) }
+^
+
+|
+Serial ISR
+</code></pre></div>
+<p><strong>Hình 6.7. Đường dẫn đọc của line discipline.</strong></p>
+<p>Bộ điều khiển cảm ứng (touch controller) và bộ vi xử lý (processor) giao tiếp với nhau bằng một giao thức cụ thể được mô tả trong bảng thông số kỹ thuật (data sheet) của bộ điều khiển. Trình điều khiển (driver) triển khai giao thức giao tiếp này bằng cách sử dụng một FSM (Finite State Machine - Máy trạng thái hữu hạn) như đã nêu trước đó. Liệt kê 6.4 mã hóa FSM này như một phần của điểm vào nhận dữ liệu <code class="inline-code">receive_buf()</code>, cụ thể là <code class="inline-code">n_touch_receive_buf()</code>.</p>
+<p><strong>Liệt kê 6.4. Phương thức n_touch_receive_buf()</strong></p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-32', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-32">
+static void
+n_touch_receive_buf(struct tty_struct *tty,
+const unsigned char *cp, char *fp, int count)
+{
+/* Work on the data in the line discipline's half of
+the flip buffer pointed to by cp */
+/* ... */
+/* Implement the Finite State Machine to interpret commands/data
+arriving from the touch controller and put the processed data
+into the local read buffer */
+....................................................................................
+/* Datasheet-dependent Code Region */
+switch (tty-&gt;disc_data-&gt;current_state) {
+case RESET:
+/* Issue a reset command to the controller */
+tty-&gt;driver-&gt;write(tty, 0, mode_stream_command,
+sizeof(mode_stream_command));
+tty-&gt;disc_data-&gt;current_state = STREAM_DATA;
+/* ... */
+break;
+case STREAM_DATA:
+/* ... */
+break;
+case PARSING:
+/* ... */
+tty-&gt;disc_data-&gt;current_state = PARSED;
+break;
+case PARSED:
+/* ... */
+}
+....................................................................................
+if (tty-&gt;disc_data-&gt;current_state == PARSED) {
+/* If you have a parsed packet, copy the collected coordinate
+and direction information into the local read buffer */
+spin_lock_irqsave(&amp;tty-&gt;disc_data-&gt;touch_lock, flags);
+for (i=0; i &lt; PACKET_SIZE; i++) {
+tty-&gt;disc_data-&gt;read_buf[tty-&gt;disc_data-&gt;read_head] =
+tty-&gt;disc_data-&gt;current_pkt[i];
+tty-&gt;disc_data-&gt;read_head =
+(tty-&gt;disc_data-&gt;read_head + 1) &amp; (BUFFER_SIZE - 1);
+tty-&gt;disc_data-&gt;read_cnt++;
+}
+spin_lock_irqrestore(&amp;tty-&gt;disc_data-&gt;touch_lock, flags);
+/* ... */ /* See Listing 6.5 */
+}
+}
+</code></pre></div>
+<p><code class="inline-code">n_touch_receive_buf()</code> xử lý dữ liệu đến từ trình điều khiển nối tiếp (serial driver). Hàm này trao đổi một chuỗi các lệnh và phản hồi với bộ điều khiển cảm ứng, đồng thời đưa thông tin tọa độ và hướng (nhấn/nhả) nhận được vào bộ đệm đọc (read buffer) của line discipline. Các thao tác truy cập vào bộ đệm đọc phải được tuần tự hóa (serialized) bằng cách sử dụng một khóa quay (spinlock) vì nó được sử dụng bởi cả hai luồng (thread) <code class="inline-code">ldisc.receive_buf()</code> và <code class="inline-code">ldisc.read()</code> được minh họa trong Hình 6.7 (lần lượt là <code class="inline-code">n_touch_receive_buf()</code> và <code class="inline-code">n_touch_read()</code> trong ví dụ của chúng ta). Như bạn có thể thấy trong Liệt kê 6.4, <code class="inline-code">n_touch_receive_buf()</code> gửi các lệnh đến bộ điều khiển cảm ứng bằng cách gọi trực tiếp điểm vào <code class="inline-code">write()</code> của trình điều khiển nối tiếp.</p>
+<p><code class="inline-code">n_touch_receive_buf()</code> cần thực hiện thêm một vài công việc sau:</p>
+<ul class="md-list">
+<li>Luồng đọc (<code class="inline-code">read()</code>) phía trên trong Hình 6.7 sẽ đưa tiến trình gọi (calling process) vào trạng thái ngủ nếu không có sẵn dữ liệu. Do đó, <code class="inline-code">n_touch_receive_buf()</code> phải đánh thức luồng đó dậy và cho phép nó đọc dữ liệu vừa được xử lý. <strong>1.</strong></li>
+<li>Nếu line discipline sắp cạn kiệt không gian bộ đệm đọc, <code class="inline-code">n_touch_receive_buf()</code> phải yêu cầu trình điều khiển nối tiếp tiết chế (throttle) dữ liệu đến từ thiết bị. <code class="inline-code">ldisc.read()</code> chịu trách nhiệm yêu cầu hủy tiết chế (unthrottling) tương ứng khi nó chuyển dữ liệu đến không gian người dùng (user space) và giải phóng bộ nhớ trong bộ đệm đọc. Trình điều khiển nối tiếp sử dụng các cơ chế điều khiển luồng (flow control) bằng phần mềm hoặc phần cứng để thực hiện việc tiết chế và hủy tiết chế này. <strong>2.</strong></li>
+</ul>
+<p>Liệt kê 6.5 thực hiện hai thao tác này.</p>
+<h4 id="sec-liệt-kê-65-đánh-thức-luồng-đọc-và-tiết-chế-trình-điều-khiển-nối-tiếp-38">Liệt kê 6.5. Đánh thức luồng đọc và tiết chế trình điều khiển nối tiếp</h4>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-33', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-33">
+/* n_touch_receive_buf() continued.. */
+/* Wake up any threads waiting for data */
+if (waitqueue_active(&amp;tty-&gt;read_wait) &amp;&amp;
+(tty-&gt;read_cnt &gt;= tty-&gt;minimum_to_wake))
+wake_up_interruptible(&amp;tty-&gt;read_wait);
+}
+/* If we are running out of buffer space, request the
+serial driver to throttle incoming data */
+if (n_touch_receive_room(tty) &lt; TOUCH_THROTTLE_THRESHOLD) {
+tty-&gt;driver.throttle(tty);
+}
+/* ... */
+</code></pre></div>
+<p>Một hàng đợi chờ (<code class="inline-code">wait queue</code> - <code class="inline-code">tty ➔ read_wait</code>) được sử dụng để đồng bộ hóa giữa các luồng <code class="inline-code">ldisc.read()</code> và <code class="inline-code">ldisc.receive_buf()</code>. <code class="inline-code">ldisc.read()</code> thêm tiến trình gọi vào hàng đợi chờ khi nó không tìm thấy dữ liệu để đọc, trong khi <code class="inline-code">n_touch_receive_buf()</code> đánh thức luồng <code class="inline-code">ldisc.read()</code> khi có sẵn dữ liệu để đọc. Do đó, <code class="inline-code">n_touch_read()</code> thực hiện các bước sau:</p>
+<ul class="md-list">
+<li>Nếu chưa có dữ liệu để đọc, hãy đặt tiến trình gọi vào trạng thái ngủ trên hàng đợi <code class="inline-code">read_wait</code>. Tiến trình sẽ được đánh thức bởi <code class="inline-code">n_touch_receive_buf()</code> khi có dữ liệu đến.</li>
+<li>Nếu có sẵn dữ liệu, hãy thu thập dữ liệu đó từ bộ đệm đọc cục bộ (<code class="inline-code">tty ➔ read_buf[tty ➔ read_tail]</code>) và chuyển nó đến không gian người dùng (user space).</li>
+<li>Nếu trình điều khiển nối tiếp đã bị tiết chế và nếu còn đủ dung lượng trống trong bộ đệm đọc sau lần đọc này, hãy yêu cầu trình điều khiển nối tiếp hủy tiết chế.</li>
+</ul>
+<p>Các line discipline mạng (networking line disciplines) thường cấp phát một <code class="inline-code">sk_buff</code> (cấu trúc dữ liệu mạng cơ bản của Linux được thảo luận trong Chương 15, &quot;Card Giao diện Mạng&quot; - Network Interface Cards) và sử dụng cấu trúc này làm bộ đệm đọc. Chúng không có phương thức <code class="inline-code">read()</code>, bởi vì phương thức <code class="inline-code">receive_buf()</code> tương ứng sẽ sao chép dữ liệu đã nhận vào <code class="inline-code">sk_buff</code> được cấp phát và chuyển tiếp trực tiếp nó đến ngăn xếp giao thức (protocol stack) liên quan.</p>
+<h4 id="sec-đường-dẫn-ghi-write-path-39">Đường dẫn Ghi (Write Path)</h4>
+<p>Điểm vào (entry point) <code class="inline-code">write()</code> của một line discipline thực hiện bất kỳ hoạt động hậu xử lý (post-processing) nào cần thiết trước khi truyền dữ liệu xuống tầng driver mức thấp (low-level driver).</p>
+<p>Nếu driver bên dưới không thể tiếp nhận toàn bộ dữ liệu mà line discipline cung cấp, line discipline sẽ đưa tiến trình (process/thread) đang yêu cầu vào trạng thái ngủ (sleep). Trình xử lý ngắt (interrupt handler) của driver sẽ đánh thức line discipline khi nó sẵn sàng nhận thêm dữ liệu. Để làm điều này, driver gọi phương thức <code class="inline-code">write_wakeup()</code> đã được đăng ký bởi line discipline. Quá trình đồng bộ hóa (synchronization) liên quan được thực hiện bằng cách sử dụng một hàng đợi chờ (wait queue - <code class="inline-code">tty ➔ write_wait</code>), và thao tác này tương tự như hàng đợi chờ <code class="inline-code">read_wait</code> đã được mô tả trong phần trước.</p>
+<p>Nhiều line discipline mạng không có phương thức <code class="inline-code">write()</code>. Việc triển khai giao thức sẽ truyền các khung (frame) trực tiếp xuống driver thiết bị nối tiếp (serial device driver). Tuy nhiên, các line discipline này thường vẫn có điểm vào <code class="inline-code">write_wakeup()</code> để phản hồi lại yêu cầu cần thêm dữ liệu truyền đi từ serial driver.</p>
+<p><code class="inline-code">N_TCH</code> cũng không cần phương thức <code class="inline-code">write()</code>, bởi vì bộ điều khiển cảm ứng (touch controller) là một thiết bị chỉ đọc (read-only device). Như bạn đã thấy trong Bảng liệt kê (Listing) 6.4, các hàm định rutina trong đường dẫn nhận (receive path) giao tiếp trực tiếp với driver UART mức thấp khi chúng cần gửi các khung lệnh đến bộ điều khiển.</p>
+<h4 id="sec-điều-khiển-nhậpxuất-io-control-40">Điều khiển Nhập/Xuất (I/O Control)</h4>
+<p>Một chương trình người dùng (user program) có thể gửi các lệnh đến một thiết bị thông qua các lời gọi <code class="inline-code">ioctl()</code>, như đã thảo luận trong Chương 5, &quot;Driver Ký tự&quot; (Character Drivers). Khi một ứng dụng mở một thiết bị nối tiếp (serial device), nó thường có thể phát ra ba nhóm lệnh <code class="inline-code">ioctl</code> tới thiết bị đó:</p>
+<ul class="md-list">
+<li>Các lệnh được hỗ trợ bởi serial device driver, chẳng hạn như <code class="inline-code">TIOCMSET</code> dùng để thiết lập thông tin modem.</li>
+<li>Các lệnh được hỗ trợ bởi tty driver, chẳng hạn như <code class="inline-code">TIOCSETD</code> dùng để thay đổi line discipline được gắn kết.</li>
+<li>Các lệnh được hỗ trợ bởi line discipline đang gắn kết, chẳng hạn như lệnh đặt lại (reset) bộ điều khiển cảm ứng trong trường hợp của <code class="inline-code">N_TCH</code>.</li>
+</ul>
+<p>Việc triển khai <code class="inline-code">ioctl()</code> cho <code class="inline-code">N_TCH</code> nhìn chung là chuẩn hóa. Các lệnh được hỗ trợ phụ thuộc vào giao thức được mô tả trong bảng dữ liệu (data sheet) của bộ điều khiển cảm ứng.</p>
+<h4 id="sec-các-thao-tác-khác-41">Các Thao Tác Khác</h4>
+<p>Một thao tác line discipline khác là <code class="inline-code">flush_buffer()</code>, được sử dụng để xả (flush) bất kỳ dữ liệu nào đang chờ xử lý trong bộ đệm đọc (read buffer). <code class="inline-code">flush_buffer()</code> cũng được gọi khi một line discipline bị đóng. Nó đánh thức bất kỳ tiến trình đọc (read thread) nào đang chờ thêm dữ liệu như sau:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-34', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-34">
+<span class="tok-kw">if</span> (tty-&gt;link-&gt;packet){
+wake_up_interruptible(&amp;tty-&gt;disc_data-&gt;read_wait);
+}
+</code></pre></div>
+<p>Một điểm vào khác (không được hỗ trợ bởi <code class="inline-code">N_TCH</code>) là <code class="inline-code">set_termios()</code>. Line discipline <code class="inline-code">N_TTY</code> hỗ trợ giao diện <code class="inline-code">set_termios()</code>, được sử dụng để thiết lập các tùy chọn đặc thù cho việc xử lý dữ liệu của line discipline. Ví dụ, bạn có thể sử dụng <code class="inline-code">set_termios()</code> để đưa line discipline vào chế độ thô (raw mode) hoặc chế độ đã qua xử lý (&quot;cooked&quot; mode). Một số tùy chọn dành riêng cho bộ điều khiển cảm ứng (chẳng hạn như thay đổi tốc độ baud, độ chẵn lẻ - parity, và số bit dừng - stop bits) được triển khai bởi phương thức <code class="inline-code">set_termios()</code> của driver thiết bị bên dưới.</p>
+<p>Các điểm vào còn lại như <code class="inline-code">poll()</code> khá chuẩn, và bạn có thể quay lại Chương 5 nếu cần hỗ trợ thêm.</p>
+<p>Bạn có thể biên dịch line discipline của mình như một phần của kernel hoặc tải nó động dưới dạng một module. Nếu bạn chọn biên dịch nó dưới dạng module, tất nhiên bạn cũng phải cung cấp các hàm sẽ được gọi trong quá trình khởi tạo và thoát module. Hàm khởi tạo thường giống với phương thức <code class="inline-code">init()</code>. Hàm thoát cần phải dọn dẹp các cấu trúc dữ liệu riêng tư (private data structures) và hủy đăng ký (unregister) line discipline. Việc hủy đăng ký line discipline chỉ gồm một dòng lệnh:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-35', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-35">
+tty_unregister_ldisc(N_TCH);
+</code></pre></div>
+<p>Một cách dễ dàng hơn để điều khiển một serial touch controller là tận dụng các dịch vụ được cung cấp bởi hệ thống con <em>input</em> (input subsystem) của kernel và line discipline tích hợp sẵn <em>serport</em>. Chúng ta sẽ tìm hiểu kỹ thuật đó trong chương tiếp theo.</p>
+<h4 id="sec-thay-đổi-line-disciplines-42">Thay Đổi Line Disciplines</h4>
+<p><code class="inline-code">N_TCH</code> được liên kết (bind) với driver serial mức thấp khi một chương trình ở không gian người dùng (user space program) mở cổng serial được kết nối với bộ điều khiển cảm ứng. Nhưng đôi khi, một ứng dụng ở user space có thể muốn gắn một line discipline khác vào thiết bị. Ví dụ, bạn có thể muốn viết một chương trình kết xuất (dump) dữ liệu thô nhận được từ bộ điều khiển cảm ứng mà không cần xử lý nó. Bảng liệt kê 6.6 mở bộ điều khiển cảm ứng và thay đổi line discipline thành <code class="inline-code">N_TTY</code> để kết xuất dữ liệu đang đi vào.</p>
+<h4 id="sec-bảng-liệt-kê-66-thay-đổi-một-line-discipline-từ-không-gian-người-dùng-user-space-43">Bảng liệt kê 6.6. Thay đổi một Line Discipline từ Không gian Người dùng (User Space)</h4>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-36', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-36">
+fd = open("/dev/ttySX", O_RDONLY | O_NOCTTY);
+<span class="tok-comment">/* Tại thời điểm này, N_TCH được gắn vào /dev/ttySX, cổng serial được sử dụng
+bởi touch controller. Chuyển sang N_TTY */</span>
+ldisc = N_TTY;
+ioctl(fd, TIOCSETD, &amp;ldisc);
+<span class="tok-comment">/* Đặt termios sang chế độ raw và kết xuất dữ liệu đi vào */</span>
+<span class="tok-comment">/* ... */</span>
+</code></pre></div>
+<p>Lời gọi <code class="inline-code">ioctl()</code> <code class="inline-code">TIOCSETD</code> sẽ đóng line discipline hiện tại và mở line discipline mới được yêu cầu.</p>
+<h2 id="sec-xem-xét-mã-nguồn-44">Xem Xét Mã Nguồn</h2>
+<p>Lõi serial (serial core) nằm trong thư mục <em>drivers/serial/</em>, nhưng các cấu trúc triển khai tty và low-level driver lại nằm rải rác khắp cây mã nguồn (source tree). Các tệp driver được đề cập trong Hình 6.3, ví dụ, nằm trong bốn thư mục khác nhau: <em>drivers/serial/, drivers/char/, drivers/usb/serial/</em>, và <em>drivers/net/irda/</em>. Thư mục <em>drivers/serial/_, nơi hiện tại cũng chứa các driver UART, đã không tồn tại trong nhân 2.4 (2.4 kernel); mã nguồn dành riêng cho UART trước đây từng bị phân tán giữa các thư mục _drivers/char/</em> và <em>arch/your-arch/</em>. Việc phân vùng mã nguồn hiện tại hợp lý hơn vì các UART driver không phải là những đối tượng duy nhất truy cập vào tầng serial — các thiết bị như bộ chuyển đổi USB sang serial (USB-to-serial converters) và cổng hồng ngoại IrDA cũng cần giao tiếp với serial core.</p>
+<p>Hãy tham khảo <em>drivers/serial/imx.c</em> để xem một driver UART (UART driver) mức thấp (low-level) thực tế. Nó xử lý các UART nằm trong dòng bộ điều khiển nhúng (embedded controller) i.MX của Freescale.</p>
+<p>Để có danh sách các line discipline được hỗ trợ trên Linux, hãy xem <em>include/linux/tty.h</em>. Để nắm bắt về các line discipline mạng (networking line discipline), hãy xem các tệp mã nguồn tương ứng cho PPP (<em>drivers/net/ppp\_async.c</em>), Bluetooth (<em>drivers/bluetooth/hci\_ldisc.c</em>), Hồng ngoại (Infrared) (<em>drivers/net/irda/irtty-sir.c</em>), và SLIP (<em>drivers/net/slip.c</em>).</p>
+<p>Bảng 6.3 chứa tóm tắt các cấu trúc dữ liệu (data structure) chính được sử dụng trong chương này và vị trí định nghĩa của chúng trong cây mã nguồn (source tree). Bảng 6.4 liệt kê các giao diện lập trình kernel (kernel programming interface) chính mà bạn đã sử dụng trong chương này cùng với vị trí định nghĩa của chúng.</p>
+<p><strong>Bảng 6.3. Tóm tắt các Cấu trúc Dữ liệu</strong></p>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Cấu trúc Dữ liệu</th><th>Vị trí</th><th>Mô tả</th></tr></thead><tbody><tr><td>uart_driver</td><td>include/linux/serial_core.h</td><td>Sự thể hiện của một driver UART&lt;br&gt;mức thấp.</td></tr><tr><td>uart_port</td><td>include/linux/serial_core.h</td><td>Sự thể hiện của một cổng UART.</td></tr><tr><td>uart_ops</td><td>include/linux/serial_core.h</td><td>Các điểm vào (entry point) được hỗ trợ bởi&lt;br&gt;driver UART.</td></tr><tr><td>platform_device</td><td>include/linux/platform_device.h</td><td>Sự thể hiện của một thiết bị nền tảng&lt;br&gt;(platform device).</td></tr><tr><td>platform_driver</td><td>include/linux/platform_device.h</td><td>Sự thể hiện của một driver nền tảng&lt;br&gt;(platform driver).</td></tr><tr><td>tty_struct</td><td>include/linux/tty.h</td><td>Thông tin trạng thái về một tty.</td></tr><tr><td>tty_bufhead,&lt;br&gt;tty_buffer</td><td>include/linux/tty.h</td><td>Hai cấu trúc này thực thi&lt;br&gt;flip buffer được liên kết với một tty.</td></tr><tr><td>tty_driver</td><td>include/linux/tty_driver.h</td><td>Giao diện lập trình giữa các driver&lt;br&gt;tty và các tầng cao hơn.</td></tr><tr><td>tty_ldisc</td><td>include/linux/tty_ldisc.h</td><td>Các điểm vào được hỗ trợ bởi một&lt;br&gt;line discipline.</td></tr></tbody></table></div>
+<p><strong>Bảng 6.4. Tóm tắt các Giao diện Lập trình Kernel</strong></p>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Giao diện Kernel</th><th>Vị trí</th><th>Mô tả</th></tr></thead><tbody><tr><td>uart_register_driver()</td><td>drivers/serial/sderial_core.c</td><td>Đăng ký một driver UART với serial core</td></tr><tr><td>uart_add_one_port()</td><td>drivers/serial/sderial_core.c</td><td>Đăng ký một cổng UART được hỗ trợ&lt;br&gt;bởi driver UART</td></tr><tr><td>uart_unregister_driver()</td><td>drivers/serial/sderial_core.c</td><td>Gỡ bỏ một driver UART khỏi serial core</td></tr><tr><td>platform_device register()&lt;br&gt;platform_device_register_simple()&lt;br&gt;platform_add_devices()</td><td>drivers/base/platform.c</td><td>Đăng ký một thiết bị nền tảng (platform device)</td></tr><tr><td>platform_device_unregister()</td><td>drivers/base/platform.c</td><td>Hủy đăng ký một thiết bị nền tảng</td></tr><tr><td>platform_driver_register()/&lt;br&gt;platform_driver_unregister()</td><td>drivers/base/platform.c</td><td>Đăng ký/hủy đăng ký một driver nền tảng&lt;br&gt;(platform driver)</td></tr><tr><td>tty_insert_flip_char()</td><td>include/linux/tty_flip.h</td><td>Thêm một ký tự vào tty flip buffer</td></tr><tr><td>tty_flip_buffer_push()</td><td>drivers/char/tty_io.c</td><td>Xếp hàng yêu cầu đẩy (push) flip buffer&lt;br&gt;đến line discipline</td></tr><tr><td>tty_register_driver()</td><td>drivers/char/tty_io.c</td><td>Đăng ký một driver tty với serial core</td></tr><tr><td>tty_unregister_driver()</td><td>drivers/char/tty_io.c</td><td>Gỡ bỏ một driver tty khỏi serial core</td></tr><tr><td>tty_register_ldisc()</td><td>drivers/char/tty_io.c</td><td>Tạo một line discipline bằng cách&lt;br&gt;đăng ký các điểm vào (entry points)&lt;br&gt;đã quy định</td></tr><tr><td>tty_unregister_ldisc()</td><td>drivers/char/tty_io.c</td><td>Gỡ bỏ một line discipline khỏi&lt;br&gt;serial core</td></tr></tbody></table></div>
+<p>Một số kịch bản truyền dữ liệu nối tiếp (serial data transfer) rất phức tạp. Bạn có thể cần kết hợp và phối hợp các khối tầng serial khác nhau, như bạn đã thấy ở Hình 6.3. Một số tình huống có thể đòi hỏi đường đi dữ liệu (data path) phải đi qua nhiều line discipline. Ví dụ, việc thiết lập kết nối quay số (dialup connection) qua Bluetooth liên quan đến quá trình luân chuyển dữ liệu thông qua HCI line discipline cũng như PPP line discipline. Nếu có thể, hãy thiết lập một kết nối như vậy và bước qua luồng mã nguồn (code flow) bằng một kernel debugger.</p>
+<p>Hãy xem phần cài đặt của mousedev (<em>drivers/input/mousedev.c</em>) để có một ví dụ hoàn chỉnh.</p>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

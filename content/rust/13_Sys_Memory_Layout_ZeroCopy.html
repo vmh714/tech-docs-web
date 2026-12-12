@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>13 Sys Memory Layout Zerocopy</title>
+    <meta name="doc-title" content="13 Sys Memory Layout Zerocopy">
+    <meta name="doc-tag" content="Rust">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">Rust</span>
+                <span class="doc-read-time">⏱️ ~4 phút đọc (685 từ)</span>
+            </div>
+            <h1 class="doc-main-title">13 Sys Memory Layout Zerocopy</h1>
+        </header>
+        <article class="doc-body">
+<hr>
+<p>tags:</p>
+<ul class="md-list">
+<li>rust</li>
+<li>memory-layout</li>
+<li>zero-copy</li>
+<li>repr-c</li>
+<li>protocol-parsing</li>
+</ul>
+<p>aliases:</p>
+<ul class="md-list">
+<li>Mở rộng 5 - Memory Layout &amp; Zero-Copy Parsing</li>
+</ul>
+<hr>
+<h1 id="sec-mở-rộng-5-memory-layout-zero-copy-parsing-pppos-mqtt-dma-1">MỞ RỘNG 5: MEMORY LAYOUT &amp; ZERO-COPY PARSING (PPPoS / MQTT / DMA)</h1>
+<blockquote class="md-quote">[!INFO] Liên kết Lộ trình</blockquote>
+<blockquote class="md-quote">Trước: [[12_Sys_Linux_System_Programming]] | Mục lục: [[00_Rust_Master_Roadmap]] | Tiếp theo: [[14_Sys_LowLevel_Atomics_LockFree]]</blockquote>
+<hr>
+<h2 id="sec-1-điều-khiển-bố-cục-bộ-nhớ-repr-2">1. Điều khiển Bố cục Bộ nhớ (<code class="inline-code">#[repr(...)]</code>)</h2>
+<h3 id="sec-11-reprrust-mặc-định-vs-reprc-3">1.1 <code class="inline-code">#[repr(Rust)]</code> (Mặc định) vs <code class="inline-code">#[repr(C)]</code></h3>
+<ul class="md-list">
+<li><strong><code class="inline-code">#[repr(Rust)]</code></strong>: Compiler tự do <strong>sắp xếp lại thứ tự các field (field reordering)</strong> để gom các kiểu cùng alignment lại với nhau, giảm padding và tiết kiệm RAM. Do đó <strong>không được phép</strong> ép kiểu raw bytes sang struct mặc định.</li>
+<li><strong><code class="inline-code">#[repr(C)]</code></strong>: Giữ nguyên thứ tự khai báo các field và chèn padding theo đúng quy tắc ABI của C trên nền tảng đích. Bắt buộc dùng khi:</li>
+<li>Truyền struct qua FFI.</li>
+<li>Ánh xạ trực tiếp struct lên DMA descriptor hoặc thanh ghi ngoại vi.</li>
+</ul>
+<h3 id="sec-12-reprpacked-bẫy-unaligned-hardfault-4">1.2 <code class="inline-code">#[repr(packed)]</code> &amp; Bẫy Unaligned HardFault</h3>
+<p><code class="inline-code">#[repr(packed)]</code> (hoặc <code class="inline-code">#[repr(C, packed)]</code>) ép <code class="inline-code">alignment = 1</code>, loại bỏ toàn bộ padding bytes giữa các field (hữu ích khi khớp layout packet mạng cố định).</p>
+<div class="callout-box callout-caution"><div class="callout-header">⚠️ CẢNH BÁO BẪY / CAUTION</div><div class="callout-content"><p>Cấm Tạo Reference (<code class="inline-code">&amp;</code> / <code class="inline-code">&amp;mut</code>) tới Field của <code class="inline-code">#[repr(packed)]</code></p><p>Trên kiến trúc ARM Cortex-M0/M0+ (hoặc một số lệnh LDRD/STRD trên M4/M7), truy cập unaligned gây ra <strong>UsageFault / HardFault</strong> ngay lập tức; ở mức ngôn ngữ Rust, mọi tham chiếu <code class="inline-code">&amp;T</code> bắt buộc phải đúng alignment, nên tạo <code class="inline-code">&amp;pkt.field</code> trên struct packed là <strong>Undefined Behavior</strong> (compiler hiện đại báo lỗi hard error).</p><p>- <strong>Cách đọc/ghi an toàn</strong>: Copy giá trị ra biến cục bộ (<code class="inline-code">let val = pkt.field;</code> với kiểu <code class="inline-code">Copy</code>) hoặc dùng <code class="inline-code">core::ptr::read_unaligned(core::ptr::addr_of!(pkt.field))</code>.</p></div></div>
+<h3 id="sec-13-repralignn-dma-cpu-cache-line-5">1.3 <code class="inline-code">#[repr(align(N))]</code> (DMA &amp; CPU Cache-Line)</h3>
+<ul class="md-list">
+<li>Ép alignment tối thiểu bằng lũy thừa của 2 (<code class="inline-code">N</code>):</li>
+<li><code class="inline-code">#[repr(align(32))]</code> cho DMA buffer trên STM32H7 (khớp D-Cache line 32 bytes của Cortex-M7 để lệnh <code class="inline-code">SCB_InvalidateDCache_by_Addr</code> không xóa nhầm biến lân cận).</li>
+<li><code class="inline-code">#[repr(align(64))]</code> trên x86_64/ARM64 để chống False Sharing giữa các CPU core.</li>
+</ul>
+<hr>
+<h2 id="sec-2-xử-lý-endianness-tường-minh-6">2. Xử lý Endianness Tường minh</h2>
+<p>Giao thức mạng (IP/TCP/MQTT) sử dụng <strong>Big-Endian (Network Byte Order)</strong>, trong khi ARM/x86 mặc định là <strong>Little-Endian</strong>. Rust cung cấp hàm chuyển đổi chuẩn hóa rõ ràng (compile xuống lệnh <code class="inline-code">REV</code> / <code class="inline-code">BSWAP</code> 1 chu kỳ CPU):</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-1"><span class="tok-kw">fn</span> decode_u16_be(bytes: &amp;[<span class="tok-type">u8</span>]) -&gt; <span class="tok-type">Option</span>&lt;<span class="tok-type">u16</span>&gt;
+{
+    <span class="tok-kw">let</span> arr: [<span class="tok-type">u8</span>; <span class="tok-num">2</span>] = bytes.get(<span class="tok-num">0</span>..<span class="tok-num">2</span>)?.try_into().ok()?;
+    Some(<span class="tok-type">u16</span>::from_be_bytes(arr))
+}</code></pre></div>
+<hr>
+<h2 id="sec-3-zero-copy-parsing-trên-u8-không-cấp-phát-heap-7">3. Zero-Copy Parsing trên <code class="inline-code">&amp;[u8]</code> (Không Cấp phát Heap)</h2>
+<p>Thay vì tạo <code class="inline-code">Vec&lt;u8&gt;</code> mới rồi copy dữ liệu từ DMA/Socket buffer vào struct, kỹ thuật Zero-Copy ánh xạ hoặc bóc tách slice <code class="inline-code">&amp;[u8]</code> trực tiếp trên buffer gốc (tránh <code class="inline-code">malloc</code> và <code class="inline-code">memcpy</code>).</p>
+<h3 id="sec-31-cách-1-transmute-an-toàn-với-crate-zerocopy-8">3.1 Cách 1: Transmute An toàn với Crate <code class="inline-code">zerocopy</code></h3>
+<p>Việc tự viết <code class="inline-code">unsafe { &amp;<em>(buf.as_ptr() as </em>const Header) }</code> rất nguy hiểm (dễ sai alignment, sai size, hoặc bit pattern không hợp lệ như <code class="inline-code">bool</code>/<code class="inline-code">enum</code>). Crate <strong><code class="inline-code">zerocopy</code></strong> (do Google phát triển cho Fuchsia/Android) kiểm chứng các điều kiện đó <strong>tại compile-time</strong> qua derive traits:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-2"><span class="tok-kw">use</span> zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout};
+<span class="tok-kw">use</span> zerocopy::byteorder::network_endian::U16; <span class="tok-comment">// Big-endian u16 luôn có alignment = 1!</span>
+
+<span class="tok-preproc">#[derive(FromBytes, IntoBytes, KnownLayout, Immutable)]</span>
+<span class="tok-preproc">#[repr(C)]</span>
+<span class="tok-kw">struct</span> MqttFixedHeaderView
+{
+    flags: <span class="tok-type">u8</span>,
+    packet_id: U16, <span class="tok-comment">// Đọc Big-Endian trực tiếp mà KHÔNG CẦN #[repr(packed)]!</span>
+}
+
+<span class="tok-kw">fn</span> parse_zero_copy(rx_buf: &amp;[<span class="tok-type">u8</span>]) -&gt; <span class="tok-type">Option</span>&lt;(&amp;MqttFixedHeaderView, &amp;[<span class="tok-type">u8</span>])&gt;
+{
+    <span class="tok-comment">// Kiểm tra độ dài tại runtime và trả về tham chiếu trực tiếp vào rx_buf (0 byte copy)</span>
+    MqttFixedHeaderView::ref_from_prefix(rx_buf).ok()
+}</code></pre></div>
+<h3 id="sec-32-cách-2-parser-combinator-với-crate-nom-độ-dài-biến-thiên-9">3.2 Cách 2: Parser Combinator với Crate <code class="inline-code">nom</code> (Độ dài Biến thiên)</h3>
+<p>Với các giao thức có trường độ dài biến thiên (như <em>Remaining Length</em> kiểu Variable Byte Integer của <strong>MQTT</strong>, frame <strong>PPPoS</strong> với byte stuffing <code class="inline-code">0x7E</code>/<code class="inline-code">0x7D</code>, hoặc NMEA/AT commands), <code class="inline-code">#[repr(C)]</code> không biểu diễn được trực tiếp. <strong><code class="inline-code">nom</code></strong> hoạt động thuần trên <code class="inline-code">&amp;[u8]</code> trong <code class="inline-code">#![no_std]</code> không cần heap:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-3"><span class="tok-kw">use</span> nom::{
+    bytes::complete::take,
+    number::complete::be_u16,
+    IResult,
+};
+
+<span class="tok-kw">struct</span> UdpFrame&lt;'a&gt;
+{
+    src_port: <span class="tok-type">u16</span>,
+    dst_port: <span class="tok-type">u16</span>,
+    payload: &amp;'a [<span class="tok-type">u8</span>], <span class="tok-comment">// Slice trỏ thẳng vào rx_buf gốc</span>
+}
+
+<span class="tok-kw">fn</span> parse_udp(input: &amp;[<span class="tok-type">u8</span>]) -&gt; IResult&lt;&amp;[<span class="tok-type">u8</span>], UdpFrame&lt;'_&gt;&gt;
+{
+    <span class="tok-kw">let</span> (input, src_port) = be_u16(input)?;
+    <span class="tok-kw">let</span> (input, dst_port) = be_u16(input)?;
+    <span class="tok-kw">let</span> (input, len) = be_u16(input)?;
+    <span class="tok-kw">let</span> (rest, payload) = take(len.saturating_sub(<span class="tok-num">8</span>) <span class="tok-kw">as</span> <span class="tok-type">usize</span>)(input)?;
+    Ok((rest, UdpFrame { src_port, dst_port, payload }))
+}</code></pre></div>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

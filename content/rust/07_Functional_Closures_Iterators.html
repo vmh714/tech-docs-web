@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>07 Functional Closures Iterators</title>
+    <meta name="doc-title" content="07 Functional Closures Iterators">
+    <meta name="doc-tag" content="Rust">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">Rust</span>
+                <span class="doc-read-time">⏱️ ~4 phút đọc (599 từ)</span>
+            </div>
+            <h1 class="doc-main-title">07 Functional Closures Iterators</h1>
+        </header>
+        <article class="doc-body">
+<hr>
+<p>tags:</p>
+<ul class="md-list">
+<li>rust</li>
+<li>closures</li>
+<li>iterators</li>
+<li>functional</li>
+<li>zero-cost-abstraction</li>
+</ul>
+<p>aliases:</p>
+<ul class="md-list">
+<li>Phần 7 - Closures &amp; Iterators</li>
+</ul>
+<hr>
+<h1 id="sec-phần-7-functional-features-closures-iterators-chương-13-1">PHẦN 7: FUNCTIONAL FEATURES — CLOSURES &amp; ITERATORS (CHƯƠNG 13)</h1>
+<blockquote class="md-quote">[!INFO] Liên kết Lộ trình</blockquote>
+<blockquote class="md-quote">Trước: [[06_Generics_Traits_Lifetimes]] | Mục lục: [[00_Rust_Master_Roadmap]] | Tiếp theo: [[08_Smart_Pointers_Fearless_Concurrency]]</blockquote>
+<hr>
+<h2 id="sec-1-closures-anonymous-structs-mang-ngữ-cảnh-2">1. Closures: Anonymous Structs Mang Ngữ cảnh</h2>
+<p>Closure trong Rust (tương đương C++ Lambda) không phải function pointer thuần túy nếu nó capture biến môi trường. Compiler tự sinh ra một <strong>struct ẩn danh không tên (anonymous struct)</strong> chứa các biến được capture (hoặc tham chiếu tới chúng), rồi implement trait phù hợp cho struct đó.</p>
+<h3 id="sec-11-ba-trait-của-closure-fnonce-fnmut-fn-3">1.1 Ba Trait của Closure: <code class="inline-code">FnOnce</code> ← <code class="inline-code">FnMut</code> ← <code class="inline-code">Fn</code></h3>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-1"><span class="tok-comment">// Hệ thống phân cấp kế thừa trait: Fn : FnMut : FnOnce</span></code></pre></div>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Trait</th><th>Cách Capture / <code class="inline-code">self</code> Receiver</th><th>Số lần Gọi</th><th>Tương đương C++</th></tr></thead><tbody><tr><td><strong><code class="inline-code">FnOnce</code></strong></td><td>Chiếm ownership (<code class="inline-code">self</code> — move vào trong)</td><td><strong>Tối đa 1 lần</strong> (vì tiêu thụ giá trị đã capture)</td><td>Lambda move-only hoặc tiêu hủy tài nguyên</td></tr><tr><td><strong><code class="inline-code">FnMut</code></strong></td><td>Mượn khả biến (<code class="inline-code">&amp;mut self</code>)</td><td>Nhiều lần (thay đổi trạng thái capture)</td><td><code class="inline-code">[&amp;]</code> hoặc <code class="inline-code">[=]() mutable</code></td></tr><tr><td><strong><code class="inline-code">Fn</code></strong></td><td>Mượn bất biến (<code class="inline-code">&amp;self</code>)</td><td>Nhiều lần (kể cả đồng thời nếu <code class="inline-code">Sync</code>)</td><td><code class="inline-code">[&amp;]</code> / <code class="inline-code">[=]</code> const lambda</td></tr></tbody></table></div>
+<ul class="md-list">
+<li>Mọi closure không capture gì có thể ép kiểu tự động thành <code class="inline-code">fn(...) ➔ ...</code> (C-compatible function pointer — dùng trực tiếp cho callback FFI hoặc vector table!).</li>
+</ul>
+<h3 id="sec-12-từ-khóa-move-4">1.2 Từ khóa <code class="inline-code">move</code></h3>
+<p>Đặt <code class="inline-code">move || { ... }</code> ép closure <strong>chiếm quyền sở hữu (move/copy)</strong> các biến được dùng bên trong nó thay vì mượn tham chiếu — <strong>bắt buộc</strong> khi truyền closure sang thread khác (<code class="inline-code">std::thread::spawn</code>) hoặc trả closure ra khỏi hàm.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-2"><span class="tok-kw">fn</span> spawn_worker(tx_buf: <span class="tok-type">Vec</span>&lt;<span class="tok-type">u8</span>&gt;)
+{
+    std::thread::spawn(<span class="tok-kw">move</span> ||
+    {
+        <span class="tok-comment">// tx_buf đã chuyển ownership hoàn toàn vào thread mới</span>
+        println!("Sending {} bytes", tx_buf.len());
+    });
+}</code></pre></div>
+<hr>
+<h2 id="sec-2-iterators-pipeline-dữ-liệu-zero-cost-5">2. Iterators: Pipeline Dữ liệu Zero-Cost</h2>
+<h3 id="sec-21-cơ-chế-lazy-evaluation-6">2.1 Cơ chế Lazy Evaluation</h3>
+<p>Một Iterator triển khai trait chuẩn:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-3"><span class="tok-kw">pub</span> <span class="tok-kw">trait</span> Iterator
+{
+    <span class="tok-kw">type</span> Item;
+    <span class="tok-kw">fn</span> next(&amp;<span class="tok-kw">mut</span> <span class="tok-kw">self</span>) -&gt; <span class="tok-type">Option</span>&lt;<span class="tok-kw">Self</span>::Item&gt;;
+}</code></pre></div>
+<p>Các <strong>Iterator Adaptors</strong> (<code class="inline-code">.map()</code>, <code class="inline-code">.filter()</code>, <code class="inline-code">.enumerate()</code>, <code class="inline-code">.take()</code>, <code class="inline-code">.zip()</code>) <strong>không thực thi ngay</strong> và <strong>không cấp phát mảng trung gian</strong>; chúng chỉ lồng ghép các struct wrapper lên nhau. Dữ liệu chỉ thực sự chảy qua pipeline khi gọi <strong>Consuming Adaptors</strong> (<code class="inline-code">.collect()</code>, <code class="inline-code">.sum()</code>, <code class="inline-code">.fold()</code>, <code class="inline-code">.for_each()</code>, <code class="inline-code">.find()</code>).</p>
+<h3 id="sec-22-ba-phương-thức-tạo-iterator-trên-collection-7">2.2 Ba Phương thức Tạo Iterator trên Collection</h3>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Phương thức</th><th>Kiểu phần tử trả về</th><th>Ownership Collection sau khi lặp</th></tr></thead><tbody><tr><td><code class="inline-code">.iter()</code></td><td><code class="inline-code">&amp;T</code> (Immutable reference)</td><td>Giữ nguyên collection</td></tr><tr><td><code class="inline-code">.iter_mut()</code></td><td><code class="inline-code">&amp;mut T</code> (Mutable reference)</td><td>Giữ nguyên collection</td></tr><tr><td><code class="inline-code">.into_iter()</code></td><td><code class="inline-code">T</code> (Owned value)</td><td>Tiêu thụ (move) collection</td></tr></tbody></table></div>
+<h3 id="sec-23-zero-cost-abstraction-bounds-check-elimination-8">2.3 Zero-Cost Abstraction &amp; Bounds-Check Elimination</h3>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-4', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-4"><span class="tok-kw">fn</span> adc_moving_average(samples: &amp;[<span class="tok-type">u16</span>], threshold: <span class="tok-type">u16</span>) -&gt; <span class="tok-type">u32</span>
+{
+    samples
+        .iter()
+        .copied()
+        .filter(|&amp;v| v &gt; threshold)
+        .map(|v| v <span class="tok-kw">as</span> <span class="tok-type">u32</span>)
+        .sum()
+}</code></pre></div>
+<p>Khi biên dịch với <code class="inline-code">--release</code>:</p>
+<ol class="md-ol">
+<li>Toàn bộ chuỗi <code class="inline-code">.iter().copied().filter(...).map(...).sum()</code> được compiler inline thành <strong>duy nhất một vòng lặp đơn</strong> trong mã máy.</li>
+<li>Không có cấp phát heap trung gian.</li>
+<li>LLVM chứng minh được con trỏ lặp nằm gọn trong <code class="inline-code">[start_ptr, end_ptr)</code>, từ đó <strong>loại bỏ hoàn toàn lệnh bounds check</strong> trên từng phần tử và thường tự động vector hóa bằng <strong>SIMD</strong> (NEON/SSE/AVX) — đạt hiệu năng ngang bằng hoặc vượt vòng lặp <code class="inline-code">for</code> viết tay bằng C do không dính rủi ro pointer aliasing.</li>
+</ol>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

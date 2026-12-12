@@ -1,5 +1,5 @@
 {
-  "build_version": "20261212_190301",
+  "build_version": "20261212_192735",
   "collections": [
     {
       "id": "tlpi",
@@ -10,514 +10,706 @@
         {
           "id": "tlpi_INDEX",
           "title": "Mục Lục & Lộ Trình Sách (TLPI Index)",
-          "file": "content/tlpi/INDEX.md",
+          "file": "content/tlpi/INDEX.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 2412,
+          "readMinutes": 14
         },
         {
           "id": "tlpi_ch01_history_and_standards",
           "title": "Chương 1: Lịch sử và Tiêu chuẩn (History and Standards)",
-          "file": "content/tlpi/ch01_history_and_standards.md",
+          "file": "content/tlpi/ch01_history_and_standards.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 13516,
+          "readMinutes": 76
         },
         {
           "id": "tlpi_ch02_fundamental_concepts",
           "title": "Chương 2: Các khái niệm cơ bản (Fundamental Concepts)",
-          "file": "content/tlpi/ch02_fundamental_concepts.md",
+          "file": "content/tlpi/ch02_fundamental_concepts.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 14429,
+          "readMinutes": 81
         },
         {
           "id": "tlpi_ch03_system_programming_concepts",
           "title": "Chương 3: Khái niệm lập trình hệ thống (System Programming Concepts)",
-          "file": "content/tlpi/ch03_system_programming_concepts.md",
+          "file": "content/tlpi/ch03_system_programming_concepts.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 13153,
+          "readMinutes": 74
         },
         {
           "id": "tlpi_ch04_file_io_the_universal_io_model",
           "title": "Chương 4: File I/O: Mô hình I/O tổng quát (File I/O: The Universal I/O Model)",
-          "file": "content/tlpi/ch04_file_io_the_universal_io_model.md",
+          "file": "content/tlpi/ch04_file_io_the_universal_io_model.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 9380,
+          "readMinutes": 53
         },
         {
           "id": "tlpi_ch05_file_io_further_details",
           "title": "Chương 5: File I/O: Các chi tiết bổ sung (File I/O: Further Details)",
-          "file": "content/tlpi/ch05_file_io_further_details.md",
+          "file": "content/tlpi/ch05_file_io_further_details.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 11945,
+          "readMinutes": 67
         },
         {
           "id": "tlpi_ch06_processes",
           "title": "Chương 6: Tiến trình (Processes)",
-          "file": "content/tlpi/ch06_processes.md",
+          "file": "content/tlpi/ch06_processes.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 13566,
+          "readMinutes": 76
         },
         {
           "id": "tlpi_ch07_memory_allocation",
           "title": "Chương 7: Cấp phát bộ nhớ (Memory Allocation)",
-          "file": "content/tlpi/ch07_memory_allocation.md",
+          "file": "content/tlpi/ch07_memory_allocation.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 7123,
+          "readMinutes": 40
         },
         {
           "id": "tlpi_ch08_users_and_groups",
           "title": "Chương 8: Người dùng và Nhóm (Users and Groups)",
-          "file": "content/tlpi/ch08_users_and_groups.md",
+          "file": "content/tlpi/ch08_users_and_groups.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 6831,
+          "readMinutes": 38
         },
         {
           "id": "tlpi_ch09_process_credentials",
           "title": "Chương 9: Định danh tiến trình (Process Credentials)",
-          "file": "content/tlpi/ch09_process_credentials.md",
+          "file": "content/tlpi/ch09_process_credentials.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 9446,
+          "readMinutes": 53
         },
         {
           "id": "tlpi_ch10_time",
           "title": "Chương 10: Thời gian (Time)",
-          "file": "content/tlpi/ch10_time.md",
+          "file": "content/tlpi/ch10_time.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 12656,
+          "readMinutes": 71
         },
         {
           "id": "tlpi_ch11_system_limits_and_options",
           "title": "Chương 11: Giới hạn và Tùy chọn hệ thống (System Limits and Options)",
-          "file": "content/tlpi/ch11_system_limits_and_options.md",
+          "file": "content/tlpi/ch11_system_limits_and_options.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 6264,
+          "readMinutes": 35
         },
         {
           "id": "tlpi_ch12_system_and_process_information",
           "title": "Chương 12: Thông tin hệ thống và Tiến trình (System and Process Information)",
-          "file": "content/tlpi/ch12_system_and_process_information.md",
+          "file": "content/tlpi/ch12_system_and_process_information.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 4130,
+          "readMinutes": 23
         },
         {
           "id": "tlpi_ch13_file_io_buffering",
           "title": "Chương 13: Đệm File I/O (File I/O Buffering)",
-          "file": "content/tlpi/ch13_file_io_buffering.md",
+          "file": "content/tlpi/ch13_file_io_buffering.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 10216,
+          "readMinutes": 57
         },
         {
           "id": "tlpi_ch14_file_systems",
           "title": "Chương 14: Hệ thống tập tin (File Systems)",
-          "file": "content/tlpi/ch14_file_systems.md",
+          "file": "content/tlpi/ch14_file_systems.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 15698,
+          "readMinutes": 88
         },
         {
           "id": "tlpi_ch15_file_attributes",
           "title": "Chương 15: Thuộc tính tập tin (File Attributes)",
-          "file": "content/tlpi/ch15_file_attributes.md",
+          "file": "content/tlpi/ch15_file_attributes.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 16231,
+          "readMinutes": 91
         },
         {
           "id": "tlpi_ch16_extended_attributes",
           "title": "Chương 16: Thuộc tính mở rộng (Extended Attributes)",
-          "file": "content/tlpi/ch16_extended_attributes.md",
+          "file": "content/tlpi/ch16_extended_attributes.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 3029,
+          "readMinutes": 17
         },
         {
           "id": "tlpi_ch17_access_control_lists",
           "title": "Chương 17: Danh sách kiểm soát truy cập (Access Control Lists - ACL)",
-          "file": "content/tlpi/ch17_access_control_lists.md",
+          "file": "content/tlpi/ch17_access_control_lists.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 7891,
+          "readMinutes": 44
         },
         {
           "id": "tlpi_ch18_directories_and_links",
           "title": "Chương 18: Thư mục và Liên kết (Directories and Links)",
-          "file": "content/tlpi/ch18_directories_and_links.md",
+          "file": "content/tlpi/ch18_directories_and_links.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 17154,
+          "readMinutes": 96
         },
         {
           "id": "tlpi_ch19_monitoring_file_events",
           "title": "Chương 19: Giám sát sự kiện tập tin (Monitoring File Events)",
-          "file": "content/tlpi/ch19_monitoring_file_events.md",
+          "file": "content/tlpi/ch19_monitoring_file_events.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 5714,
+          "readMinutes": 32
         },
         {
           "id": "tlpi_ch20_signals_fundamental_concepts",
           "title": "Chương 20: Tín hiệu: Các khái niệm cơ bản (Signals: Fundamental Concepts)",
-          "file": "content/tlpi/ch20_signals_fundamental_concepts.md",
+          "file": "content/tlpi/ch20_signals_fundamental_concepts.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 16558,
+          "readMinutes": 92
         },
         {
           "id": "tlpi_ch21_signals_signal_handlers",
           "title": "Chương 21: Tín hiệu: Trình xử lý tín hiệu (Signals: Signal Handlers)",
-          "file": "content/tlpi/ch21_signals_signal_handlers.md",
+          "file": "content/tlpi/ch21_signals_signal_handlers.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 13213,
+          "readMinutes": 74
         },
         {
           "id": "tlpi_ch22_signals_advanced_features",
           "title": "Chương 22: Tín hiệu: Các tính năng nâng cao (Signals: Advanced Features)",
-          "file": "content/tlpi/ch22_signals_advanced_features.md",
+          "file": "content/tlpi/ch22_signals_advanced_features.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 15973,
+          "readMinutes": 89
         },
         {
           "id": "tlpi_ch23_timers_and_sleeping",
           "title": "Chương 23: Bộ định thời và Trạng thái ngủ (Timers and Sleeping)",
-          "file": "content/tlpi/ch23_timers_and_sleeping.md",
+          "file": "content/tlpi/ch23_timers_and_sleeping.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 14446,
+          "readMinutes": 81
         },
         {
           "id": "tlpi_ch24_process_creation",
           "title": "Chương 24: Tạo tiến trình (Process Creation)",
-          "file": "content/tlpi/ch24_process_creation.md",
+          "file": "content/tlpi/ch24_process_creation.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 8678,
+          "readMinutes": 49
         },
         {
           "id": "tlpi_ch25_process_termination",
           "title": "Chương 25: Kết thúc tiến trình (Process Termination)",
-          "file": "content/tlpi/ch25_process_termination.md",
+          "file": "content/tlpi/ch25_process_termination.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 4323,
+          "readMinutes": 25
         },
         {
           "id": "tlpi_ch26_monitoring_child_processes",
           "title": "Chương 26: Giám sát tiến trình con (Monitoring Child Processes)",
-          "file": "content/tlpi/ch26_monitoring_child_processes.md",
+          "file": "content/tlpi/ch26_monitoring_child_processes.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 10319,
+          "readMinutes": 58
         },
         {
           "id": "tlpi_ch27_program_execution",
           "title": "Chương 27: Thực thi chương trình (Program Execution)",
-          "file": "content/tlpi/ch27_program_execution.md",
+          "file": "content/tlpi/ch27_program_execution.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 13409,
+          "readMinutes": 75
         },
         {
           "id": "tlpi_ch28_process_creation_and_program_execution_in_more_detail",
           "title": "Chương 28: Tạo tiến trình và Thực thi chương trình chi tiết (Process Creation and Program Execution in More Detail)",
-          "file": "content/tlpi/ch28_process_creation_and_program_execution_in_more_detail.md",
+          "file": "content/tlpi/ch28_process_creation_and_program_execution_in_more_detail.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 14939,
+          "readMinutes": 83
         },
         {
           "id": "tlpi_ch29_threads_introduction",
           "title": "Chương 29: Luồng: Giới thiệu (Threads: Introduction)",
-          "file": "content/tlpi/ch29_threads_introduction.md",
+          "file": "content/tlpi/ch29_threads_introduction.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 7269,
+          "readMinutes": 41
         },
         {
           "id": "tlpi_ch30_threads_thread_synchronization",
           "title": "Chương 30: Luồng: Đồng bộ hóa luồng (Threads: Thread Synchronization)",
-          "file": "content/tlpi/ch30_threads_thread_synchronization.md",
+          "file": "content/tlpi/ch30_threads_thread_synchronization.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 10081,
+          "readMinutes": 57
         },
         {
           "id": "tlpi_ch31_threads_thread_safety_and_per_thread_storage",
           "title": "Chương 31: Luồng: An toàn luồng và Bộ nhớ riêng từng luồng (Threads: Thread Safety and Per-Thread Storage)",
-          "file": "content/tlpi/ch31_threads_thread_safety_and_per_thread_storage.md",
+          "file": "content/tlpi/ch31_threads_thread_safety_and_per_thread_storage.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 7214,
+          "readMinutes": 41
         },
         {
           "id": "tlpi_ch32_threads_thread_cancellation",
           "title": "Chương 32: Luồng: Hủy luồng (Threads: Thread Cancellation)",
-          "file": "content/tlpi/ch32_threads_thread_cancellation.md",
+          "file": "content/tlpi/ch32_threads_thread_cancellation.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 3844,
+          "readMinutes": 22
         },
         {
           "id": "tlpi_ch33_threads_further_details",
           "title": "Chương 33: Luồng: Các chi tiết bổ sung (Threads: Further Details)",
-          "file": "content/tlpi/ch33_threads_further_details.md",
+          "file": "content/tlpi/ch33_threads_further_details.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 9655,
+          "readMinutes": 54
         },
         {
           "id": "tlpi_ch35_process_priorities_and_scheduling",
           "title": "Chương 35: Độ ưu tiên tiến trình và Lập lịch (Process Priorities and Scheduling)",
-          "file": "content/tlpi/ch35_process_priorities_and_scheduling.md",
+          "file": "content/tlpi/ch35_process_priorities_and_scheduling.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 11167,
+          "readMinutes": 63
         },
         {
           "id": "tlpi_ch36_process_resources",
           "title": "Chương 36: Tài nguyên tiến trình (Process Resources)",
-          "file": "content/tlpi/ch36_process_resources.md",
+          "file": "content/tlpi/ch36_process_resources.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 7161,
+          "readMinutes": 40
         },
         {
           "id": "tlpi_ch37_daemons",
           "title": "Chương 37: Tiến trình nền (Daemons)",
-          "file": "content/tlpi/ch37_daemons.md",
+          "file": "content/tlpi/ch37_daemons.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 8045,
+          "readMinutes": 45
         },
         {
           "id": "tlpi_ch38_writing_secure_privileged_programs",
           "title": "Chương 38: Viết chương trình đặc quyền an toàn (Writing Secure Privileged Programs)",
-          "file": "content/tlpi/ch38_writing_secure_privileged_programs.md",
+          "file": "content/tlpi/ch38_writing_secure_privileged_programs.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 8546,
+          "readMinutes": 48
         },
         {
           "id": "tlpi_ch39_capabilities",
           "title": "Chương 39: Cơ chế Capabilities (Linux Capabilities)",
-          "file": "content/tlpi/ch39_capabilities.md",
+          "file": "content/tlpi/ch39_capabilities.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 11429,
+          "readMinutes": 64
         },
         {
           "id": "tlpi_ch40_login_accounting",
           "title": "Chương 40: Ghi nhận đăng nhập (Login Accounting)",
-          "file": "content/tlpi/ch40_login_accounting.md",
+          "file": "content/tlpi/ch40_login_accounting.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 7299,
+          "readMinutes": 41
         },
         {
           "id": "tlpi_ch41_fundamentals_of_shared_libraries",
           "title": "Chương 41: Cơ bản về Thư viện chia sẻ (Fundamentals of Shared Libraries)",
-          "file": "content/tlpi/ch41_fundamentals_of_shared_libraries.md",
+          "file": "content/tlpi/ch41_fundamentals_of_shared_libraries.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 14026,
+          "readMinutes": 78
         },
         {
           "id": "tlpi_ch42_advanced_features_of_shared_libraries",
           "title": "Chương 42: Các tính năng nâng cao của Thư viện chia sẻ (Advanced Features of Shared Libraries)",
-          "file": "content/tlpi/ch42_advanced_features_of_shared_libraries.md",
+          "file": "content/tlpi/ch42_advanced_features_of_shared_libraries.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 9024,
+          "readMinutes": 51
         },
         {
           "id": "tlpi_ch43_interprocess_communication_overview",
           "title": "Chương 43: Tổng quan về Giao tiếp liên tiến trình (Interprocess Communication Overview)",
-          "file": "content/tlpi/ch43_interprocess_communication_overview.md",
+          "file": "content/tlpi/ch43_interprocess_communication_overview.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 6723,
+          "readMinutes": 38
         },
         {
           "id": "tlpi_ch44_pipes_and_fifos",
           "title": "Chương 44: Đường ống và FIFO (Pipes and FIFOs)",
-          "file": "content/tlpi/ch44_pipes_and_fifos.md",
+          "file": "content/tlpi/ch44_pipes_and_fifos.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 16241,
+          "readMinutes": 91
         },
         {
           "id": "tlpi_ch45_introduction_to_system_v_ipc",
           "title": "Chương 45: Giới thiệu về System V IPC (Introduction to System V IPC)",
-          "file": "content/tlpi/ch45_introduction_to_system_v_ipc.md",
+          "file": "content/tlpi/ch45_introduction_to_system_v_ipc.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 9406,
+          "readMinutes": 53
         },
         {
           "id": "tlpi_ch46_system_v_message_queues",
           "title": "Chương 46: Hàng đợi thông điệp System V (System V Message Queues)",
-          "file": "content/tlpi/ch46_system_v_message_queues.md",
+          "file": "content/tlpi/ch46_system_v_message_queues.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 10988,
+          "readMinutes": 62
         },
         {
           "id": "tlpi_ch47_system_v_semaphores",
           "title": "Chương 47: Semaphore System V (System V Semaphores)",
-          "file": "content/tlpi/ch47_system_v_semaphores.md",
+          "file": "content/tlpi/ch47_system_v_semaphores.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 13338,
+          "readMinutes": 75
         },
         {
           "id": "tlpi_ch48_system_v_shared_memory",
           "title": "Chương 48: Bộ nhớ chia sẻ System V (System V Shared Memory)",
-          "file": "content/tlpi/ch48_system_v_shared_memory.md",
+          "file": "content/tlpi/ch48_system_v_shared_memory.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 9846,
+          "readMinutes": 55
         },
         {
           "id": "tlpi_ch49_memory_mappings",
           "title": "Chương 49: Ánh xạ bộ nhớ (Memory Mappings)",
-          "file": "content/tlpi/ch49_memory_mappings.md",
+          "file": "content/tlpi/ch49_memory_mappings.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 15339,
+          "readMinutes": 86
         },
         {
           "id": "tlpi_ch50_virtual_memory_operations",
           "title": "Chương 50: Các thao tác bộ nhớ ảo (Virtual Memory Operations)",
-          "file": "content/tlpi/ch50_virtual_memory_operations.md",
+          "file": "content/tlpi/ch50_virtual_memory_operations.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 5401,
+          "readMinutes": 31
         },
         {
           "id": "tlpi_ch51_introduction_to_posix_ipc",
           "title": "Chương 51: Giới thiệu về POSIX IPC (Introduction to POSIX IPC)",
-          "file": "content/tlpi/ch51_introduction_to_posix_ipc.md",
+          "file": "content/tlpi/ch51_introduction_to_posix_ipc.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 3157,
+          "readMinutes": 18
         },
         {
           "id": "tlpi_ch52_posix_message_queues",
           "title": "Chương 52: Hàng đợi thông điệp POSIX (POSIX Message Queues)",
-          "file": "content/tlpi/ch52_posix_message_queues.md",
+          "file": "content/tlpi/ch52_posix_message_queues.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 10451,
+          "readMinutes": 59
         },
         {
           "id": "tlpi_ch53_posix_semaphores",
           "title": "Chương 53: Semaphore POSIX (POSIX Semaphores)",
-          "file": "content/tlpi/ch53_posix_semaphores.md",
+          "file": "content/tlpi/ch53_posix_semaphores.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 7099,
+          "readMinutes": 40
         },
         {
           "id": "tlpi_ch54_posix_shared_memory",
           "title": "Chương 54: Bộ nhớ chia sẻ POSIX (POSIX Shared Memory)",
-          "file": "content/tlpi/ch54_posix_shared_memory.md",
+          "file": "content/tlpi/ch54_posix_shared_memory.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 3816,
+          "readMinutes": 22
         },
         {
           "id": "tlpi_ch55_file_locking",
           "title": "Chương 55: Khóa tệp (File Locking)",
-          "file": "content/tlpi/ch55_file_locking.md",
+          "file": "content/tlpi/ch55_file_locking.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 16443,
+          "readMinutes": 92
         },
         {
           "id": "tlpi_ch56_sockets_introduction",
           "title": "Chương 56: Socket: Giới thiệu (Sockets: Introduction)",
-          "file": "content/tlpi/ch56_sockets_introduction.md",
+          "file": "content/tlpi/ch56_sockets_introduction.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 7638,
+          "readMinutes": 43
         },
         {
           "id": "tlpi_ch57_sockets_unix_domain",
           "title": "Chương 57: Socket: Miền UNIX (Sockets: UNIX Domain)",
-          "file": "content/tlpi/ch57_sockets_unix_domain.md",
+          "file": "content/tlpi/ch57_sockets_unix_domain.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 5172,
+          "readMinutes": 29
         },
         {
           "id": "tlpi_ch58_sockets_fundamentals_of_tcp_ip_networks",
           "title": "Chương 58: Socket: Cơ bản về mạng TCP/IP (Sockets: Fundamentals of TCP/IP Networks)",
-          "file": "content/tlpi/ch58_sockets_fundamentals_of_tcp_ip_networks.md",
+          "file": "content/tlpi/ch58_sockets_fundamentals_of_tcp_ip_networks.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 9565,
+          "readMinutes": 54
         },
         {
           "id": "tlpi_ch59_sockets_internet_domains",
           "title": "Chương 59: Socket: Miền Internet (Sockets: Internet Domains)",
-          "file": "content/tlpi/ch59_sockets_internet_domains.md",
+          "file": "content/tlpi/ch59_sockets_internet_domains.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 18358,
+          "readMinutes": 102
         },
         {
           "id": "tlpi_ch60_sockets_server_design",
           "title": "Chương 60: Socket: Thiết kế máy chủ (Sockets: Server Design)",
-          "file": "content/tlpi/ch60_sockets_server_design.md",
+          "file": "content/tlpi/ch60_sockets_server_design.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 6771,
+          "readMinutes": 38
         },
         {
           "id": "tlpi_ch61_sockets_advanced_topics",
           "title": "Chương 61: Socket: Các chủ đề nâng cao (Sockets: Advanced Topics)",
-          "file": "content/tlpi/ch61_sockets_advanced_topics.md",
+          "file": "content/tlpi/ch61_sockets_advanced_topics.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 19068,
+          "readMinutes": 106
         },
         {
           "id": "tlpi_ch62_terminals",
           "title": "Chương 62: Thiết bị đầu cuối (Terminals)",
-          "file": "content/tlpi/ch62_terminals.md",
+          "file": "content/tlpi/ch62_terminals.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 17626,
+          "readMinutes": 98
         },
         {
           "id": "tlpi_ch63_alternative_io_models",
           "title": "Chương 63: Các mô hình I/O thay thế (Alternative I/O Models)",
-          "file": "content/tlpi/ch63_alternative_io_models.md",
+          "file": "content/tlpi/ch63_alternative_io_models.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 26067,
+          "readMinutes": 145
         },
         {
           "id": "tlpi_ch64_pseudoterminals",
           "title": "Chương 64: Thiết bị đầu cuối giả lập (Pseudoterminals)",
-          "file": "content/tlpi/ch64_pseudoterminals.md",
+          "file": "content/tlpi/ch64_pseudoterminals.html",
           "tag": "TLPI",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 11052,
+          "readMinutes": 62
         }
       ]
     },
@@ -530,170 +722,233 @@
         {
           "id": "eldd_INDEX",
           "title": "Mục Lục & Lộ Trình Sách (ELDD Index)",
-          "file": "content/eldd/INDEX.md",
+          "file": "content/eldd/INDEX.html",
           "tag": "ELDD",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 549,
+          "readMinutes": 4
         },
         {
           "id": "eldd_ch00_frontmatter",
           "title": "Lời Nói Đầu & Giới Thiệu (ELDD Frontmatter)",
-          "file": "content/eldd/ch00_frontmatter.md",
+          "file": "content/eldd/ch00_frontmatter.html",
           "tag": "ELDD",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 4044,
+          "readMinutes": 23
         },
         {
           "id": "eldd_ch01_introduction",
           "title": "Chương 1: Giới thiệu (Introduction)",
-          "file": "content/eldd/ch01_introduction.md",
+          "file": "content/eldd/ch01_introduction.html",
           "tag": "ELDD",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 644,
+          "readMinutes": 4
         },
         {
           "id": "eldd_ch02_a_peek_inside_the_kernel",
           "title": "Chương 2: Khám phá bên trong Kernel (A Peek Inside the Kernel)",
-          "file": "content/eldd/ch02_a_peek_inside_the_kernel.md",
+          "file": "content/eldd/ch02_a_peek_inside_the_kernel.html",
           "tag": "ELDD",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 15337,
+          "readMinutes": 86
         },
         {
           "id": "eldd_ch03_kernel_facilities",
           "title": "Chương 3: Các tiện ích của Kernel (Kernel Facilities)",
-          "file": "content/eldd/ch03_kernel_facilities.md",
+          "file": "content/eldd/ch03_kernel_facilities.html",
           "tag": "ELDD",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 14438,
+          "readMinutes": 81
         },
         {
           "id": "eldd_ch04_laying_the_groundwork",
           "title": "Chương 4: Đặt nền móng (Laying the Groundwork)",
-          "file": "content/eldd/ch04_laying_the_groundwork.md",
+          "file": "content/eldd/ch04_laying_the_groundwork.html",
           "tag": "ELDD",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 11176,
+          "readMinutes": 63
         },
         {
           "id": "eldd_ch05_character_drivers",
           "title": "Chương 5: Trình điều khiển thiết bị ký tự (Character Drivers)",
-          "file": "content/eldd/ch05_character_drivers.md",
+          "file": "content/eldd/ch05_character_drivers.html",
           "tag": "ELDD",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 898,
+          "readMinutes": 5
         },
         {
           "id": "eldd_ch06_serial_drivers",
           "title": "Chương 6: Trình điều khiển nối tiếp (Serial Drivers)",
-          "file": "content/eldd/ch06_serial_drivers.md",
+          "file": "content/eldd/ch06_serial_drivers.html",
           "tag": "ELDD",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 10776,
+          "readMinutes": 60
         },
         {
           "id": "eldd_ch07_input_drivers",
           "title": "Chương 7: Trình điều khiển thiết bị đầu vào (Input Drivers)",
-          "file": "content/eldd/ch07_input_drivers.md",
+          "file": "content/eldd/ch07_input_drivers.html",
           "tag": "ELDD",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 8172,
+          "readMinutes": 46
         },
         {
           "id": "eldd_ch08_the_inter_integrated_circuit_protocol",
           "title": "Chương 8: Giao thức Inter-Integrated Circuit (I2C Protocol)",
-          "file": "content/eldd/ch08_the_inter_integrated_circuit_protocol.md",
+          "file": "content/eldd/ch08_the_inter_integrated_circuit_protocol.html",
           "tag": "ELDD",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 8469,
+          "readMinutes": 48
         },
         {
           "id": "eldd_ch09_pcmcia_and_compact_flash",
           "title": "Chương 9: PCMCIA và Compact Flash (PCMCIA and Compact Flash)",
-          "file": "content/eldd/ch09_pcmcia_and_compact_flash.md",
+          "file": "content/eldd/ch09_pcmcia_and_compact_flash.html",
           "tag": "ELDD",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 6707,
+          "readMinutes": 38
         },
         {
           "id": "eldd_ch10_peripheral_component_interconnect",
           "title": "Chương 10: Chuẩn liên kết thiết bị ngoại vi (PCI - Peripheral Component Interconnect)",
-          "file": "content/eldd/ch10_peripheral_component_interconnect.md",
+          "file": "content/eldd/ch10_peripheral_component_interconnect.html",
           "tag": "ELDD",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 12361,
+          "readMinutes": 69
         },
         {
           "id": "eldd_ch11_universal_serial_bus",
           "title": "Chương 11: Bus nối tiếp vạn năng (USB - Universal Serial Bus)",
-          "file": "content/eldd/ch11_universal_serial_bus.md",
+          "file": "content/eldd/ch11_universal_serial_bus.html",
           "tag": "ELDD",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 14271,
+          "readMinutes": 80
         },
         {
           "id": "eldd_ch12_video_drivers",
           "title": "Chương 12: Trình điều khiển Video (Video Drivers)",
-          "file": "content/eldd/ch12_video_drivers.md",
+          "file": "content/eldd/ch12_video_drivers.html",
           "tag": "ELDD",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 53257,
+          "readMinutes": 296
         },
         {
           "id": "eldd_ch17_memory_technology_devices",
           "title": "Chương 17: Thiết bị công nghệ bộ nhớ (Memory Technology Devices)",
-          "file": "content/eldd/ch17_memory_technology_devices.md",
+          "file": "content/eldd/ch17_memory_technology_devices.html",
           "tag": "ELDD",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 673,
+          "readMinutes": 4
         },
         {
           "id": "eldd_ch18_embedding_linux",
           "title": "Chương 18: Nhúng Linux (Embedding Linux)",
-          "file": "content/eldd/ch18_embedding_linux.md",
+          "file": "content/eldd/ch18_embedding_linux.html",
           "tag": "ELDD",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 1204,
+          "readMinutes": 7
         },
         {
           "id": "eldd_ch19_drivers_in_user_space",
           "title": "Chương 19: Trình điều khiển ở không gian người dùng (Drivers in User Space)",
-          "file": "content/eldd/ch19_drivers_in_user_space.md",
+          "file": "content/eldd/ch19_drivers_in_user_space.html",
           "tag": "ELDD",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 2818,
+          "readMinutes": 16
         },
         {
           "id": "eldd_ch20_more_devices_and_drivers",
           "title": "Chương 20: Các thiết bị và Trình điều khiển khác (More Devices and Drivers)",
-          "file": "content/eldd/ch20_more_devices_and_drivers.md",
+          "file": "content/eldd/ch20_more_devices_and_drivers.html",
           "tag": "ELDD",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 1635,
+          "readMinutes": 10
         },
         {
           "id": "eldd_ch21_debugging_device_drivers",
           "title": "Chương 21: Gỡ lỗi trình điều khiển thiết bị (Debugging Device Drivers)",
-          "file": "content/eldd/ch21_debugging_device_drivers.md",
+          "file": "content/eldd/ch21_debugging_device_drivers.html",
           "tag": "ELDD",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 5520,
+          "readMinutes": 31
         },
         {
           "id": "eldd_ch22_maintenance_and_delivery",
           "title": "Chương 22: Bảo trì và Phân phối (Maintenance and Delivery)",
-          "file": "content/eldd/ch22_maintenance_and_delivery.md",
+          "file": "content/eldd/ch22_maintenance_and_delivery.html",
           "tag": "ELDD",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 332,
+          "readMinutes": 2
         },
         {
           "id": "eldd_ch23_shutting_down",
           "title": "Chương 23: Lời kết (Shutting Down)",
-          "file": "content/eldd/ch23_shutting_down.md",
+          "file": "content/eldd/ch23_shutting_down.html",
           "tag": "ELDD",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 1918,
+          "readMinutes": 11
         }
       ]
     },
@@ -706,146 +961,200 @@
         {
           "id": "ldd3_INDEX",
           "title": "Mục Lục & Lộ Trình Sách (LDD3 Index)",
-          "file": "content/ldd3/INDEX.md",
+          "file": "content/ldd3/INDEX.html",
           "tag": "LDD3",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 498,
+          "readMinutes": 3
         },
         {
           "id": "ldd3_ch00_frontmatter",
           "title": "Lời Nói Đầu & Giới Thiệu (LDD3 Frontmatter)",
-          "file": "content/ldd3/ch00_frontmatter.md",
+          "file": "content/ldd3/ch00_frontmatter.html",
           "tag": "LDD3",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 4821,
+          "readMinutes": 27
         },
         {
           "id": "ldd3_ch01_an_introduction_to_device_drivers",
           "title": "Chương 1: Giới thiệu về Driver thiết bị (An Introduction to Device Drivers)",
-          "file": "content/ldd3/ch01_an_introduction_to_device_drivers.md",
+          "file": "content/ldd3/ch01_an_introduction_to_device_drivers.html",
           "tag": "LDD3",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 8984,
+          "readMinutes": 50
         },
         {
           "id": "ldd3_ch02_building_and_running_modules",
           "title": "Chương 2: Xây dựng và Chạy Module (Building and Running Modules)",
-          "file": "content/ldd3/ch02_building_and_running_modules.md",
+          "file": "content/ldd3/ch02_building_and_running_modules.html",
           "tag": "LDD3",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 15246,
+          "readMinutes": 85
         },
         {
           "id": "ldd3_ch03_char_drivers",
           "title": "Chương 3: Driver ký tự (Char Drivers)",
-          "file": "content/ldd3/ch03_char_drivers.md",
+          "file": "content/ldd3/ch03_char_drivers.html",
           "tag": "LDD3",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 16033,
+          "readMinutes": 90
         },
         {
           "id": "ldd3_ch04_debugging_techniques",
           "title": "Chương 4: Kỹ thuật gỡ lỗi (Debugging Techniques)",
-          "file": "content/ldd3/ch04_debugging_techniques.md",
+          "file": "content/ldd3/ch04_debugging_techniques.html",
           "tag": "LDD3",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 18411,
+          "readMinutes": 103
         },
         {
           "id": "ldd3_ch05_concurrency_and_race_conditions",
           "title": "Chương 5: Tính đồng thời và Điều kiện tranh chấp (Concurrency and Race Conditions)",
-          "file": "content/ldd3/ch05_concurrency_and_race_conditions.md",
+          "file": "content/ldd3/ch05_concurrency_and_race_conditions.html",
           "tag": "LDD3",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 14996,
+          "readMinutes": 84
         },
         {
           "id": "ldd3_ch06_advanced_char_driver_operations",
           "title": "Chương 6: Thao tác nâng cao trên Driver ký tự (Advanced Char Driver Operations)",
-          "file": "content/ldd3/ch06_advanced_char_driver_operations.md",
+          "file": "content/ldd3/ch06_advanced_char_driver_operations.html",
           "tag": "LDD3",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 25526,
+          "readMinutes": 142
         },
         {
           "id": "ldd3_ch07_time_delays_and_deferred_work",
           "title": "Chương 7: Thời gian, Độ trễ và Công việc trì hoãn (Time Delays and Deferred Work)",
-          "file": "content/ldd3/ch07_time_delays_and_deferred_work.md",
+          "file": "content/ldd3/ch07_time_delays_and_deferred_work.html",
           "tag": "LDD3",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 16112,
+          "readMinutes": 90
         },
         {
           "id": "ldd3_ch08_allocating_memory",
           "title": "Chương 8: Cấp phát bộ nhớ (Allocating Memory)",
-          "file": "content/ldd3/ch08_allocating_memory.md",
+          "file": "content/ldd3/ch08_allocating_memory.html",
           "tag": "LDD3",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 11211,
+          "readMinutes": 63
         },
         {
           "id": "ldd3_ch09_communicating_with_hardware",
           "title": "Chương 9: Giao tiếp với phần cứng (Communicating with Hardware)",
-          "file": "content/ldd3/ch09_communicating_with_hardware.md",
+          "file": "content/ldd3/ch09_communicating_with_hardware.html",
           "tag": "LDD3",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 12500,
+          "readMinutes": 70
         },
         {
           "id": "ldd3_ch10_interrupt_handling",
           "title": "Chương 10: Xử lý ngắt (Interrupt Handling)",
-          "file": "content/ldd3/ch10_interrupt_handling.md",
+          "file": "content/ldd3/ch10_interrupt_handling.html",
           "tag": "LDD3",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 15539,
+          "readMinutes": 87
         },
         {
           "id": "ldd3_ch11_data_types_in_the_kernel",
           "title": "Chương 11: Các kiểu dữ liệu trong Kernel (Data Types in the Kernel)",
-          "file": "content/ldd3/ch11_data_types_in_the_kernel.md",
+          "file": "content/ldd3/ch11_data_types_in_the_kernel.html",
           "tag": "LDD3",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 7181,
+          "readMinutes": 40
         },
         {
           "id": "ldd3_ch12_pci_drivers",
           "title": "Chương 12: Driver PCI (PCI Drivers)",
-          "file": "content/ldd3/ch12_pci_drivers.md",
+          "file": "content/ldd3/ch12_pci_drivers.html",
           "tag": "LDD3",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 13546,
+          "readMinutes": 76
         },
         {
           "id": "ldd3_ch13_usb_drivers",
           "title": "Chương 13: Driver USB (USB Drivers)",
-          "file": "content/ldd3/ch13_usb_drivers.md",
+          "file": "content/ldd3/ch13_usb_drivers.html",
           "tag": "LDD3",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 15741,
+          "readMinutes": 88
         },
         {
           "id": "ldd3_ch16_block_drivers",
           "title": "Chương 16: Driver khối (Block Drivers)",
-          "file": "content/ldd3/ch16_block_drivers.md",
+          "file": "content/ldd3/ch16_block_drivers.html",
           "tag": "LDD3",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 16826,
+          "readMinutes": 94
         },
         {
           "id": "ldd3_ch17_network_drivers",
           "title": "Chương 17: Driver mạng (Network Drivers)",
-          "file": "content/ldd3/ch17_network_drivers.md",
+          "file": "content/ldd3/ch17_network_drivers.html",
           "tag": "LDD3",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 24398,
+          "readMinutes": 136
         },
         {
           "id": "ldd3_ch18_tty_drivers",
           "title": "Chương 18: Driver TTY (TTY Drivers)",
-          "file": "content/ldd3/ch18_tty_drivers.md",
+          "file": "content/ldd3/ch18_tty_drivers.html",
           "tag": "LDD3",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 567,
+          "readMinutes": 4
         }
       ]
     },
@@ -858,226 +1167,744 @@
         {
           "id": "cpp_summary",
           "title": "📘 C++ CORE MASTER SUMMARY & LOOKUP GUIDE (C++11 / C++14 / C++17 / C++20)",
-          "file": "content/cpp/learn_summary.md",
+          "file": "content/cpp/learn_summary.html",
           "tag": "C++ Master",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 9377,
+          "readMinutes": 53
         },
         {
           "id": "cpp_01_memory_model_pointers",
           "title": "Quản Lý Bộ Nhớ & Con Trỏ Thông Minh (Memory Management & Smart Pointers)",
-          "file": "content/cpp/01_memory_model_pointers.md",
+          "file": "content/cpp/01_memory_model_pointers.html",
           "tag": "C++ Core",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 6790,
+          "readMinutes": 38
         },
         {
           "id": "cpp_02_oop_deep",
           "title": "OOP Chuyên Sâu — Virtual Table, Rule of 5, SOLID",
-          "file": "content/cpp/02_oop_deep.md",
+          "file": "content/cpp/02_oop_deep.html",
           "tag": "C++ Core",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 9234,
+          "readMinutes": 52
         },
         {
           "id": "cpp_03_stl_containers_algorithms",
           "title": "STL Containers & Algorithms — Hiểu Sâu Để Chọn Đúng",
-          "file": "content/cpp/03_stl_containers_algorithms.md",
+          "file": "content/cpp/03_stl_containers_algorithms.html",
           "tag": "C++ Core",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 3837,
+          "readMinutes": 22
         },
         {
           "id": "cpp_04_file_io_serialization",
           "title": "File I/O & Serialization — C-style, C++ Streams, Binary Format",
-          "file": "content/cpp/04_file_io_serialization.md",
+          "file": "content/cpp/04_file_io_serialization.html",
           "tag": "C++ Core",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 2300,
+          "readMinutes": 13
         },
         {
           "id": "cpp_05_modern_cpp_features",
           "title": "Modern C++ (C++11/14/17) — Tính Năng Thiết Yếu",
-          "file": "content/cpp/05_modern_cpp_features.md",
+          "file": "content/cpp/05_modern_cpp_features.html",
           "tag": "C++ Core",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 2667,
+          "readMinutes": 15
         },
         {
           "id": "cpp_06_cmake_build_system",
           "title": "Hệ Thống Build CMake — Kiến Trúc & Cẩm Nang Tra Cứu Toàn Diện",
-          "file": "content/cpp/06_cmake_build_system.md",
+          "file": "content/cpp/06_cmake_build_system.html",
           "tag": "C++ Core",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 2193,
+          "readMinutes": 13
         },
         {
           "id": "cpp_06b_library_fundamentals",
           "title": "Nền Tảng Thư Viện C/C++ — Static, Dynamic, Loading & Troubleshooting",
-          "file": "content/cpp/06b_library_fundamentals.md",
+          "file": "content/cpp/06b_library_fundamentals.html",
           "tag": "C++ Core",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 3165,
+          "readMinutes": 18
         },
         {
           "id": "cpp_06c_gcc_gpp_flags_guide",
           "title": "Cẩm Nang Toàn Diện Về Các Cờ (Flags) Biên Dịch GCC / G++",
-          "file": "content/cpp/06c_gcc_gpp_flags_guide.md",
+          "file": "content/cpp/06c_gcc_gpp_flags_guide.html",
           "tag": "C++ Core",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 2485,
+          "readMinutes": 14
         },
         {
           "id": "cpp_06d_ninja_build_system",
           "title": "Hệ Thống Build Ninja — Tối Ưu Tốc Độ Biên Dịch C/C++",
-          "file": "content/cpp/06d_ninja_build_system.md",
+          "file": "content/cpp/06d_ninja_build_system.html",
           "tag": "C++ Core",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 1433,
+          "readMinutes": 8
         },
         {
           "id": "cpp_07_debugging_profiling",
           "title": "Debugging & Profiling — GDB, Valgrind, Sanitizers",
-          "file": "content/cpp/07_debugging_profiling.md",
+          "file": "content/cpp/07_debugging_profiling.html",
           "tag": "C++ Core",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 3644,
+          "readMinutes": 21
         },
         {
           "id": "cpp_07b_linking_internals",
           "title": "Linking Internals — ELF Format, PLT/GOT, Symbol Visibility",
-          "file": "content/cpp/07b_linking_internals.md",
+          "file": "content/cpp/07b_linking_internals.html",
           "tag": "C++ Core",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 1576,
+          "readMinutes": 9
         },
         {
           "id": "cpp_07c_nm_reading_symbols",
           "title": "Hướng Dẫn Sử Dụng Lệnh `nm` Đọc Bảng Ký Hiệu (Symbols) Trong Thư Viện Động (.so)",
-          "file": "content/cpp/07c_nm_reading_symbols.md",
+          "file": "content/cpp/07c_nm_reading_symbols.html",
           "tag": "C++ Core",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 2077,
+          "readMinutes": 12
         },
         {
           "id": "cpp_08_template_metaprogramming",
           "title": "Template Metaprogramming (TMP) cho Hệ Thống Nhúng (ECU)",
-          "file": "content/cpp/08_template_metaprogramming.md",
+          "file": "content/cpp/08_template_metaprogramming.html",
           "tag": "C++ Core",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 2286,
+          "readMinutes": 13
         },
         {
           "id": "cpp_09_rtti_dynamic_cast",
           "title": "Type Casting và RTTI (Run-Time Type Information)",
-          "file": "content/cpp/09_rtti_dynamic_cast.md",
+          "file": "content/cpp/09_rtti_dynamic_cast.html",
           "tag": "C++ Core",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 948,
+          "readMinutes": 6
         },
         {
           "id": "cpp_10_exception_handling_ecu",
           "title": "Exception Handling trong Phát Triển ECU (C++)",
-          "file": "content/cpp/10_exception_handling_ecu.md",
+          "file": "content/cpp/10_exception_handling_ecu.html",
           "tag": "C++ Core",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 1701,
+          "readMinutes": 10
         },
         {
           "id": "cpp_11_multithreading_concurrency",
           "title": "Concurrency & Multithreading — std::thread, Mutex, Condition Variable",
-          "file": "content/cpp/11_multithreading_concurrency.md",
+          "file": "content/cpp/11_multithreading_concurrency.html",
           "tag": "C++ Core",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 3866,
+          "readMinutes": 22
         },
         {
           "id": "cpp_12_design_patterns",
           "title": "Design Patterns Thực Chiến cho C++",
-          "file": "content/cpp/12_design_patterns.md",
+          "file": "content/cpp/12_design_patterns.html",
           "tag": "C++ Core",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 2028,
+          "readMinutes": 12
         },
         {
           "id": "cpp_13_span_string_view_heterogeneous",
           "title": "Non-Owning Views & C++20 Heterogeneous Lookup",
-          "file": "content/cpp/13_span_string_view_heterogeneous.md",
+          "file": "content/cpp/13_span_string_view_heterogeneous.html",
           "tag": "C++ Core",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 907,
+          "readMinutes": 6
         },
         {
           "id": "cpp_14_cpp20_concepts_ranges_coroutines",
           "title": "C++20 Concepts, Ranges & Coroutines trong hệ nhúng",
-          "file": "content/cpp/14_cpp20_concepts_ranges_coroutines.md",
+          "file": "content/cpp/14_cpp20_concepts_ranges_coroutines.html",
           "tag": "C++ Core",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 1216,
+          "readMinutes": 7
         },
         {
           "id": "cpp_15_pmr_allocators_embedded_memory",
           "title": "PMR, Arena Allocator & Bounded Containers cho ECU",
-          "file": "content/cpp/15_pmr_allocators_embedded_memory.md",
+          "file": "content/cpp/15_pmr_allocators_embedded_memory.html",
           "tag": "C++ Core",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 960,
+          "readMinutes": 6
         },
         {
           "id": "cpp_16_gtest_gmock_embedded_testing",
           "title": "Google Test / Google Mock cho Hệ Nhúng Không Ngoại Lệ",
-          "file": "content/cpp/16_gtest_gmock_embedded_testing.md",
+          "file": "content/cpp/16_gtest_gmock_embedded_testing.html",
           "tag": "C++ Core",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 1425,
+          "readMinutes": 8
         },
         {
           "id": "cpp_17_qt_core_moc_architecture",
           "title": "Qt Core — Meta-Object System (MOC), QObject Tree & Signal-Slot Mechanics",
-          "file": "content/cpp/17_qt_core_moc_architecture.md",
+          "file": "content/cpp/17_qt_core_moc_architecture.html",
           "tag": "C++ Core",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 1621,
+          "readMinutes": 10
         },
         {
           "id": "cpp_18_qt_multithreading_event_loop",
           "title": "Qt Multithreading & Event Loop — QThread, Worker Pattern & Thread Affinity",
-          "file": "content/cpp/18_qt_multithreading_event_loop.md",
+          "file": "content/cpp/18_qt_multithreading_event_loop.html",
           "tag": "C++ Core",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 1617,
+          "readMinutes": 9
         },
         {
           "id": "cpp_19_qt_qml_cpp_integration",
           "title": "Qt QML & C++ Integration — Kiến Trúc MVVM, Model/View & Qt Quick Scene Graph",
-          "file": "content/cpp/19_qt_qml_cpp_integration.md",
+          "file": "content/cpp/19_qt_qml_cpp_integration.html",
           "tag": "C++ Core",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 1611,
+          "readMinutes": 9
         },
         {
           "id": "cpp_20_qt6_qml_mvvm_cockpit",
           "title": "Qt 6.8 MVVM Cockpit, Virtual Scrolling & Tìm kiếm tiếng Việt không dấu",
-          "file": "content/cpp/20_qt6_qml_mvvm_cockpit.md",
+          "file": "content/cpp/20_qt6_qml_mvvm_cockpit.html",
           "tag": "C++ Core",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 1441,
+          "readMinutes": 9
         },
         {
           "id": "cpp_21_automotive_state_machine_eventbus",
           "title": "State Pattern nguyên tử, Zero-Heap EventBus & Bounded Ring Buffer",
-          "file": "content/cpp/21_automotive_state_machine_eventbus.md",
+          "file": "content/cpp/21_automotive_state_machine_eventbus.html",
           "tag": "C++ Core",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 1265,
+          "readMinutes": 8
         },
         {
           "id": "cpp_22_mock_project_roadmap_viva_bank",
           "title": "Cẩm nang ôn tập, lộ trình tự triển khai & ngân hàng viva",
-          "file": "content/cpp/22_mock_project_roadmap_viva_bank.md",
+          "file": "content/cpp/22_mock_project_roadmap_viva_bank.html",
           "tag": "C++ Core",
-          "format": "md",
-          "keywords": ""
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 2740,
+          "readMinutes": 16
+        }
+      ]
+    },
+    {
+      "id": "cpp_slide",
+      "category": "5. C++ Training Slides",
+      "icon": "🎞️",
+      "desc": "Slide bài giảng C++ & bài tập chuyên sâu",
+      "items": [
+        {
+          "id": "cpp_slide_INDEX",
+          "title": "Mục Lục — 5. C++ Training Slides",
+          "file": "content/cpp_slide/_index.html",
+          "tag": "C++ Slide",
+          "format": "html",
+          "origin": "generated-index",
+          "keywords": "mục lục index tổng quan",
+          "wordCount": 207,
+          "readMinutes": 2
+        },
+        {
+          "id": "cpp_slide_1_C++_Variables_and_Fundamental_Data_Types_vi",
+          "title": "BÀI 1: BIẾN VÀ CÁC KIỂU DỮ LIỆU CƠ BẢN",
+          "file": "content/cpp_slide/1_C++_Variables_and_Fundamental_Data_Types_vi.html",
+          "tag": "C++ Slide",
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 1270,
+          "readMinutes": 8
+        },
+        {
+          "id": "cpp_slide_2_C++_Pointer,_Array,_String,_Structure_vi",
+          "title": "Khóa Học Lập Trình C++: Con Trỏ, Mảng, Chuỗi Và Cấu Trúc",
+          "file": "content/cpp_slide/2_C++_Pointer,_Array,_String,_Structure_vi.html",
+          "tag": "C++ Slide",
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 2942,
+          "readMinutes": 17
+        },
+        {
+          "id": "cpp_slide_3_C++_Variable_Scope,Operator_and_Control_Flow_vi",
+          "title": "BÀI 3: PHẠM VI BIẾN, TOÁN TỬ VÀ LUỒNG ĐIỀU KHIỂN",
+          "file": "content/cpp_slide/3_C++_Variable_Scope,Operator_and_Control_Flow_vi.html",
+          "tag": "C++ Slide",
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 1951,
+          "readMinutes": 11
+        },
+        {
+          "id": "cpp_slide_4_C++_Functions_Passing_variable_to_functions_vi",
+          "title": "Khóa Học C++: Hàm và Truyền Biến Cho Hàm",
+          "file": "content/cpp_slide/4_C++_Functions_Passing_variable_to_functions_vi.html",
+          "tag": "C++ Slide",
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 1822,
+          "readMinutes": 11
+        },
+        {
+          "id": "cpp_slide_5_C++_Debugging_C++_Program_vi",
+          "title": "Bài giảng 5: Gỡ lỗi chương trình C++ (Debugging C++ Program)",
+          "file": "content/cpp_slide/5_C++_Debugging_C++_Program_vi.html",
+          "tag": "C++ Slide",
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 1933,
+          "readMinutes": 11
+        },
+        {
+          "id": "cpp_slide_6_C++_Basic_about_OOP_vi",
+          "title": "C++ Basic: Căn Bản Về Lập Trình Hướng Đối Tượng (OOP)",
+          "file": "content/cpp_slide/6_C++_Basic_about_OOP_vi.html",
+          "tag": "C++ Slide",
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 1682,
+          "readMinutes": 10
+        },
+        {
+          "id": "cpp_slide_7_C++_More_about_OOP_vi",
+          "title": "Bài học C++: Tìm hiểu sâu hơn về Lập trình hướng đối tượng (OOP)",
+          "file": "content/cpp_slide/7_C++_More_about_OOP_vi.html",
+          "tag": "C++ Slide",
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 2126,
+          "readMinutes": 12
+        },
+        {
+          "id": "cpp_slide_8_C++_Function_overloading_and_Operator_Overloading_vi",
+          "title": "BÀI HỌC 8: NẠP CHỒNG TRONG C++ (OVERLOADING)",
+          "file": "content/cpp_slide/8_C++_Function_overloading_and_Operator_Overloading_vi.html",
+          "tag": "C++ Slide",
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 1843,
+          "readMinutes": 11
+        },
+        {
+          "id": "cpp_slide_9_C++_Inheritance_vi",
+          "title": "Bài giảng C++: Tính Kế Thừa (Inheritance)",
+          "file": "content/cpp_slide/9_C++_Inheritance_vi.html",
+          "tag": "C++ Slide",
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 2551,
+          "readMinutes": 15
+        },
+        {
+          "id": "cpp_slide_10_C++_Pure_virtual_function_and_Abstract_class_v1.0_vi",
+          "title": "Khóa Học Lập Trình C++: Hàm Ảo Thuần Túy và Lớp Trừu Tượng (Pure Virtual Function & Abstract Class)",
+          "file": "content/cpp_slide/10_C++_Pure_virtual_function_and_Abstract_class_v1.0_vi.html",
+          "tag": "C++ Slide",
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 1735,
+          "readMinutes": 10
+        },
+        {
+          "id": "cpp_slide_11_C++_Template_vi",
+          "title": "Bài giảng C++ Nâng cao: Khuôn mẫu (Template)",
+          "file": "content/cpp_slide/11_C++_Template_vi.html",
+          "tag": "C++ Slide",
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 1856,
+          "readMinutes": 11
+        },
+        {
+          "id": "cpp_slide_12_C++_Advance_features_vi",
+          "title": "Khóa Học Lập Trình C++: Các Tính Năng Nâng Cao (Advanced Features)",
+          "file": "content/cpp_slide/12_C++_Advance_features_vi.html",
+          "tag": "C++ Slide",
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 4025,
+          "readMinutes": 23
+        },
+        {
+          "id": "cpp_slide_13.1_C++_Data_structure,_Algorithm_in_C++_vi",
+          "title": "Cấu Trúc Dữ Liệu và Giải Thuật trong C++",
+          "file": "content/cpp_slide/13.1_C++_Data_structure,_Algorithm_in_C++_vi.html",
+          "tag": "C++ Slide",
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 3308,
+          "readMinutes": 19
+        },
+        {
+          "id": "cpp_slide_13.2_C++_Data_structure,_Algorithm_in_C++_vi",
+          "title": "C++ Training Course: Cấu trúc dữ liệu và Thuật toán trong C++",
+          "file": "content/cpp_slide/13.2_C++_Data_structure,_Algorithm_in_C++_vi.html",
+          "tag": "C++ Slide",
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 2160,
+          "readMinutes": 12
+        },
+        {
+          "id": "cpp_slide_14_C++_Advance_features_more_vi",
+          "title": "Khóa Học Lập Trình C++: Các Tính Năng Nâng Cao (Files, Streams & Exception Handling)",
+          "file": "content/cpp_slide/14_C++_Advance_features_more_vi.html",
+          "tag": "C++ Slide",
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 2923,
+          "readMinutes": 17
+        },
+        {
+          "id": "cpp_slide_15_C++_Namespace,_Preprocessor,_Lambda_expression_vi",
+          "title": "Khóa Học Đào Tạo C++: Namespace, Preprocessor và Biểu Thức Lambda",
+          "file": "content/cpp_slide/15_C++_Namespace,_Preprocessor,_Lambda_expression_vi.html",
+          "tag": "C++ Slide",
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 2339,
+          "readMinutes": 13
+        },
+        {
+          "id": "cpp_slide_16_C++_Standard_Template_Libraries_vi",
+          "title": "Khóa học Lập trình C++: Thư viện Mẫu Chuẩn (C++ Standard Template Library - STL)",
+          "file": "content/cpp_slide/16_C++_Standard_Template_Libraries_vi.html",
+          "tag": "C++ Slide",
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 2414,
+          "readMinutes": 14
+        }
+      ]
+    },
+    {
+      "id": "rust",
+      "category": "6. Rust Systems Programming",
+      "icon": "🦀",
+      "desc": "Lộ trình và tài liệu chuyên sâu Rust Systems Programming",
+      "items": [
+        {
+          "id": "rust_INDEX",
+          "title": "Mục Lục — 6. Rust Systems Programming",
+          "file": "content/rust/_index.html",
+          "tag": "Rust",
+          "format": "html",
+          "origin": "generated-index",
+          "keywords": "mục lục index tổng quan",
+          "wordCount": 103,
+          "readMinutes": 1
+        },
+        {
+          "id": "rust_00_Rust_Master_Roadmap",
+          "title": "00 Rust Master Roadmap",
+          "file": "content/rust/00_Rust_Master_Roadmap.html",
+          "tag": "Rust",
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 1098,
+          "readMinutes": 7
+        },
+        {
+          "id": "rust_01_Core_Syntax_Cargo_Memory_Model",
+          "title": "01 Core Syntax Cargo Memory Model",
+          "file": "content/rust/01_Core_Syntax_Cargo_Memory_Model.html",
+          "tag": "Rust",
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 1301,
+          "readMinutes": 8
+        },
+        {
+          "id": "rust_02_Ownership_Borrowing_Slices",
+          "title": "02 Ownership Borrowing Slices",
+          "file": "content/rust/02_Ownership_Borrowing_Slices.html",
+          "tag": "Rust",
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 1087,
+          "readMinutes": 7
+        },
+        {
+          "id": "rust_03_Structs_Enums_Pattern_Matching",
+          "title": "03 Structs Enums Pattern Matching",
+          "file": "content/rust/03_Structs_Enums_Pattern_Matching.html",
+          "tag": "Rust",
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 748,
+          "readMinutes": 5
+        },
+        {
+          "id": "rust_04_Project_Architecture_Modules",
+          "title": "04 Project Architecture Modules",
+          "file": "content/rust/04_Project_Architecture_Modules.html",
+          "tag": "Rust",
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 964,
+          "readMinutes": 6
+        },
+        {
+          "id": "rust_05_Collections_Error_Handling",
+          "title": "05 Collections Error Handling",
+          "file": "content/rust/05_Collections_Error_Handling.html",
+          "tag": "Rust",
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 794,
+          "readMinutes": 5
+        },
+        {
+          "id": "rust_06_Generics_Traits_Lifetimes",
+          "title": "06 Generics Traits Lifetimes",
+          "file": "content/rust/06_Generics_Traits_Lifetimes.html",
+          "tag": "Rust",
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 873,
+          "readMinutes": 5
+        },
+        {
+          "id": "rust_07_Functional_Closures_Iterators",
+          "title": "07 Functional Closures Iterators",
+          "file": "content/rust/07_Functional_Closures_Iterators.html",
+          "tag": "Rust",
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 599,
+          "readMinutes": 4
+        },
+        {
+          "id": "rust_08_Smart_Pointers_Fearless_Concurrency",
+          "title": "08 Smart Pointers Fearless Concurrency",
+          "file": "content/rust/08_Smart_Pointers_Fearless_Concurrency.html",
+          "tag": "Rust",
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 845,
+          "readMinutes": 5
+        },
+        {
+          "id": "rust_09_Sys_NoStd_BareMetal_MCU",
+          "title": "09 Sys Nostd Baremetal Mcu",
+          "file": "content/rust/09_Sys_NoStd_BareMetal_MCU.html",
+          "tag": "Rust",
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 1017,
+          "readMinutes": 6
+        },
+        {
+          "id": "rust_10_Sys_Unsafe_Safe_Abstractions",
+          "title": "10 Sys Unsafe Safe Abstractions",
+          "file": "content/rust/10_Sys_Unsafe_Safe_Abstractions.html",
+          "tag": "Rust",
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 773,
+          "readMinutes": 5
+        },
+        {
+          "id": "rust_11_Sys_FFI_C_Integration",
+          "title": "11 Sys Ffi C Integration",
+          "file": "content/rust/11_Sys_FFI_C_Integration.html",
+          "tag": "Rust",
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 712,
+          "readMinutes": 4
+        },
+        {
+          "id": "rust_12_Sys_Linux_System_Programming",
+          "title": "12 Sys Linux System Programming",
+          "file": "content/rust/12_Sys_Linux_System_Programming.html",
+          "tag": "Rust",
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 675,
+          "readMinutes": 4
+        },
+        {
+          "id": "rust_13_Sys_Memory_Layout_ZeroCopy",
+          "title": "13 Sys Memory Layout Zerocopy",
+          "file": "content/rust/13_Sys_Memory_Layout_ZeroCopy.html",
+          "tag": "Rust",
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 685,
+          "readMinutes": 4
+        },
+        {
+          "id": "rust_14_Sys_LowLevel_Atomics_LockFree",
+          "title": "14 Sys Lowlevel Atomics Lockfree",
+          "file": "content/rust/14_Sys_LowLevel_Atomics_LockFree.html",
+          "tag": "Rust",
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 859,
+          "readMinutes": 5
+        },
+        {
+          "id": "rust_15_Sys_Async_Await_Embassy",
+          "title": "15 Sys Async Await Embassy",
+          "file": "content/rust/15_Sys_Async_Await_Embassy.html",
+          "tag": "Rust",
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 1091,
+          "readMinutes": 7
+        },
+        {
+          "id": "rust_16_Practice_Labs_Part1_to_8",
+          "title": "16 Practice Labs Part1 To 8",
+          "file": "content/rust/16_Practice_Labs_Part1_to_8.html",
+          "tag": "Rust",
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 1605,
+          "readMinutes": 9
+        },
+        {
+          "id": "rust_17_Mock_Project_CLI_App",
+          "title": "17 Mock Project Cli App",
+          "file": "content/rust/17_Mock_Project_CLI_App.html",
+          "tag": "Rust",
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 1160,
+          "readMinutes": 7
+        },
+        {
+          "id": "rust_Company_Training_Roadmap",
+          "title": "Company Training Roadmap",
+          "file": "content/rust/Company_Training_Roadmap.html",
+          "tag": "Rust",
+          "format": "html",
+          "origin": "md-compiled",
+          "keywords": "",
+          "wordCount": 2937,
+          "readMinutes": 17
         }
       ]
     },
@@ -1088,12 +1915,26 @@
       "desc": "Kho tri thức chuyên sâu định dạng HTML + Inline SVG tự động đồng bộ từ Vault",
       "items": [
         {
+          "id": "knowledge_notes_INDEX",
+          "title": "Mục Lục — 🧠 Tri Thức Kỹ Thuật (HTML/SVG)",
+          "file": "content/knowledge_notes/_index.html",
+          "tag": "HTML/SVG",
+          "format": "html",
+          "origin": "generated-index",
+          "keywords": "mục lục index tổng quan",
+          "wordCount": 34,
+          "readMinutes": 1
+        },
+        {
           "id": "knowledge_notes_01_knowledge_web_architecture",
-          "title": "01. Kiến trúc Hệ thống Tri thức TechDocs v2 (HTML+SVG & Junction Sync)",
+          "title": "01. Kiến trúc TechDocs v3 (100% Full HTML + Interactive SVG)",
           "file": "content/knowledge_notes/01_knowledge_web_architecture.html",
           "tag": "ARCHITECTURE",
           "format": "html",
-          "keywords": "obsidian vault junction symlink html svg lazy load vercel architecture Thiết kế pipeline đồng bộ tri thức từ Obsidian Vault và NTFS Junction sang Web Reader Lazy-load trên Vercel."
+          "origin": "native-html",
+          "keywords": "full html iframe standalone svg interactive obsidian vault junction sync vercel Kiến trúc Full Standalone HTML + Same-Origin Iframe App Shell, Build-Time Compile Markdown và NTFS Junction Sync.",
+          "wordCount": 406,
+          "readMinutes": 3
         }
       ]
     }

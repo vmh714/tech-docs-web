@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chương 37: Tiến trình nền (Daemons)</title>
+    <meta name="doc-title" content="Chương 37: Tiến trình nền (Daemons)">
+    <meta name="doc-tag" content="TLPI">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">TLPI</span>
+                <span class="doc-read-time">⏱️ ~45 phút đọc (8,045 từ)</span>
+            </div>
+            <h1 class="doc-main-title">Chương 37: Tiến trình nền (Daemons)</h1>
+        </header>
+        <article class="doc-body">
+<h1 id="sec-chương-37-tiến-trình-nền-daemons-1">Chương 37: Tiến trình nền (Daemons)</h1>
+<p>Chương này khảo sát các đặc điểm của tiến trình nền (daemon process) và xem xét các bước cần thiết để biến một tiến trình thành một daemon. Chúng ta cũng sẽ tìm hiểu cách ghi log các thông điệp từ một daemon bằng cách sử dụng tiện ích <code class="inline-code">syslog</code>.</p>
+<h2 id="sec-371-tổng-quan-2">37.1 Tổng quan</h2>
+<p>Một daemon là một tiến trình có các đặc điểm sau:</p>
+<ul class="md-list">
+<li>Nó có vòng đời dài (long-lived). Thường thì một daemon được tạo ra khi khởi động hệ thống và chạy cho đến khi hệ thống tắt.</li>
+<li>Nó chạy ở nền (background) và không có terminal điều khiển (controlling terminal). Việc thiếu terminal điều khiển đảm bảo rằng kernel không bao giờ tự động tạo ra bất kỳ tín hiệu kiểm soát công việc (job-control) hoặc liên quan đến terminal nào (như <code class="inline-code">SIGINT</code>, <code class="inline-code">SIGTSTP</code> và <code class="inline-code">SIGHUP</code>) cho một daemon.</li>
+</ul>
+<p>Các daemon được viết để thực hiện các tác vụ cụ thể, được minh họa qua các ví dụ sau:</p>
+<ul class="md-list">
+<li><code class="inline-code">cron</code>: một daemon thực thi các câu lệnh vào thời điểm đã lên lịch.</li>
+<li><code class="inline-code">sshd</code>: daemon Secure Shell, cho phép đăng nhập từ các máy chủ từ xa sử dụng giao thức truyền thông bảo mật.</li>
+<li><code class="inline-code">httpd</code>: daemon máy chủ HTTP (Apache), phục vụ các trang web.</li>
+<li><code class="inline-code">inetd</code>: daemon siêu máy chủ Internet (được mô tả trong Mục 60.5), lắng nghe các kết nối mạng đến trên các cổng TCP/IP được chỉ định và khởi chạy các chương trình máy chủ phù hợp để xử lý các kết nối này.</li>
+</ul>
+<p>Nhiều daemon chuẩn chạy dưới dạng các tiến trình có đặc quyền (tức là có ID người dùng hiệu dụng - effective user ID bằng 0), do đó nên được mã hóa tuân theo các hướng dẫn được cung cấp trong Chương <a href="#page-50-0" class="doc-anchor-link">38.</a></p>
+<p>Có một quy ước (không phải lúc nào cũng tuân thủ phổ biến) rằng các daemon có tên kết thúc bằng chữ cái <code class="inline-code">d</code>.</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Trên Linux, một số daemon chạy dưới dạng các luồng nhân (kernel thread). Mã nguồn của các daemon như vậy là một phần của kernel và chúng thường được tạo ra trong quá trình khởi động hệ thống. Khi được liệt kê bằng lệnh <code class="inline-code">ps(1)</code>, tên của các daemon này được đặt trong dấu ngoặc vuông ([]). Một ví dụ về kernel thread là <code class="inline-code">pdflush</code>, có nhiệm vụ định kỳ xả (flush) các trang bẩn (dirty pages, ví dụ: các trang từ bộ đệm <code class="inline-code">buffer cache</code>) xuống đĩa.</p></div></div>
+<h2 id="sec-372-tạo-một-daemon-3">37.2 Tạo một Daemon</h2>
+<p>Để trở thành một daemon, một chương trình thực hiện các bước sau:</p>
+<ul class="md-list">
+<li>1. Thực hiện một lời gọi <code class="inline-code">fork()</code>, sau đó tiến trình cha kết thúc (exits) và tiến trình con tiếp tục chạy. (Do đó, daemon trở thành tiến trình con của tiến trình <code class="inline-code">init</code>.) Bước này được thực hiện vì hai lý do:</li>
+<li>Giả sử daemon được khởi động từ dòng lệnh (command line), việc tiến trình cha chấm dứt sẽ được shell chú ý, shell sau đó sẽ hiển thị một dấu nhắc lệnh (shell prompt) khác và để tiến trình con tiếp tục chạy ở nền (background).</li>
+<li>Tiến trình con được đảm bảo không phải là tiến trình dẫn đầu nhóm (process group leader), vì nó kế thừa ID nhóm tiến trình (process group ID) từ tiến trình cha và nhận được ID tiến trình (process ID) độc lập của riêng mình, khác với ID nhóm tiến trình được kế thừa. Điều này là bắt buộc để có thể thực hiện thành công bước tiếp theo.</li>
+<li>2. Tiến trình con gọi <code class="inline-code">setsid()</code> (Mục 34.3) để bắt đầu một phiên làm việc (session) mới và tự giải phóng khỏi bất kỳ mối liên hệ nào với terminal điều khiển (controlling terminal).</li>
+<li>3. Nếu daemon không bao giờ mở bất kỳ thiết bị terminal nào sau đó, thì chúng ta không cần lo lắng về việc daemon tái chiếm terminal điều khiển. Nếu daemon có thể mở một thiết bị terminal sau đó, thì chúng ta phải thực hiện các bước để đảm bảo rằng thiết bị đó không trở thành terminal điều khiển. Chúng ta có thể làm điều này theo hai cách:</li>
+<li>Chỉ định cờ <code class="inline-code">O_NOCTTY</code> trên bất kỳ lời gọi <code class="inline-code">open()</code> nào có thể áp dụng cho thiết bị terminal.</li>
+<li>Hoặc đơn giản hơn, thực hiện một lời gọi <code class="inline-code">fork()</code> thứ hai sau lời gọi <code class="inline-code">setsid()</code>, và một lần nữa để tiến trình cha kết thúc và tiến trình con (cháu) tiếp tục chạy. Điều này đảm bảo rằng tiến trình con không phải là tiến trình dẫn đầu phiên làm việc (session leader), và do đó, theo các quy ước của System V đối vối việc chiếm terminal điều khiển (mà Linux tuân theo), tiến trình không bao giờ có thể tái chiếm terminal điều khiển (Mục 34.4).</li>
+</ul>
+<p>Trên các hệ thống thực thi theo quy ước BSD, một tiến trình chỉ có thể lấy được terminal điều khiển thông qua một thao tác <code class="inline-code">ioctl()</code> <code class="inline-code">TIOCSCTTY</code> rõ ràng, do đó lời gọi <code class="inline-code">fork()</code> thứ hai này không có tác dụng liên quan đến việc chiếm terminal điều khiển, nhưng việc gọi <code class="inline-code">fork()</code> thừa thãi này cũng không gây hại gì.</p>
+<ul class="md-list">
+<li>4. Xóa umask của tiến trình (Mục 15.4.6), để đảm bảo rằng khi daemon tạo các tệp và thư mục, chúng có các quyền hạn (permissions) đã yêu cầu.</li>
+<li>5. Thay đổi thư mục làm việc hiện tại (current working directory) của tiến trình, thường là về thư mục gốc (<code class="inline-code">/</code>). Điều này là cần thiết vì một tiến trình daemon thường chạy cho đến khi hệ thống tắt; nếu thư mục làm việc hiện tại của daemon nằm trên một hệ thống tệp (file system) khác với hệ thống tệp chứa <code class="inline-code">/</code>, thì hệ thống tệp đó không thể bị gỡ gắn kết (unmount) (Mục 14.8.2). Ngoài ra, daemon có thể thay đổi thư mục làm việc của nó thành một vị trí nơi nó thực hiện công việc hoặc một vị trí được xác định trong tệp cấu hình của nó, miễn là chúng ta biết rằng hệ thống tệp chứa thư mục này không bao giờ cần phải gỡ gắn kết. Ví dụ, <code class="inline-code">cron</code> đặt nó vào <code class="inline-code">/var/spool/cron</code>.</li>
+<li>6. Đóng tất cả các mô tả tệp (file descriptor) đang mở mà daemon đã kế thừa từ tiến trình cha. (Một daemon có thể cần giữ một số mô tả tệp được kế thừa ở trạng thái mở, vì vậy bước này là tùy chọn hoặc có thể thay đổi tùy trường hợp.) Điều này được thực hiện vì nhiều lý do. Vì daemon đã mất terminal điều khiển và đang chạy ở nền, việc daemon giữ các mô tả tệp 0, 1 và 2 ở trạng thái mở là vô nghĩa nếu chúng trỏ đến terminal. Hơn nữa, chúng ta không thể gỡ gắn kết bất kỳ hệ thống tệp nào mà daemon có vòng đời dài đang giữ các tệp mở trên đó. Và như thường lệ, chúng ta nên đóng các mô tả tệp đang mở nhưng không sử dụng vì mô tả tệp là một tài nguyên hữu hạn.</li>
+</ul>
+<p>Một số bản cài đặt UNIX (ví dụ: Solaris 9 và một số phiên bản BSD gần đây) cung cấp một hàm có tên là closefrom(n) (hoặc tương tự), dùng để đóng tất cả các bộ mô tả tệp (File Descriptor) lớn hơn hoặc bằng n. Hàm này không có sẵn trên Linux.</p>
+<ul class="md-list">
+<li>7. Sau khi đã đóng các bộ mô tả tệp 0, 1 và 2, một tiến trình nền (daemon) thường mở /dev/null và sử dụng dup2() (hoặc hàm tương tự) để khiến tất cả các bộ mô tả đó trỏ đến thiết bị này. Việc này được thực hiện vì hai lý do:</li>
+<li>Nó đảm bảo rằng nếu daemon gọi các hàm thư viện thực hiện các thao tác I/O trên các bộ mô tả này, những hàm đó sẽ không bị lỗi một cách bất ngờ.</li>
+<li>Nó ngăn ngừa khả năng daemon sau đó mở một tệp sử dụng bộ mô tả 1 hoặc 2, tệp này sau đó bị ghi vào—và do đó bị hỏng—bởi một hàm thư viện vốn mong đợi đối xử với các bộ mô tả này như là đầu ra chuẩn (standard output) và lỗi chuẩn (standard error).</li>
+</ul>
+<p>/dev/null là một thiết bị ảo luôn hủy bỏ dữ liệu được ghi vào nó. Khi chúng ta muốn loại bỏ đầu ra chuẩn hoặc lỗi chuẩn của một lệnh shell, chúng ta có thể chuyển hướng (redirect) nó vào tệp này. Các thao tác đọc từ thiết bị này luôn trả về dấu hiệu kết thúc tệp (end-of-file).</p>
+<p>Bây giờ chúng ta sẽ trình bày việc hiện thực một hàm, becomeDaemon(), thực hiện các bước được mô tả ở trên nhằm biến tiến trình gọi (caller) thành một daemon.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-1"><span class="tok-preproc">## include &lt;syslog.h&gt;</span>
+<span class="tok-kw">int</span> becomeDaemon(<span class="tok-kw">int</span> flags);
+                                             Trả về <span class="tok-num">0</span> khi thành công, hoặc –<span class="tok-num">1</span> khi lỗi</code></pre></div>
+<p>Hàm becomeDaemon() nhận một tham số mặt nạ bit (bit-mask), flags, cho phép tiến trình gọi chọn lọc việc vô hiệu hóa một số bước, như được mô tả trong phần chú thích ở tệp tiêu đề (header file) trong <a href="#page-37-0" class="doc-anchor-link">Listing 37-1</a>.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-2">––––––––––––––––––––––––––––––––––––––––––––––––––– daemons/become_daemon.h
+<span class="tok-preproc">## ifndef BECOME_DAEMON_H ___TOK_0___</span>
+<span class="tok-preproc">## define BECOME_DAEMON_H</span>
+<span class="tok-comment">/* Các giá trị mặt nạ bit cho tham số 'flags' của becomeDaemon() */</span>
+<span class="tok-preproc">## define BD_NO_CHDIR 01 ___TOK_2___</span>
+<span class="tok-preproc">## define BD_NO_CLOSE_FILES 02 ___TOK_3___</span>
+<span class="tok-preproc">## define BD_NO_REOPEN_STD_FDS 04 ___TOK_4___</span>
+<span class="tok-preproc">## define BD_NO_UMASK0 010 ___TOK_5___</span>
+<span class="tok-preproc">## define BD_MAX_CLOSE 8192 ___TOK_6___</span>
+<span class="tok-kw">int</span> becomeDaemon(<span class="tok-kw">int</span> flags);
+<span class="tok-preproc">## endif</span>
+––––––––––––––––––––––––––––––––––––––––––––––––––– daemons/become_daemon.h</code></pre></div>
+<p>Việc hiện thực hàm becomeDaemon() được thể hiện trong <a href="#page-37-1" class="doc-anchor-link">Listing 37-2.</a></p>
+<p>Thư viện chuẩn C của GNU cung cấp một hàm phi chuẩn, daemon(), biến tiến trình gọi thành một daemon. Hàm daemon() của glibc không có phần tương đương với tham số flags của hàm becomeDaemon() của chúng ta.</p>
+<p><strong>Listing 37-2:</strong> Tạo một tiến trình daemon</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-3">––––––––––––––––––––––––––––––––––––––––––––––––––– daemons/become_daemon.c
+<span class="tok-preproc">## include &lt;sys/stat.h&gt;</span>
+<span class="tok-preproc">## include &lt;fcntl.h&gt;</span>
+<span class="tok-preproc">## include "become_daemon.h"</span>
+<span class="tok-preproc">## include "tlpi_hdr.h"</span>
+<span class="tok-kw">int</span> <span class="tok-comment">/* Trả về 0 khi thành công, -1 khi lỗi */</span>
+becomeDaemon(<span class="tok-kw">int</span> flags)
+{
+ <span class="tok-kw">int</span> maxfd, fd;
+ <span class="tok-kw">switch</span> (fork()) { <span class="tok-comment">/* Trở thành tiến trình nền (background process) */</span>
+ <span class="tok-kw">case</span> -<span class="tok-num">1</span>: <span class="tok-kw">return</span> -<span class="tok-num">1</span>;
+ <span class="tok-kw">case</span> <span class="tok-num">0</span>: <span class="tok-kw">break</span>; <span class="tok-comment">/* Tiến trình con tiếp tục thực thi... */</span>
+ <span class="tok-kw">default</span>: _exit(EXIT_SUCCESS); <span class="tok-comment">/* trong khi tiến trình cha kết thúc */</span>
+ }
+ <span class="tok-kw">if</span> (setsid() == -<span class="tok-num">1</span>) <span class="tok-comment">/* Trở thành tiến trình dẫn đầu (leader) của phiên (session) mới */</span>
+ <span class="tok-kw">return</span> -<span class="tok-num">1</span>;
+ <span class="tok-kw">switch</span> (fork()) { <span class="tok-comment">/* Đảm bảo chúng ta không phải là tiến trình dẫn đầu phiên */</span>
+ <span class="tok-kw">case</span> -<span class="tok-num">1</span>: <span class="tok-kw">return</span> -<span class="tok-num">1</span>;
+ <span class="tok-kw">case</span> <span class="tok-num">0</span>: <span class="tok-kw">break</span>;
+ <span class="tok-kw">default</span>: _exit(EXIT_SUCCESS);
+ }</code></pre></div>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-4', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-4"> <span class="tok-kw">if</span> (!(flags &amp; BD_NO_UMASK0))
+ umask(<span class="tok-num">0</span>); <span class="tok-comment">/* Xóa mặt nạ tạo chế độ tệp (file mode creation mask) */</span>
+ <span class="tok-kw">if</span> (!(flags &amp; BD_NO_CHDIR))
+ chdir("/"); <span class="tok-comment">/* Chuyển đến thư mục gốc (root directory) */</span>
+ <span class="tok-kw">if</span> (!(flags &amp; BD_NO_CLOSE_FILES)) { <span class="tok-comment">/* Đóng tất cả các tệp đang mở */</span>
+ maxfd = sysconf(_SC_OPEN_MAX);
+ <span class="tok-kw">if</span> (maxfd == -<span class="tok-num">1</span>) <span class="tok-comment">/* Giới hạn không xác định... */</span>
+ maxfd = BD_MAX_CLOSE; <span class="tok-comment">/* nên đưa ra một phỏng đoán */</span>
+ <span class="tok-kw">for</span> (fd = <span class="tok-num">0</span>; fd &lt; maxfd; fd++)
+ close(fd);
+ }
+ <span class="tok-kw">if</span> (!(flags &amp; BD_NO_REOPEN_STD_FDS)) {
+ close(STDIN_FILENO); <span class="tok-comment">/* Mở lại các file descriptor chuẩn tới /dev/null */</span>
+ fd = open("/dev/null", O_RDWR);
+ <span class="tok-kw">if</span> (fd != STDIN_FILENO) <span class="tok-comment">/* 'fd' phải là 0 */</span>
+ <span class="tok-kw">return</span> -<span class="tok-num">1</span>;
+ <span class="tok-kw">if</span> (dup2(STDIN_FILENO, STDOUT_FILENO) != STDOUT_FILENO)
+ <span class="tok-kw">return</span> -<span class="tok-num">1</span>;
+ <span class="tok-kw">if</span> (dup2(STDIN_FILENO, STDERR_FILENO) != STDERR_FILENO)
+ <span class="tok-kw">return</span> -<span class="tok-num">1</span>;
+ }
+ <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}
+––––––––––––––––––––––––––––––––––––––––––––––––––– daemons/become_daemon.c</code></pre></div>
+<p>Nếu chúng ta viết một chương trình thực hiện lệnh gọi becomeDaemon(0) và sau đó tạm dừng (sleep) một khoảng thời gian, chúng ta có thể sử dụng ps(1) để xem xét một số thuộc tính của tiến trình kết quả:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-5', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-5">$ ./test_become_daemon
+$ ps -C test_become_daemon -o "pid ppid pgid sid tty command"
+ PID PPID PGID SID TT COMMAND
+24731 1 24730 24730 ? ./test_become_daemon</code></pre></div>
+<p>Chúng tôi không hiển thị mã nguồn cho daemons/test\_become\_daemon.c vì nó rất đơn giản, nhưng chương trình này được cung cấp trong gói mã nguồn của cuốn sách này.</p>
+<p>Trong đầu ra của lệnh ps, dấu ? dưới tiêu đề TT cho biết tiến trình không có terminal điều khiển (controlling terminal). Từ việc ID tiến trình (Process ID) không giống với ID phiên (Session ID - SID), chúng ta cũng có thể thấy rằng tiến trình không phải là tiến trình dẫn đầu phiên của nó, và do đó sẽ không chiếm lại terminal điều khiển nếu nó mở một thiết bị terminal. Mọi thứ nên diễn ra đúng như vậy đối với một daemon.</p>
+<h2 id="sec-373-nguyên-tắc-viết-daemon-4">37.3 Nguyên tắc viết Daemon</h2>
+<p>Như đã lưu ý trước đó, một daemon (tiến trình nền) thường chỉ chấm dứt hoạt động (terminate) khi hệ thống tắt nguồn. Nhiều daemon chuẩn được dừng bởi các tập lệnh (script) chuyên dụng của ứng dụng được thực thi trong quá trình tắt hệ thống. Những daemon không bị chấm dứt theo cách này sẽ nhận được tín hiệu <code class="inline-code">SIGTERM</code>, mà tiến trình <code class="inline-code">init</code> gửi đến tất cả các tiến trình con của nó trong quá trình tắt hệ thống. Theo mặc định, <code class="inline-code">SIGTERM</code> sẽ chấm dứt một tiến trình. Nếu daemon cần thực hiện bất kỳ thao tác dọn dẹp (cleanup) nào trước khi kết thúc, nó phải làm điều đó bằng cách thiết lập một trình xử lý (handler) cho tín hiệu này. Trình xử lý này phải được thiết kế để thực hiện việc dọn dẹp đó một cách nhanh chóng, vì <code class="inline-code">init</code> sẽ tiếp nối tín hiệu <code class="inline-code">SIGTERM</code> bằng tín hiệu <code class="inline-code">SIGKILL</code> sau 5 giây. (Điều này không có nghĩa là daemon có thể thực hiện khối lượng công việc CPU tương đương 5 giây; <code class="inline-code">init</code> phát tín hiệu cho tất cả các tiến trình trên hệ thống cùng một lúc, và tất cả chúng có thể đều đang cố gắng dọn dẹp trong khoảng thời gian 5 giây đó).</p>
+<p>Vì các daemon chạy trong thời gian dài (long-lived), chúng ta phải đặc biệt cảnh giác với các hiện tượng rò rỉ bộ nhớ (memory leak) có thể xảy ra (Mục 7.1.3) và rò rỉ file descriptor (file descriptor leak — trường hợp ứng dụng không đóng tất cả các file descriptor mà nó đã mở). Nếu các lỗi như vậy ảnh hưởng đến daemon, biện pháp khắc phục duy nhất là tiêu diệt nó (kill) và khởi động lại sau khi (đã sửa lỗi).</p>
+<p>Nhiều daemon cần đảm bảo rằng chỉ có đúng một thể hiện (instance) của daemon hoạt động tại một thời điểm. Ví dụ, việc có hai bản sao của daemon <code class="inline-code">cron</code> cùng cố gắng thực thi các tác vụ theo lịch trình là điều vô nghĩa. Trong Mục 55.6, chúng ta sẽ xem xét một kỹ thuật để đạt được điều này.</p>
+<h2 id="sec-374-sử-dụng-sighup-để-khởi-động-lại-daemon-5">37.4 Sử dụng SIGHUP để Khởi động lại Daemon</h2>
+<p>Việc nhiều daemon phải chạy liên tục đặt ra một vài rào cản lập trình:</p>
+<ul class="md-list">
+<li>Thông thường, một daemon đọc các tham số vận hành từ một tệp cấu hình (configuration file) liên kết khi khởi động. Đôi khi, chúng ta mong muốn có thể thay đổi các tham số này &quot;khi đang chạy&quot; (on the fly), mà không cần phải dừng và khởi động lại daemon.</li>
+<li>Một số daemon tạo ra các tệp nhật ký (log file). Nếu daemon không bao giờ đóng tệp log, thì nó có thể phát triển vô hạn, cuối cùng làm nghẽn hệ thống tệp (file system). (Trong Mục 18.3, chúng ta đã lưu ý rằng ngay cả khi chúng ta xóa tên cuối cùng của một tệp, tệp đó vẫn tiếp tục tồn tại miễn là có bất kỳ tiến trình nào đang mở nó). Điều chúng ta cần là một cách để ra lệnh cho daemon đóng tệp log của nó và mở một tệp mới, để chúng ta có thể xoay vòng tệp log (rotate log files) theo yêu cầu.</li>
+</ul>
+<p>Giải pháp cho cả hai vấn đề này là để daemon thiết lập một trình xử lý tín hiệu cho <code class="inline-code">SIGHUP</code>, và thực hiện các bước cần thiết khi nhận được tín hiệu này. Trong Mục 34.4, chúng ta đã lưu ý rằng <code class="inline-code">SIGHUP</code> được sinh ra cho tiến trình điều khiển (controlling process) khi ngắt kết nối khỏi thiết bị đầu cuối điều khiển (controlling terminal). Vì daemon không có thiết bị đầu cuối điều khiển, kernel không bao giờ sinh tín hiệu này cho một daemon. Do đó, các daemon có thể sử dụng <code class="inline-code">SIGHUP</code> cho mục đích được mô tả ở đây.</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Chương trình <code class="inline-code">logrotate</code> có thể được sử dụng để tự động hóa việc xoay vòng tệp log của daemon. Xem trang hướng dẫn sử dụng (manual page) <code class="inline-code">logrotate(8)</code> để biết thêm chi tiết.</p></div></div>
+<p><a href="#page-41-0" class="doc-anchor-link">Danh sách 37-3</a> cung cấp một ví dụ về cách một daemon có thể sử dụng <code class="inline-code">SIGHUP</code>. Chương trình này thiết lập một trình xử lý cho <code class="inline-code">SIGHUP</code> w, trở thành một daemon e, mở tệp log r, và đọc tệp cấu hình của nó t. Trình xử lý <code class="inline-code">SIGHUP</code> q chỉ thiết lập một biến cờ toàn cục (global flag variable), <code class="inline-code">hupReceived</code>, biến này được kiểm tra bởi chương trình chính. Chương trình chính nằm trong một vòng lặp, in thông báo ra tệp log cứ sau 15 giây i. Các lệnh gọi hàm <code class="inline-code">sleep()</code> y trong vòng lặp này nhằm mô phỏng một loại xử lý nào đó được thực hiện bởi một ứng dụng thực tế. Sau mỗi lần trả về từ <code class="inline-code">sleep()</code> trong vòng lặp này, chương trình kiểm tra xem <code class="inline-code">hupReceived</code> đã được thiết lập hay chưa u; nếu có, nó sẽ mở lại tệp log, đọc lại tệp cấu hình và xóa cờ <code class="inline-code">hupReceived</code>.</p>
+<p>Để ngắn gọn, các hàm <code class="inline-code">logOpen()</code>, <code class="inline-code">logClose()</code>, <code class="inline-code">logMessage()</code> và <code class="inline-code">readConfigFile()</code> được lược bỏ khỏi <a href="#page-41-0" class="doc-anchor-link">Danh sách 37-3</a>, nhưng được cung cấp cùng với bản phân phối mã nguồn của cuốn sách này. Ba hàm đầu tiên thực hiện những gì chúng ta mong đợi từ tên của chúng. Hàm <code class="inline-code">readConfigFile()</code> đơn giản là đọc một dòng từ tệp cấu hình và lặp lại (echo) nó vào tệp log.</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Một số daemon sử dụng một phương pháp thay thế để khởi động lại chính chúng khi nhận được <code class="inline-code">SIGHUP</code>: chúng đóng tất cả các tệp và sau đó tự khởi động lại bằng lệnh gọi <code class="inline-code">exec()</code>.</p></div></div>
+<p>Dưới đây là một ví dụ về những gì chúng ta có thể thấy khi chạy chương trình trong <a href="#page-41-0" class="doc-anchor-link">Danh sách 37-3</a>. Chúng ta bắt đầu bằng cách tạo một tệp cấu hình giả (dummy configuration file) và sau đó khởi chạy daemon:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-6', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-6">$ echo START &gt; /tmp/ds.conf
+$ ./daemon_SIGHUP
+$ cat /tmp/ds.log Xem tệp log
+2011-01-17 11:18:34: Opened log file
+2011-01-17 11:18:34: Read config file: START</code></pre></div>
+<p>Bây giờ chúng ta sửa đổi tệp cấu hình và đổi tên tệp log trước khi gửi <code class="inline-code">SIGHUP</code> tới daemon:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-7', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-7">$ echo CHANGED &gt; /tmp/ds.conf
+$ date +'%F %X'; mv /tmp/ds.log /tmp/old_ds.log
+2011-01-17 11:19:03 AM
+$ date +'%F %X'; killall -HUP daemon_SIGHUP
+2011-01-17 11:19:23 AM
+$ ls /tmp/*ds.log Tệp log đã được mở lại
+/tmp/ds.log /tmp/old_ds.log
+$ cat /tmp/old_ds.log Xem tệp log cũ
+2011-01-17 11:18:34: Opened log file
+2011-01-17 11:18:34: Read config file: START
+2011-01-17 11:18:49: Main: 1
+2011-01-17 11:19:04: Main: 2
+2011-01-17 11:19:19: Main: 3
+2011-01-17 11:19:23: Closing log file</code></pre></div>
+<p>Kết quả của lệnh <code class="inline-code">ls</code> cho thấy chúng ta có cả tệp log cũ và tệp log mới. Khi sử dụng <code class="inline-code">cat</code> để xem nội dung của tệp log cũ, chúng ta thấy rằng ngay cả sau khi lệnh <code class="inline-code">mv</code> được sử dụng để đổi tên tệp, daemon vẫn tiếp tục ghi các thông điệp (message) log vào đó. Tại thời điểm này, chúng ta có thể xóa tệp log cũ đi nếu không còn cần đến nó nữa. Khi nhìn vào tệp log mới, chúng ta thấy rằng tệp cấu hình (configuration file) đã được đọc lại:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-8', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-8">$ cat /tmp/ds.log
+2011-01-17 11:19:23: Opened log file
+2011-01-17 11:19:23: Read config file: CHANGED
+2011-01-17 11:19:34: Main: 4
+$ killall daemon_SIGHUP Kill our daemon</code></pre></div>
+<p>Lưu ý rằng các tệp log và tệp cấu hình của một daemon thường được đặt trong các thư mục tiêu chuẩn, chứ không phải trong thư mục <code class="inline-code">/tmp</code> như trong chương trình ở <a href="#page-41-0" class="doc-anchor-link">Liệt kê 37-3.</a> Theo quy ước, các tệp cấu hình được đặt trong <code class="inline-code">/etc</code> hoặc một trong các thư mục con của nó, trong khi các tệp log thường được đặt trong <code class="inline-code">/var/log</code>. Các chương trình daemon thường cung cấp các tùy chọn dòng lệnh (command-line option) để chỉ định các vị trí thay thế thay cho các giá trị mặc định.</p>
+<p><strong>Liệt kê 37-3:</strong> Sử dụng <code class="inline-code">SIGHUP</code> để tái khởi tạo (reinitialize) một daemon</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-9', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-9">––––––––––––––––––––––––––––––––––––––––––––––––––– daemons/daemon_SIGHUP.c
+<span class="tok-preproc">## include &lt;sys/stat.h&gt;</span>
+<span class="tok-preproc">## include &lt;signal.h&gt;</span>
+<span class="tok-preproc">## include "become_daemon.h"</span>
+<span class="tok-preproc">## include "tlpi_hdr.h"</span></code></pre></div>
+<p>static const char *LOG_FILE = &quot;/tmp/ds.log&quot;;</p>
+<p>static const char *CONFIG_FILE = &quot;/tmp/ds.conf&quot;;</p>
+<p>/* Các định nghĩa của logMessage(), logOpen(), logClose(), và</p>
+<p>readConfigFile() được lược bỏ khỏi đoạn mã này */</p>
+<p>static volatile sig_atomic_t hupReceived = 0;</p>
+<p>/<em> Được thiết lập khác 0 khi nhận được SIGHUP </em>/</p>
+<p>from</p>
+<p>static void</p>
+<p>sighupHandler(int sig)</p>
+<p>{</p>
+<p>q hupReceived = 1;</p>
+<p>}</p>
+<p>int</p>
+<p>main(int argc, char *argv[])</p>
+<p>{</p>
+<p>const int SLEEP_TIME = 15; /<em> Thời gian ngủ giữa các thông điệp </em>/</p>
+<p>int count = 0; /<em> Số khoảng thời gian SLEEP_TIME đã hoàn thành </em>/</p>
+<p>int unslept; /<em> Thời gian còn lại trong khoảng thời gian ngủ </em>/</p>
+<p>struct sigaction sa;</p>
+<p>sigemptyset(&amp;sa.sa_mask);</p>
+<p>sa.sa_flags = SA_RESTART;</p>
+<p>sa.sa_handler = sighupHandler;</p>
+<p>w if (sigaction(SIGHUP, &amp;sa, NULL) == -1)</p>
+<p>errExit(&quot;sigaction&quot;);</p>
+<p>e if (becomeDaemon(0) == -1)</p>
+<p>errExit(&quot;becomeDaemon&quot;);</p>
+<p>r logOpen(LOG_FILE);</p>
+<p>t readConfigFile(CONFIG_FILE);</p>
+<p>unslept = SLEEP_TIME;</p>
+<p>for (;;) {</p>
+<p>y unslept = sleep(unslept); /<em> Trả về &gt; 0 nếu bị ngắt </em>/</p>
+<p>u if (hupReceived) { /<em> Nếu chúng ta nhận được SIGHUP... </em>/</p>
+<p>logClose();</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-10', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-10"></code></pre></div>
+<p>logOpen(LOG_FILE);</p>
+<p>readConfigFile(CONFIG_FILE);</p>
+<p>hupReceived = 0; /<em> Chuẩn bị cho SIGHUP tiếp theo </em>/</p>
+<p>}</p>
+<p>if (unslept == 0) { /<em> Khi hoàn thành khoảng thời gian </em>/</p>
+<p>count++;</p>
+<p>i logMessage(&quot;Main: %d&quot;, count);</p>
+<p>unslept = SLEEP_TIME; /<em> Đặt lại khoảng thời gian </em>/</p>
+<p>}</p>
+<p>}</p>
+<p>}</p>
+<p>––––––––––––––––––––––––––––––––––––––––––––––––––– daemons/daemon_SIGHUP.c</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-11', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-11"></code></pre></div>
+<h2 id="sec-375-ghi-log-thông-điệp-và-lỗi-sử-dụng-syslog-6">37.5 Ghi Log Thông Điệp và Lỗi Sử Dụng syslog</h2>
+<p>Khi viết một daemon, một vấn đề chúng ta gặp phải là làm thế nào để hiển thị các thông báo lỗi. Vì một daemon chạy ở chế độ nền (background), chúng ta không thể hiển thị thông điệp trên một terminal liên kết như cách chúng ta thường làm với các chương trình khác. Một giải pháp thay thế khả thi là ghi các thông điệp vào một tệp log cụ thể của ứng dụng, như được thực hiện trong chương trình ở <a href="#page-41-0" class="doc-anchor-link">Liệt kê 37-3.</a> Vấn đề chính với cách tiếp cận này là quản trị viên hệ thống (system administrator) sẽ gặp khó khăn trong việc quản lý nhiều tệp log ứng dụng khác nhau và theo dõi tất cả chúng để tìm thông báo lỗi. Tiện ích <code class="inline-code">syslog</code> (syslog facility) được tạo ra để giải quyết vấn đề này.</p>
+<h3 id="sec-3751-tổng-quan-7">37.5.1 Tổng quan</h3>
+<p>Tiện ích syslog cung cấp một hệ thống ghi nhật ký (logging) tập trung duy nhất, có thể được sử dụng để ghi lại các thông điệp bởi tất cả các ứng dụng trên hệ thống. Tổng quan về tiện ích này được trình bày tại <a href="#page-42-0" class="doc-anchor-link">Hình 37-1.</a></p>
+<div class="mermaid-card" id="card-code-snip-12"><div class="mermaid-card-header"><div class="mermaid-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="mermaid-lang-badge">📊 MERMAID</span></div><div class="mermaid-header-actions"><button class="btn-mermaid-toggle" onclick="toggleMermaidSource('code-snip-12', this)">Mã nguồn</button><button class="btn-copy-code" onclick="copyCode('code-snip-12', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div></div><div class="mermaid-body"><div class="mermaid-viewport" id="viewport-code-snip-12"><div class="mermaid-render-target" id="render-code-snip-12" data-snippet-id="code-snip-12"><div class="mermaid-loading"><span class="mermaid-spinner"></span><span>Đang dựng sơ đồ...</span></div></div></div><div class="mermaid-source-wrapper" id="source-code-snip-12" style="display: none;"><pre class="ascii-art"><code id="code-snip-12">
+flowchart TB
+Kernel["Kernel"] -- printk() --&gt; klogd["klogd"]
+Kernel -. syslog(2), /proc/kmsg .-&gt; klogd
+klogd -- syslog(3) --&gt; unixSocket["/dev/log\nUnix domain\ndatagram socket"]
+UserProcess["User process"] -- syslog(3) --&gt; unixSocket
+RemoteProcess["Process on\nremote host"] -. TCP/IP network .-&gt; udpSocket["UDP port 514\nInternet domain\ndatagram socket"]
+unixSocket --&gt; syslogd["syslogd"]
+udpSocket --&gt; syslogd
+configFile(["Configuration file\nsyslog.conf"]) -.-&gt; syslogd
+syslogd --&gt; Terminal["Terminal / console"] &amp; FIFO["FIFO"] &amp; DiskFile["Disk file"] &amp; RemoteHost["Remote host"] &amp; LoggedInUser["Logged-i nuser"]
+</code></pre></div></div></div>
+<p><strong>Hình 37-1:</strong> Tổng quan về hệ thống ghi nhật ký (system logging)</p>
+<p>Tiện ích syslog có hai thành phần chính: tiến trình nền (daemon) <code class="inline-code">syslogd</code> và hàm thư viện <code class="inline-code">syslog(3)</code>.</p>
+<p>Tiến trình nền ghi nhật ký hệ thống (System Log daemon), <code class="inline-code">syslogd</code>, tiếp nhận các thông điệp nhật ký từ hai nguồn khác nhau: một ổ cắm miền UNIX (UNIX domain socket), <code class="inline-code">/dev/log</code>, chứa các thông điệp được tạo ra cục bộ; và (nếu được bật) một ổ cắm miền Internet (Internet domain socket) (cổng UDP 514), chứa các thông điệp được gửi qua mạng TCP/IP. (Trên một số triển khai UNIX khác, ổ cắm syslog nằm tại <code class="inline-code">/var/run/log</code>.)</p>
+<p>Mỗi thông điệp được xử lý bởi <code class="inline-code">syslogd</code> có một số thuộc tính, bao gồm <code class="inline-code">facility</code> (lĩnh vực), chỉ định loại chương trình tạo ra thông điệp, và <code class="inline-code">level</code> (mức độ), chỉ định mức độ nghiêm trọng (ưu tiên) của thông điệp. Tiến trình nền <code class="inline-code">syslogd</code> kiểm tra <code class="inline-code">facility</code> và <code class="inline-code">level</code> của từng thông điệp, sau đó chuyển tiếp nó đến bất kỳ đích đến nào khả dĩ tùy theo các quy tắc trong tệp cấu hình liên quan, <code class="inline-code">/etc/syslog.conf</code>. Các đích đến khả dĩ bao gồm một thiết bị đầu cuối (terminal) hoặc bảng điều khiển ảo (virtual console), một tệp trên đĩa (disk file), một FIFO, một hoặc nhiều (hoặc tất cả) người dùng đã đăng nhập (logged-in users), hoặc một tiến trình (thường là một tiến trình nền <code class="inline-code">syslogd</code> khác) trên một hệ thống khác được kết nối thông qua mạng TCP/IP. (Việc gửi thông điệp đến một tiến trình trên hệ thống khác rất hữu ích trong việc giảm chi phí quản trị bằng cách hợp nhất các thông điệp từ nhiều hệ thống về một vị trí duy nhất.) Một thông điệp đơn lẻ có thể được gửi đến nhiều đích đến (hoặc hoàn toàn không gửi đến đâu), và các thông điệp với các tổ hợp <code class="inline-code">facility</code> và <code class="inline-code">level</code> khác nhau có thể được nhắm mục tiêu đến các đích đến khác nhau hoặc các phiên bản đích đến khác nhau (tức là các console khác nhau, các tệp đĩa khác nhau, v.v.).</p>
+<blockquote class="md-quote">Việc gửi thông điệp syslog sang một hệ thống khác thông qua mạng TCP/IP cũng có thể hỗ trợ trong việc phát hiện hành vi đột nhập hệ thống. Các vụ đột nhập thường để lại dấu vết trong nhật ký hệ thống, nhưng kẻ tấn công thường cố gắng che giấu hoạt động của chúng bằng cách xóa các bản ghi nhật ký. Với tính năng ghi nhật ký từ xa (remote logging), kẻ tấn công sẽ cần phải xâm nhập vào một hệ thống khác để làm được điều đó.</blockquote>
+<p>Hàm thư viện <code class="inline-code">syslog(3)</code> có thể được sử dụng bởi bất kỳ tiến trình (process) nào để ghi lại một thông điệp. Hàm này, mà chúng ta sẽ mô tả chi tiết ngay sau đây, sử dụng các đối số được cung cấp để xây dựng một thông điệp theo định dạng chuẩn, sau đó đặt nó lên ổ cắm <code class="inline-code">/dev/log</code> để <code class="inline-code">syslogd</code> đọc.</p>
+<p>Một nguồn thay thế cho các thông điệp được đặt trên <code class="inline-code">/dev/log</code> là tiến trình nền ghi nhật ký nhân (Kernel Log daemon), <code class="inline-code">klogd</code>, chuyên thu thập các thông điệp nhật ký nhân (do kernel tạo ra bằng hàm <code class="inline-code">printk()</code>). Các thông điệp này được thu thập bằng một trong hai giao diện đặc thù của Linux tương đương nhau—tệp <code class="inline-code">/proc/kmsg</code> và System Call <code class="inline-code">syslog(2)</code>—và sau đó được đặt lên <code class="inline-code">/dev/log</code> bằng cách sử dụng hàm thư viện <code class="inline-code">syslog(3)</code>.</p>
+<blockquote class="md-quote">Mặc dù <code class="inline-code">syslog(2)</code> và <code class="inline-code">syslog(3)</code> có chung tên gọi, chúng thực hiện các tác vụ hoàn toàn khác nhau. Giao diện cho <code class="inline-code">syslog(2)</code> được cung cấp trong <code class="inline-code">glibc</code> dưới tên gọi <code class="inline-code">klogctl()</code>. Trừ khi được chỉ định rõ ràng ngược lại, khi chúng ta nhắc đến <code class="inline-code">syslog()</code> trong phần này, ý chúng ta là <code class="inline-code">syslog(3)</code>.</blockquote>
+<p>Tiện ích syslog lần đầu tiên xuất hiện trong 4.2BSD, nhưng hiện nay đã có mặt trên hầu hết các bản triển khai UNIX. SUSv3 đã chuẩn hóa <code class="inline-code">syslog(3)</code> và các hàm liên quan, nhưng không quy định chi tiết việc triển khai và vận hành của <code class="inline-code">syslogd</code>, cũng như định dạng của tệp <code class="inline-code">syslog.conf</code>. Việc triển khai <code class="inline-code">syslogd</code> trên Linux khác với tiện ích BSD gốc ở chỗ nó cho phép một số phần mở rộng đối với các quy tắc xử lý thông điệp có thể được chỉ định trong <code class="inline-code">syslog.conf</code>.</p>
+<h3 id="sec-3752-api-syslog-8">37.5.2 API syslog</h3>
+<p>API syslog bao gồm ba hàm chính:</p>
+<ul class="md-list">
+<li>Hàm openlog() thiết lập các cấu hình mặc định áp dụng cho các lời gọi tiếp theo tới syslog(). Việc sử dụng openlog() là tùy chọn. Nếu bỏ qua, kết nối đến cơ chế ghi nhật ký (logging facility) sẽ được thiết lập với các cấu hình mặc định tại lời gọi syslog() đầu tiên.</li>
+<li>Hàm syslog() dùng để ghi một thông điệp nhật ký.</li>
+<li>Hàm closelog() được gọi sau khi chúng ta đã hoàn tất việc ghi nhật ký, nhằm ngắt kết nối với hệ thống nhật ký (log).</li>
+</ul>
+<p>Không có hàm nào trong số này trả về giá trị trạng thái. Một phần là vì hệ thống ghi nhật ký (system logging) nên luôn luôn phải sẵn sàng hoạt động (quản trị viên hệ thống [system administrator] sẽ nhanh chóng nhận ra nếu nó không hoạt động). Hơn nữa, nếu xảy ra lỗi với hệ thống ghi nhật ký, ứng dụng thường có rất ít việc hữu ích có thể làm để báo cáo lỗi đó.</p>
+<blockquote class="md-quote">Thư viện chuẩn GNU C (GNU C library) cũng cung cấp hàm <code class="inline-code">void vsyslog(int priority, const char \*format, va\_list args)</code>. Hàm này thực hiện tác vụ giống như syslog(), nhưng nhận một danh sách đối số đã được xử lý trước đó bởi API stdarg(3). (Do đó, vsyslog() đối với syslog() cũng giống như vprintf() đối với printf().) SUSv3 không quy định về vsyslog() và nó không có sẵn trên tất cả các hệ hiện thực UNIX.</blockquote>
+<h3 id="sec-thiết-lập-kết-nối-đến-nhật-ký-hệ-thống-9">Thiết lập kết nối đến nhật ký hệ thống</h3>
+<p>Hàm openlog() tùy chọn thiết lập kết nối tới cơ chế nhật ký hệ thống (system log facility) và thiết lập các giá trị mặc định áp dụng cho các lời gọi syslog() tiếp theo.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-13', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-13">
+<span class="tok-preproc">## include &lt;syslog.h&gt;</span>
+
+<span class="tok-kw">void</span> openlog(<span class="tok-kw">const</span> char *ident, <span class="tok-kw">int</span> log_options, <span class="tok-kw">int</span> facility);
+</code></pre></div>
+<p>Đối số ident là một con trỏ trỏ tới chuỗi được đính kèm trong mỗi thông điệp được ghi bởi syslog(); thông thường, tên chương trình được chỉ định cho đối số này. Lưu ý rằng openlog() chỉ đơn thuần sao chép giá trị của con trỏ này. Miễn là nó vẫn tiếp tục gọi syslog(), ứng dụng phải đảm bảo rằng chuỗi được tham chiếu không bị thay đổi sau đó.</p>
+<blockquote class="md-quote">Nếu ident được chỉ định là NULL, thì giống như một số hệ hiện thực khác, hệ hiện thực syslog của glibc sẽ tự động sử dụng tên chương trình làm giá trị ident. Tuy nhiên, tính năng này không được yêu cầu bởi SUSv3 và không được cung cấp trên một số hệ hiện thực. Các ứng dụng có tính di động (portable applications) nên tránh phụ thuộc vào tính năng này.</blockquote>
+<p>Đối số log\_options của openlog() là một mặt nạ bit (bit mask) được tạo bằng cách thực hiện phép toán OR các hằng số sau lại với nhau:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-14', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-14">
+LOG_CONS
+</code></pre></div>
+<p>Nếu có lỗi xảy ra khi gửi đến bộ ghi nhật ký hệ thống, hãy ghi thông điệp đó ra bảng điều khiển hệ thống (system console) (/dev/console).</p>
+<h3 id="sec-log_ndelay-10">LOG\_NDELAY</h3>
+<p>Mở kết nối tới hệ thống ghi nhật ký (tức là socket miền UNIX cơ sở [underlying UNIX domain socket], /dev/log) ngay lập tức. Theo mặc định (LOG\_ODELAY), kết nối chỉ được mở khi (và nếu) thông điệp đầu tiên được ghi bằng syslog(). Cờ O\_NDELAY rất hữu ích trong các chương trình cần kiểm soát chính xác thời điểm bộ mô tả tệp (file descriptor) cho /dev/log được cấp phát. Một ví dụ về yêu cầu như vậy là trong một chương trình gọi chroot(). Sau một lời gọi chroot(), đường dẫn /dev/log sẽ không còn hiển thị nữa, do đó lời gọi openlog() chỉ định LOG\_NDELAY phải được thực hiện trước chroot(). Tiến trình nền (daemon) tftpd (Trivial File Transfer) là một ví dụ về chương trình sử dụng LOG\_NDELAY cho mục đích này.</p>
+<h3 id="sec-log_nowait-11">LOG\_NOWAIT</h3>
+<p>Không chờ đợi (<code class="inline-code">wait()</code>) bất kỳ tiến trình con (child process) nào có thể đã được tạo để ghi thông điệp. Trên các hệ hiện thực tạo tiến trình con để ghi thông điệp, LOG\_NOWAIT là cần thiết nếu tiến trình gọi cũng đang tạo và chờ các tiến trình con, để syslog() không cố gắng chờ một tiến trình con đã được tiến trình gọi thu hoạch trạng thái (<code class="inline-code">reaped</code>). Trên Linux, LOG\_NOWAIT không có tác dụng, vì không có tiến trình con nào được tạo khi ghi thông điệp.</p>
+<h3 id="sec-log_odelay-12">LOG\_ODELAY</h3>
+<p>Cờ này trái ngược với LOG\_NDELAY—việc kết nối đến hệ thống ghi nhật ký bị trì hoãn cho đến khi thông điệp đầu tiên được ghi. Đây là mặc định và không cần phải chỉ định rõ ràng.</p>
+<h3 id="sec-log_perror-13">LOG\_PERROR</h3>
+<p>Ghi các thông điệp ra đầu ra lỗi chuẩn (standard error) cũng như vào nhật ký hệ thống. Thông thường, các tiến trình daemon đóng đầu ra lỗi chuẩn hoặc chuyển hướng nó tới /dev/null, trong trường hợp đó, LOG\_PERROR không có tác dụng.</p>
+<h3 id="sec-log_pid-14">LOG\_PID</h3>
+<p>Ghi lại ID tiến trình (process ID) của tiến trình gọi với mỗi thông điệp. Việc sử dụng LOG\_PID trong một máy chủ (server) tạo ra (fork) nhiều tiến trình con cho phép chúng ta phân biệt tiến trình nào đã ghi một thông điệp cụ thể.</p>
+<p>Tất cả các hằng số trên đều được quy định trong SUSv3, ngoại trừ LOG\_PERROR xuất hiện trên nhiều (nhưng không phải tất cả) hệ hiện thực UNIX khác.</p>
+<p>Đối số facility của openlog() chỉ định giá trị facility mặc định sẽ được sử dụng trong các lời gọi syslog() tiếp theo. Các giá trị khả dĩ cho đối số này được liệt kê trong Bảng 37-1.</p>
+<p>Phần lớn các giá trị facility trong Bảng 37-1 xuất hiện trong SUSv3, như được chỉ ra bởi cột SUSv3 của bảng. Các ngoại lệ là LOG\_AUTHPRIV và LOG\_FTP, chỉ xuất hiện trên một số ít hệ hiện thực UNIX khác, và LOG\_SYSLOG, xuất hiện trên hầu hết các hệ hiện thực. Giá trị LOG\_AUTHPRIV rất hữu ích để ghi các thông điệp chứa mật khẩu hoặc thông tin nhạy cảm khác đến một vị trí khác với LOG\_AUTH.</p>
+<p>Giá trị facility <code class="inline-code">LOG_KERN</code> được sử dụng cho các thông điệp của nhân hệ điều hành (kernel messages). Các thông điệp nhật ký (log messages) cho facility này không thể được tạo ra từ các chương trình ở vùng người dùng (user-space programs). Hằng số <code class="inline-code">LOG_KERN</code> có giá trị là 0. Nếu nó được sử dụng trong một lời gọi hàm <code class="inline-code">syslog()</code>, giá trị 0 sẽ được dịch thành &quot;sử dụng mức mặc định&quot; (use the default level).</p>
+<p><strong>Bảng 37-1:</strong> Các giá trị facility cho <code class="inline-code">openlog()</code> và tham số <code class="inline-code">priority</code> của <code class="inline-code">syslog()</code></p>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Giá trị</th><th>Mô tả</th><th>SUSv3</th></tr></thead><tbody><tr><td>LOG_AUTH</td><td>Các thông điệp bảo mật và xác thực (ví dụ: su)</td><td>•</td></tr><tr><td>LOG_AUTHPRIV</td><td>Các thông điệp bảo mật và xác thực riêng tư</td><td></td></tr><tr><td>LOG_CRON</td><td>Các thông điệp từ cron và các tiến trình nền (daemons) at</td><td>•</td></tr><tr><td>LOG_DAEMON</td><td>Các thông điệp từ các tiến trình nền hệ thống khác</td><td>•</td></tr><tr><td>LOG_FTP</td><td>Các thông điệp từ tiến trình nền ftp (ftpd)</td><td></td></tr><tr><td>LOG_KERN</td><td>Thông điệp kernel (không thể tạo từ tiến trình người dùng)</td><td>•</td></tr><tr><td>LOG_LOCAL0</td><td>Dành riêng cho sử dụng cục bộ (bao gồm LOG_LOCAL1 đến LOG_LOCAL7)</td><td>•</td></tr><tr><td>LOG_LPR</td><td>Thông điệp từ hệ thống máy in (lpr, lpd, lpc)</td><td>•</td></tr><tr><td>LOG_MAIL</td><td>Thông điệp từ hệ thống thư điện tử</td><td>•</td></tr><tr><td>LOG_NEWS</td><td>Thông điệp liên quan đến tin tức mạng Usenet</td><td>•</td></tr><tr><td>LOG_SYSLOG</td><td>Thông điệp nội bộ từ tiến trình nền syslogd</td><td></td></tr><tr><td>LOG_USER</td><td>Thông điệp được tạo bởi các tiến trình người dùng (mặc định)</td><td>•</td></tr><tr><td>LOG_UUCP</td><td>Thông điệp từ hệ thống UUCP</td><td></td></tr></tbody></table></div>
+<h3 id="sec-ghi-một-thông-điệp-nhật-ký-logging-a-message-15">Ghi một thông điệp nhật ký (Logging a message)</h3>
+<p>Để ghi một thông điệp nhật ký, chúng ta gọi hàm <code class="inline-code">syslog()</code>.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-15', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-15">
+<span class="tok-preproc">## include &lt;syslog.h&gt;</span>
+
+<span class="tok-kw">void</span> syslog(<span class="tok-kw">int</span> priority, <span class="tok-kw">const</span> char *format, ...);
+</code></pre></div>
+<p>Tham số <code class="inline-code">priority</code> được tạo bằng cách thực hiện phép toán OR kết hợp giữa một giá trị facility và một giá trị level. Facility cho biết danh mục chung của ứng dụng đang ghi nhật ký và được chỉ định là một trong các giá trị được liệt kê trong Bảng 37-1. Nếu bị bỏ qua, facility sẽ nhận giá trị mặc định được chỉ định trong lời gọi <code class="inline-code">openlog()</code> trước đó, hoặc nhận <code class="inline-code">LOG_USER</code> nếu lời gọi đó bị bỏ qua. Giá trị level cho biết mức độ nghiêm trọng của thông điệp và được chỉ định là một trong các giá trị trong <a href="#page-46-0" class="doc-anchor-link">Bảng 37-2.</a> Tất cả các giá trị level được liệt kê trong bảng này đều có trong chuẩn SUSv3.</p>
+<p><strong>Bảng 37-2:</strong> Các giá trị level cho tham số <code class="inline-code">priority</code> của <code class="inline-code">syslog()</code> (từ mức độ nghiêm trọng cao nhất đến thấp nhất)</p>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Giá trị</th><th>Mô tả</th></tr></thead><tbody><tr><td>LOG_EMERG</td><td>Tình trạng khẩn cấp hoặc hoảng loạn (hệ thống không thể sử dụng)</td></tr><tr><td>LOG_ALERT</td><td>Tình trạng đòi hỏi hành động ngay lập tức (ví dụ: cơ sở dữ liệu hệ thống bị hỏng)</td></tr><tr><td>LOG_CRIT</td><td>Tình trạng nghiêm trọng (ví dụ: lỗi trên thiết bị đĩa)</td></tr><tr><td>LOG_ERR</td><td>Tình trạng lỗi chung</td></tr><tr><td>LOG_WARNING</td><td>Thông điệp cảnh báo</td></tr><tr><td>LOG_NOTICE</td><td>Tình trạng bình thường có thể yêu cầu xử lý đặc biệt</td></tr><tr><td>LOG_INFO</td><td>Thông điệp mang tính thông tin</td></tr><tr><td>LOG_DEBUG</td><td>Thông điệp gỡ lỗi (debugging)</td></tr></tbody></table></div>
+<p>Các tham số còn lại của <code class="inline-code">syslog()</code> bao gồm một chuỗi định dạng (format string) và các tham số tương ứng theo cách thức của hàm <code class="inline-code">printf()</code>. Một điểm khác biệt so với <code class="inline-code">printf()</code> là chuỗi định dạng không cần phải bao gồm ký tự xuống dòng kết thúc (terminating newline character). Ngoài ra, chuỗi định dạng có thể chứa chuỗi 2 ký tự <code class="inline-code">%m</code>, chuỗi này sẽ được thay thế bằng chuỗi lỗi tương ứng với giá trị hiện tại của <code class="inline-code">errno</code> (tức là tương đương với <code class="inline-code">strerror(errno)</code>).</p>
+<p>Đoạn mã sau minh họa việc sử dụng <code class="inline-code">openlog()</code> và <code class="inline-code">syslog()</code>:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-16', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-16">
+openlog(argv[0], LOG_PID | LOG_CONS | LOG_NOWAIT, LOG_LOCALO);
+syslog(LOG_ERROR, "Bad argument: %s", argv[1]);
+syslog(LOG_USER | LOG_INFO, "Exiting");
+</code></pre></div>
+<p>Vì không có facility nào được chỉ định trong lời gọi <code class="inline-code">syslog()</code> đầu tiên, giá trị mặc định do <code class="inline-code">openlog()</code> chỉ định (<code class="inline-code">LOG_LOCAL0</code>) sẽ được sử dụng. Trong lời gọi <code class="inline-code">syslog()</code> thứ hai, việc chỉ định rõ ràng <code class="inline-code">LOG_USER</code> sẽ ghi đè lên giá trị mặc định được thiết lập bởi <code class="inline-code">openlog()</code>.</p>
+<blockquote class="md-quote">Từ shell, chúng ta có thể sử dụng lệnh <code class="inline-code">logger(1)</code> để thêm các mục vào nhật ký hệ thống (system log). Lệnh này cho phép chỉ định mức độ (priority) và định danh (ident/tag) được liên kết với các thông điệp nhật ký. Để biết thêm chi tiết, hãy xem trang hướng dẫn sử dụng (man page) của <code class="inline-code">logger(1)</code>. Lệnh logger được định nghĩa (một cách lỏng lẻo) trong SUSv3 và phiên bản của lệnh này được cung cấp trên hầu hết các hệ thống cài đặt UNIX.</blockquote>
+<p>Việc sử dụng <code class="inline-code">syslog()</code> để ghi một chuỗi do người dùng cung cấp theo cách sau đây là một lỗi:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-17', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-17">
+syslog(priority, user_supplied_string);
+</code></pre></div>
+<p>Vấn đề với đoạn mã này là nó khiến ứng dụng gặp rủi ro trước cái gọi là các cuộc tấn công lỗi định dạng chuỗi (format-string attacks). Nếu chuỗi do người dùng cung cấp chứa các bộ chỉ định định dạng (ví dụ: <code class="inline-code">%s</code>), thì kết quả sẽ không thể đoán trước và từ góc độ bảo mật, có khả năng gây nguy hiểm. (Quan sát tương tự cũng áp dụng cho việc sử dụng hàm <code class="inline-code">printf()</code> thông thường). Thay vào đó, chúng ta nên viết lại lời gọi trên như sau:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-18', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-18">
+syslog(priority, "%s", user_supplied_string);
+</code></pre></div>
+<h3 id="sec-đóng-bản-ghi-nhật-ký-closing-the-log-16">Đóng bản ghi nhật ký (Closing the log)</h3>
+<p>Khi đã hoàn tất việc ghi nhật ký (logging), chúng ta có thể gọi <code class="inline-code">closelog()</code> để giải phóng (deallocate) file descriptor được sử dụng cho socket <code class="inline-code">/dev/log</code>.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-19', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-19">
+<span class="tok-preproc">## include &lt;syslog.h&gt;</span>
+
+<span class="tok-kw">void</span> closelog(<span class="tok-kw">void</span>);
+</code></pre></div>
+<p>Vì một tiến trình nền (daemon) thường duy trì kết nối liên tục đến system log, nên việc bỏ qua lời gọi <code class="inline-code">closelog()</code> là một thực tiễn phổ biến.</p>
+<h3 id="sec-lọc-thông-điệp-nhật-ký-filtering-log-messages-17">Lọc thông điệp nhật ký (Filtering log messages)</h3>
+<p>Hàm <code class="inline-code">setlogmask()</code> thiết lập một mặt nạ (mask) dùng để lọc các thông điệp được ghi bởi <code class="inline-code">syslog()</code>.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-20', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-20">
+<span class="tok-preproc">## include &lt;syslog.h&gt;</span>
+
+<span class="tok-kw">int</span> setlogmask(<span class="tok-kw">int</span> mask_priority);
+Trả về mặt nạ độ ưu tiên log trước đó
+</code></pre></div>
+<p>Bất kỳ thông điệp nào có mức độ không nằm trong cài đặt mặt nạ hiện tại sẽ bị loại bỏ. Giá trị mặt nạ mặc định cho phép tất cả các mức độ nghiêm trọng (severity levels) được ghi lại.</p>
+<p>Macro <code class="inline-code">LOG_MASK()</code> (được định nghĩa trong <code class="inline-code">&lt;syslog.h&gt;</code>) chuyển đổi các giá trị mức độ của <a href="#page-46-0" class="doc-anchor-link">Bảng 37-2</a> thành các giá trị bit thích hợp để truyền vào <code class="inline-code">setlogmask()</code>. Ví dụ, để loại bỏ tất cả các thông điệp ngoại trừ những thông điệp có độ ưu tiên từ <code class="inline-code">LOG_ERR</code> trở lên, chúng ta sẽ thực hiện lời gọi sau:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-21', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-21">
+setlogmask(LOG_MASK(LOG_EMERG) | LOG_MASK(LOG_ALERT) |
+LOG_MASK(LOG_CRIT) | LOG_MASK(LOG_ERR));
+</code></pre></div>
+<p>Macro <code class="inline-code">LOG_MASK()</code> được quy định bởi SUSv3. Hầu hết các cài đặt UNIX (bao gồm cả Linux) cũng cung cấp macro không chuẩn hóa <code class="inline-code">LOG_UPTO()</code>, tạo ra một mặt nạ bit lọc tất cả các thông điệp từ một mức độ nhất định trở lên. Sử dụng macro này, chúng ta có thể đơn giản hóa lời gọi <code class="inline-code">setlogmask()</code> trước đó thành:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-22', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-22">
+setlogmask(LOG_UPTO(LOG_ERR));
+</code></pre></div>
+<h3 id="sec-3753-tệp-etcsyslogconf-18">37.5.3 Tệp /etc/syslog.conf</h3>
+<p>Tệp cấu hình <code class="inline-code">/etc/syslog.conf</code> điều khiển hoạt động của tiến trình nền <code class="inline-code">syslogd</code>. Tệp này bao gồm các quy tắc và chú thích (bắt đầu bằng ký tự <code class="inline-code">#</code>). Các quy tắc có dạng tổng quát sau:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-23', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-23">
+facility.level action
+</code></pre></div>
+<p>Kết hợp lại, <code class="inline-code">facility</code> (lĩnh vực/nguồn) và <code class="inline-code">level</code> (mức độ) được gọi là bộ lựa chọn (selector), vì chúng chọn ra các thông điệp mà quy tắc đó áp dụng. Các trường này là chuỗi ký tự tương ứng với các giá trị được liệt kê trong Bảng 37-1 và <a href="#page-46-0" class="doc-anchor-link">Bảng 37-2.</a> Trường <code class="inline-code">action</code> (hành động) chỉ định nơi gửi các thông điệp khớp với bộ lựa chọn này. Khoảng trắng được dùng để phân tách phần bộ lựa chọn và phần hành động của một quy tắc. Dưới đây là các ví dụ về quy tắc:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-24', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-24">
+*.err /dev/tty10
+auth.notice root
+*.debug;mail.none;news.none -/var/log/messages
+</code></pre></div>
+<p>Quy tắc đầu tiên nêu rằng các thông điệp từ mọi lĩnh vực (<code class="inline-code">*</code>) có mức độ từ <code class="inline-code">err</code> (<code class="inline-code">LOG_ERR</code>) trở lên phải được gửi đến thiết bị console <code class="inline-code">/dev/tty10</code>. Quy tắc thứ hai nêu rằng các thông điệp từ lĩnh vực xác thực (<code class="inline-code">LOG_AUTH</code>) có mức độ từ <code class="inline-code">notice</code> (<code class="inline-code">LOG_NOTICE</code>) trở lên phải được gửi đến bất kỳ console hoặc terminal nào mà người dùng <code class="inline-code">root</code> đang đăng nhập. Quy tắc cụ thể này sẽ cho phép một người dùng <code class="inline-code">root</code> đã đăng nhập có thể ngay lập tức nhìn thấy các thông điệp về các lần cố gắng thực hiện lệnh <code class="inline-code">su</code> thất bại chẳng hạn.</p>
+<p>Quy tắc cuối cùng minh họa một số tính năng nâng cao hơn của cú pháp quy tắc. Một quy tắc có thể chứa nhiều bộ lựa chọn được phân tách bằng dấu chấm phẩy. Bộ lựa chọn đầu tiên chỉ định tất cả các thông điệp, sử dụng ký tự đại diện <code class="inline-code"><em></code> cho <code class="inline-code">facility</code> và <code class="inline-code">debug</code> cho <code class="inline-code">level</code>, nghĩa là tất cả các thông điệp từ mức độ <code class="inline-code">debug</code> (mức thấp nhất) trở lên. (Trên Linux, cũng như trên một số hệ thống UNIX khác, có thể chỉ định <code class="inline-code">level</code> là <code class="inline-code"></em></code>, mang ý nghĩa tương tự như <code class="inline-code">debug</code>. Tuy nhiên, tính năng này không khả dụng trên tất cả các hệ thống syslog). Thông thường, một quy tắc chứa nhiều bộ lựa chọn sẽ khớp với các thông điệp tương ứng với bất kỳ bộ lựa chọn nào, nhưng việc chỉ định mức độ <code class="inline-code">none</code> có tác dụng loại trừ tất cả các thông điệp thuộc về <code class="inline-code">facility</code> tương ứng. Do đó, quy tắc này gửi tất cả các thông điệp ngoại trừ các thông điệp dành cho lĩnh vực <code class="inline-code">mail</code> và <code class="inline-code">news</code> vào tệp <code class="inline-code">/var/log/messages</code>. Dấu gạch nối (<code class="inline-code">-</code>) đứng trước tên tệp này chỉ định rằng việc đồng bộ hóa xuống đĩa (sync to disk) không xảy ra ở mỗi lần ghi vào tệp (tham khảo Mục 13.3). Điều này có nghĩa là các thao tác ghi diễn ra nhanh hơn, nhưng một số dữ liệu có thể bị mất nếu hệ thống gặp sự cố (crash) ngay sau khi ghi.</p>
+<p>Bất cứ khi nào chúng ta thay đổi tệp <code class="inline-code">syslog.conf</code>, chúng ta phải yêu cầu tiến trình nền khởi tạo lại chính nó từ tệp này theo cách thức thông thường:</p>
+<p>$ <strong>killall -HUP syslogd</strong> Gửi tín hiệu SIGHUP đến syslogd</p>
+<p>Các tính năng bổ sung của cú pháp quy tắc trong <code class="inline-code">syslog.conf</code> cho phép tạo ra các quy tắc mạnh mẽ hơn nhiều so với những gì chúng ta đã trình bày. Chi tiết đầy đủ được cung cấp trong trang hướng dẫn sử dụng (man page) <code class="inline-code">syslog.conf(5)</code>.</p>
+<h2 id="sec-376-tổng-kết-19">37.6 Tổng kết</h2>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-25', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-25">
+Daemon là một tiến trình chạy lâu dài (long-lived process) không có terminal điều khiển (tức là nó chạy ở chế độ nền - background). Các daemon thực hiện các tác vụ cụ thể, chẳng hạn như cung cấp tiện ích đăng nhập mạng hoặc phục vụ các trang web. Để trở thành một daemon, chương trình thực hiện một chuỗi các bước tiêu chuẩn, bao gồm các lời gọi đến `fork()` và `setsid()`.
+
+Khi thích hợp, các daemon nên xử lý chính xác sự xuất hiện của các tín hiệu (signal) `SIGTERM` và `SIGHUP`. Tín hiệu `SIGTERM` sẽ dẫn đến việc tắt daemon một cách có trật tự (orderly shutdown), trong khi tín hiệu `SIGHUP` cung cấp một cách để kích hoạt daemon tự khởi động lại bằng cách đọc lại tệp cấu hình của nó và mở lại bất kỳ tệp nhật ký (log file) nào mà nó đang sử dụng.
+
+Tiện ích syslog (syslog facility) cung cấp một cách thuận tiện để các daemon (và các ứng dụng khác) ghi nhật ký lỗi và các thông điệp khác vào một vị trí tập trung. Các thông điệp này được xử lý bởi daemon `syslogd`, tiến trình này phân phối lại các thông điệp theo các chỉ thị của tệp cấu hình `syslogd.conf`. Các thông điệp có thể được phân phối lại đến một số đích, bao gồm terminal, tệp trên đĩa, người dùng đã đăng nhập, và thông qua mạng TCP/IP, tới các tiến trình khác trên các máy chủ từ xa (thường là các daemon `syslogd` khác).
+</code></pre></div>
+<h3 id="sec-thông-tin-thêm-20">Thông tin thêm</h3>
+<p>Có lẽ nguồn thông tin tốt nhất về cách viết daemon là mã nguồn (source code) của các daemon hiện có khác nhau.</p>
+<h2 id="sec-377-bài-tập-21">37.7 Bài tập</h2>
+<p><strong>37-1.</strong> Viết một chương trình (tương tự như <code class="inline-code">logger(1)</code>) sử dụng <code class="inline-code">syslog(3)</code> để ghi các thông điệp tùy ý vào tệp nhật ký hệ thống (system log file). Ngoài việc chấp nhận một đối số dòng lệnh (command-line argument) duy nhất chứa thông điệp cần ghi nhật ký, chương trình cũng nên cho phép một tùy chọn để chỉ định mức độ (level) của thông điệp.</p>
+        </article>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+let mermaidRenderCounter = 0;
+function waitForMermaid(maxWaitMs = 5000, intervalMs = 60)
+{
+    return new Promise(resolve =>
+    {
+        if (typeof mermaid !== 'undefined') { resolve(true); return; }
+        const start = Date.now();
+        const timer = setInterval(() =>
+        {
+            if (typeof mermaid !== 'undefined') { clearInterval(timer); resolve(true); }
+            else if (Date.now() - start >= maxWaitMs) { clearInterval(timer); resolve(false); }
+        }, intervalMs);
+    });
+}
+async function renderAllMermaidDiagrams()
+{
+    const targets = document.querySelectorAll('.mermaid-render-target');
+    if (!targets.length) { return; }
+    if (typeof mermaid === 'undefined')
+    {
+        const ok = await waitForMermaid();
+        if (!ok) { return; }
+    }
+    const theme = document.documentElement.getAttribute('data-theme') || 'dark';
+    const isDark = theme === 'dark';
+    try
+    {
+        mermaid.initialize({
+            startOnLoad: false,
+            securityLevel: 'loose',
+            theme: isDark ? 'dark' : 'default',
+            themeVariables: isDark ? {
+                darkMode: true, background: '#18191e', primaryColor: '#202228',
+                primaryTextColor: '#f9fafb', primaryBorderColor: '#454955', lineColor: '#38bdf8',
+                secondaryColor: '#1f2127', tertiaryColor: '#121316',
+                fontFamily: 'JetBrains Mono, Plus Jakarta Sans, monospace', fontSize: '13px'
+            } : {
+                darkMode: false, background: '#f0ece1', primaryColor: '#e2ddd0',
+                primaryTextColor: '#111827', primaryBorderColor: '#b5ac99', lineColor: '#0369a1',
+                secondaryColor: '#faf7f0', tertiaryColor: '#f4f0e6',
+                fontFamily: 'JetBrains Mono, Plus Jakarta Sans, monospace', fontSize: '13px'
+            }
+        });
+    }
+    catch (e) {}
+    for (const target of targets)
+    {
+        const sid = target.getAttribute('data-snippet-id');
+        const codeEl = document.getElementById(sid);
+        if (!codeEl) { continue; }
+        const raw = codeEl.textContent.trim();
+        if (!raw) { continue; }
+        mermaidRenderCounter++;
+        const rid = 'm_' + sid + '_' + mermaidRenderCounter;
+        try
+        {
+            const { svg } = await mermaid.render(rid, raw);
+            target.innerHTML = svg;
+        }
+        catch (err)
+        {
+            const stray = document.getElementById(rid) || document.getElementById('d' + rid);
+            if (stray && stray.parentNode) { stray.parentNode.removeChild(stray); }
+            target.innerHTML = '<div class="mermaid-render-error"><div class="mermaid-err-title">⚠️ Không thể dựng sơ đồ tự động</div><div class="mermaid-err-desc">Nhấn "Mã nguồn" để xem cấu trúc gốc.</div></div>';
+        }
+    }
+}
+function toggleMermaidSource(snippetId, btn)
+{
+    const vp = document.getElementById('viewport-' + snippetId);
+    const src = document.getElementById('source-' + snippetId);
+    if (!vp || !src) { return; }
+    const showing = src.style.display !== 'none';
+    src.style.display = showing ? 'none' : 'block';
+    vp.style.display = showing ? 'flex' : 'none';
+    if (btn)
+    {
+        btn.textContent = showing ? 'Mã nguồn' : 'Xem sơ đồ';
+        btn.classList.toggle('active', !showing);
+    }
+}
+window.addEventListener('DOMContentLoaded', renderAllMermaidDiagrams);
+
+    </script>
+</body>
+</html>

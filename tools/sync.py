@@ -8,6 +8,12 @@ import shutil
 import subprocess
 import sys
 
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+if SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, SCRIPT_DIR)
+
+from md_compiler import build_collection_index_html, compile_markdown_to_html, estimate_read_stats
+
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 if hasattr(sys.stderr, "reconfigure"):
@@ -28,20 +34,27 @@ SKIP_DIRS = {".git", ".obsidian", ".vscode", "node_modules", "__pycache__", "_ar
 
 
 class HtmlMetaParser(HTMLParser):
-    """Lightweight HTML metadata extractor using standard library HTMLParser."""
+    """Lightweight HTML metadata and body-text extractor using standard library HTMLParser."""
 
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.meta_tags = {}
         self.title_text = []
         self.h1_text = []
+        self.body_text = []
         self._in_title = False
         self._in_h1 = False
         self._h1_done = False
+        self._in_body = False
+        self._skip_depth = 0
 
     def handle_starttag(self, tag, attrs):
         tag_lower = tag.lower()
         attr_map = {k.lower(): v for k, v in attrs if k}
+        if tag_lower in ("style", "script", "noscript"):
+            self._skip_depth += 1
+        elif tag_lower == "body":
+            self._in_body = True
         if tag_lower == "meta":
             name = (attr_map.get("name") or attr_map.get("property") or "").strip().lower()
             content = (attr_map.get("content") or "").strip()
@@ -54,6 +67,10 @@ class HtmlMetaParser(HTMLParser):
 
     def handle_endtag(self, tag):
         tag_lower = tag.lower()
+        if tag_lower in ("style", "script", "noscript") and self._skip_depth > 0:
+            self._skip_depth -= 1
+        elif tag_lower == "body":
+            self._in_body = False
         if tag_lower == "title":
             self._in_title = False
         elif tag_lower == "h1" and self._in_h1:
@@ -61,10 +78,14 @@ class HtmlMetaParser(HTMLParser):
             self._h1_done = True
 
     def handle_data(self, data):
+        if self._skip_depth > 0:
+            return
         if self._in_title:
             self.title_text.append(data)
         if self._in_h1:
             self.h1_text.append(data)
+        if self._in_body:
+            self.body_text.append(data)
 
 
 def load_config():
@@ -156,8 +177,9 @@ def extract_html_metadata(content, filename, default_tag):
     if parser.meta_tags.get("description"):
         kw_parts.append(parser.meta_tags["description"])
     keywords = " ".join(kw_parts).strip()
+    word_count, read_minutes = estimate_read_stats(" ".join(parser.body_text))
 
-    return title, tag, keywords
+    return title, tag, keywords, word_count, read_minutes
 
 
 def build_sort_key(mode):
@@ -261,6 +283,44 @@ def make_doc_id(collection_id, rel_path):
     return f"{collection_id}_{safe_sub}"
 
 
+def _prepare_doc_record(src_path, dst_dir, rel_target, doc_id, tag, is_html):
+    with open(src_path, "r", encoding="utf-8", errors="replace") as fp:
+        raw_text = fp.read()
+
+    fn = os.path.basename(src_path)
+    if is_html:
+        dst_doc = os.path.join(dst_dir, rel_target)
+        title, resolved_tag, keywords, word_count, read_minutes = extract_html_metadata(raw_text, fn, tag)
+        origin = "native-html"
+    else:
+        dst_rel_html = os.path.splitext(rel_target)[0] + ".html"
+        dst_doc = os.path.join(dst_dir, dst_rel_html)
+        title = extract_md_title(raw_text, fn, tag)
+        resolved_tag = tag
+        keywords = ""
+        word_count, read_minutes = estimate_read_stats(raw_text)
+        origin = "md-compiled"
+
+    rel_web_path = os.path.relpath(dst_doc, WEB_ROOT).replace("\\", "/")
+    entry = {
+        "id": doc_id,
+        "title": title,
+        "file": rel_web_path,
+        "tag": resolved_tag,
+        "format": "html",
+        "origin": origin,
+        "keywords": keywords,
+        "wordCount": word_count,
+        "readMinutes": read_minutes,
+    }
+    return {
+        "src_path": src_path,
+        "dst_doc": dst_doc,
+        "raw_text": raw_text,
+        "entry": entry,
+    }
+
+
 def process_collection(vault_root, col_cfg):
     col_id = col_cfg["id"]
     src_dir = resolve_vault_path(vault_root, col_cfg["source_dir"])
@@ -275,10 +335,8 @@ def process_collection(vault_root, col_cfg):
         return None
 
     clean_dir_contents(dst_dir)
-    items = []
     seen_ids = set()
 
-    # Handle extra prepended/appended files (e.g., cpp_summary)
     extra_prepend = []
     extra_append = []
     for extra in col_cfg.get("extra_files", []):
@@ -287,35 +345,22 @@ def process_collection(vault_root, col_cfg):
             print(f"Warning: Extra file not found {extra_src}")
             continue
         fn = os.path.basename(extra_src)
-        dst_file = os.path.join(dst_dir, fn)
-        shutil.copy2(extra_src, dst_file)
-        with open(extra_src, "r", encoding="utf-8", errors="replace") as fp:
-            text = fp.read()
-
         ext = os.path.splitext(fn)[1].lower()
-        doc_format = "html" if ext in (".html", ".htm") else "md"
-        tag = extra.get("tag", default_tag)
-        if doc_format == "html":
-            title, tag, keywords = extract_html_metadata(text, fn, tag)
-        else:
-            title = extract_md_title(text, fn, tag)
-            keywords = ""
-
+        is_html = ext in (".html", ".htm")
         doc_id = extra.get("id") or make_doc_id(col_id, fn)
         seen_ids.add(doc_id)
-        rel_web_path = os.path.relpath(dst_file, WEB_ROOT).replace("\\", "/")
-        entry = {
-            "id": doc_id,
-            "title": title,
-            "file": rel_web_path,
-            "tag": tag,
-            "format": doc_format,
-            "keywords": keywords,
-        }
+        rec = _prepare_doc_record(
+            src_path=extra_src,
+            dst_dir=dst_dir,
+            rel_target=fn,
+            doc_id=doc_id,
+            tag=extra.get("tag", default_tag),
+            is_html=is_html,
+        )
         if extra.get("prepend", False):
-            extra_prepend.append(entry)
+            extra_prepend.append(rec)
         else:
-            extra_append.append(entry)
+            extra_append.append(rec)
 
     doc_files, asset_files = collect_files_safe(src_dir, recursive=recursive, skip_files=skip_files)
 
@@ -327,52 +372,91 @@ def process_collection(vault_root, col_cfg):
         shutil.copy2(src_asset, dst_asset)
 
     sorted_docs = sorted(doc_files, key=build_sort_key(sort_mode))
-    main_items = []
+    main_records = []
     for rel_doc in sorted_docs:
         src_doc = os.path.join(src_dir, rel_doc)
-        dst_doc = os.path.join(dst_dir, rel_doc)
-        os.makedirs(os.path.dirname(dst_doc), exist_ok=True)
-        shutil.copy2(src_doc, dst_doc)
-
-        with open(src_doc, "r", encoding="utf-8", errors="replace") as fp:
-            text = fp.read()
-
-        fn = os.path.basename(rel_doc)
-        ext = os.path.splitext(fn)[1].lower()
-        doc_format = "html" if ext in (".html", ".htm") else "md"
-
-        if doc_format == "html":
-            title, tag, keywords = extract_html_metadata(text, fn, default_tag)
-        else:
-            title = extract_md_title(text, fn, default_tag)
-            tag = default_tag
-            keywords = ""
-
+        ext = os.path.splitext(rel_doc)[1].lower()
+        is_html = ext in (".html", ".htm")
         doc_id = make_doc_id(col_id, rel_doc)
         if doc_id in seen_ids:
             doc_id = f"{doc_id}_{len(seen_ids)}"
         seen_ids.add(doc_id)
 
-        rel_web_path = os.path.relpath(dst_doc, WEB_ROOT).replace("\\", "/")
-        main_items.append({
-            "id": doc_id,
-            "title": title,
-            "file": rel_web_path,
-            "tag": tag,
-            "format": doc_format,
-            "keywords": keywords,
-        })
+        rec = _prepare_doc_record(
+            src_path=src_doc,
+            dst_dir=dst_dir,
+            rel_target=rel_doc,
+            doc_id=doc_id,
+            tag=default_tag,
+            is_html=is_html,
+        )
+        main_records.append(rec)
 
-    items = extra_prepend + main_items + extra_append
-    if not items:
+    all_records = extra_prepend + main_records + extra_append
+    if not all_records:
         return None
+
+    all_entries = [r["entry"] for r in all_records]
+    valid_doc_stems = {
+        os.path.splitext(os.path.basename(r["entry"]["file"]))[0].lower()
+        for r in all_records
+    }
+    doc_base_css = os.path.join(WEB_ROOT, "css", "doc_base.css")
+
+    for rec in all_records:
+        entry = rec["entry"]
+        dst_doc = rec["dst_doc"]
+        os.makedirs(os.path.dirname(dst_doc), exist_ok=True)
+
+        if entry["origin"] == "native-html":
+            shutil.copy2(rec["src_path"], dst_doc)
+        else:
+            css_rel = os.path.relpath(doc_base_css, os.path.dirname(dst_doc)).replace("\\", "/")
+            is_index_page = entry["id"].endswith("_INDEX") or entry["id"] == "cpp_summary"
+            compiled_html, word_count, read_minutes = compile_markdown_to_html(
+                md_text=rec["raw_text"],
+                title=entry["title"],
+                tag=entry["tag"],
+                css_rel_path=css_rel,
+                quick_grid_items=all_entries if is_index_page else None,
+                active_doc_id=entry["id"] if is_index_page else None,
+                valid_doc_stems=valid_doc_stems,
+            )
+            entry["wordCount"] = word_count
+            entry["readMinutes"] = read_minutes
+            with open(dst_doc, "w", encoding="utf-8") as fp:
+                fp.write(compiled_html)
+
+    has_index = any(
+        e["id"].endswith("_INDEX")
+        or e["id"] == "cpp_summary"
+        or os.path.basename(e["file"]).lower() in ("index.html", "_index.html")
+        for e in all_entries
+    )
+    if not has_index:
+        index_dst = os.path.join(dst_dir, "_index.html")
+        css_rel = os.path.relpath(doc_base_css, dst_dir).replace("\\", "/")
+        index_html, idx_words, idx_minutes = build_collection_index_html(col_cfg, all_entries, css_rel)
+        with open(index_dst, "w", encoding="utf-8") as fp:
+            fp.write(index_html)
+        all_entries.insert(0, {
+            "id": f"{col_id}_INDEX",
+            "title": f"Mục Lục — {col_cfg['category']}",
+            "file": os.path.relpath(index_dst, WEB_ROOT).replace("\\", "/"),
+            "tag": default_tag,
+            "format": "html",
+            "origin": "generated-index",
+            "keywords": "mục lục index tổng quan",
+            "wordCount": idx_words,
+            "readMinutes": idx_minutes,
+        })
 
     return {
         "id": col_id,
         "category": col_cfg["category"],
         "icon": col_cfg.get("icon", "📘"),
         "desc": col_cfg.get("desc", ""),
-        "items": items,
+        "items": all_entries,
     }
 
 

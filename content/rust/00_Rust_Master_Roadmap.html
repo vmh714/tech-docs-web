@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>00 Rust Master Roadmap</title>
+    <meta name="doc-title" content="00 Rust Master Roadmap">
+    <meta name="doc-tag" content="Rust">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">Rust</span>
+                <span class="doc-read-time">⏱️ ~7 phút đọc (1,098 từ)</span>
+            </div>
+            <h1 class="doc-main-title">00 Rust Master Roadmap</h1>
+        </header>
+        <article class="doc-body">
+<hr>
+<p>tags:</p>
+<ul class="md-list">
+<li>rust</li>
+<li>roadmap</li>
+<li>systems-programming</li>
+<li>embedded</li>
+</ul>
+<p>aliases:</p>
+<ul class="md-list">
+<li>Rust Master Roadmap</li>
+<li>Lộ trình Rust</li>
+</ul>
+<hr>
+<h1 id="sec-rust-core-system-programming-master-roadmap-1">🦀 RUST CORE &amp; SYSTEM PROGRAMMING MASTER ROADMAP</h1>
+<blockquote class="md-quote">[!ABSTRACT] Định hướng Kiến trúc Tài liệu</blockquote>
+<blockquote class="md-quote">Bộ tài liệu được xây dựng dựa trên <em>&quot;The Rust Programming Language&quot;</em> (The Book) kết hợp mở rộng cho <strong>System Programming</strong> (Embedded Linux, RTOS, Bare-Metal MCU). Trọng tâm là thiết lập <strong>tư duy Memory-Safety tại Compile-Time</strong> (Borrow Checker, Lifetime, Type System) trước khi thao tác trực tiếp với thanh ghi, bộ nhớ vật lý, FFI và Concurrency mức thấp.</blockquote>
+<hr>
+<h2 id="sec-1-bản-đồ-đối-chiếu-tư-duy-c-c-rtos-rust-2">1. Bản đồ Đối chiếu Tư duy: C / C++ / RTOS → Rust</h2>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Khái niệm Hệ thống</th><th>Mô hình C / C++ / RTOS</th><th>Cơ chế Rust (Compile-Time / Type System)</th><th>Chi phí Runtime</th></tr></thead><tbody><tr><td><strong>Build &amp; Dependency</strong></td><td><code class="inline-code">Make</code>, <code class="inline-code">CMake</code>, <code class="inline-code">pkg-config</code>, copy header thủ công</td><td><strong>Cargo</strong> (<code class="inline-code">Cargo.toml</code>, <code class="inline-code">Cargo.lock</code>, workspace, feature flags)</td><td><code class="inline-code">0</code> (Build-time)</td></tr><tr><td><strong>Quản lý Tài nguyên</strong></td><td><code class="inline-code">malloc</code>/<code class="inline-code">free</code>, <code class="inline-code">new</code>/<code class="inline-code">delete</code>, RAII (<code class="inline-code">std::unique_ptr</code>)</td><td><strong>Ownership + <code class="inline-code">Drop</code> trait</strong> (Destructive Move mặc định, không để lại moved-from state)</td><td><code class="inline-code">0</code></td></tr><tr><td><strong>Aliasing &amp; Mutability</strong></td><td>Tự do truyền con trỏ/reference dẫn tới Data Race / Iterator Invalidation</td><td><strong>Aliasing XOR Mutability</strong>: nhiều <code class="inline-code">&amp;T</code> HOẶC duy nhất 1 <code class="inline-code">&amp;mut T</code></td><td><code class="inline-code">0</code></td></tr><tr><td><strong>Buffer / Array View</strong></td><td>Con trỏ <code class="inline-code">T* ptr</code> + <code class="inline-code">size_t len</code> rời rạc (dễ buffer overflow)</td><td><strong>Slice <code class="inline-code">&amp;[T]</code> / <code class="inline-code">&amp;str</code></strong>: Fat pointer <code class="inline-code">(ptr, len)</code> kèm bounds check</td><td><code class="inline-code">0</code> (khi iterator tối ưu)</td></tr><tr><td><strong>Null Pointer</strong></td><td><code class="inline-code">NULL</code> / <code class="inline-code">nullptr</code> (lỗi lúc runtime: Segfault / HardFault)</td><td><strong><code class="inline-code">Option&lt;T&gt;</code></strong> (<code class="inline-code">Some(T)</code> / <code class="inline-code">None</code>), ép xử lý qua <code class="inline-code">match</code> / combinator</td><td><code class="inline-code">0</code> với reference (NPO)</td></tr><tr><td><strong>Error Handling</strong></td><td><code class="inline-code">errno</code>, return code <code class="inline-code">-1</code>, C++ Exceptions (tốn <code class="inline-code">.eh_frame</code>)</td><td><strong><code class="inline-code">Result&lt;T, E&gt;</code> + toán tử <code class="inline-code">?</code></strong>: Luồng điều khiển tường minh, không stack unwinding</td><td><code class="inline-code">0</code> (Branch bình thường)</td></tr><tr><td><strong>Polymorphism</strong></td><td>C++ Templates / Virtual Table (<code class="inline-code">vptr</code>/<code class="inline-code">vtable</code>)</td><td><strong>Generics + Traits</strong> (<code class="inline-code">impl Trait</code> static dispatch; <code class="inline-code">dyn Trait</code> dynamic dispatch)</td><td><code class="inline-code">0</code> (Static) / vtable (Dynamic)</td></tr><tr><td><strong>Concurrency</strong></td><td><code class="inline-code">pthread_mutex_t</code>, FreeRTOS Mutex/Queue (rời rạc khỏi dữ liệu)</td><td><strong><code class="inline-code">Mutex&lt;T&gt;</code> bọc dữ liệu</strong> + <code class="inline-code">Send</code>/<code class="inline-code">Sync</code> marker traits chặn Data Race lúc compile</td><td>Tương đương OS primitive</td></tr></tbody></table></div>
+<hr>
+<h2 id="sec-2-lộ-trình-rust-cơ-bản-từ-the-book-3">2. Lộ trình Rust Cơ bản (Từ &quot;The Book&quot;)</h2>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Phần</th><th>Chương (The Book)</th><th>Tài liệu Chi tiết</th><th>Trọng tâm Kỹ thuật</th><th>Trạng thái</th></tr></thead><tbody><tr><td><strong>1</strong></td><td>Ch. 1 – 3</td><td>[[01_Core_Syntax_Cargo_Memory_Model]]</td><td>Cargo, Immutability mặc định, Scalar/Compound types, Alignment, Expression-oriented Control Flow</td><td><code class="inline-code">- [ ]</code></td></tr><tr><td><strong>2</strong></td><td>Ch. 4</td><td>[[02_Ownership_Borrowing_Slices]]</td><td>Ownership rules, Move vs Copy, Destructive Move, Borrowing (<code class="inline-code">&amp;T</code>/<code class="inline-code">&amp;mut T</code>), NLL, Fat-pointer Slices (<code class="inline-code">&amp;[T]</code>, <code class="inline-code">&amp;str</code>)</td><td><code class="inline-code">- [ ]</code></td></tr><tr><td><strong>3</strong></td><td>Ch. 5 – 6</td><td>[[03_Structs_Enums_Pattern_Matching]]</td><td>Struct memory layout, <code class="inline-code">impl</code> receivers, Tagged Union Enums, <code class="inline-code">Option&lt;T&gt;</code> &amp; NPO, <code class="inline-code">match</code>, <code class="inline-code">if let</code>, <code class="inline-code">let else</code></td><td><code class="inline-code">- [ ]</code></td></tr><tr><td><strong>4</strong></td><td>Ch. 7</td><td>[[04_Project_Architecture_Modules]]</td><td>Package, Crate (<code class="inline-code">bin</code>/<code class="inline-code">lib</code>), Module tree, Visibility (<code class="inline-code">pub</code>, <code class="inline-code">pub(crate)</code>), Encapsulation &amp; <code class="inline-code">build.rs</code></td><td><code class="inline-code">- [ ]</code></td></tr><tr><td><strong>5</strong></td><td>Ch. 8 – 9</td><td>[[05_Collections_Error_Handling]]</td><td><code class="inline-code">Vec&lt;T&gt;</code>, <code class="inline-code">String</code> UTF-8, <code class="inline-code">HashMap</code>, <code class="inline-code">panic!</code> (<code class="inline-code">unwind</code> vs <code class="inline-code">abort</code>), <code class="inline-code">Result&lt;T, E&gt;</code>, toán tử <code class="inline-code">?</code> trên bare-metal</td><td><code class="inline-code">- [ ]</code></td></tr><tr><td><strong>6</strong></td><td>Ch. 10</td><td>[[06_Generics_Traits_Lifetimes]]</td><td>Monomorphization &amp; Flash bloat, Trait bounds, Static vs Dynamic dispatch, Coherence, Lifetimes (<code class="inline-code">&#x27;a</code>, elision)</td><td><code class="inline-code">- [ ]</code></td></tr><tr><td><strong>7</strong></td><td>Ch. 13</td><td>[[07_Functional_Closures_Iterators]]</td><td>Closure environment structs (<code class="inline-code">Fn</code>/<code class="inline-code">FnMut</code>/<code class="inline-code">FnOnce</code>), <code class="inline-code">move</code>, Lazy Iterators &amp; Bounds-check elimination</td><td><code class="inline-code">- [ ]</code></td></tr><tr><td><strong>8</strong></td><td>Ch. 15 – 16</td><td>[[08_Smart_Pointers_Fearless_Concurrency]]</td><td><code class="inline-code">Box&lt;T&gt;</code>, <code class="inline-code">Rc&lt;T&gt;</code>, <code class="inline-code">RefCell&lt;T&gt;</code>, <code class="inline-code">Weak&lt;T&gt;</code>, Channels <code class="inline-code">mpsc</code>, <code class="inline-code">Arc&lt;Mutex&lt;T&gt;&gt;</code>, <code class="inline-code">Send</code>/<code class="inline-code">Sync</code></td><td><code class="inline-code">- [ ]</code></td></tr></tbody></table></div>
+<hr>
+<h2 id="sec-3-mở-rộng-system-programming-embedded-linux-rtos-mcu-4">3. Mở rộng System Programming (Embedded Linux, RTOS, MCU)</h2>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Chuyên đề</th><th>Tài liệu Chi tiết</th><th>Phạm vi Ứng dụng Thực tế</th><th>Trạng thái</th></tr></thead><tbody><tr><td><strong>Mở rộng 1</strong></td><td>[[09_Sys_NoStd_BareMetal_MCU]]</td><td><code class="inline-code">#![no_std]</code>, <code class="inline-code">core</code> vs <code class="inline-code">alloc</code>, custom <code class="inline-code">#[panic_handler]</code>, <code class="inline-code">memory.x</code>, PAC/HAL (STM32/ESP32) &amp; <code class="inline-code">defmt</code>/RTT/<code class="inline-code">probe-rs</code></td><td><code class="inline-code">- [ ]</code></td></tr><tr><td><strong>Mở rộng 2</strong></td><td>[[10_Sys_Unsafe_Safe_Abstractions]]</td><td>5 phép toán <code class="inline-code">unsafe</code>, Raw pointers, Aliasing UB (Stacked/Tree Borrows), thiết kế Safe Abstraction bọc hardware/FFI</td><td><code class="inline-code">- [ ]</code></td></tr><tr><td><strong>Mở rộng 3</strong></td><td>[[11_Sys_FFI_C_Integration]]</td><td><code class="inline-code">extern &quot;C&quot;</code>, <code class="inline-code">#[no_mangle]</code>, <code class="inline-code">bindgen</code> (nhúng ESP-IDF / STM32 HAL / RTOS), <code class="inline-code">cbindgen</code> (xuất lib cho C/C++)</td><td><code class="inline-code">- [ ]</code></td></tr><tr><td><strong>Mở rộng 4</strong></td><td>[[12_Sys_Linux_System_Programming]]</td><td><code class="inline-code">libc</code> &amp; <code class="inline-code">nix</code>, POSIX syscalls (<code class="inline-code">fork</code>/<code class="inline-code">exec</code>/<code class="inline-code">epoll</code>), <code class="inline-code">OwnedFd</code> RAII, Sockets, Device Tree, <code class="inline-code">ioctl</code>/<code class="inline-code">mmap</code></td><td><code class="inline-code">- [ ]</code></td></tr><tr><td><strong>Mở rộng 5</strong></td><td>[[13_Sys_Memory_Layout_ZeroCopy]]</td><td><code class="inline-code">#[repr(C)]</code>, <code class="inline-code">#[repr(packed)]</code> &amp; Unaligned HardFault, <code class="inline-code">#[repr(align)]</code> DMA, <code class="inline-code">zerocopy</code> &amp; <code class="inline-code">nom</code> cho PPPoS/MQTT</td><td><code class="inline-code">- [ ]</code></td></tr><tr><td><strong>Mở rộng 6</strong></td><td>[[14_Sys_LowLevel_Atomics_LockFree]]</td><td><code class="inline-code">core::sync::atomic</code>, Memory Ordering (<code class="inline-code">Acquire</code>/<code class="inline-code">Release</code>/<code class="inline-code">SeqCst</code>), Main–ISR lock-free SPSC, False Sharing</td><td><code class="inline-code">- [ ]</code></td></tr><tr><td><strong>Mở rộng 7</strong></td><td>[[15_Sys_Async_Await_Embassy]]</td><td><code class="inline-code">Future</code> &amp; compiler state machine, <code class="inline-code">Pin</code>, bare-metal Executors, Embassy zero-heap tasks &amp; <code class="inline-code">InterruptExecutor</code></td><td><code class="inline-code">- [ ]</code></td></tr></tbody></table></div>
+<hr>
+<h2 id="sec-4-thực-hành-mock-project-cli-tổng-hợp-phần-1-8-5">4. Thực hành &amp; Mock Project CLI (Tổng hợp Phần 1 – 8)</h2>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Hạng mục</th><th>Tài liệu Chi tiết</th><th>Phạm vi Rèn luyện</th><th>Trạng thái</th></tr></thead><tbody><tr><td><strong>Lab 1 – 8</strong></td><td>[[16_Practice_Labs_Part1_to_8]]</td><td>16 bài tập thực hành &amp; Compile-Fail Labs bám sát từng phần (ADC math, Zero-copy UART slice, ADT State machine, <code class="inline-code">build.rs</code>, <code class="inline-code">Result</code>/<code class="inline-code">?</code>, Static vs Dynamic dispatch, DSP Iterators, <code class="inline-code">mpsc</code> + <code class="inline-code">Arc&lt;Mutex&lt;T&gt;&gt;</code>)</td><td><code class="inline-code">- [ ]</code></td></tr><tr><td><strong>CLI Mock Project</strong></td><td>[[17_Mock_Project_CLI_App]]</td><td><strong><code class="inline-code">logscope</code></strong>: Multi-threaded Telemetry &amp; Hex Frame Analyzer CLI (thuần <code class="inline-code">std</code>, zero-copy parser, trait formatter, <code class="inline-code">thread::scope</code> / <code class="inline-code">mpsc</code>, unit + integration tests)</td><td><code class="inline-code">- [ ]</code></td></tr></tbody></table></div>
+<hr>
+<h2 id="sec-5-kiến-trúc-luồng-tiến-hóa-tư-duy-6">5. Kiến trúc Luồng Tiến hóa Tư duy</h2>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-1">[Ch. 1-3: Cú pháp &amp; Cargo]
+         │
+         ▼
+[Ch. 4: Ownership &amp; Borrowing] ──► (Nền tảng giải phóng tư duy quản lý con trỏ thủ công)
+         │
+         ├──► [Ch. 5-7: ADT Enums, Pattern Matching &amp; Modules/build.rs]
+         │
+         ├──► [Ch. 8-10: Result&lt;?, T&gt;, Traits &amp; Lifetimes] ──► (Zero-cost &amp; No-Exception Control Flow)
+         │
+         └──► [Ch. 13, 15-16: Iterators, Smart Pointers &amp; Send/Sync]
+                       │
+                       ▼
+      ┌────────────────┴────────────────┐
+      ▼                                 ▼
+[Bare-Metal / RTOS MCU]        [Embedded Linux / Userspace]
+ • #![no_std] + PAC/HAL + defmt • libc / nix + epoll / sockets
+ • Unsafe Safe Abstractions     • FFI bindgen / cbindgen (TFLM/ESP-DL)
+ • Atomics Main ↔ ISR           • Zero-copy #[repr(C)] / mmap
+ • Embassy Async State Machines</code></pre></div>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

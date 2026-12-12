@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BÀI 1: BIẾN VÀ CÁC KIỂU DỮ LIỆU CƠ BẢN</title>
+    <meta name="doc-title" content="BÀI 1: BIẾN VÀ CÁC KIỂU DỮ LIỆU CƠ BẢN">
+    <meta name="doc-tag" content="C++ Slide">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">C++ Slide</span>
+                <span class="doc-read-time">⏱️ ~8 phút đọc (1,270 từ)</span>
+            </div>
+            <h1 class="doc-main-title">BÀI 1: BIẾN VÀ CÁC KIỂU DỮ LIỆU CƠ BẢN</h1>
+        </header>
+        <article class="doc-body">
+<p>Dưới đây là nội dung bài giảng đã được chuyển đổi sang định dạng Markdown đẹp mắt, chuẩn xác và sư phạm bằng tiếng Việt.</p>
+<hr>
+<h1 id="sec-bài-1-biến-và-các-kiểu-dữ-liệu-cơ-bản-1">BÀI 1: BIẾN VÀ CÁC KIỂU DỮ LIỆU CƠ BẢN</h1>
+<p><em>(Variables and Fundamental Data Types)</em></p>
+<hr>
+<h2 id="sec-phần-1-cơ-bản-về-c-c-basic-2">Phần 1: Cơ bản về C++ (C++ Basic)</h2>
+<h3 id="sec-nội-dung-chính-3">Nội dung chính</h3>
+<ul class="md-list">
+<li>Câu lệnh và cấu trúc của một chương trình</li>
+<li>Chú thích (Comments)</li>
+<li>Biến (Variables)</li>
+<li>Hằng dữ liệu (Literals) và Toán tử (Operators)</li>
+</ul>
+<hr>
+<h3 id="sec-câu-lệnh-và-cấu-trúc-chương-trình-statements-program-structure-4">Câu lệnh và cấu trúc chương trình (Statements &amp; Program Structure)</h3>
+<ul class="md-list">
+<li><strong>Câu lệnh (Statements):</strong></li>
+<li>Một chương trình máy tính là một chuỗi các chỉ dẫn bảo máy tính cần phải làm gì.</li>
+<li>Câu lệnh là một loại chỉ dẫn khiến chương trình thực hiện một hành động nào đó.</li>
+</ul>
+<ul class="md-list">
+<li><strong>Hàm (Functions) và Hàm <code class="inline-code">main()</code>:</strong></li>
+<li>Trong C++, các câu lệnh thường được nhóm thành các đơn vị gọi là <strong>hàm</strong>.</li>
+<li>Một hàm là một tập hợp các câu lệnh được thực thi một cách tuần tự.</li>
+<li>Hàm <code class="inline-code">main()</code> là điểm bắt đầu thực thi của mọi chương trình C++.</li>
+</ul>
+<hr>
+<h3 id="sec-chú-thích-comments-5">Chú thích (Comments)</h3>
+<p>Chú thích được sử dụng để giải thích mã nguồn và sẽ bị trình biên dịch bỏ qua khi biên dịch chương trình.</p>
+<ul class="md-list">
+<li><strong>Chú thích trên một dòng (Single-line comments):</strong></li>
+</ul>
+<p>Sử dụng <code class="inline-code">//</code> để chú thích từ vị trí đó cho đến hết dòng.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-1">  <span class="tok-comment">// std::cout nằm trong thư viện iostream</span>
+  <span class="tok-type">std::cout</span> &lt;&lt; "Hello world! \n";</code></pre></div>
+<ul class="md-list">
+<li><strong>Chú thích trên nhiều dòng (Multi-line comments):</strong></li>
+</ul>
+<p>Sử dụng cặp ký hiệu <code class="inline-code">/<em></code> và <code class="inline-code"></em>/</code> để chú thích một đoạn mã trên nhiều dòng.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-2">  <span class="tok-comment">/* Đây là chú thích trên nhiều dòng.
+     Dòng này sẽ bị bỏ qua.
+     Dòng này cũng vậy. */</span></code></pre></div>
+<hr>
+<h3 id="sec-biến-variables-6">Biến (Variables)</h3>
+<p>Quản lý và đặt tên biến trong C++ cần tuân theo các quy tắc sau:</p>
+<ul class="md-list">
+<li><strong>Tên biến:</strong></li>
+<li>Phải bắt đầu bằng một dấu gạch dưới <code class="inline-code">_</code> hoặc một chữ cái (hoa hoặc thường, từ <code class="inline-code">a</code> đến <code class="inline-code">z</code> hoặc <code class="inline-code">A</code> đến <code class="inline-code">Z</code>). <em>Ví dụ:</em> <code class="inline-code">Name</code>, <code class="inline-code">gender</code>, <code class="inline-code">_Students</code>, <code class="inline-code">pRice</code>.</li>
+<li>Có thể chứa chữ cái, dấu gạch dưới hoặc chữ số (<code class="inline-code">0-9</code>). <em>Ví dụ:</em> <code class="inline-code">keyboard</code>, <code class="inline-code">Master</code>, <code class="inline-code">Junction</code>, <code class="inline-code">Player1</code>, <code class="inline-code">total_grade</code>, <code class="inline-code">_Score_Side1</code>.</li>
+<li><strong>Không</strong> được chứa các ký tự đặc biệt như <code class="inline-code">!</code>, <code class="inline-code">%</code>, <code class="inline-code">]</code>, hoặc <code class="inline-code">$</code>.</li>
+<li><strong>Không</strong> được chứa khoảng trắng.</li>
+<li><strong>Không</strong> được trùng với các từ khóa dự thưởng/từ khóa dành riêng (reserved words) của C++.</li>
+<li>Khuyến nghị <strong>không</strong> nên dài quá 32 ký tự (mặc dù trình biên dịch có thể cho phép).</li>
+</ul>
+<ul class="md-list">
+<li><strong>Lưu ý quan trọng:</strong> C++ có <strong>phân biệt chữ hoa và chữ thường</strong> (<em>case-sensitive</em>). Ví dụ: <code class="inline-code">Score</code> và <code class="inline-code">score</code> là hai biến khác nhau.</li>
+</ul>
+<hr>
+<h3 id="sec-hằng-dữ-liệu-literals-và-toán-tử-operators-7">Hằng dữ liệu (Literals) và Toán tử (Operators)</h3>
+<ul class="md-list">
+<li><strong>Hằng dữ liệu (Literals):</strong></li>
+<li>Là các giá trị cố định được viết trực tiếp vào mã nguồn.</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-3">  <span class="tok-type">std::cout</span> &lt;&lt; "Hello world!"; <span class="tok-comment">// "Hello world!" là một string literal</span>
+  <span class="tok-kw">int</span> x = <span class="tok-num">5</span>;                  <span class="tok-comment">// 5 là một integer literal</span></code></pre></div>
+<ul class="md-list">
+<li><strong>Toán tử (Operators):</strong></li>
+<li>Thao tác cụ thể cần thực hiện được biểu diễn bằng một ký hiệu hoặc một cặp ký hiệu gọi là toán tử.</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-4', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-4">  <span class="tok-type">std::cout</span> &lt;&lt; <span class="tok-num">3</span> + <span class="tok-num">2</span>; <span class="tok-comment">// '+' là toán tử cộng</span></code></pre></div>
+<hr>
+<h2 id="sec-phần-2-hàm-tiền-xử-lý-và-tệp-tin-functions-preprocessor-and-files-8">Phần 2: Hàm, Tiền xử lý và Tệp tin (Functions, Preprocessor and Files)</h2>
+<h3 id="sec-hàm-phần-1-functions-part-1-9">Hàm - Phần 1 (Functions - Part 1)</h3>
+<ul class="md-list">
+<li><strong>Định nghĩa một hàm do người dùng tự tạo (User-Defined Function):</strong></li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-5', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-5">  kieu_tra_ve ten_ham()
+  {
+      <span class="tok-comment">// Mã nguồn của bạn ở đây</span>
+  }</code></pre></div>
+<ul class="md-list">
+<li><strong>Gọi hàm (Calling functions):</strong></li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-6', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-6">  <span class="tok-preproc">#include &lt;iostream&gt;</span>
+
+  <span class="tok-kw">void</span> doPrint()
+  {
+      <span class="tok-type">std::cout</span> &lt;&lt; "IndoPrint ()\n";
+  }
+
+  <span class="tok-comment">// Định nghĩa hàm main()</span>
+  <span class="tok-kw">int</span> main()
+  {
+      doPrint(); <span class="tok-comment">// Hàm doPrint() được gọi lần đầu tiên</span>
+      <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+  }</code></pre></div>
+<hr>
+<h3 id="sec-hàm-phần-2-functions-part-2-10">Hàm - Phần 2 (Functions - Part 2)</h3>
+<ul class="md-list">
+<li><strong>Giá trị trả về của hàm (Function Return Values):</strong></li>
+<li>Câu lệnh <code class="inline-code">return</code> xác định giá trị cụ thể sẽ được gửi trả lại cho nơi gọi hàm.</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-7', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-7">  <span class="tok-preproc">#include &lt;iostream&gt;</span>
+
+  <span class="tok-kw">int</span> returnFive()
+  {
+      <span class="tok-comment">// Câu lệnh return trả giá trị cụ thể về cho nơi gọi</span>
+      <span class="tok-kw">return</span> <span class="tok-num">5</span>; <span class="tok-comment">// Trả về giá trị 5</span>
+  }
+
+  <span class="tok-kw">int</span> main()
+  {
+      <span class="tok-type">std::cout</span> &lt;&lt; returnFive() &lt;&lt; <span class="tok-string">'\n'</span>;     <span class="tok-comment">// In ra 5</span>
+      <span class="tok-type">std::cout</span> &lt;&lt; returnFive() + <span class="tok-num">2</span> &lt;&lt; <span class="tok-string">'\n'</span>; <span class="tok-comment">// In ra 7</span>
+      <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+  }</code></pre></div>
+<hr>
+<h3 id="sec-bộ-tiền-xử-lý-preprocessor-11">Bộ tiền xử lý (Preprocessor)</h3>
+<p>Bộ tiền xử lý chạy trước khi mã nguồn được biên dịch thực sự.</p>
+<ul class="md-list">
+<li><strong>Bao hàm tệp tin (Includes):</strong></li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-8', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-8">  <span class="tok-preproc">#include &lt;iostream&gt;</span></code></pre></div>
+<ul class="md-list">
+<li><strong>Định nghĩa Macro (Macro defines):</strong></li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-9', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-9">  <span class="tok-preproc">#define IDENTIFIER</span>
+  <span class="tok-preproc">#define IDENTIFIER substitution_text</span></code></pre></div>
+<ul class="md-list">
+<li><strong>Biên dịch có điều kiện (Conditional compilation):</strong></li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-10', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-10">  <span class="tok-preproc">#ifdef PRINT_JOE</span>
+  <span class="tok-comment">// Mã ở đây chỉ được biên dịch nếu PRINT_JOE đã được định nghĩa</span>
+  <span class="tok-preproc">#endif</span></code></pre></div>
+<ul class="md-list">
+<li><strong>Vô hiệu hóa khối mã nguồn bằng <code class="inline-code">#if 0</code>:</strong></li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-11', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-11">  <span class="tok-preproc">#if 0 ___TOK_0___</span>
+      <span class="tok-type">std::cout</span> &lt;&lt; "Bob \n";
+      <span class="tok-type">std::cout</span> &lt;&lt; "Steve \n";
+  <span class="tok-preproc">#endif ___TOK_1___</span></code></pre></div>
+<hr>
+<h3 id="sec-tệp-tin-phần-1-tệp-tiêu-đề-header-files-12">Tệp tin - Phần 1: Tệp tiêu đề (Header Files)</h3>
+<ul class="md-list">
+<li>Tệp mã nguồn C++ (có phần mở rộng <code class="inline-code">.cpp</code>) không phải là loại tệp duy nhất trong chương trình C++.</li>
+<li>Loại tệp phổ biến khác là <strong>Tệp tiêu đề (Header file)</strong>, thường có phần mở rộng <code class="inline-code">.h</code>, <code class="inline-code">.hpp</code> hoặc đôi khi không có phần mở rộng.</li>
+<li><strong>Mục đích chính:</strong> Dùng để lan truyền các khai báo (declarations) tới các tệp mã nguồn (<code class="inline-code">.cpp</code>).</li>
+</ul>
+<hr>
+<h3 id="sec-tệp-tin-phần-2-sử-dụng-header-chuẩn-13">Tệp tin - Phần 2: Sử dụng Header chuẩn</h3>
+<p>Ví dụ về việc nhúng thư viện chuẩn thông qua tệp tiêu đề:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-12', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-12"><span class="tok-preproc">#include &lt;iostream&gt; ___TOK_0___</span>
+
+<span class="tok-kw">int</span> main()
+{
+    <span class="tok-type">std::cout</span> &lt;&lt; "Hello, world!";
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<hr>
+<h3 id="sec-tệp-tin-phần-3-bảo-vệ-tệp-tiêu-đề-header-guards-14">Tệp tin - Phần 3: Bảo vệ Tệp tiêu đề (Header Guards)</h3>
+<p>Header Guards ngăn chặn việc một tệp tiêu đề được <code class="inline-code">#include</code> nhiều lần trong cùng một tệp nguồn, tránh lỗi trùng lặp định nghĩa.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-13', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-13"><span class="tok-preproc">#ifndef SOME_UNIQUE_NAME_HERE</span>
+<span class="tok-preproc">#define SOME_UNIQUE_NAME_HERE</span>
+
+<span class="tok-comment">// Đặt các khai báo (và một số định nghĩa đặc biệt) của bạn ở đây</span>
+
+<span class="tok-preproc">#endif</span></code></pre></div>
+<hr>
+<h2 id="sec-phần-3-các-kiểu-dữ-liệu-cơ-bản-basic-data-types-15">Phần 3: Các kiểu dữ liệu cơ bản (Basic Data Types)</h2>
+<p>C++ phân loại kiểu dữ liệu thành 3 nhóm chính:</p>
+<ol class="md-ol">
+<li><strong>Kiểu dữ liệu nguyên thủy (Primitive Data Types):</strong></li>
+</ol>
+<ul class="md-list">
+<li><code class="inline-code">int</code> (Số nguyên)</li>
+<li><code class="inline-code">char</code> (Ký tự)</li>
+<li><code class="inline-code">bool</code> (Đúng/Sai)</li>
+<li><code class="inline-code">float</code> (Số thực dấu chấm động - độ chính xác đơn)</li>
+<li><code class="inline-code">double</code> (Số thực dấu chấm động - độ chính xác kép)</li>
+<li><code class="inline-code">void</code> (Kiểu rỗng)</li>
+<li><code class="inline-code">wchar_t</code> (Kiểu ký tự mở rộng - Wide character)</li>
+</ul>
+<ol class="md-ol">
+<li><strong>Kiểu dữ liệu dẫn xuất (Derived Data Types):</strong></li>
+</ol>
+<ul class="md-list">
+<li>Hàm (Function)</li>
+<li>Mảng (Array)</li>
+<li>Con trỏ (Pointer)</li>
+<li>Tham chiếu (Reference)</li>
+</ul>
+<ol class="md-ol">
+<li><strong>Kiểu dữ liệu do người dùng định nghĩa (User-Defined Data Types):</strong></li>
+</ol>
+<ul class="md-list">
+<li>Lớp (Class)</li>
+<li>Cấu trúc (Structure / <code class="inline-code">struct</code>)</li>
+<li>Kiểu liệt kê (Enum)</li>
+<li>Định danh kiểu (<code class="inline-code">typedef</code> / <code class="inline-code">using</code>)</li>
+</ul>
+<hr>
+<h2 id="sec-tài-liệu-tham-khảo-references-16">Tài liệu tham khảo (References)</h2>
+<ul class="md-list">
+<li><a href="https://www.learncpp.com/" target="_blank" rel="noopener noreferrer">Learn C++ - https://www.learncpp.com/</a></li>
+</ul>
+<hr>
+<h2 id="sec-tóm-tắt-bài-học-lesson-summary-17">Tóm tắt bài học (Lesson Summary)</h2>
+<ul class="md-list">
+<li><strong>Cơ bản về C++:</strong></li>
+<li>Câu lệnh và cấu trúc chương trình</li>
+<li>Chú thích</li>
+<li>Quy tắc đặt tên biến</li>
+<li>Hằng dữ liệu và toán tử</li>
+<li><strong>Hàm, Bộ tiền xử lý và Tệp tin:</strong></li>
+<li>Cách tạo, gọi hàm và giá trị trả về</li>
+<li>Chỉ thị tiền xử lý (<code class="inline-code">#include</code>, <code class="inline-code">#define</code>, <code class="inline-code">#if 0</code>)</li>
+<li>Tệp Header và kỹ thuật Header Guards</li>
+<li><strong>Các kiểu dữ liệu cơ bản:</strong></li>
+<li>Kiểu nguyên thủy (Primitive)</li>
+<li>Kiểu dẫn xuất (Derived)</li>
+<li>Kiểu do người dùng định nghĩa (User Defined)</li>
+</ul>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

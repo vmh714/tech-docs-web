@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Khóa học Lập trình C++: Thư viện Mẫu Chuẩn (C++ Standard Template Library - STL)</title>
+    <meta name="doc-title" content="Khóa học Lập trình C++: Thư viện Mẫu Chuẩn (C++ Standard Template Library - STL)">
+    <meta name="doc-tag" content="C++ Slide">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">C++ Slide</span>
+                <span class="doc-read-time">⏱️ ~14 phút đọc (2,414 từ)</span>
+            </div>
+            <h1 class="doc-main-title">Khóa học Lập trình C++: Thư viện Mẫu Chuẩn (C++ Standard Template Library - STL)</h1>
+        </header>
+        <article class="doc-body">
+<p>Dưới đây là toàn bộ nội dung bài giảng đã được chuyển đổi sang định dạng <strong>Markdown</strong> đẹp mắt, chuẩn mực và đã dịch sang tiếng Việt theo phong cách sư phạm C/C++.</p>
+<hr>
+<h1 id="sec-khóa-học-lập-trình-c-thư-viện-mẫu-chuẩn-c-standard-template-library-stl-1">Khóa học Lập trình C++: Thư viện Mẫu Chuẩn (C++ Standard Template Library - STL)</h1>
+<h2 id="sec-chương-trình-học-agenda-2">Chương trình học (Agenda)</h2>
+<ol class="md-ol">
+<li><strong>Phần 1:</strong> Các Container cơ bản: <code class="inline-code">std::vector</code>, <code class="inline-code">std::list</code>, <code class="inline-code">std::deque</code></li>
+<li><strong>Phần 2:</strong> Lập trình đa luồng: <code class="inline-code">std::thread</code></li>
+<li><strong>Phần 3:</strong> Đối tượng hàm tổng quát: <code class="inline-code">std::function</code></li>
+</ol>
+<hr>
+<h2 id="sec-mục-tiêu-bài-học-3">Mục tiêu bài học</h2>
+<p>Sau khi hoàn thành bài học này, bạn sẽ:</p>
+<ul class="md-list">
+<li>Hiểu và biết cách sử dụng các thành phần cơ bản của Thư viện Mẫu Chuẩn (STL):</li>
+<li><code class="inline-code">std::vector</code>, <code class="inline-code">std::list</code>, <code class="inline-code">std::deque</code></li>
+<li><code class="inline-code">std::thread</code></li>
+<li><code class="inline-code">std::function</code></li>
+</ul>
+<hr>
+<h2 id="sec-phần-1-stdvector-stdlist-stddeque-4">Phần 1: <code class="inline-code">std::vector</code>, <code class="inline-code">std::list</code>, <code class="inline-code">std::deque</code></h2>
+<h3 id="sec-11-so-sánh-các-container-5">1.1. So sánh các Container</h3>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Tiêu chí</th><th><code class="inline-code">std::vector</code></th><th><code class="inline-code">std::list</code></th><th><code class="inline-code">std::deque</code></th></tr></thead><tbody><tr><td><strong>Cấu trúc bộ nhớ</strong></td><td>Bộ nhớ liền khối (Contiguous)</td><td>Danh sách liên kết đôi (Doubly linked list)</td><td>Mảng hai đầu (Double-ended array)</td></tr><tr><td><strong>Thời gian truy xuất</strong></td><td><span class="complexity-badge">O(1)</span> - Truy xuất ngẫu nhiên</td><td><span class="complexity-badge">O(n)</span> - Truy xuất ngẫu nhiên</td><td><span class="complexity-badge">O(1)</span> - Truy xuất ngẫu nhiên</td></tr><tr><td><strong>Thao tác Chèn / Xóa</strong></td><td><span class="complexity-badge">O(1)</span> ở cuối, <span class="complexity-badge">O(n)</span> ở vị trí khác</td><td><span class="complexity-badge">O(1)</span> ở bất kỳ vị trí nào</td><td><span class="complexity-badge">O(1)</span> ở hai đầu, <span class="complexity-badge">O(n)</span> ở giữa</td></tr><tr><td><strong>Chi phí bộ nhớ phụ (Overhead)</strong></td><td>Thấp</td><td>Cao (do lưu trữ các con trỏ)</td><td>Vừa phải</td></tr><tr><td><strong>Tính hợp lệ của Iterator</strong></td><td>Bị vô hiệu hóa khi chèn/xóa phần tử</td><td>Luôn hợp lệ (trừ iterator của phần tử bị xóa)</td><td>Bị vô hiệu hóa khi chèn/xóa ở hai đầu</td></tr><tr><td><strong>Trường hợp sử dụng</strong></td><td>Mảng động cần truy xuất ngẫu nhiên nhanh</td><td>Thường xuyên chèn/xóa ở vị trí bất kỳ</td><td>Thao tác nhiều ở cả hai đầu mảng</td></tr><tr><td><strong>Các hàm chính</strong></td><td><code class="inline-code">push_back</code>, <code class="inline-code">pop_back</code>, <code class="inline-code">insert</code>, <code class="inline-code">erase</code>, <code class="inline-code">resize</code></td><td><code class="inline-code">push_back</code>, <code class="inline-code">push_front</code>, <code class="inline-code">insert</code>, <code class="inline-code">erase</code></td><td><code class="inline-code">push_back</code>, <code class="inline-code">push_front</code>, <code class="inline-code">pop_back</code>, <code class="inline-code">pop_front</code></td></tr></tbody></table></div>
+<h4 id="sec-tóm-tắt-ứng-dụng-thực-tế-6">Tóm tắt ứng dụng thực tế:</h4>
+<ul class="md-list">
+<li><strong><code class="inline-code">std::vector</code></strong>: Tốt nhất cho các mảng động cần <strong>truy xuất ngẫu nhiên nhanh</strong> và ít khi chèn/xóa ở giữa.</li>
+<li><strong><code class="inline-code">std::list</code></strong>: Tốt nhất cho kịch bản <strong>thường xuyên chèn/xóa phần tử</strong> và không cần truy xuất ngẫu nhiên qua chỉ số.</li>
+<li><strong><code class="inline-code">std::deque</code></strong>: Tốt nhất cho các bài toán <strong>thao tác ở hai đầu</strong> (thêm/xóa ở cả đầu và cuối mảng) một cách hiệu quả.</li>
+</ul>
+<hr>
+<h3 id="sec-12-tìm-hiểu-stdvector-7">1.2. Tìm hiểu <code class="inline-code">std::vector</code></h3>
+<h4 id="sec-tạo-thêmxóa-và-truy-xuất-phần-tử-8">Tạo, thêm/xóa và truy xuất phần tử:</h4>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-1"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-preproc">#include &lt;vector&gt;</span>
+
+<span class="tok-kw">int</span> main() {
+    <span class="tok-comment">// Khởi tạo vector chứa các số nguyên</span>
+    <span class="tok-type">std::vector</span>&lt;<span class="tok-kw">int</span>&gt; vec; 
+
+    <span class="tok-comment">// Thêm phần tử vào cuối vector</span>
+    vec.push_back(<span class="tok-num">1</span>); 
+    vec.push_back(<span class="tok-num">2</span>);
+    vec.push_back(<span class="tok-num">3</span>);
+
+    <span class="tok-comment">// Xóa phần tử cuối cùng</span>
+    vec.pop_back(); 
+
+    <span class="tok-comment">// Truy xuất phần tử</span>
+    <span class="tok-kw">int</span> first = vec[<span class="tok-num">0</span>];       <span class="tok-comment">// Truy xuất qua toán tử [] (không kiểm tra giới hạn)</span>
+    <span class="tok-kw">int</span> second = vec.at(<span class="tok-num">1</span>);   <span class="tok-comment">// Truy xuất qua hàm at() (có kiểm tra giới hạn an toàn)</span>
+    <span class="tok-kw">int</span> frontElem = vec.front(); <span class="tok-comment">// Lấy phần tử đầu tiên</span>
+    <span class="tok-kw">int</span> backElem = vec.back();   <span class="tok-comment">// Lấy phần tử cuối cùng</span>
+
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<h4 id="sec-duyệt-phần-tử-và-các-thao-tác-thường-dùng-9">Duyệt phần tử và các thao tác thường dùng:</h4>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-2"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-preproc">#include &lt;vector&gt;</span>
+
+<span class="tok-kw">int</span> main() {
+    <span class="tok-type">std::vector</span>&lt;<span class="tok-kw">int</span>&gt; vec = {<span class="tok-num">1</span>, <span class="tok-num">2</span>, <span class="tok-num">3</span>, <span class="tok-num">4</span>, <span class="tok-num">5</span>};
+
+    <span class="tok-comment">// Duyệt vector bằng vòng lặp Range-based for</span>
+    <span class="tok-kw">for</span> (<span class="tok-kw">const</span> <span class="tok-kw">auto</span>&amp; val : vec) {
+        <span class="tok-type">std::cout</span> &lt;&lt; val &lt;&lt; " ";
+    }
+    <span class="tok-type">std::cout</span> &lt;&lt; "\n";
+
+    <span class="tok-comment">// Xóa phần tử đầu tiên</span>
+    vec.erase(vec.begin());
+
+    <span class="tok-comment">// Chèn số 0 vào đầu vector</span>
+    vec.insert(vec.begin(), <span class="tok-num">0</span>);
+
+    <span class="tok-comment">// Kích thước và Sức chứa</span>
+    <span class="tok-type">size_t</span> size = vec.size();         <span class="tok-comment">// Số lượng phần tử hiện có</span>
+    <span class="tok-type">size_t</span> capacity = vec.capacity(); <span class="tok-comment">// Sức chứa bộ nhớ đã được cấp phát</span>
+
+    <span class="tok-comment">// Câu hỏi suy ngẫm: Bạn có biết sự khác biệt giữa `size` và `capacity` không?</span>
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<hr>
+<h3 id="sec-13-tìm-hiểu-stdlist-10">1.3. Tìm hiểu <code class="inline-code">std::list</code></h3>
+<h4 id="sec-tạo-thêmxóa-và-truy-xuất-phần-tử-11">Tạo, thêm/xóa và truy xuất phần tử:</h4>
+<blockquote class="md-quote"><strong>Lưu ý:</strong> <code class="inline-code">std::list</code> <strong>không</strong> hỗ trợ Random Access Iterator (truy xuất ngẫu nhiên qua chỉ số <code class="inline-code">[]</code>).</blockquote>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-3"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-preproc">#include &lt;list&gt;</span>
+<span class="tok-preproc">#include &lt;iterator&gt;</span>
+
+<span class="tok-kw">int</span> main() {
+    <span class="tok-comment">// Khởi tạo danh sách</span>
+    <span class="tok-type">std::list</span>&lt;<span class="tok-kw">int</span>&gt; lst; 
+
+    <span class="tok-comment">// Thêm phần tử vào đầu và cuối</span>
+    lst.push_back(<span class="tok-num">1</span>);   <span class="tok-comment">// Thêm vào cuối</span>
+    lst.push_front(<span class="tok-num">0</span>);  <span class="tok-comment">// Thêm vào đầu</span>
+
+    <span class="tok-comment">// Xóa phần tử ở đầu và cuối</span>
+    lst.pop_back();     <span class="tok-comment">// Xóa phần tử cuối</span>
+    lst.pop_front();    <span class="tok-comment">// Xóa phần tử đầu</span>
+
+    <span class="tok-comment">// Khởi tạo danh sách có giá trị ban đầu</span>
+    <span class="tok-type">std::list</span>&lt;<span class="tok-kw">int</span>&gt; lst2 = {<span class="tok-num">7</span>, <span class="tok-num">5</span>, <span class="tok-num">16</span>, <span class="tok-num">8</span>};
+
+    <span class="tok-comment">// Truy xuất phần tử đầu và cuối</span>
+    <span class="tok-type">std::cout</span> &lt;&lt; lst2.front() &lt;&lt; <span class="tok-string">'\n'</span>; <span class="tok-comment">// Phần tử đầu tiên</span>
+    <span class="tok-type">std::cout</span> &lt;&lt; lst2.back() &lt;&lt; <span class="tok-string">'\n'</span>;  <span class="tok-comment">// Phần tử cuối cùng</span>
+
+    <span class="tok-comment">// Để truy xuất phần tử thứ 3, phải dịch chuyển Iterator từng bước một:</span>
+    <span class="tok-kw">auto</span> l_it = lst2.begin();
+    <span class="tok-type">std::advance</span>(l_it, <span class="tok-num">2</span>); <span class="tok-comment">// Đẩy con trỏ tiến 2 bước</span>
+    <span class="tok-type">std::cout</span> &lt;&lt; "Phan tu thu <span class="tok-num">3</span>: " &lt;&lt; *l_it &lt;&lt; <span class="tok-string">'\n'</span>;
+
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<h4 id="sec-duyệt-danh-sách-và-các-thao-tác-chènxóa-12">Duyệt danh sách và các thao tác chèn/xóa:</h4>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-4', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-4"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-preproc">#include &lt;list&gt;</span>
+<span class="tok-preproc">#include &lt;iterator&gt;</span>
+
+<span class="tok-kw">int</span> main() {
+    <span class="tok-type">std::list</span>&lt;<span class="tok-kw">int</span>&gt; lst = {<span class="tok-num">10</span>, <span class="tok-num">20</span>, <span class="tok-num">30</span>, <span class="tok-num">40</span>};
+
+    <span class="tok-comment">// Duyệt qua danh sách</span>
+    <span class="tok-kw">for</span> (<span class="tok-kw">const</span> <span class="tok-kw">auto</span>&amp; val : lst) {
+        <span class="tok-type">std::cout</span> &lt;&lt; val &lt;&lt; " ";
+    }
+    <span class="tok-type">std::cout</span> &lt;&lt; "\n";
+
+    <span class="tok-comment">// Chèn và xóa bằng Iterator</span>
+    <span class="tok-kw">auto</span> it = lst.begin();
+    <span class="tok-type">std::advance</span>(it, <span class="tok-num">1</span>); <span class="tok-comment">// Trỏ tới phần tử thứ 2</span>
+
+    lst.insert(it, <span class="tok-num">5</span>);  <span class="tok-comment">// Chèn 5 vào trước vị trí 'it'</span>
+    lst.erase(it);      <span class="tok-comment">// Xóa phần tử tại vị trí 'it'</span>
+
+    <span class="tok-type">std::cout</span> &lt;&lt; "Kich thuoc list: " &lt;&lt; lst.size() &lt;&lt; "\n";
+
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<hr>
+<h3 id="sec-14-tìm-hiểu-stddeque-double-ended-queue-13">1.4. Tìm hiểu <code class="inline-code">std::deque</code> (Double-Ended Queue)</h3>
+<h4 id="sec-tạo-thêmxóa-và-truy-xuất-phần-tử-14">Tạo, thêm/xóa và truy xuất phần tử:</h4>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-5', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-5"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-preproc">#include &lt;deque&gt;</span>
+
+<span class="tok-kw">int</span> main() {
+    <span class="tok-type">std::deque</span>&lt;<span class="tok-kw">int</span>&gt; deq;
+
+    <span class="tok-comment">// Thêm/Xóa phần tử ở cả 2 đầu với độ phức tạp O(1)</span>
+    deq.push_back(<span class="tok-num">1</span>);  <span class="tok-comment">// Thêm vào cuối</span>
+    deq.push_front(<span class="tok-num">0</span>); <span class="tok-comment">// Thêm vào đầu</span>
+    deq.pop_back();    <span class="tok-comment">// Xóa ở cuối</span>
+    deq.pop_front();   <span class="tok-comment">// Xóa ở đầu</span>
+
+    deq = {<span class="tok-num">10</span>, <span class="tok-num">20</span>, <span class="tok-num">30</span>, <span class="tok-num">40</span>};
+
+    <span class="tok-comment">// Truy xuất phần tử (Hỗ trợ ngẫu nhiên như Vector)</span>
+    <span class="tok-kw">int</span> first = deq[<span class="tok-num">0</span>];
+    <span class="tok-kw">int</span> second = deq.at(<span class="tok-num">1</span>);
+    <span class="tok-kw">int</span> frontElem = deq.front();
+    <span class="tok-kw">int</span> backElem = deq.back();
+
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<h4 id="sec-duyệt-và-thao-tác-trên-stddeque-15">Duyệt và thao tác trên <code class="inline-code">std::deque</code>:</h4>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-6', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-6"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-preproc">#include &lt;deque&gt;</span>
+<span class="tok-preproc">#include &lt;iterator&gt;</span>
+
+<span class="tok-kw">int</span> main() {
+    <span class="tok-type">std::deque</span>&lt;<span class="tok-kw">int</span>&gt; deq = {<span class="tok-num">1</span>, <span class="tok-num">2</span>, <span class="tok-num">3</span>, <span class="tok-num">4</span>};
+
+    <span class="tok-comment">// Duyệt qua deque</span>
+    <span class="tok-kw">for</span> (<span class="tok-kw">const</span> <span class="tok-kw">auto</span>&amp; val : deq) {
+        <span class="tok-type">std::cout</span> &lt;&lt; val &lt;&lt; " ";
+    }
+    <span class="tok-type">std::cout</span> &lt;&lt; "\n";
+
+    <span class="tok-comment">// Thao tác chèn/xóa ở vị trí bất kỳ</span>
+    <span class="tok-kw">auto</span> it = deq.begin();
+    <span class="tok-type">std::advance</span>(it, <span class="tok-num">1</span>);
+
+    deq.insert(it, <span class="tok-num">5</span>); <span class="tok-comment">// Chèn giá trị 5</span>
+    deq.erase(it);     <span class="tok-comment">// Xóa phần tử</span>
+
+    <span class="tok-type">std::cout</span> &lt;&lt; "Kich thuoc deque: " &lt;&lt; deq.size() &lt;&lt; "\n";
+
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<hr>
+<h2 id="sec-phần-2-stdthread-16">Phần 2: <code class="inline-code">std::thread</code></h2>
+<h3 id="sec-21-sử-dụng-stdthread-hàm-join-17">2.1. Sử dụng <code class="inline-code">std::thread</code> – Hàm <code class="inline-code">join()</code></h3>
+<ul class="md-list">
+<li><strong><code class="inline-code">join()</code></strong>: Luồng chính (<code class="inline-code">main thread</code>) sẽ tạm dừng và <strong>chờ đợi</strong> cho đến khi luồng phụ thực thi xong hoàn toàn.</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-7', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-7"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-preproc">#include &lt;thread&gt;</span>
+<span class="tok-preproc">#include &lt;string&gt;</span>
+<span class="tok-preproc">#include &lt;chrono&gt;</span>
+
+<span class="tok-kw">void</span> print_message(<span class="tok-kw">const</span> <span class="tok-type">std::string</span>&amp; msg) {
+    <span class="tok-type">std::cout</span> &lt;&lt; "Bat dau luong song song.\n";
+    <span class="tok-type">std::cout</span> &lt;&lt; msg &lt;&lt; <span class="tok-type">std::endl</span>;
+    <span class="tok-type">std::this_thread::sleep_for</span>(<span class="tok-type">std::chrono::seconds</span>(<span class="tok-num">2</span>)); <span class="tok-comment">// Tạm dừng luồng 2 giây</span>
+    <span class="tok-type">std::cout</span> &lt;&lt; "Thoat khoi luong song song.\n";
+}
+
+<span class="tok-kw">int</span> main() {
+    <span class="tok-type">std::cout</span> &lt;&lt; "Tao luong (thread)..." &lt;&lt; <span class="tok-type">std::endl</span>;
+    <span class="tok-type">std::thread</span> t(print_message, "Hello, World!");
+
+    <span class="tok-type">std::cout</span> &lt;&lt; "Cho luong hoàn thanh (join)..." &lt;&lt; <span class="tok-type">std::endl</span>;
+    t.join(); <span class="tok-comment">// Chặn luồng main tại đây cho tới khi t kết thúc</span>
+
+    <span class="tok-type">std::cout</span> &lt;&lt; "Hoan thanh!" &lt;&lt; <span class="tok-type">std::endl</span>;
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<hr>
+<h3 id="sec-22-sử-dụng-stdthread-hàm-detach-18">2.2. Sử dụng <code class="inline-code">std::thread</code> – Hàm <code class="inline-code">detach()</code></h3>
+<ul class="md-list">
+<li><strong><code class="inline-code">detach()</code></strong>: Tách luồng phụ ra khỏi sự quản lý của đối tượng <code class="inline-code">std::thread</code>. Luồng phụ sẽ <strong>chạy độc lập</strong> dưới nền (background) mà không làm chặn luồng chính.</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-8', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-8"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-preproc">#include &lt;thread&gt;</span>
+<span class="tok-preproc">#include &lt;chrono&gt;</span>
+
+<span class="tok-kw">void</span> independentThread() {
+    <span class="tok-type">std::cout</span> &lt;&lt; "Bat dau luong doc lap.\n";
+    <span class="tok-type">std::this_thread::sleep_for</span>(<span class="tok-type">std::chrono::seconds</span>(<span class="tok-num">2</span>));
+    <span class="tok-type">std::cout</span> &lt;&lt; "Thoat khoi luong doc lap.\n";
+}
+
+<span class="tok-kw">void</span> threadCaller() {
+    <span class="tok-type">std::cout</span> &lt;&lt; "Bat dau threadCaller.\n";
+    <span class="tok-type">std::thread</span> t(independentThread);
+    t.detach(); <span class="tok-comment">// Luồng t chạy độc lập. Luồng chính tiếp tục mà không bị chặn.</span>
+    
+    <span class="tok-type">std::this_thread::sleep_for</span>(<span class="tok-type">std::chrono::seconds</span>(<span class="tok-num">1</span>));
+    <span class="tok-type">std::cout</span> &lt;&lt; "Thoat khoi threadCaller.\n";
+}
+
+<span class="tok-kw">int</span> main() {
+    threadCaller();
+    <span class="tok-comment">// Giữ cho luồng main sống đủ lâu để quan sát luồng đã detach</span>
+    <span class="tok-type">std::this_thread::sleep_for</span>(<span class="tok-type">std::chrono::seconds</span>(<span class="tok-num">5</span>));
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<hr>
+<h3 id="sec-23-đồng-bộ-hóa-luồng-thread-synchronization-19">2.3. Đồng bộ hóa luồng (Thread Synchronization)</h3>
+<h4 id="sec-các-vấn-đề-thường-gặp-khi-lập-trình-đa-luồng-concurrency-issues-20">Các vấn đề thường gặp khi lập trình Đa luồng (Concurrency Issues):</h4>
+<ol class="md-ol">
+<li><strong>Race Condition (Tranh chấp tài nguyên):</strong> Nhiều luồng cùng truy cập và sửa đổi một tài nguyên chung tại cùng một thời điểm.</li>
+<li><strong>Deadlock (Khóa chết):</strong> Các luồng chờ đợi lẫn nhau giải phóng tài nguyên tạo thành một vòng lặp vô tận.</li>
+<li><strong>Starvation (Đói tài nguyên):</strong> Một luồng không bao giờ được cấp quyền truy cập vào tài nguyên cần thiết.</li>
+</ol>
+<h4 id="sec-các-phương-pháp-đồng-bộ-hóa-trong-c-21">Các phương pháp đồng bộ hóa trong C++:</h4>
+<ul class="md-list">
+<li><strong>Mutex</strong> (<code class="inline-code">std::mutex</code>, <code class="inline-code">std::lock_guard</code>, <code class="inline-code">std::unique_lock</code>)</li>
+<li><strong>Condition Variable</strong> (<code class="inline-code">std::condition_variable</code>)</li>
+<li><strong>Promise and Future</strong> (<code class="inline-code">std::promise</code>, <code class="inline-code">std::future</code>)</li>
+</ul>
+<hr>
+<h3 id="sec-24-đồng-bộ-hóa-với-stdmutex-và-stdlock_guard-22">2.4. Đồng bộ hóa với <code class="inline-code">std::mutex</code> và <code class="inline-code">std::lock_guard</code></h3>
+<blockquote class="md-quote"><strong>Bài tập nhỏ:</strong> Bỏ đoạn khóa <code class="inline-code">std::lock_guard</code> ra và chạy lại chương trình nhiều lần. Hãy quan sát sự khác biệt khi xảy ra hiện tượng <strong>Race Condition</strong>!</blockquote>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-9', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-9"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-preproc">#include &lt;thread&gt;</span>
+<span class="tok-preproc">#include &lt;mutex&gt;</span>
+
+<span class="tok-kw">int</span> val = <span class="tok-num">0</span>; <span class="tok-comment">// Tài nguyên dùng chung giữa các luồng</span>
+<span class="tok-type">std::mutex</span> mtx; <span class="tok-comment">// Khóa mutex bảo vệ tài nguyên</span>
+
+<span class="tok-kw">void</span> add(<span class="tok-kw">int</span> num) {
+    <span class="tok-comment">// Khóa mutex trong phạm vi hàm add()</span>
+    <span class="tok-type">std::lock_guard</span>&lt;<span class="tok-type">std::mutex</span>&gt; lock(mtx);
+    
+    <span class="tok-comment">// Miền găng (Critical Section)</span>
+    val += num; 
+    <span class="tok-type">std::cout</span> &lt;&lt; "Gia tri sau khi cong: " &lt;&lt; val &lt;&lt; <span class="tok-type">std::endl</span>; 
+} <span class="tok-comment">// Mutex tự động được mở khóa khi đối tượng `lock` bị hủy tại đây</span>
+
+<span class="tok-kw">int</span> main() {
+    <span class="tok-type">std::thread</span> t1(add, <span class="tok-num">300</span>);
+    <span class="tok-type">std::thread</span> t2(add, <span class="tok-num">600</span>);
+
+    t1.join();
+    t2.join();
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<hr>
+<h3 id="sec-25-sử-dụng-stdcondition_variable-23">2.5. Sử dụng <code class="inline-code">std::condition_variable</code></h3>
+<p><code class="inline-code">std::condition_variable</code> cho phép một luồng tạm dừng cho đến khi nhận được thông báo từ một luồng khác.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-10', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-10"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-preproc">#include &lt;thread&gt;</span>
+<span class="tok-preproc">#include &lt;mutex&gt;</span>
+<span class="tok-preproc">#include &lt;condition_variable&gt;</span>
+
+<span class="tok-kw">int</span> val = <span class="tok-num">0</span>; <span class="tok-comment">// Tài nguyên dùng chung</span>
+<span class="tok-type">std::mutex</span> mtx;
+<span class="tok-type">std::condition_variable</span> cv; 
+
+<span class="tok-kw">void</span> add(<span class="tok-kw">int</span> num) {
+    <span class="tok-type">std::lock_guard</span>&lt;<span class="tok-type">std::mutex</span>&gt; lock(mtx); 
+    val += num; 
+    <span class="tok-type">std::cout</span> &lt;&lt; "Sau khi cong: " &lt;&lt; val &lt;&lt; <span class="tok-type">std::endl</span>; 
+    cv.notify_one(); <span class="tok-comment">// Thông báo cho một luồng đang chờ</span>
+}
+
+<span class="tok-kw">void</span> sub(<span class="tok-kw">int</span> num) { 
+    <span class="tok-type">std::unique_lock</span>&lt;<span class="tok-type">std::mutex</span>&gt; ulock(mtx); 
+    
+    <span class="tok-comment">// Chờ cho đến khi điều kiện (val != 0) đúng</span>
+    cv.wait(ulock, [] { <span class="tok-kw">return</span> val != <span class="tok-num">0</span>; }); 
+    
+    <span class="tok-kw">if</span> (val &gt;= num) { 
+        val -= num; 
+        <span class="tok-type">std::cout</span> &lt;&lt; "Sau khi tru: " &lt;&lt; val &lt;&lt; <span class="tok-type">std::endl</span>; 
+    } <span class="tok-kw">else</span> { 
+        <span class="tok-type">std::cout</span> &lt;&lt; "Khong the tru luc nay!" &lt;&lt; <span class="tok-type">std::endl</span>; 
+    } 
+    <span class="tok-type">std::cout</span> &lt;&lt; "Gia tri hien tai: " &lt;&lt; val &lt;&lt; <span class="tok-type">std::endl</span>; 
+} 
+
+<span class="tok-kw">int</span> main() { 
+    <span class="tok-type">std::thread</span> t2(sub, <span class="tok-num">600</span>); 
+    <span class="tok-type">std::thread</span> t1(add, <span class="tok-num">900</span>); 
+
+    t1.join(); 
+    t2.join(); 
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>; 
+}</code></pre></div>
+<hr>
+<h3 id="sec-26-truyền-dữ-liệu-giữa-các-luồng-stdpromise-stdfuture-24">2.6. Truyền dữ liệu giữa các luồng: <code class="inline-code">std::promise</code> &amp; <code class="inline-code">std::future</code></h3>
+<ul class="md-list">
+<li><strong><code class="inline-code">std::promise</code></strong>: Được dùng ở luồng sản xuất để <strong>gửi/thiết lập</strong> một giá trị.</li>
+<li><strong><code class="inline-code">std::future</code></strong>: Được dùng ở luồng tiêu thụ để <strong>nhận/chờ</strong> kết quả trả về từ luồng khác.</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-11', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-11"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-preproc">#include &lt;thread&gt;</span>
+<span class="tok-preproc">#include &lt;future&gt;</span>
+
+<span class="tok-comment">// Luồng tính toán số chẵn và đặt kết quả vào promise</span>
+<span class="tok-kw">void</span> EvenNosFind(<span class="tok-type">std::promise</span>&lt;<span class="tok-kw">int</span>&gt;&amp;&amp; EvenPromise, <span class="tok-kw">int</span> begin, <span class="tok-kw">int</span> end) { 
+    <span class="tok-kw">int</span> evenNo = <span class="tok-num">0</span>; 
+    <span class="tok-kw">for</span> (<span class="tok-kw">int</span> i = begin; i &lt;= end; i++) { 
+        <span class="tok-kw">if</span> (i % <span class="tok-num">2</span> == <span class="tok-num">0</span>) { 
+            evenNo += <span class="tok-num">1</span>; 
+        } 
+    } 
+    EvenPromise.set_value(evenNo); <span class="tok-comment">// Đưa kết quả vào Promise</span>
+}
+
+<span class="tok-kw">int</span> main() { 
+    <span class="tok-kw">int</span> begin = <span class="tok-num">0</span>, end = <span class="tok-num">1000</span>; 
+    <span class="tok-type">std::promise</span>&lt;<span class="tok-kw">int</span>&gt; evenNo; 
+    <span class="tok-type">std::future</span>&lt;<span class="tok-kw">int</span>&gt; evenFuture = evenNo.get_future(); 
+
+    <span class="tok-type">std::cout</span> &lt;&lt; "Tao luong tinh toan..." &lt;&lt; <span class="tok-type">std::endl</span>; 
+    <span class="tok-type">std::thread</span> t1(EvenNosFind, <span class="tok-type">std::move</span>(evenNo), begin, end); 
+    
+    <span class="tok-type">std::cout</span> &lt;&lt; "Dang cho kết qua (Waiting...)." &lt;&lt; <span class="tok-type">std::endl</span>; 
+    
+    <span class="tok-comment">// Hàm get() sẽ chặn luồng hiện tại cho đến khi có dữ liệu từ promise</span>
+    <span class="tok-type">std::cout</span> &lt;&lt; "So luong so chan la: " &lt;&lt; evenFuture.get() &lt;&lt; <span class="tok-type">std::endl</span>; 
+
+    t1.join(); 
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>; 
+}</code></pre></div>
+<hr>
+<h2 id="sec-phần-3-stdfunction-25">Phần 3: <code class="inline-code">std::function</code></h2>
+<h3 id="sec-31-định-nghĩa-stdfunction-26">3.1. Định nghĩa <code class="inline-code">std::function</code></h3>
+<p><code class="inline-code">std::function</code> là một vỏ bọc (wrapper) tổng quát, an toàn về kiểu dữ liệu. Nó có thể <strong>lưu trữ, sao chép và gọi</strong> bất kỳ đối tượng nào có thể gọi được (<strong>Callable Target</strong>), bao gồm:</p>
+<ul class="md-list">
+<li>Hàm thông thường (Free functions)</li>
+<li>Biểu thức Lambda (Lambda expressions)</li>
+<li>Biểu thức Bind (<code class="inline-code">std::bind</code>)</li>
+<li>Đối tượng hàm / Functor (Function objects)</li>
+<li>Con trỏ hàm thành viên (Member function pointers)</li>
+</ul>
+<hr>
+<h3 id="sec-32-mục-đích-sử-dụng-stdfunction-27">3.2. Mục đích sử dụng <code class="inline-code">std::function</code></h3>
+<ol class="md-ol">
+<li><strong>Giao diện gọi chung (Uniform Callable Interface):</strong> Cho phép các loại callable khác nhau được sử dụng thay thế cho nhau.</li>
+<li><strong>Lưu trữ Callable:</strong> Cung cấp phương thức an toàn kiểu (type-safe) để lưu đối tượng hàm.</li>
+<li><strong>Hàm bậc cao (Higher-Order Functions):</strong> Cần thiết cho các hàm nhận tham số là một hàm khác hoặc trả về một hàm.</li>
+<li><strong>Xử lý Callback và Sự kiện:</strong> Dùng phổ biến để đăng ký và kích hoạt các hàm callback.</li>
+<li><strong>Đơn giản hóa thiết kế API:</strong> Chuẩn hóa giao diện nhận tham số đầu vào.</li>
+</ol>
+<hr>
+<h3 id="sec-33-cách-sử-dụng-cơ-bản-28">3.3. Cách sử dụng cơ bản</h3>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-12', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-12"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-preproc">#include &lt;functional&gt;</span>
+<span class="tok-preproc">#include &lt;string&gt;</span>
+
+<span class="tok-kw">void</span> print_message(<span class="tok-kw">const</span> <span class="tok-type">std::string</span>&amp; msg) {
+    <span class="tok-type">std::cout</span> &lt;&lt; msg &lt;&lt; <span class="tok-type">std::endl</span>;
+}
+
+<span class="tok-kw">int</span> main() {
+    <span class="tok-comment">// Khai báo std::function nhận vào kiểu (const std::string&amp;) và trả về void</span>
+    <span class="tok-type">std::function</span>&lt;<span class="tok-kw">void</span>(<span class="tok-kw">const</span> <span class="tok-type">std::string</span>&amp;)&gt; func = print_message;
+    
+    <span class="tok-comment">// Gọi hàm thông qua std::function</span>
+    func("Hello, World!");
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<hr>
+<h3 id="sec-34-lưu-trữ-các-loại-callable-khác-nhau-29">3.4. Lưu trữ các loại Callable khác nhau</h3>
+<h4 id="sec-1-lưu-trữ-con-trỏ-hàm-function-pointer-30">1. Lưu trữ con trỏ hàm (Function Pointer):</h4>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-13', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-13"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-preproc">#include &lt;functional&gt;</span>
+
+<span class="tok-kw">void</span> free_function(<span class="tok-kw">const</span> <span class="tok-type">std::string</span>&amp; msg) {
+    <span class="tok-type">std::cout</span> &lt;&lt; msg &lt;&lt; <span class="tok-type">std::endl</span>;
+}
+
+<span class="tok-kw">int</span> main() {
+    <span class="tok-type">std::function</span>&lt;<span class="tok-kw">void</span>(<span class="tok-kw">const</span> <span class="tok-type">std::string</span>&amp;)&gt; func;
+    
+    <span class="tok-comment">// Gán hàm thông thường</span>
+    func = free_function;
+    func("Con tro ham (Function Pointer)");
+    
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<h4 id="sec-2-lưu-trữ-biểu-thức-lambda-lambda-expression-31">2. Lưu trữ biểu thức Lambda (Lambda Expression):</h4>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-14', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-14"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-preproc">#include &lt;functional&gt;</span>
+
+<span class="tok-kw">int</span> main() {
+    <span class="tok-type">std::function</span>&lt;<span class="tok-kw">void</span>(<span class="tok-kw">const</span> <span class="tok-type">std::string</span>&amp;)&gt; func;
+    
+    <span class="tok-comment">// Gán một biểu thức Lambda</span>
+    func = [](<span class="tok-kw">const</span> <span class="tok-type">std::string</span>&amp; msg) { 
+        <span class="tok-type">std::cout</span> &lt;&lt; msg &lt;&lt; <span class="tok-type">std::endl</span>; 
+    };
+    
+    func("Bieu thuc Lambda (Lambda Expression)");
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<h4 id="sec-3-lưu-trữ-functor-function-object-32">3. Lưu trữ Functor (Function Object):</h4>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-15', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-15"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-preproc">#include &lt;functional&gt;</span>
+
+<span class="tok-kw">struct</span> Functor {
+    <span class="tok-kw">void</span> <span class="tok-kw">operator</span>()(<span class="tok-kw">const</span> <span class="tok-type">std::string</span>&amp; msg) <span class="tok-kw">const</span> {
+        <span class="tok-type">std::cout</span> &lt;&lt; msg &lt;&lt; <span class="tok-type">std::endl</span>;
+    }
+};
+
+<span class="tok-kw">int</span> main() {
+    <span class="tok-type">std::function</span>&lt;<span class="tok-kw">void</span>(<span class="tok-kw">const</span> <span class="tok-type">std::string</span>&amp;)&gt; func;
+    
+    <span class="tok-comment">// Gán một Functor</span>
+    Functor functor;
+    func = functor;
+    
+    func("Functor (Function Object)");
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<hr>
+<h2 id="sec-tóm-tắt-bài-học-33">Tóm tắt bài học</h2>
+<ul class="md-list">
+<li>Hiểu và thành thạo cách sử dụng các container cơ bản trong STL.</li>
+<li>Phân biệt rõ ưu/nhược điểm và trường hợp ứng dụng của <code class="inline-code">std::vector</code>, <code class="inline-code">std::list</code>, và <code class="inline-code">std::deque</code>.</li>
+<li>Nắm vững các khái niệm cơ bản về đa luồng với <code class="inline-code">std::thread</code>: <code class="inline-code">join()</code>, <code class="inline-code">detach()</code>, đồng bộ hóa bằng <code class="inline-code">std::mutex</code>, <code class="inline-code">std::condition_variable</code>, <code class="inline-code">std::promise</code> &amp; <code class="inline-code">std::future</code>.</li>
+<li>Đóng gói và quản lý linh hoạt các Callable object thông qua <code class="inline-code">std::function</code>.</li>
+</ul>
+<hr>
+<blockquote class="md-quote"><strong>Cảm ơn bạn đã tham gia buổi học!</strong></blockquote>
+<blockquote class="md-quote"><em>Better Together!</em></blockquote>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

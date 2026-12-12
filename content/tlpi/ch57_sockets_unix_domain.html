@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chương 57: Socket: Miền UNIX (Sockets: UNIX Domain)</title>
+    <meta name="doc-title" content="Chương 57: Socket: Miền UNIX (Sockets: UNIX Domain)">
+    <meta name="doc-tag" content="TLPI">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">TLPI</span>
+                <span class="doc-read-time">⏱️ ~29 phút đọc (5,172 từ)</span>
+            </div>
+            <h1 class="doc-main-title">Chương 57: Socket: Miền UNIX (Sockets: UNIX Domain)</h1>
+        </header>
+        <article class="doc-body">
+<h1 id="sec-chương-57-socket-miền-unix-sockets-unix-domain-1">Chương 57: Socket: Miền UNIX (Sockets: UNIX Domain)</h1>
+<p>Chương này xem xét việc sử dụng các socket miền UNIX (UNIX domain socket), cho phép giao tiếp giữa các tiến trình (Process) trên cùng một hệ thống máy chủ (Host system). Chúng ta sẽ thảo luận về việc sử dụng cả socket dạng luồng (stream socket) và socket dạng datagram (datagram socket) trong miền UNIX. Chúng ta cũng mô tả việc sử dụng quyền hạn tập tin (File permissions) để kiểm soát quyền truy cập vào các UNIX domain socket, việc sử dụng hàm <code class="inline-code">socketpair()</code> để tạo một cặp UNIX domain socket được kết nối với nhau, và không gian tên socket trừu tượng (abstract socket namespace) trên Linux.</p>
+<h2 id="sec-571-địa-chỉ-socket-domain-unix-struct-sockaddr_un-2">57.1 Địa chỉ Socket Domain UNIX: struct sockaddr\_un</h2>
+<p>Trong UNIX domain, một địa chỉ socket (Socket address) có dạng là một đường dẫn (Pathname), và cấu trúc địa chỉ socket đặc trưng cho domain này được định nghĩa như sau:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-1"><span class="tok-kw">struct</span> sockaddr_un {
+ sa_family_t sun_family; <span class="tok-comment">/* Luôn là AF_UNIX */</span>
+ char sun_path[<span class="tok-num">108</span>]; <span class="tok-comment">/* Đường dẫn socket kết thúc bằng null-byte */</span>
+};</code></pre></div>
+<p>Tiền tố <code class="inline-code">sun_</code> trong các trường của cấu trúc <code class="inline-code">sockaddr_un</code> không liên quan gì đến hãng Sun Microsystems; thay vào đó, nó bắt nguồn từ cụm từ &quot;socket unix&quot;.</p>
+<p>SUSv3 không quy định kích thước của trường <code class="inline-code">sun_path</code>. Các phiên bản BSD đời đầu sử dụng 108 và 104 byte, và một phiên bản hiện đại (HP-UX 11) sử dụng 92 byte. Các ứng dụng có tính di động cao (Portable application) nên mã hóa dựa trên giá trị nhỏ hơn này, đồng thời sử dụng hàm <code class="inline-code">snprintf()</code> hoặc <code class="inline-code">strncpy()</code> để tránh tràn bộ đệm (Buffer overflow) khi ghi vào trường này.</p>
+<p>Để gán (bind) một UNIX domain socket với một địa chỉ, chúng ta khởi tạo một cấu trúc <code class="inline-code">sockaddr_un</code>, sau đó truyền con trỏ (đã được ép kiểu) tới cấu trúc này làm đối số <code class="inline-code">addr</code> cho hàm <code class="inline-code">bind()</code>, đồng thời chỉ định <code class="inline-code">addrlen</code> là kích thước của cấu trúc, như được minh họa trong <a href="#page-17-0" class="doc-anchor-link">Liệt kê 57-1.</a></p>
+<p><strong>Liệt kê 57-1:</strong> Gán địa chỉ cho một UNIX domain socket</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-2"> <span class="tok-kw">const</span> char *SOCKNAME = "/tmp/mysock";
+ <span class="tok-kw">int</span> sfd;
+ <span class="tok-kw">struct</span> sockaddr_un addr;
+ sfd = socket(AF_UNIX, SOCK_STREAM, <span class="tok-num">0</span>); <span class="tok-comment">/* Tạo socket */</span>
+ <span class="tok-kw">if</span> (sfd == -<span class="tok-num">1</span>)
+ errExit("socket");
+ memset(&amp;addr, <span class="tok-num">0</span>, <span class="tok-kw">sizeof</span>(<span class="tok-kw">struct</span> sockaddr_un)); <span class="tok-comment">/* Xóa sạch cấu trúc */</span>
+ addr.sun_family = AF_UNIX; <span class="tok-comment">/* Địa chỉ domain UNIX */</span>
+ strncpy(addr.sun_path, SOCKNAME, <span class="tok-kw">sizeof</span>(addr.sun_path) - <span class="tok-num">1</span>);
+ <span class="tok-kw">if</span> (bind(sfd, (<span class="tok-kw">struct</span> sockaddr *) &amp;addr, <span class="tok-kw">sizeof</span>(<span class="tok-kw">struct</span> sockaddr_un)) == -<span class="tok-num">1</span>)
+ errExit("bind");</code></pre></div>
+<p>Việc gọi hàm <code class="inline-code">memset()</code> trong <a href="#page-17-0" class="doc-anchor-link">Liệt kê 57-1</a> đảm bảo rằng tất cả các trường trong cấu trúc đều mang giá trị 0. (Lệnh <code class="inline-code">strncpy()</code> tiếp theo tận dụng điều này bằng cách chỉ định đối số cuối cùng nhỏ hơn kích thước của trường <code class="inline-code">sun_path</code> một đơn vị, nhằm đảm bảo trường này luôn có một null-byte kết thúc). Việc sử dụng <code class="inline-code">memset()</code> để xóa toàn bộ cấu trúc thay vì khởi tạo từng trường riêng lẻ sẽ giúp đảm bảo rằng bất kỳ trường phi chuẩn nào được cung cấp bởi một số hệ thống triển khai cũng sẽ được khởi tạo về 0.</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Hàm <code class="inline-code">bzero()</code> có nguồn gốc từ BSD là một giải pháp thay thế cho <code class="inline-code">memset()</code> dùng để làm sạch nội dung của một cấu trúc. SUSv3 định nghĩa <code class="inline-code">bzero()</code> và hàm liên quan <code class="inline-code">bcopy()</code> (tương tự như <code class="inline-code">memmove()</code>), nhưng đánh dấu cả hai hàm này là LEGACY (cũ/kém ưu tiên), đồng thời lưu ý rằng <code class="inline-code">memset()</code> và <code class="inline-code">memmove()</code> được ưu tiên sử dụng hơn. SUSv4 đã loại bỏ hoàn toàn đặc tả kỹ thuật của <code class="inline-code">bzero()</code> và <code class="inline-code">bcopy()</code>.</p></div></div>
+<p>Khi được sử dụng để gán địa chỉ cho một UNIX domain socket, hàm <code class="inline-code">bind()</code> sẽ tạo ra một mục nhập (Entry) trong hệ thống tập tin (File system). (Do đó, thư mục được chỉ định làm một phần của đường dẫn socket cần phải có quyền truy cập và quyền ghi). Quyền sở hữu của tập tin được xác định theo các quy tắc thông thường đối với việc tạo tập tin (Mục 15.3.1). Tập tin này được đánh dấu là một socket. Khi hàm <code class="inline-code">stat()</code> được gọi trên đường dẫn này, nó trả về giá trị <code class="inline-code">S_IFSOCK</code> trong thành phần loại tập tin của trường <code class="inline-code">st_mode</code> thuộc cấu trúc stat (Mục 15.1). Khi liệt kê bằng lệnh <code class="inline-code">ls -l</code>, một UNIX domain socket được hiển thị với ký tự <code class="inline-code">s</code> ở cột đầu tiên, và lệnh <code class="inline-code">ls -F</code> sẽ gắn thêm một dấu bằng (<code class="inline-code">=</code>) vào đường dẫn của socket đó.</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Mặc dù UNIX domain socket được nhận diện bằng các đường dẫn, hoạt động I/O trên các socket này không liên quan đến các thao tác trên thiết bị bên dưới (Underlying device).</p></div></div>
+<p>Các điểm sau đây rất đáng chú ý khi thực hiện gán địa chỉ cho một UNIX domain socket:</p>
+<ul class="md-list">
+<li>Chúng ta không thể gán socket vào một đường dẫn đã tồn tại (lệnh <code class="inline-code">bind()</code> sẽ thất bại với lỗi <code class="inline-code">EADDRINUSE</code>).</li>
+<li>Thông lệ phổ biến là gán socket vào một đường dẫn tuyệt đối (Absolute pathname), để socket nằm ở một địa chỉ cố định trong hệ thống tập tin. Việc sử dụng đường dẫn tương đối (Relative pathname) là có thể, nhưng hiếm khi xảy ra, bởi vì nó đòi hỏi ứng dụng muốn gọi <code class="inline-code">connect()</code> tới socket này phải biết thư mục làm việc hiện tại (Current working directory) của ứng dụng thực hiện lệnh <code class="inline-code">bind()</code>.</li>
+<li>Một socket chỉ có thể được gán cho tối đa một đường dẫn; ngược lại, một đường dẫn cũng chỉ có thể được gán cho tối đa một socket.</li>
+<li>Chúng ta không thể sử dụng hàm <code class="inline-code">open()</code> để mở một socket.</li>
+<li>Khi socket không còn cần thiết nữa, mục nhập đường dẫn của nó có thể (và thường là nên) được xóa bằng cách sử dụng hàm <code class="inline-code">unlink()</code> (hoặc <code class="inline-code">remove()</code>).</li>
+</ul>
+<p>Trong phần lớn các chương trình ví dụ của chúng tôi, chúng tôi gán các UNIX domain socket vào các đường dẫn bên trong thư mục <code class="inline-code">/tmp</code>, bởi vì thư mục này thường luôn tồn tại và có quyền ghi trên mọi hệ thống. Điều này giúp cho bạn đọc dễ dàng chạy các chương trình này mà không cần phải chỉnh sửa lại đường dẫn socket trước. Tuy nhiên, hãy lưu ý rằng đây thường không phải là một kỹ thuật thiết kế tốt. Như đã chỉ ra trong Mục 38.7, việc tạo các tập tin trong các thư mục có quyền ghi công khai chẳng hạn như <code class="inline-code">/tmp</code> có thể dẫn đến các lỗ hổng bảo mật khác nhau. Ví dụ, bằng cách tạo một đường dẫn trong <code class="inline-code">/tmp</code> có tên trùng với tên mà socket của ứng dụng đang sử dụng, chúng ta có thể tạo ra một cuộc tấn công từ chối dịch vụ (Denial-of-Service - DoS) đơn giản. Các ứng dụng thực tế nên gán (<code class="inline-code">bind()</code>) các UNIX domain socket vào các đường dẫn tuyệt đối trong các thư mục được bảo mật thích hợp.</p>
+<h2 id="sec-572-stream-socket-trong-miền-unix-unix-domain-stream-socket-3">57.2 Stream Socket trong Miền UNIX (UNIX Domain Stream Socket)</h2>
+<p>Bây giờ chúng ta sẽ tìm hiểu một ứng dụng client-server đơn giản sử dụng stream socket trong miền UNIX (UNIX domain). Chương trình client <a href="#page-20-0" class="doc-anchor-link">\(Liệt kê 57-4\)</a> kết nối tới server và sử dụng kết nối đó để truyền dữ liệu từ luồng đầu vào chuẩn (standard input) của nó tới server. Chương trình server (<a href="#page-19-0" class="doc-anchor-link">Liệt kê 57-3\)</a> chấp nhận các kết nối từ client và truyền toàn bộ dữ liệu do client gửi qua kết nối ra luồng đầu ra chuẩn (standard output). Server này là một ví dụ đơn giản về một iterative server (server lặp) — một server xử lý từng client một trước khi chuyển sang client tiếp theo. (Chúng ta sẽ xem xét chi tiết hơn về thiết kế server trong Chương <a href="#page-90-0" class="doc-anchor-link">60.</a>)</p>
+<p><a href="#page-18-0" class="doc-anchor-link">Liệt kê 57-2</a> là tệp tiêu đề (header file) được sử dụng bởi cả hai chương trình này.</p>
+<p><strong>Liệt kê 57-2:</strong> Tệp tiêu đề cho us\_xfr\_sv.c và us\_xfr\_cl.c ––––––––––––––––––––––––––––––––––––––––––––––––––––––––– <strong>sockets/us\_xfr.h</strong> #include &lt;sys/un.h&gt; #include &lt;sys/socket.h&gt; #include &quot;tlpi\_hdr.h&quot; #define SV\_SOCK\_PATH &quot;/tmp/us\_xfr&quot; #define BUF\_SIZE 100 ––––––––––––––––––––––––––––––––––––––––––––––––––––––––– <strong>sockets/us\_xfr.h</strong></p>
+<p>Trong các trang tiếp theo, trước tiên chúng ta trình bày mã nguồn của server và client, sau đó thảo luận về chi tiết của các chương trình này và đưa ra một ví dụ về cách sử dụng chúng.</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-3">–––––––––––––––––––––––––––––––––––––––––––––––––––––– sockets/us_xfr_sv.c
+## include "us_xfr.h"
+## define BACKLOG 5
+int
+main(int argc, char *argv[])
+{
+ struct sockaddr_un addr;
+ int sfd, cfd;
+ ssize_t numRead;
+ char buf[BUF_SIZE];
+ sfd = socket(AF_UNIX, SOCK_STREAM, 0);
+ if (sfd == -1)
+ errExit("socket");
+ /* Construct server socket address, bind socket to it,
+ and make this a listening socket */
+ if (remove(SV_SOCK_PATH) == -1 &amp;&amp; errno != ENOENT)
+ errExit("remove-%s", SV_SOCK_PATH);
+ memset(&amp;addr, 0, sizeof(struct sockaddr_un));
+ addr.sun_family = AF_UNIX;
+ strncpy(addr.sun_path, SV_SOCK_PATH, sizeof(addr.sun_path) - 1);
+ if (bind(sfd, (struct sockaddr *) &amp;addr, sizeof(struct sockaddr_un)) == -1)
+ errExit("bind");
+ if (listen(sfd, BACKLOG) == -1)
+ errExit("listen");
+ for (;;) { /* Handle client connections iteratively */
+ /* Accept a connection. The connection is returned on a new
+ socket, 'cfd'; the listening socket ('sfd') remains open
+ and can be used to accept further connections. */
+ cfd = accept(sfd, NULL, NULL);
+ if (cfd == -1)
+ errExit("accept");
+ /* Transfer data from connected socket to stdout until EOF */
+ while ((numRead = read(cfd, buf, BUF_SIZE)) &gt; 0)
+ if (write(STDOUT_FILENO, buf, numRead) != numRead)
+ fatal("partial/failed write");
+ if (numRead == -1)
+ errExit("read");</code></pre></div>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-4', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-4"> if (close(cfd) == -1)
+ errMsg("close");
+ }
+}
+–––––––––––––––––––––––––––––––––––––––––––––––––––––– sockets/us_xfr_sv.c
+Liệt kê 57-4: Một client stream socket miền UNIX đơn giản
+–––––––––––––––––––––––––––––––––––––––––––––––––––––– sockets/us_xfr_cl.c
+## include "us_xfr.h"
+int
+main(int argc, char *argv[])
+{
+ struct sockaddr_un addr;
+ int sfd;
+ ssize_t numRead;
+ char buf[BUF_SIZE];
+ sfd = socket(AF_UNIX, SOCK_STREAM, 0); /* Create client socket */
+ if (sfd == -1)
+ errExit("socket");
+ /* Construct server address, and make the connection */
+ memset(&amp;addr, 0, sizeof(struct sockaddr_un));
+ addr.sun_family = AF_UNIX;
+ strncpy(addr.sun_path, SV_SOCK_PATH, sizeof(addr.sun_path) - 1);
+ if (connect(sfd, (struct sockaddr *) &amp;addr,
+ sizeof(struct sockaddr_un)) == -1)
+ errExit("connect");
+ /* Copy stdin to socket */
+ while ((numRead = read(STDIN_FILENO, buf, BUF_SIZE)) &gt; 0)
+ if (write(sfd, buf, numRead) != numRead)
+ fatal("partial/failed write");
+ if (numRead == -1)
+ errExit("read");
+ exit(EXIT_SUCCESS); /* Closes our socket; server sees EOF */
+}
+–––––––––––––––––––––––––––––––––––––––––––––––––––––– sockets/us_xfr_cl.c</code></pre></div>
+<p>Chương trình server được thể hiện trong <a href="#page-19-0" class="doc-anchor-link">Liệt kê 57-3.</a> Server thực hiện các bước sau:</p>
+<ul class="md-list">
+<li>Tạo một socket (Create a socket).</li>
+<li>Xóa bất kỳ tệp nào đang tồn tại có cùng đường dẫn (pathname) với đường dẫn mà chúng ta muốn gắn (bind) socket vào.</li>
+<li>Xây dựng cấu trúc địa chỉ (address structure) cho socket của server, gắn (bind) socket vào địa chỉ đó và đánh dấu socket là một listening socket (socket lắng nghe).</li>
+<li>Thực thi một vòng lặp vô hạn để xử lý các yêu cầu đến từ client. Mỗi lần lặp của vòng lặp sẽ thực hiện các bước sau:</li>
+<li>Chấp nhận một kết nối (accept), nhận về một socket mới (<code class="inline-code">cfd</code>) cho kết nối đó; socket lắng nghe (<code class="inline-code">sfd</code>) vẫn mở và có thể được sử dụng để chấp nhận các kết nối tiếp theo.</li>
+<li>Đọc toàn bộ dữ liệu từ socket đã kết nối và ghi dữ liệu đó ra luồng đầu ra chuẩn (standard output).</li>
+<li>Đóng socket đã kết nối <code class="inline-code">cfd</code>.</li>
+</ul>
+<p>Server phải được chấm dứt thủ công (ví dụ: bằng cách gửi cho nó một tín hiệu - signal). Chương trình client (<a href="#page-20-0" class="doc-anchor-link">Liệt kê 57-4\)</a> thực hiện các bước sau:</p>
+<ul class="md-list">
+<li>Tạo một socket.</li>
+<li>Xây dựng cấu trúc địa chỉ cho socket của server và thực hiện kết nối (connect) tới socket tại địa chỉ đó.</li>
+<li>Thực thi một vòng lặp sao chép dữ liệu từ luồng đầu vào chuẩn của nó vào kết nối socket. Khi gặp kết thúc tệp (end-of-file - EOF) ở luồng đầu vào chuẩn, client sẽ kết thúc, dẫn đến việc socket của nó bị đóng và server sẽ nhìn thấy EOF khi đọc từ socket ở đầu bên kia của kết nối.</li>
+</ul>
+<p>Đoạn nhật ký phiên dòng lệnh (shell session log) sau đây minh họa cách sử dụng các chương trình này. Chúng ta bắt đầu bằng cách chạy tiến trình máy chủ (server) ở chế độ nền (background):</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-5', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-5">$ ./us_xfr_sv &gt; b &amp;
+[1] 9866
+$ ls -lF /tmp/us_xfr Kiểm tra tệp socket bằng lệnh ls
+srwxr-xr-x 1 mtk users 0 Jul 18 10:48 /tmp/us_xfr=</code></pre></div>
+<p>Sau đó, chúng ta tạo một tệp kiểm thử để dùng làm dữ liệu đầu vào cho tiến trình máy khách (client) và chạy máy khách:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-6', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-6">$ cat *.c &gt; a
+$ ./us_xfr_cl &lt; a Máy khách nhận đầu vào từ tệp kiểm thử</code></pre></div>
+<p>Tại thời điểm này, tiến trình con (child process) đã hoàn tất. Bây giờ, chúng ta đồng thời chấm dứt (terminate) máy chủ và kiểm tra xem đầu ra của máy chủ có khớp với đầu vào của máy khách hay không:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-7', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-7">$ kill %1 Chấm dứt máy chủ
+ [1]+ Terminated ./us_xfr_sv &gt;b Shell nhận biết việc máy chủ kết thúc
+$ diff a b
+$</code></pre></div>
+<p>Lệnh <code class="inline-code">diff</code> không tạo ra bất kỳ đầu ra nào, cho thấy rằng các tệp đầu vào và đầu ra là hoàn toàn giống nhau.</p>
+<p>Lưu ý rằng sau khi máy chủ kết thúc, đường dẫn (pathname) của socket vẫn tiếp tục tồn tại. Đây là lý do tại sao máy chủ sử dụng hàm <code class="inline-code">remove()</code> để xóa bất kỳ thể hiện (instance) hiện có nào của đường dẫn socket trước khi gọi hàm <code class="inline-code">bind()</code>. (Giả định rằng chúng ta có đủ quyền hạn, lệnh gọi <code class="inline-code">remove()</code> này sẽ xóa bất kỳ loại tệp nào có đường dẫn này, ngay cả khi nó không phải là một socket). Nếu chúng ta không làm điều này, thì lệnh gọi <code class="inline-code">bind()</code> sẽ thất bại nếu một lần thực thi trước đó của máy chủ đã tạo sẵn đường dẫn socket này rồi.</p>
+<h2 id="sec-573-socket-datagram-trong-miền-unix-datagram-sockets-in-the-unix-domain-4">57.3 Socket Datagram trong miền UNIX (Datagram Sockets in the UNIX Domain)</h2>
+<p>Trong mô tả chung về socket datagram mà chúng tôi đã trình bày ở Mục <a href="#page-10-1" class="doc-anchor-link">56.6,</a> chúng tôi đã nêu rằng việc giao tiếp sử dụng socket datagram là không đáng tin cậy (unreliable). Đây là trường hợp đối với các datagram được truyền qua mạng (network). Tuy nhiên, đối với socket miền UNIX (UNIX domain socket), việc truyền datagram được thực hiện hoàn toàn bên trong nhân hệ điều hành (kernel) và có độ tin cậy cao. Tất cả các thông điệp (message) đều được phân phối theo đúng thứ tự và không bị trùng lặp.</p>
+<h3 id="sec-kích-thước-datagram-tối-đa-cho-socket-datagram-miền-unix-5">Kích thước datagram tối đa cho socket datagram miền UNIX</h3>
+<p>Tiêu chuẩn SUSv3 không chỉ định kích thước tối đa cho các datagram được gửi thông qua socket miền UNIX. Trên Linux, chúng ta có thể gửi các datagram khá lớn. Các giới hạn này được kiểm soát thông qua tùy chọn socket <code class="inline-code">SO_SNDBUF</code> và các tệp khác nhau trong thư mục <code class="inline-code">/proc</code>, như được mô tả trong trang hướng dẫn (manual page) <code class="inline-code">socket(7)</code>. Tuy nhiên, một số hệ thống UNIX khác áp dụng các giới hạn thấp hơn, chẳng hạn như 2048 byte. Các ứng dụng có tính di động cao (portable applications) sử dụng socket datagram miền UNIX nên cân nhắc việc áp dụng một giới hạn trên nhỏ cho kích thước của datagram được sử dụng.</p>
+<h3 id="sec-chương-trình-ví-dụ-6">Chương trình ví dụ</h3>
+<p><a href="#page-23-0" class="doc-anchor-link">Liệt kê 57-6</a> và <a href="#page-24-0" class="doc-anchor-link">Liệt kê 57-7</a> minh họa một ứng dụng máy khách - máy chủ (client-server) đơn giản sử dụng socket datagram miền UNIX. Cả hai chương trình này đều sử dụng tệp tiêu đề (header file) được hiển thị trong <a href="#page-22-0" class="doc-anchor-link">Liệt kê 57-5.</a></p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-8', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-8">Liệt kê <span class="tok-num">57</span>-<span class="tok-num">5</span>: Tệp tiêu đề được sử dụng bởi ud_ucase_sv.c và ud_ucase_cl.c
+––––––––––––––––––––––––––––––––––––––––––––––––––––––– sockets/ud_ucase.h
+<span class="tok-preproc">## include &lt;sys/un.h&gt;</span>
+<span class="tok-preproc">## include &lt;sys/socket.h&gt;</span>
+<span class="tok-preproc">## include &lt;ctype.h&gt;</span>
+<span class="tok-preproc">## include "tlpi_hdr.h"</span>
+<span class="tok-preproc">## define BUF_SIZE 10 ___TOK_0___</span>
+<span class="tok-preproc">## define SV_SOCK_PATH "/tmp/ud_ucase"</span>
+––––––––––––––––––––––––––––––––––––––––––––––––––––––– sockets/ud_ucase.h</code></pre></div>
+<p>Chương trình máy chủ (<a href="#page-23-0" class="doc-anchor-link">Liệt kê 57-6</a>) đầu tiên tạo một socket và liên kết (bind) nó với một địa chỉ nổi tiếng (well-known address). (Trước đó, máy chủ thực hiện hủy liên kết (unlink) đường dẫn khớp với địa chỉ đó, trong trường hợp đường dẫn đã tồn tại từ trước). Máy chủ sau đó bước vào một vòng lặp vô hạn, sử dụng hàm <code class="inline-code">recvfrom()</code> để nhận các datagram từ máy khách, chuyển đổi văn bản nhận được thành chữ hoa, và trả lại văn bản đã chuyển đổi cho máy khách thông qua địa chỉ lấy được từ hàm <code class="inline-code">recvfrom()</code>.</p>
+<p>Chương trình máy khách <a href="#page-24-0" class="doc-anchor-link">\(Liệt kê 57-7\)</a> tạo một socket và liên kết socket đó với một địa chỉ, để máy chủ có thể gửi phản hồi của mình. Địa chỉ của máy khách được làm cho là duy nhất bằng cách đưa định danh tiến trình (process ID) của máy khách vào đường dẫn. Máy khách sau đó chạy vòng lặp, gửi từng tham số dòng lệnh (command-line argument) của nó như một thông điệp riêng biệt đến máy chủ. Sau khi gửi mỗi thông điệp, máy khách đọc phản hồi từ máy chủ và hiển thị nó ra thiết bị xuất chuẩn (standard output).</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-9', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-9">––––––––––––––––––––––––––––––––––––––––––––––––––––– sockets/ud_ucase_sv.c
+## include "ud_ucase.h"
+int
+main(int argc, char *argv[])
+{
+ struct sockaddr_un svaddr, claddr;
+ int sfd, j;
+ ssize_t numBytes;
+ socklen_t len;
+ char buf[BUF_SIZE];
+ sfd = socket(AF_UNIX, SOCK_DGRAM, 0); /* Tạo socket máy chủ */
+ if (sfd == -1)
+ errExit("socket");
+ /* Xây dựng địa chỉ nổi tiếng và liên kết socket máy chủ với địa chỉ đó */
+ if (remove(SV_SOCK_PATH) == -1 &amp;&amp; errno != ENOENT)
+ errExit("remove-%s", SV_SOCK_PATH);
+ memset(&amp;svaddr, 0, sizeof(struct sockaddr_un));
+ svaddr.sun_family = AF_UNIX;
+ strncpy(svaddr.sun_path, SV_SOCK_PATH, sizeof(svaddr.sun_path) - 1);
+ if (bind(sfd, (struct sockaddr *) &amp;svaddr, sizeof(struct sockaddr_un)) == -1)
+ errExit("bind");
+ /* Nhận thông điệp, chuyển đổi thành chữ hoa, và trả về cho máy khách */
+ for (;;) {
+ len = sizeof(struct sockaddr_un);
+ numBytes = recvfrom(sfd, buf, BUF_SIZE, 0,
+ (struct sockaddr *) &amp;claddr, &amp;len);
+ if (numBytes == -1)
+ errExit("recvfrom");
+ printf("Server received %ld bytes from %s\n", (long) numBytes,
+ claddr.sun_path);
+ for (j = 0; j &lt; numBytes; j++)
+ buf[j] = toupper((unsigned char) buf[j]);
+ if (sendto(sfd, buf, numBytes, 0, (struct sockaddr *) &amp;claddr, len) !=
+ numBytes)
+ fatal("sendto");
+ }
+}
+––––––––––––––––––––––––––––––––––––––––––––––––––––– sockets/ud_ucase_sv.c</code></pre></div>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-10', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-10">––––––––––––––––––––––––––––––––––––––––––––––––––––– sockets/ud_ucase_cl.c
+## include "ud_ucase.h"
+int
+main(int argc, char *argv[])
+{
+ struct sockaddr_un svaddr, claddr;
+ int sfd, j;
+ size_t msgLen;
+ ssize_t numBytes;
+ char resp[BUF_SIZE];
+ if (argc &lt; 2 || strcmp(argv[1], "--help") == 0)
+ usageErr("%s msg...\n", argv[0]);
+ /* Tạo socket client; bind tới một tên đường dẫn (pathname) duy nhất (dựa trên PID) */
+ sfd = socket(AF_UNIX, SOCK_DGRAM, 0);
+ if (sfd == -1)
+ errExit("socket");
+ memset(&amp;claddr, 0, sizeof(struct sockaddr_un));
+ claddr.sun_family = AF_UNIX;
+ snprintf(claddr.sun_path, sizeof(claddr.sun_path),
+ "/tmp/ud_ucase_cl.%ld", (long) getpid());
+ if (bind(sfd, (struct sockaddr *) &amp;claddr, sizeof(struct sockaddr_un)) == -1)
+ errExit("bind");
+ /* Xây dựng địa chỉ của server */
+ memset(&amp;svaddr, 0, sizeof(struct sockaddr_un));
+ svaddr.sun_family = AF_UNIX;
+ strncpy(svaddr.sun_path, SV_SOCK_PATH, sizeof(svaddr.sun_path) - 1);
+ /* Gửi thông điệp tới server; hiển thị phản hồi trên stdout */
+ for (j = 1; j &lt; argc; j++) {
+ msgLen = strlen(argv[j]); /* Có thể dài hơn BUF_SIZE */
+ if (sendto(sfd, argv[j], msgLen, 0, (struct sockaddr *) &amp;svaddr,
+ sizeof(struct sockaddr_un)) != msgLen)
+ fatal("sendto");
+ numBytes = recvfrom(sfd, resp, BUF_SIZE, 0, NULL, NULL);
+ if (numBytes == -1)
+ errExit("recvfrom");
+ printf("Response %d: %.*s\n", j, (int) numBytes, resp);
+ }
+ remove(claddr.sun_path); /* Xóa tên đường dẫn socket của client */
+ exit(EXIT_SUCCESS);
+}
+––––––––––––––––––––––––––––––––––––––––––––––––––––– sockets/ud_ucase_cl.c</code></pre></div>
+<p>Nhật ký phiên dòng lệnh (shell session) sau đây minh họa cách sử dụng các chương trình server và client:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-11', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-11">$ ./ud_ucase_sv &amp;
+[1] 20113
+$ ./ud_ucase_cl hello world Gửi 2 thông điệp tới server
+Server received 5 bytes from /tmp/ud_ucase_cl.20150
+Response 1: HELLO
+Server received 5 bytes from /tmp/ud_ucase_cl.20150
+Response 2: WORLD
+$ ./ud_ucase_cl 'long message' Gửi 1 thông điệp dài hơn tới server
+Server received 10 bytes from /tmp/ud_ucase_cl.20151
+Response 1: LONG MESSA
+$ kill %1 Kết thúc server</code></pre></div>
+<p>Lần thực thi thứ hai của chương trình client được thiết kế để cho thấy rằng khi một lời gọi <code class="inline-code">recvfrom()</code> chỉ định một độ dài (<code class="inline-code">BUF_SIZE</code>, được định nghĩa trong <a href="#page-22-0" class="doc-anchor-link">Liệt kê 57-5</a> với giá trị là 10) ngắn hơn kích thước thông điệp, thông điệp sẽ bị cắt bớt một cách âm thầm (silently truncated). Chúng ta có thể thấy việc cắt bớt này đã xảy ra, bởi vì server in ra một thông báo cho biết nó chỉ nhận được 10 byte, trong khi thông điệp do client gửi bao gồm 12 byte.</p>
+<h2 id="sec-574-quyền-của-unix-domain-socket-7">57.4 Quyền của UNIX Domain Socket</h2>
+<p>Quyền sở hữu và quyền truy cập của tệp socket xác định những tiến trình nào có thể giao tiếp với socket đó:</p>
+<ul class="md-list">
+<li>Để kết nối với một UNIX domain stream socket (socket luồng miền UNIX), quyền ghi (write permission) là bắt buộc đối với tệp socket.</li>
+<li>Để gửi một datagram đến một UNIX domain datagram socket (socket datagram miền UNIX), quyền ghi là bắt buộc đối với tệp socket.</li>
+</ul>
+<p>Ngoài ra, quyền thực thi (tìm kiếm - execute/search permission) là bắt buộc đối với từng thư mục trong đường dẫn (pathname) của socket.</p>
+<p>Theo mặc định, một socket được tạo (bởi hàm <code class="inline-code">bind()</code>) với tất cả các quyền được cấp cho chủ sở hữu (<code class="inline-code">owner</code> - user), nhóm (<code class="inline-code">group</code>) và người khác (<code class="inline-code">other</code>). Để thay đổi điều này, chúng ta có thể đặt một lời gọi <code class="inline-code">umask()</code> trước lời gọi <code class="inline-code">bind()</code> để vô hiệu hóa các quyền mà chúng ta không muốn cấp.</p>
+<p>Một số hệ thống bỏ qua các quyền trên tệp socket (SUSv3 cho phép điều này). Do đó, chúng ta không thể sử dụng quyền của tệp socket một cách có tính di động (portably) để kiểm soát quyền truy cập vào socket, mặc dù chúng ta có thể sử dụng quyền trên thư mục chứa nó cho mục đích này một cách di động.</p>
+<h2 id="sec-575-tạo-một-cặp-socket-đã-kết-nối-socketpair-8">57.5 Tạo một Cặp Socket Đã Kết Nối: socketpair()</h2>
+<p>Đôi khi, việc một tiến trình đơn lẻ tạo ra một cặp socket và kết nối chúng lại với nhau là rất hữu ích. Điều này có thể được thực hiện bằng cách sử dụng hai lời gọi <code class="inline-code">socket()</code>, một lời gọi <code class="inline-code">bind()</code>, và sau đó là các lời gọi <code class="inline-code">listen()</code>, <code class="inline-code">connect()</code>, và <code class="inline-code">accept()</code> (đối với socket luồng), hoặc một lời gọi <code class="inline-code">connect()</code> (đối với socket datagram). System call <code class="inline-code">socketpair()</code> cung cấp một cách viết tắt cho thao tác này.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-12', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-12"><span class="tok-preproc">## include &lt;sys/socket.h&gt;</span>
+<span class="tok-kw">int</span> socketpair(<span class="tok-kw">int</span> domain, <span class="tok-kw">int</span> type, <span class="tok-kw">int</span> protocol, <span class="tok-kw">int</span> sockfd[<span class="tok-num">2</span>]);
+                                             Trả về <span class="tok-num">0</span> khi thành công, hoặc –<span class="tok-num">1</span> khi lỗi</code></pre></div>
+<p>System call <code class="inline-code">socketpair()</code> này chỉ có thể được sử dụng trong miền UNIX (UNIX domain); nghĩa là, <code class="inline-code">domain</code> phải được chỉ định là <code class="inline-code">AF_UNIX</code>. (Hạn chế này áp dụng trên hầu hết các cài đặt và rất hợp lý, vì cặp socket được tạo trên một hệ thống host duy nhất). Kiểu socket (<code class="inline-code">type</code>) có thể được chỉ định là <code class="inline-code">SOCK_DGRAM</code> hoặc <code class="inline-code">SOCK_STREAM</code>. Đối số <code class="inline-code">protocol</code> phải được chỉ định là 0. Mảng <code class="inline-code">sockfd</code> trả về các file descriptor tham chiếu đến hai socket đã kết nối.</p>
+<p>Việc chỉ định <code class="inline-code">type</code> là <code class="inline-code">SOCK_STREAM</code> sẽ tạo ra một đường ống song hướng tương đương (còn được gọi là stream pipe - ống luồng). Mỗi socket có thể được sử dụng cho cả đọc và ghi, và các kênh dữ liệu riêng biệt chạy theo mỗi hướng giữa hai socket. (Trên các hệ thống có nguồn gốc từ BSD, <code class="inline-code">pipe()</code> được triển khai như một lời gọi đến <code class="inline-code">socketpair()</code>.)</p>
+<p>Thông thường, một cặp socket được sử dụng tương tự như một pipe. Sau lời gọi <code class="inline-code">socketpair()</code>, tiến trình sau đó tạo ra một tiến trình con thông qua <code class="inline-code">fork()</code>. Tiến trình con kế thừa các bản sao của các file descriptor của tiến trình cha, bao gồm các descriptor tham chiếu đến cặp socket. Do đó, tiến trình cha và con có thể sử dụng cặp socket này để thực hiện IPC (Inter-Process Communication - Giao tiếp giữa các tiến trình).</p>
+<p>Một điểm khác biệt giữa việc sử dụng <code class="inline-code">socketpair()</code> và việc tạo thủ công một cặp socket đã được kết nối là các socket này không được gán (bind) vào bất kỳ địa chỉ nào. Điều này có thể giúp chúng ta tránh được toàn bộ các lỗ hổng bảo mật (security vulnerabilities), vì các socket này không hiển thị đối với bất kỳ tiến trình (process) nào khác.</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Bắt đầu từ phiên bản kernel 2.6.27, Linux cung cấp một cách sử dụng thứ hai cho tham số kiểu (<code class="inline-code">type</code>), cho phép kết hợp hai cờ phi tiêu chuẩn bằng phép toán OR với kiểu socket. Cờ <code class="inline-code">SOCK_CLOEXEC</code> khiến nhân hệ điều hành (kernel) bật cờ close-on-exec (<code class="inline-code">FD_CLOEXEC</code>) cho hai file descriptor mới. Cờ này hữu ích vì những lý do tương tự như cờ <code class="inline-code">O_CLOEXEC</code> của hàm <code class="inline-code">open()</code> được mô tả ở Mục 4.3.1. Cờ <code class="inline-code">SOCK_NONBLOCK</code> khiến kernel thiết lập cờ <code class="inline-code">O_NONBLOCK</code> trên cả hai mô tả tệp mở (open file descriptions) cơ sở, nhờ đó các thao tác I/O trong tương lai trên socket sẽ chuyển sang chế độ không chặn (nonblocking). Điều này giúp tiết kiệm các lời gọi hàm <code class="inline-code">fcntl()</code> bổ sung để đạt được cùng một kết quả.</p></div></div>
+<h2 id="sec-576-không-gian-tên-socket-trừu-tượng-của-linux-the-linux-abstract-socket-namespace-9">57.6 Không gian tên Socket trừu tượng của Linux (The Linux Abstract Socket Namespace)</h2>
+<p>Cái gọi là không gian tên trừu tượng (abstract namespace) là một tính năng đặc thù của Linux cho phép chúng ta gán (bind) một UNIX domain socket với một tên mà tên đó không được tạo ra trong hệ thống tập tin (file system). Điều này mang lại một số lợi ích tiềm năng:</p>
+<ul class="md-list">
+<li>Chúng ta không cần phải lo lắng về khả năng xung đột với các tên đã tồn tại trong hệ thống tập tin.</li>
+<li>Không cần thiết phải hủy liên kết (unlink) đường dẫn socket khi chúng ta đã sử dụng xong socket đó. Tên trừu tượng sẽ tự động bị xóa khi socket bị đóng (closed).</li>
+<li>Chúng ta không cần tạo đường dẫn trên hệ thống tập tin cho socket. Điều này có thể hữu ích trong một môi trường <code class="inline-code">chroot</code>, hoặc nếu chúng ta không có quyền ghi (write access) vào hệ thống tập tin.</li>
+</ul>
+<p>Để tạo một liên kết trừu tượng (abstract binding), chúng ta chỉ định byte đầu tiên của trường <code class="inline-code">sun_path</code> là một byte null (<code class="inline-code">\0</code>). Điều này giúp phân biệt tên socket trừu tượng với các đường dẫn UNIX domain socket thông thường vốn bao gồm một chuỗi gồm một hoặc nhiều byte khác null và kết thúc bằng một byte null. Các byte còn lại của trường <code class="inline-code">sun_path</code> sau đó sẽ định nghĩa tên trừu tượng cho socket. Các byte này được thông dịch toàn bộ, thay vì dưới dạng một chuỗi kết thúc bằng null.</p>
+<p><a href="#page-27-0" class="doc-anchor-link">Liệt kê 57-8</a> minh họa việc tạo một liên kết socket trừu tượng.</p>
+<p><strong>Liệt kê 57-8:</strong> Tạo một liên kết socket trừu tượng</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-13', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-13">
+––––––––––––––––––––––––––––––––––––––––––––– from sockets/us_abstract_bind.c
+<span class="tok-kw">struct</span> sockaddr_un addr;
+memset(&amp;addr, <span class="tok-num">0</span>, <span class="tok-kw">sizeof</span>(<span class="tok-kw">struct</span> sockaddr_un)); <span class="tok-comment">/* Clear address structure */</span>
+addr.sun_family = AF_UNIX; <span class="tok-comment">/* UNIX domain address */</span>
+<span class="tok-comment">/* addr.sun_path[0] has already been set to 0 by memset() */</span>
+strncpy(&amp;addr.sun_path[<span class="tok-num">1</span>], "xyz", <span class="tok-kw">sizeof</span>(addr.sun_path) - <span class="tok-num">2</span>);
+<span class="tok-comment">/* Abstract name is "xyz" followed by null bytes */</span>
+sockfd = socket(AF_UNIX, SOCK_STREAM, <span class="tok-num">0</span>);
+<span class="tok-kw">if</span> (sockfd == -<span class="tok-num">1</span>)
+errExit("socket");
+<span class="tok-kw">if</span> (bind(sockfd, (<span class="tok-kw">struct</span> sockaddr *) &amp;addr,
+<span class="tok-kw">sizeof</span>(<span class="tok-kw">struct</span> sockaddr_un)) == -<span class="tok-num">1</span>)
+errExit("bind");
+––––––––––––––––––––––––––––––––––––––––––––– from sockets/us_abstract_bind.c
+</code></pre></div>
+<p>Việc sử dụng một byte null ở đầu để phân biệt tên socket trừu tượng với tên socket thông thường có thể dẫn đến một hệ quả bất thường. Giả sử biến <code class="inline-code">name</code> tình cờ trỏ đến một chuỗi có độ dài bằng không và chúng ta cố gắng gán (bind) một UNIX domain socket vào một <code class="inline-code">sun_path</code> được khởi tạo như sau:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-14', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-14">
+strncpy(addr.sun_path, name, <span class="tok-kw">sizeof</span>(addr.sun_path) - <span class="tok-num">1</span>);
+</code></pre></div>
+<p>Trên Linux, chúng ta sẽ vô tình tạo ra một liên kết socket trừu tượng. Tuy nhiên, một chuỗi mã nguồn như vậy có thể là không có chủ ý (tức là một lỗi - bug). Trên các hệ triển khai UNIX khác, lời gọi <code class="inline-code">bind()</code> tiếp theo sẽ thất bại.</p>
+<h2 id="sec-577-tổng-kết-10">57.7 Tổng kết</h2>
+<p>UNIX domain socket cho phép giao tiếp giữa các ứng dụng trên cùng một máy chủ (host). Miền UNIX (UNIX domain) hỗ trợ cả socket dạng luồng (stream socket) và socket dạng datagram (datagram socket).</p>
+<p>Một UNIX domain socket được nhận diện bằng một đường dẫn trong hệ thống tập tin. Quyền truy cập tệp (file permissions) có thể được sử dụng để kiểm soát quyền truy cập vào UNIX domain socket.</p>
+<p>System Call <code class="inline-code">socketpair()</code> tạo ra một cặp UNIX domain socket đã được kết nối với nhau. Điều này giúp tránh được nhu cầu thực hiện nhiều system call để tạo, gán (bind) và kết nối (connect) các socket. Một cặp socket thông thường được sử dụng tương tự như một pipe (đường ống): một tiến trình tạo ra cặp socket và sau đó gọi <code class="inline-code">fork</code> để tạo ra một tiến trình con kế thừa các descriptor tham chiếu đến các socket đó. Hai tiến trình sau đó có thể giao tiếp thông qua cặp socket này.</p>
+<p>Không gian tên socket trừu tượng đặc thù của Linux cho phép chúng ta gán (bind) một UNIX domain socket với một tên không xuất hiện trong hệ thống tập tin.</p>
+<h2 id="sec-thông-tin-thêm-11">Thông tin thêm</h2>
+<p>Tham khảo các nguồn thông tin bổ sung được liệt kê tại Mục <a href="#page-86-0" class="doc-anchor-link">59.15.</a></p>
+<h2 id="sec-578-bài-tập-12">57.8 Bài tập</h2>
+<ul class="md-list">
+<li><strong>57-1.</strong> Trong Mục <a href="#page-22-1" class="doc-anchor-link">57.3,</a> chúng ta đã lưu ý rằng các socket miền UNIX kiểu datagram (UNIX domain datagram socket) là đáng tin cậy. Hãy viết các chương trình để minh họa rằng nếu một tiến trình gửi (sender) truyền các datagram đến một UNIX domain datagram socket nhanh hơn tốc độ đọc của tiến trình nhận (receiver), thì tiến trình gửi cuối cùng sẽ bị chặn (block), và tiếp tục bị chặn cho đến khi tiến trình nhận đọc bớt một số datagram đang chờ xử lý (pending datagram).</li>
+<li><strong>57-2.</strong> Viết lại các chương trình trong <a href="#page-19-0" class="doc-anchor-link">Liệt kê 57-3</a> (<code class="inline-code">us_xfr_sv.c</code>) và <a href="#page-20-0" class="doc-anchor-link">Liệt kê 57-4</a> (<code class="inline-code">us_xfr_cl.c</code>) để sử dụng không gian tên socket trừu tượng (abstract socket namespace) đặc thù của Linux (Mục <a href="#page-26-0" class="doc-anchor-link">57.6</a>).</li>
+<li><strong>57-3.</strong> Triển khai lại máy chủ (server) và máy khách (client) cấp phát số thứ tự (sequence-number) của Mục 44.8 bằng cách sử dụng các socket miền UNIX kiểu dòng dữ liệu (UNIX domain stream socket).</li>
+<li><strong>57-4.</strong> Giả sử rằng chúng ta tạo ra hai UNIX domain datagram socket được bind (liên kết) với các đường dẫn <code class="inline-code">/somepath/a</code> và <code class="inline-code">/somepath/b</code>, và chúng ta kết nối (connect) socket <code class="inline-code">/somepath/a</code> tới <code class="inline-code">/somepath/b</code>. Điều gì sẽ xảy ra nếu chúng ta tạo một datagram socket thứ ba và cố gắng gửi (<code class="inline-code">sendto()</code>) một datagram thông qua socket đó đến <code class="inline-code">/somepath/a</code>? Hãy viết một chương trình để tìm ra câu trả lời. Nếu bạn có quyền truy cập vào các hệ thống UNIX khác, hãy kiểm thử chương trình trên các hệ thống đó để xem câu trả lời có khác biệt hay không.</li>
+</ul>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

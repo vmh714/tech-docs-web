@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BÀI 3: PHẠM VI BIẾN, TOÁN TỬ VÀ LUỒNG ĐIỀU KHIỂN</title>
+    <meta name="doc-title" content="BÀI 3: PHẠM VI BIẾN, TOÁN TỬ VÀ LUỒNG ĐIỀU KHIỂN">
+    <meta name="doc-tag" content="C++ Slide">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">C++ Slide</span>
+                <span class="doc-read-time">⏱️ ~11 phút đọc (1,951 từ)</span>
+            </div>
+            <h1 class="doc-main-title">BÀI 3: PHẠM VI BIẾN, TOÁN TỬ VÀ LUỒNG ĐIỀU KHIỂN</h1>
+        </header>
+        <article class="doc-body">
+<p>Dưới đây là toàn bộ nội dung slide bài giảng đã được chuyển đổi và biên soạn lại sang định dạng <strong>Markdown</strong> bằng tiếng Việt một cách chuẩn xác, rành mạch và mang tính sư phạm cao.</p>
+<hr>
+<h1 id="sec-bài-3-phạm-vi-biến-toán-tử-và-luồng-điều-khiển-1">BÀI 3: PHẠM VI BIẾN, TOÁN TỬ VÀ LUỒNG ĐIỀU KHIỂN</h1>
+<hr>
+<h2 id="sec-1-phạm-vi-của-biến-scope-of-variables-2">1. Phạm vi của biến (Scope of Variables)</h2>
+<h3 id="sec-khái-niệm-chung-3">Khái niệm chung</h3>
+<p>Nhìn chung, <strong>phạm vi (scope)</strong> được định nghĩa là vùng giới hạn mà một thực thể có thể hoạt động hoặc được truy cập.</p>
+<p>Trong lập trình, <strong>phạm vi của biến</strong> là phạm vi mã nguồn chương trình mà tại đó biến có thể được truy cập, khai báo hoặc thao tác. Có hai loại phạm vi biến chính:</p>
+<ol class="md-ol">
+<li><strong>Biến cục bộ (Local Variables)</strong></li>
+<li><strong>Biến toàn cục (Global Variables)</strong></li>
+</ol>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-1"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-kw">using</span> <span class="tok-kw">namespace</span> std;
+
+<span class="tok-comment">// Biến toàn cục (Global variable)</span>
+<span class="tok-kw">int</span> num = <span class="tok-num">100</span>;
+
+<span class="tok-kw">int</span> main() 
+{
+    <span class="tok-comment">// Biến cục bộ (Local variable) - trùng tên với biến toàn cục</span>
+    <span class="tok-kw">int</span> num = <span class="tok-num">1</span>;
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<hr>
+<h2 id="sec-2-biến-cục-bộ-local-variables-4">2. Biến cục bộ (Local Variables)</h2>
+<h3 id="sec-đặc-điểm-5">Đặc điểm</h3>
+<ul class="md-list">
+<li>Các biến được định nghĩa bên trong một hàm hoặc một khối lệnh (<code class="inline-code">block</code>) được gọi là <strong>biến cục bộ</strong> của hàm/khối lệnh đó.</li>
+<li>Một khối lệnh được giới hạn bởi cặp dấu ngoặc nhọn <code class="inline-code">{</code> và <code class="inline-code">}</code>.</li>
+<li><strong>Thời gian tồn tại:</strong> Biến cục bộ không tồn tại bên ngoài khối lệnh mà nó được khai báo. Chúng không thể bị truy cập hay sử dụng ngoài khối lệnh đó và sẽ bị <strong>hủy bỏ (destroyed)</strong> khi chương trình thoát khỏi khối lệnh.</li>
+<li><strong>Khai báo:</strong> Được khai báo bên trong khối lệnh.</li>
+</ul>
+<h3 id="sec-ví-dụ-về-biến-cục-bộ-6">Ví dụ về biến cục bộ</h3>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-2"><span class="tok-comment">// Chương trình C++ minh họa cách sử dụng biến cục bộ</span>
+<span class="tok-preproc">#include &lt;iostream&gt; </span>
+<span class="tok-kw">using</span> <span class="tok-kw">namespace</span> std; 
+
+<span class="tok-kw">void</span> func() 
+{
+    <span class="tok-comment">// Biến này là cục bộ đối với hàm func()</span>
+    <span class="tok-comment">// Không thể truy cập từ bên ngoài hàm này </span>
+    <span class="tok-kw">int</span> age = <span class="tok-num">18</span>;
+} 
+
+<span class="tok-kw">int</span> main() 
+{ 
+    cout &lt;&lt; "Age is: " &lt;&lt; age; <span class="tok-comment">// LỖI biên dịch!</span>
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>; 
+}</code></pre></div>
+<p><strong>Kết quả (Output):</strong></p>
+<blockquote class="md-quote"><strong>Error:</strong> <code class="inline-code">&#x27;age&#x27; was not declared in this scope</code></blockquote>
+<p><strong>Giải thích:</strong> Chương trình báo lỗi vì biến <code class="inline-code">age</code> được khai báo bên trong hàm <code class="inline-code">func()</code>, nên nó là biến cục bộ của <code class="inline-code">func()</code> và không thể nhìn thấy (visible) ở phần chương trình bên ngoài hàm này.</p>
+<hr>
+<h2 id="sec-3-biến-toàn-cục-global-variables-7">3. Biến toàn cục (Global Variables)</h2>
+<h3 id="sec-đặc-điểm-8">Đặc điểm</h3>
+<ul class="md-list">
+<li>Đúng như tên gọi, <strong>biến toàn cục</strong> có thể được truy cập từ bất kỳ đâu trong chương trình.</li>
+<li>Tồn tại trong suốt <strong>vòng đời (lifetime)</strong> của chương trình.</li>
+<li>Được khai báo ở đầu chương trình, bên ngoài tất cả các hàm hoặc khối lệnh.</li>
+</ul>
+<h3 id="sec-ví-dụ-về-biến-toàn-cục-9">Ví dụ về biến toàn cục</h3>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-3"><span class="tok-preproc">#include &lt;iostream&gt; </span>
+<span class="tok-kw">using</span> <span class="tok-kw">namespace</span> std; 
+
+<span class="tok-comment">// Biến toàn cục</span>
+<span class="tok-kw">int</span> global = <span class="tok-num">5</span>; 
+
+<span class="tok-comment">// Hàm truy cập biến toàn cục</span>
+<span class="tok-kw">void</span> display() 
+{ 
+    cout &lt;&lt; global &lt;&lt; endl; 
+} 
+
+<span class="tok-kw">int</span> main() 
+{ 
+    display(); 
+    
+    <span class="tok-comment">// Thay đổi giá trị biến toàn cục từ hàm main</span>
+    global = <span class="tok-num">10</span>; 
+    display(); 
+
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<p><strong>Kết quả (Output):</strong></p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-4', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-4">5
+10</code></pre></div>
+<hr>
+<h2 id="sec-4-phân-biệt-biến-toàn-cục-và-biến-cục-bộ-trùng-tên-10">4. Phân biệt Biến toàn cục và Biến cục bộ trùng tên</h2>
+<p><strong>Câu hỏi:</strong> Làm thế nào để truy cập biến toàn cục khi có một biến cục bộ trùng tên với nó trong cùng một phạm vi?</p>
+<p><strong>Giải pháp:</strong> Sử dụng <strong>toán tử phạm vi (Scope Resolution Operator)</strong> <code class="inline-code">::</code>.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-5', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-5"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-kw">using</span> <span class="tok-kw">namespace</span> std; 
+
+<span class="tok-comment">// Biến toàn cục x</span>
+<span class="tok-kw">int</span> x = <span class="tok-num">0</span>;
+
+<span class="tok-kw">int</span> main() 
+{ 
+    <span class="tok-comment">// Biến cục bộ x (che khuất biến global x)</span>
+    <span class="tok-kw">int</span> x = <span class="tok-num">10</span>;
+    
+    cout &lt;&lt; "Gia tri cua x toan cuc: " &lt;&lt; ::x; <span class="tok-comment">// Dùng ::x để gọi x toàn cục</span>
+    cout &lt;&lt; "\nGia tri cua x cuc bo: " &lt;&lt; x;
+    
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>; 
+}</code></pre></div>
+<p><strong>Kết quả (Output):</strong></p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-6', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-6">Gia tri cua x toan cuc: 0
+Gia tri cua x cuc bo: 10</code></pre></div>
+<hr>
+<h2 id="sec-5-từ-khóa-extern-cho-biến-toàn-cục-11">5. Từ khóa <code class="inline-code">extern</code> cho Biến toàn cục</h2>
+<ul class="md-list">
+<li>Khi dự án của bạn có nhiều module (chia mã nguồn thành nhiều file <code class="inline-code">.h</code> và <code class="inline-code">.cpp</code>) và bạn muốn sử dụng một biến toàn cục được định nghĩa ở một file khác, bạn cần sử dụng từ khóa <strong><code class="inline-code">extern</code></strong>.</li>
+<li>Từ khóa <code class="inline-code">extern</code> báo cho bộ biên dịch biết rằng biến đã được khai báo/định nghĩa ở một nơi khác.</li>
+</ul>
+<hr>
+<h2 id="sec-6-biến-tĩnh-static-variables-12">6. Biến tĩnh (Static Variables)</h2>
+<ul class="md-list">
+<li>Khi một biến được khai báo với từ khóa <code class="inline-code">static</code>, bộ nhớ dành cho nó sẽ được cấp phát trong <strong>suốt thời gian tồn tại của chương trình</strong>.</li>
+<li>Ngay cả khi hàm chứa biến <code class="inline-code">static</code> được gọi nhiều lần, bộ nhớ cho biến tĩnh chỉ được cấp phát <strong>duy nhất một lần</strong>, và giá trị của biến từ lần gọi trước sẽ được giữ nguyên cho lần gọi tiếp theo.</li>
+</ul>
+<hr>
+<h2 id="sec-7-không-gian-tên-namespace-13">7. Không gian tên (Namespace)</h2>
+<h3 id="sec-khái-niệm-14">Khái niệm</h3>
+<ul class="md-list">
+<li><strong>Định nghĩa:</strong> <code class="inline-code">Namespace</code> cho phép nhóm các thực thể được đặt tên (biến, hàm, lớp...) lại với nhau để tránh xung đột tên ở phạm vi toàn cục. Giúp tổ chức các thành phần của chương trình thành các phạm vi logic riêng biệt.</li>
+<li><strong>Cú pháp:</strong></li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-7', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-7">  <span class="tok-kw">namespace</span> MyNamespace {
+      <span class="tok-kw">int</span> value = <span class="tok-num">100</span>;
+      <span class="tok-kw">void</span> func() { <span class="tok-comment">/* ... */</span> }
+  }</code></pre></div>
+<h3 id="sec-các-quy-tắc-về-namespace-15">Các quy tắc về Namespace</h3>
+<ol class="md-ol">
+<li>Khai báo <code class="inline-code">namespace</code> chỉ xuất hiện ở <strong>phạm vi toàn cục</strong>.</li>
+<li>Các <code class="inline-code">namespace</code> có thể lồng vào nhau.</li>
+<li>Khai báo <code class="inline-code">namespace</code> không có các chỉ định truy cập (<code class="inline-code">public</code> hay <code class="inline-code">private</code>).</li>
+<li>Không cần dấu chấm phẩy <code class="inline-code">;</code> sau ngoặc đóng <code class="inline-code">}</code> của định nghĩa <code class="inline-code">namespace</code>.</li>
+<li>Có thể chia nhỏ định nghĩa của một <code class="inline-code">namespace</code> trên nhiều file/đoạn mã khác nhau.</li>
+</ol>
+<h3 id="sec-truy-cập-thành-viên-của-namespace-16">Truy cập thành viên của Namespace</h3>
+<ul class="md-list">
+<li>Sử dụng toán tử phạm vi: <code class="inline-code">MyNamespace::value</code></li>
+<li>Hoặc từ khóa <code class="inline-code">using</code>: <code class="inline-code">using namespace MyNamespace;</code></li>
+</ul>
+<hr>
+<h2 id="sec-8-toán-tử-trong-c-operators-17">8. Toán tử trong C++ (Operators)</h2>
+<p>C++ chia các toán tử thành các nhóm chính sau:</p>
+<h3 id="sec-a-toán-tử-số-học-arithmetic-operators-18">a. Toán tử số học (Arithmetic Operators)</h3>
+<p>Dùng để thực hiện các phép toán cơ bản:</p>
+<ul class="md-list">
+<li><code class="inline-code">+</code> (Cộng), <code class="inline-code">-</code> (Trừ), <code class="inline-code">*</code> (Nhân), <code class="inline-code">/</code> (Chia), <code class="inline-code">%</code> (Chia lấy dư)</li>
+<li><code class="inline-code">++</code> (Tăng 1 đơn vị), <code class="inline-code">--</code> (Giảm 1 đơn vị)</li>
+</ul>
+<h3 id="sec-b-toán-tử-gán-assignment-operators-19">b. Toán tử gán (Assignment Operators)</h3>
+<p>Dùng để gán giá trị cho biến:</p>
+<ul class="md-list">
+<li><code class="inline-code">=</code> (Gán cơ bản)</li>
+<li><code class="inline-code">+=</code>, <code class="inline-code">-=</code>, <code class="inline-code">*=</code>, <code class="inline-code">/=</code>, <code class="inline-code">%=</code> (Gán kết hợp phép toán: <code class="inline-code">x += 5</code> tương đương <code class="inline-code">x = x + 5</code>)</li>
+</ul>
+<h3 id="sec-c-toán-tử-so-sánh-comparison-operators-20">c. Toán tử so sánh (Comparison Operators)</h3>
+<p>Dùng để so sánh hai giá trị. Kết quả trả về là <code class="inline-code">true</code> (1) hoặc <code class="inline-code">false</code> (0):</p>
+<ul class="md-list">
+<li><code class="inline-code">==</code> (Bằng), <code class="inline-code">!=</code> (Khác)</li>
+<li><code class="inline-code">&gt;</code> (Lớn hơn), <code class="inline-code">&lt;</code> (Nhỏ hơn)</li>
+<li><code class="inline-code">&gt;=</code> (Lớn hơn hoặc bằng), <code class="inline-code">&lt;=</code> (Nhỏ hơn hoặc bằng)</li>
+</ul>
+<h3 id="sec-d-toán-tử-logic-logical-operators-21">d. Toán tử Logic (Logical Operators)</h3>
+<p>Dùng để kết hợp các mệnh đề logic:</p>
+<ul class="md-list">
+<li><code class="inline-code">&amp;&amp;</code> (AND - VÀ): Trả về <code class="inline-code">true</code> nếu cả hai vế đều true.</li>
+<li><code class="inline-code">||</code> (OR - HOẶC): Trả về <code class="inline-code">true</code> nếu có ít nhất một vế true.</li>
+<li><code class="inline-code">!</code> (NOT - PHỦ ĐỊNH): Đảo ngược trạng thái logic.</li>
+</ul>
+<blockquote class="md-quote"><strong>Lưu ý (Đánh giá ngắn mạch - Short-circuit evaluation):</strong></blockquote>
+<blockquote class="md-quote">* Đối với toán tử <code class="inline-code">&amp;&amp;</code>, nếu mệnh đề đầu tiên là <code class="inline-code">false</code>, C++ sẽ trả về <code class="inline-code">false</code> ngay lập tức mà không cần kiểm tra các mệnh đề sau.</blockquote>
+<blockquote class="md-quote">* Đối với toán tử <code class="inline-code">||</code>, nếu mệnh đề đầu tiên là <code class="inline-code">true</code>, C++ sẽ trả về <code class="inline-code">true</code> ngay lập tức mà không cần kiểm tra các mệnh đề sau.</blockquote>
+<h3 id="sec-e-toán-tử-bitwise-thao-tác-trên-bit-22">e. Toán tử Bitwise (Thao tác trên Bit)</h3>
+<p>Thực hiện các thao tác trên từng bit của số nguyên:</p>
+<ul class="md-list">
+<li><code class="inline-code">&amp;</code> (Bitwise AND), <code class="inline-code">|</code> (Bitwise OR), <code class="inline-code">^</code> (Bitwise XOR), <code class="inline-code">~</code> (Bitwise NOT)</li>
+<li><code class="inline-code">&lt;&lt;</code> (Dịch trái), <code class="inline-code">&gt;&gt;</code> (Dịch phải)</li>
+</ul>
+<h3 id="sec-f-các-toán-tử-khác-23">f. Các toán tử khác</h3>
+<ul class="md-list">
+<li><code class="inline-code">sizeof</code>: Trả về kích thước (số byte) của kiểu dữ liệu hoặc biến.</li>
+<li><strong>Toán tử ba ngôi (Conditional Ternary Operator):</strong> <code class="inline-code">Điều_kiện ? Giá_trị_1 : Giá_trị_2</code></li>
+<li><strong>Toán tử phẩy (Comma Operator):</strong> <code class="inline-code">,</code> cho phép thực hiện chuỗi các biểu thức.</li>
+<li><strong>Toán tử truy cập thành viên:</strong> Toán tử dấu chấm <code class="inline-code">.</code> và toán tử con trỏ <code class="inline-code"> ➔ </code>.</li>
+</ul>
+<hr>
+<h2 id="sec-9-độ-ưu-tiên-của-toán-tử-operator-precedence-24">9. Độ ưu tiên của Toán tử (Operator Precedence)</h2>
+<h3 id="sec-vấn-đề-25">Vấn đề</h3>
+<p>Một biểu thức phức tạp có thể chứa nhiều toán tử và nhiều toán hạng. Khi đó, bộ biên dịch cần xác định toán tử nào được thực hiện trước.</p>
+<h3 id="sec-quy-tắc-26">Quy tắc</h3>
+<ol class="md-ol">
+<li><strong>Độ ưu tiên (Precedence):</strong> C++ quy định thứ tự ưu tiên cho tất cả toán tử. Các toán tử có độ ưu tiên cao hơn sẽ được tính toán trước.</li>
+<li><strong>Tính kết hợp (Associativity):</strong> Cho bộ biên dịch biết thứ tự thực hiện biểu thức từ <strong>Trái sang Phải</strong> hay từ <strong>Phải sang Trái</strong> khi gặp các toán tử có <em>cùng độ ưu tiên</em>.</li>
+</ol>
+<hr>
+<h2 id="sec-10-luồng-điều-khiển-cấu-trúc-rẽ-nhánh-conditional-statements-27">10. Luồng điều khiển: Cấu trúc Rẽ nhánh (Conditional Statements)</h2>
+<h3 id="sec-a-câu-lệnh-if-28">a. Câu lệnh <code class="inline-code">if</code></h3>
+<p>Thực thi khối lệnh nếu điều kiện đúng.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-8', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-8"><span class="tok-kw">if</span> (dieu_kien) {
+    <span class="tok-comment">// Khối lệnh thực thi nếu điều kiện đúng</span>
+}</code></pre></div>
+<h3 id="sec-b-câu-lệnh-ifelse-29">b. Câu lệnh <code class="inline-code">if...else</code></h3>
+<p>Thực thi khối lệnh 1 nếu điều kiện đúng, ngược lại thực thi khối lệnh 2.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-9', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-9"><span class="tok-kw">if</span> (dieu_kien) {
+    <span class="tok-comment">// Khối lệnh 1 (nếu true)</span>
+} <span class="tok-kw">else</span> {
+    <span class="tok-comment">// Khối lệnh 2 (nếu false)</span>
+}</code></pre></div>
+<h3 id="sec-c-thang-câu-lệnh-ifelse-ifelse-30">c. Thang câu lệnh <code class="inline-code">if...else if...else</code></h3>
+<p>Kiểm tra nhiều điều kiện theo thứ tự từ trên xuống dưới.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-10', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-10"><span class="tok-kw">if</span> (dieu_kien_1) {
+    <span class="tok-comment">// ...</span>
+} <span class="tok-kw">else</span> <span class="tok-kw">if</span> (dieu_kien_2) {
+    <span class="tok-comment">// ...</span>
+} <span class="tok-kw">else</span> {
+    <span class="tok-comment">// Trường hợp còn lại</span>
+}</code></pre></div>
+<h3 id="sec-d-câu-lệnh-ifelse-lồng-nhau-nested-ifelse-31">d. Câu lệnh <code class="inline-code">if...else</code> lồng nhau (Nested if...else)</h3>
+<p>Đặt câu lệnh <code class="inline-code">if...else</code> bên trong một câu lệnh <code class="inline-code">if...else</code> khác.</p>
+<hr>
+<h2 id="sec-11-câu-lệnh-switchcase-32">11. Câu lệnh <code class="inline-code">switch...case</code></h2>
+<h3 id="sec-cú-pháp-33">Cú pháp</h3>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-11', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-11"><span class="tok-kw">switch</span> (bieu_thuc) {
+    <span class="tok-kw">case</span> giatri1:
+        <span class="tok-comment">// Đoạn mã 1</span>
+        <span class="tok-kw">break</span>;
+    <span class="tok-kw">case</span> giatri2:
+        <span class="tok-comment">// Đoạn mã 2</span>
+        <span class="tok-kw">break</span>;
+    <span class="tok-kw">default</span>:
+        <span class="tok-comment">// Đoạn mã mặc định</span>
+}</code></pre></div>
+<h3 id="sec-các-quy-tắc-quan-trọng-34">Các quy tắc quan trọng:</h3>
+<ul class="md-list">
+<li>Biểu thức trong <code class="inline-code">switch</code> <strong>phải trả về giá trị kiểu số nguyên</strong> (<code class="inline-code">int</code>, <code class="inline-code">char</code>, <code class="inline-code">enum</code>).</li>
+<li>Các giá trị tại nhãn <code class="inline-code">case</code> phải là duy nhất (không trùng lặp) và kết thúc bằng dấu hai chấm <code class="inline-code">:</code>.</li>
+<li><strong>Từ khóa <code class="inline-code">break</code>:</strong> Dùng để thoát khỏi khối <code class="inline-code">switch</code>. Nếu không có <code class="inline-code">break</code>, chương trình sẽ tiếp tục thực thi các khối <code class="inline-code">case</code> phía dưới cho đến khi gặp <code class="inline-code">break</code> hoặc hết khối <code class="inline-code">switch</code> (hiện tượng <em>fall-through</em>).</li>
+<li>Khối <code class="inline-code">default</code> được thực thi khi không có <code class="inline-code">case</code> nào khớp với biểu thức. Khối này không bắt buộc phải có.</li>
+</ul>
+<hr>
+<h2 id="sec-12-luồng-điều-khiển-vòng-lặp-loops-35">12. Luồng điều khiển: Vòng lặp (Loops)</h2>
+<h3 id="sec-a-vòng-lặp-for-36">a. Vòng lặp <code class="inline-code">for</code></h3>
+<p>Thường dùng khi đã biết trước số lần lặp.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-12', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-12"><span class="tok-kw">for</span> (khoi_tao; dieu_kien; cap_nhat) {
+    <span class="tok-comment">// Khối lệnh lặp</span>
+}</code></pre></div>
+<blockquote class="md-quote"><strong>Lưu ý:</strong> Vòng lặp <code class="inline-code">for</code> chứa đúng 2 dấu chấm phẩy <code class="inline-code">;</code>. Có thể chứa nhiều biến khởi tạo hoặc cập nhật (ngăn cách bằng dấu phẩy <code class="inline-code">,</code>), nhưng chỉ có duy nhất <strong>1 điều kiện</strong>.</blockquote>
+<h3 id="sec-b-vòng-lặp-while-37">b. Vòng lặp <code class="inline-code">while</code></h3>
+<p>Kiểm tra điều kiện <strong>trước</strong> khi thực hiện khối lệnh. Lặp lại khi điều kiện còn <code class="inline-code">true</code>.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-13', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-13"><span class="tok-kw">while</span> (dieu_kien) {
+    <span class="tok-comment">// Khối lệnh lặp</span>
+}</code></pre></div>
+<h3 id="sec-c-vòng-lặp-dowhile-38">c. Vòng lặp <code class="inline-code">do...while</code></h3>
+<p>Thực hiện khối lệnh <strong>trước</strong>, sau đó mới kiểm tra điều kiện. Khối lệnh luôn được chạy <strong>ít nhất 1 lần</strong>.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-14', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-14"><span class="tok-kw">do</span> {
+    <span class="tok-comment">// Khối lệnh lặp</span>
+} <span class="tok-kw">while</span> (dieu_kien);</code></pre></div>
+<hr>
+<h2 id="sec-13-câu-lệnh-điều-khiển-vòng-lặp-break-và-continue-39">13. Câu lệnh Điều khiển Vòng lặp: <code class="inline-code">break</code> và <code class="inline-code">continue</code></h2>
+<ul class="md-list">
+<li><strong><code class="inline-code">break</code>:</strong> Lập tức <strong>thoát hẳn</strong> khỏi vòng lặp (hoặc khối <code class="inline-code">switch</code>) hiện tại.</li>
+<li><strong><code class="inline-code">continue</code>:</strong> Bỏ qua các câu lệnh còn lại trong lượt lặp hiện tại và <strong>chuyển ngay sang lần lặp tiếp theo</strong>.</li>
+</ul>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

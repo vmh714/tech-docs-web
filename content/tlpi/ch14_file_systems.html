@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chương 14: Hệ thống tập tin (File Systems)</title>
+    <meta name="doc-title" content="Chương 14: Hệ thống tập tin (File Systems)">
+    <meta name="doc-tag" content="TLPI">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">TLPI</span>
+                <span class="doc-read-time">⏱️ ~88 phút đọc (15,698 từ)</span>
+            </div>
+            <h1 class="doc-main-title">Chương 14: Hệ thống tập tin (File Systems)</h1>
+        </header>
+        <article class="doc-body">
+<h1 id="sec-chương-14-hệ-thống-tập-tin-file-systems-1">Chương 14: Hệ thống tập tin (File Systems)</h1>
+<p>Trong các Chương 4, 5 và <a href="#page-0-0" class="doc-anchor-link">13</a>, chúng ta đã tìm hiểu về hoạt động I/O của tập tin (file I/O), với trọng tâm đặc biệt là các tập tin thông thường (tức là tập tin trên đĩa). Trong chương này và các chương tiếp theo, chúng ta sẽ đi sâu vào chi tiết một loạt các chủ đề liên quan đến tập tin:</p>
+<ul class="md-list">
+<li>Chương này xem xét các hệ thống tập tin (file systems).</li>
+<li>Chương <a href="#page-46-0" class="doc-anchor-link">15</a> mô tả các thuộc tính khác nhau được liên kết với một tập tin, bao gồm dấu thời gian (timestamps), quyền sở hữu (ownership) và quyền hạn (permissions).</li>
+<li>Các Chương 16 và 17 xem xét hai tính năng mới của Linux 2.6: thuộc tính mở rộng (extended attributes) và danh sách điều khiển truy cập (access control lists - ACLs). Thuộc tính mở rộng là một phương pháp liên kết siêu dữ liệu (metadata) tùy ý với một tập tin. ACL là phần mở rộng của mô hình quyền tập tin UNIX truyền thống.</li>
+<li>Chương 18 xem xét các thư mục (directories) và liên kết (links).</li>
+</ul>
+<p>Phần lớn nội dung của chương này liên quan đến hệ thống tập tin, vốn là các tập hợp có tổ chức của các tập tin và thư mục. Chúng ta sẽ giải thích hàng loạt khái niệm về hệ thống tập tin, đôi khi sử dụng hệ thống tập tin ext2 truyền thống của Linux làm ví dụ cụ thể. Chúng ta cũng mô tả ngắn gọn một số hệ thống tập tin có cơ chế ghi nhật ký (journaling file systems) hiện có trên Linux.</p>
+<p>Chúng ta kết thúc chương bằng phần thảo luận về các system call (system calls) được sử dụng để gắn kết (mount) và gỡ gắn kết (unmount) một hệ thống tập tin, cùng với các hàm thư viện (library functions) dùng để lấy thông tin về các hệ thống tập tin đã được mount.</p>
+<h2 id="sec-141-các-tập-tin-đặc-biệt-của-thiết-bị-thiết-bị-2">14.1 Các Tập Tin Đặc Biệt Của Thiết Bị (Thiết Bị)</h2>
+<p>Chương này đề cập thường xuyên đến các thiết bị đĩa (disk devices), vì vậy chúng ta bắt đầu với một tổng quan ngắn gọn về khái niệm tập tin thiết bị (device file).</p>
+<p>Một tập tin đặc biệt của thiết bị (device special file) tương ứng với một thiết bị trên hệ thống. Bên trong kernel (Kernel Space), mỗi loại thiết bị có một device driver (device driver) tương ứng, xử lý tất cả các yêu cầu I/O cho thiết bị đó. Device driver là một đơn vị mã nguồn kernel thực hiện một tập hợp các thao tác (thông thường) tương ứng với các hành động đầu vào và đầu ra trên một phần cứng đi kèm. API do các device driver cung cấp là cố định và bao gồm các thao tác tương ứng với các system call open(), close(), read(), write(), mmap(), và ioctl(). Việc mỗi device driver cung cấp một giao diện nhất quán, che giấu sự khác biệt trong hoạt động của từng thiết bị riêng lẻ, cho phép tính phổ quát của I/O (Mục 4.2).</p>
+<p>Một số thiết bị là thiết bị vật lý thực tế, chẳng hạn như chuột, đĩa và ổ băng từ. Các thiết bị khác là thiết bị ảo (virtual), nghĩa là không có phần cứng tương ứng; thay vào đó, kernel cung cấp (thông qua device driver) một thiết bị trừu tượng với một API giống như thiết bị thật.</p>
+<p>Các thiết bị có thể được chia thành hai loại:</p>
+<ul class="md-list">
+<li>Thiết bị ký tự (Character devices) xử lý dữ liệu theo từng ký tự (character-by-character). Thiết bị đầu cuối (terminals) và bàn phím là những ví dụ về thiết bị ký tự.</li>
+<li>Thiết bị khối (Block devices) xử lý dữ liệu theo từng khối (block at a time). Kích thước của một khối phụ thuộc vào loại thiết bị, nhưng thường là một bội số của 512 byte. Ví dụ về thiết bị khối bao gồm đĩa và ổ băng từ.</li>
+</ul>
+<p>Các tập tin thiết bị xuất hiện trong hệ thống tập tin giống như các tập tin khác, thường nằm dưới thư mục /dev. Người dùng siêu quyền hạn (superuser) có thể tạo một tập tin thiết bị bằng cách sử dụng lệnh <code class="inline-code">mknod</code>, và tác vụ tương tự có thể được thực hiện trong một chương trình có đặc quyền (<code class="inline-code">CAP_MKNOD</code>) bằng cách sử dụng system call <code class="inline-code">mknod()</code>.</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Chúng ta không mô tả chi tiết system call <code class="inline-code">mknod()</code> (&quot;make file-system i-node&quot;) vì cách sử dụng của nó rất đơn giản, và mục đích duy nhất mà nó cần đến ngày nay là để tạo các tập tin thiết bị, vốn không phải là một yêu cầu ứng dụng phổ biến. Chúng ta cũng có thể sử dụng <code class="inline-code">mknod()</code> để tạo các FIFO (Mục 44.7), nhưng hàm <code class="inline-code">mkfifo()</code> được ưu tiên hơn cho tác vụ này. Về mặt lịch sử, một số bản cài đặt UNIX cũng sử dụng <code class="inline-code">mknod()</code> để tạo các thư mục, nhưng cách sử dụng này nay đã được thay thế bằng system call <code class="inline-code">mkdir()</code>. Tuy nhiên, một số bản cài đặt UNIX — nhưng không phải Linux — vẫn duy trì khả năng này trong <code class="inline-code">mknod()</code> để tương thích ngược. Xem trang hướng dẫn thủ công (manual page) <code class="inline-code">mknod(2)</code> để biết thêm chi tiết.</p></div></div>
+<p>Trong các phiên bản Linux trước đây, /dev chứa các mục (entries) cho tất cả các thiết bị có thể có trên hệ thống, ngay cả khi các thiết bị đó không thực sự được kết nối với hệ thống. Điều này có nghĩa là /dev có thể chứa theo đúng nghĩa đen hàng nghìn mục không sử dụng, làm chậm tác vụ của các chương trình cần quét nội dung của thư mục đó, và làm cho việc sử dụng nội dung của thư mục như một phương tiện để khám phá những thiết bị nào thực sự có mặt trên hệ thống trở nên bất khả thi. Trong Linux 2.6, những vấn đề này được giải quyết bởi chương trình <code class="inline-code">udev</code>. Chương trình <code class="inline-code">udev</code> dựa vào hệ thống tập tin <code class="inline-code">sysfs</code>, xuất thông tin về các thiết bị và các đối tượng kernel khác vào user space (User Space) thông qua một hệ thống tập tin giả (pseudo-file system) được mount dưới /sys.</p>
+<p>[Kroah-Hartman, 2003] cung cấp một cái nhìn tổng quan về <code class="inline-code">udev</code> và phác thảo các lý do tại sao nó được coi là vượt trội hơn <code class="inline-code">devfs</code>, giải pháp của Linux 2.4 cho cùng các vấn đề trên. Thông tin về hệ thống tập tin <code class="inline-code">sysfs</code> có thể được tìm thấy trong tập tin mã nguồn kernel Linux 2.6 <code class="inline-code">Documentation/filesystems/sysfs.txt</code> và trong [Mochel, 2005].</p>
+<h3 id="sec-device-ids-3">Device IDs</h3>
+<p>Mỗi tệp thiết bị (device file) có một số định danh chính (major ID number) và một số định danh phụ (minor ID number). Số major xác định lớp chung của thiết bị và được kernel sử dụng để tra cứu trình điều khiển (driver) phù hợp cho loại thiết bị này. Số minor định danh duy nhất một thiết bị cụ thể trong một lớp thiết bị chung.</p>
+<p>Các số major và minor của một tệp thiết bị được hiển thị bằng lệnh <code class="inline-code">ls –l</code>.</p>
+<p>Các số major và minor của một thiết bị được ghi lại trong i-node của tệp thiết bị đó. (Chúng ta sẽ mô tả i-node trong Mục <a href="#page-23-1" class="doc-anchor-link">14.4</a>.) Mỗi device driver đăng ký mối liên kết của nó với một số major device ID cụ thể, và mối liên kết này cung cấp kết nối giữa tệp đặc biệt của thiết bị (device special file) và device driver. Tên của tệp thiết bị không có ý nghĩa gì khi kernel tìm kiếm device driver.</p>
+<p>Trên Linux 2.4 và các phiên bản trước đó, tổng số lượng thiết bị trên hệ thống bị giới hạn bởi thực tế là các số major và minor ID của thiết bị đều được biểu diễn chỉ bằng 8 bit. Việc các major device ID được cố định và phân bổ tập trung (bởi Cơ quan Tên và Số được gán của Linux - Linux Assigned Names and Numbers Authority; xem http://www.lanana.org/) càng làm trầm trọng thêm giới hạn này. Linux 2.6 làm giảm bớt giới hạn này bằng cách sử dụng nhiều bit hơn để lưu trữ các số major và minor ID của thiết bị (lần lượt là 12 và 20 bit).</p>
+<h2 id="sec-142-đĩa-và-phân-vùng-disks-and-partitions-4">14.2 Đĩa và Phân vùng (Disks and Partitions)</h2>
+<p>Các tệp thông thường (regular files) và thư mục thường nằm trên các thiết bị đĩa cứng (hard disk devices). (Các tệp và thư mục cũng có thể tồn tại trên các thiết bị khác, chẳng hạn như ổ đĩa CD-ROM, thẻ nhớ flash và đĩa ảo, nhưng trong phần thảo luận hiện tại, chúng ta chủ yếu quan tâm đến các thiết bị đĩa cứng.) Trong các phần sau đây, chúng ta sẽ xem xét cách các đĩa được tổ chức và chia thành các phân vùng (partitions).</p>
+<h3 id="sec-ổ-đĩa-disk-drives-5">Ổ đĩa (Disk drives)</h3>
+<p>Ổ đĩa cứng (hard disk drive) là một thiết bị cơ học bao gồm một hoặc nhiều phiến đĩa (platters) quay với tốc độ cao (cỡ hàng nghìn vòng/phút). Thông tin được mã hóa từ tính trên bề mặt đĩa được truy xuất hoặc chỉnh sửa bởi các đầu đọc/ghi (read/write heads) di chuyển theo bán kính dọc theo đĩa. Về mặt vật lý, thông tin trên bề mặt đĩa nằm trên một tập hợp các vòng tròn đồng tâm gọi là các rãnh (tracks). Bản thân các rãnh được chia thành một số cung từ (sectors), mỗi cung từ bao gồm một chuỗi các khối vật lý (physical blocks). Các khối vật lý thường có kích thước 512 byte (hoặc một bội số nào đó của kích thước này) và đại diện cho đơn vị thông tin nhỏ nhất mà ổ đĩa có thể đọc hoặc ghi.</p>
+<p>Mặc dù các đĩa hiện đại hoạt động nhanh, việc đọc và ghi thông tin trên đĩa vẫn tốn một khoảng thời gian đáng kể. Đầu đĩa trước tiên phải di chuyển đến rãnh thích hợp (thời gian tìm kiếm - seek time), sau đó ổ đĩa phải đợi cho đến khi cung từ thích hợp quay đến dưới đầu đọc (độ trễ quay - rotational latency), và cuối cùng các khối được yêu cầu phải được truyền tải (thời gian truyền - transfer time). Tổng thời gian cần thiết để thực hiện một thao tác như vậy thường nằm trong khoảng mili-giây. Ngược lại, các CPU hiện đại có khả năng thực hiện hàng triệu lệnh trong khoảng thời gian này.</p>
+<h3 id="sec-phân-vùng-đĩa-disk-partitions-6">Phân vùng đĩa (Disk partitions)</h3>
+<p>Mỗi đĩa được chia thành một hoặc nhiều phân vùng (không chồng chéo lên nhau). Mỗi phân vùng được kernel xem như một thiết bị (device) riêng biệt nằm bên trong thư mục <code class="inline-code">/dev</code>.</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Quản trị viên hệ thống (system administrator) xác định số lượng, loại và kích thước các phân vùng trên một đĩa bằng cách sử dụng lệnh <code class="inline-code">fdisk</code>. Lệnh <code class="inline-code">fdisk -l</code> liệt kê tất cả các phân vùng trên một đĩa. Tệp <code class="inline-code">/proc/partitions</code> đặc trưng của Linux liệt kê số hiệu thiết bị chính và phụ (major and minor device numbers), kích thước và tên của từng phân vùng đĩa trên hệ thống.</p></div></div>
+<p>Một phân vùng đĩa có thể chứa bất kỳ loại thông tin nào, nhưng thường chứa một trong các thành phần sau:</p>
+<ul class="md-list">
+<li>một hệ thống tệp (file system) chứa các tệp thông thường (regular files) và thư mục, như được mô tả trong Mục <a href="#page-21-0" class="doc-anchor-link">14.3</a>;</li>
+<li>một vùng dữ liệu được truy cập như một thiết bị chế độ thô (raw-mode device), như được mô tả trong Mục <a href="#page-13-0" class="doc-anchor-link">13.6</a> (một số hệ quản trị cơ sở dữ liệu sử dụng kỹ thuật này); hoặc</li>
+<li>một vùng hoán đổi (swap area) được kernel sử dụng cho việc quản lý bộ nhớ (memory management).</li>
+</ul>
+<p>Một vùng hoán đổi được tạo bằng cách sử dụng lệnh <code class="inline-code">mkswap(8)</code>. Một tiến trình (process) có quyền đặc quyền (<code class="inline-code">CAP_SYS_ADMIN</code>) có thể sử dụng System Call <code class="inline-code">swapon()</code> để thông báo cho kernel biết rằng một phân vùng đĩa sẽ được sử dụng làm vùng hoán đổi. System Call <code class="inline-code">swapoff()</code> thực hiện chức năng ngược lại, yêu cầu kernel ngừng sử dụng phân vùng đĩa làm vùng hoán đổi.</p>
+<p>Các System Call này không được chuẩn hóa trong SUSv3, nhưng chúng tồn tại trên nhiều bản cài đặt UNIX khác nhau. Hãy tham khảo các trang manual <code class="inline-code">swapon(2)</code> và <code class="inline-code">swapon(8)</code> để biết thêm thông tin.</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Tệp <code class="inline-code">/proc/swaps</code> đặc trưng của Linux có thể được sử dụng để hiển thị thông tin về các vùng hoán đổi hiện đang được bật trên hệ thống. Thông tin này bao gồm kích thước của từng vùng hoán đổi và dung lượng của vùng đó đang được sử dụng.</p></div></div>
+<h2 id="sec-143-hệ-thống-tệp-file-systems-7">14.3 Hệ thống tệp (File Systems)</h2>
+<p>Hệ thống tệp (file system) là một tập hợp có tổ chức gồm các tệp thông thường và thư mục. Hệ thống tệp được tạo bằng cách sử dụng lệnh <code class="inline-code">mkfs</code>.</p>
+<p>Một trong những điểm mạnh của Linux là nó hỗ trợ rất nhiều loại hệ thống tệp khác nhau, bao gồm:</p>
+<ul class="md-list">
+<li>hệ thống tệp <code class="inline-code">ext2</code> truyền thống;</li>
+<li>các hệ thống tệp UNIX nguyên bản khác nhau như hệ thống tệp Minix, System V và BSD;</li>
+<li>các hệ thống tệp FAT, FAT32 và NTFS của Microsoft;</li>
+<li>hệ thống tệp CD-ROM ISO 9660;</li>
+<li>HFS của Apple Macintosh;</li>
+<li>hàng loạt hệ thống tệp mạng (network file systems), bao gồm NFS được sử dụng rộng rãi của Sun (thông tin về việc cài đặt NFS trên Linux có tại http://nfs.sourceforge.net/), SMB của IBM và Microsoft, NCP của Novell, và hệ thống tệp Coda được phát triển tại Đại học Carnegie Mellon; và</li>
+<li>hàng loạt hệ thống tệp nhật ký (journaling file systems), bao gồm <code class="inline-code">ext3</code>, <code class="inline-code">ext4</code>, <code class="inline-code">Reiserfs</code>, <code class="inline-code">JFS</code>, <code class="inline-code">XFS</code> và <code class="inline-code">Btrfs</code>.</li>
+</ul>
+<p>Các loại hệ thống tệp hiện được kernel nhận biết có thể được xem trong tệp <code class="inline-code">/proc/filesystems</code> đặc trưng của Linux.</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Linux 2.6.14 đã bổ sung cơ chế Hệ thống tệp trong Không gian người dùng (Filesystem in Userspace - FUSE). Cơ chế này thêm các điểm móc (hooks) vào kernel cho phép một hệ thống tệp được triển khai hoàn toàn thông qua một chương trình ở user space, mà không cần phải vá (patch) hay biên dịch lại kernel. Để biết thêm chi tiết, hãy xem tại http://fuse.sourceforge.net/.</p></div></div>
+<h3 id="sec-hệ-thống-tập-tin-ext2-8">Hệ thống tập tin ext2</h3>
+<p>Trong nhiều năm, hệ thống tập tin (file system) được sử dụng rộng rãi nhất trên Linux là ext2 (The Second Extended File System - Hệ thống tập tin mở rộng thứ hai), đây là phiên bản kế nhiệm của hệ thống tập tin Linux gốc là ext. Gần đây, việc sử dụng ext2 đã suy giảm để nhường chỗ cho các hệ thống tập tin nhật ký (journaling file system) khác nhau. Đôi khi, việc mô tả các khái niệm hệ thống tập tin chung dưới dạng một triển khai hệ thống tập tin cụ thể là rất hữu ích, và vì mục đích này, chúng ta sẽ sử dụng ext2 làm ví dụ tại nhiều điểm khác nhau trong phần sau của chương này.</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Hệ thống tập tin ext2 được viết bởi Remy Card. Mã nguồn của ext2 rất nhỏ gọn (khoảng 5000 dòng mã C) và tạo thành mô hình cho một số triển khai hệ thống tập tin khác. Trang chủ của ext2 là http://e2fsprogs.sourceforge.net/ext2.html. Trang web này bao gồm một tài liệu tổng quan tốt mô tả việc triển khai ext2. Cuốn sách trực tuyến The Linux Kernel của David Rusling, có sẵn tại http://www.tldp.org/, cũng mô tả về ext2.</p></div></div>
+<h3 id="sec-cấu-trúc-hệ-thống-tập-tin-9">Cấu trúc hệ thống tập tin</h3>
+<p>Đơn vị cơ bản để cấp phát không gian trong một hệ thống tập tin là một khối logic (logical block), đây là một bội số của các khối vật lý (physical block) liên tục trên thiết bị đĩa mà hệ thống tập tin được lưu trữ trên đó. Ví dụ: kích thước khối logic trên ext2 là 1024, 2048 hoặc 4096 byte. (Kích thước khối logic được chỉ định làm đối số của lệnh <code class="inline-code">mkfs(8)</code> được sử dụng để xây dựng hệ thống tập tin).</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Một chương trình có đặc quyền (privileged) (<code class="inline-code">CAP_SYS_RAWIO</code>) có thể sử dụng thao tác <code class="inline-code">ioctl()</code> <code class="inline-code">FIBMAP</code> để xác định vị trí vật lý của một khối được chỉ định trong tệp. Đối số thứ ba của lời gọi hàm là một số nguyên kiểu giá trị-kết quả (value-result). Trước khi gọi hàm, đối số này phải được đặt thành số hiệu khối logic (khối logic đầu tiên mang số 0); sau khi gọi hàm, nó được đặt thành số hiệu của khối vật lý bắt đầu nơi khối logic đó được lưu trữ.</p></div></div>
+<p><a href="#page-22-0" class="doc-anchor-link">Hình 14-1</a> minh họa mối quan hệ giữa các phân vùng đĩa (disk partition) và hệ thống tập tin, đồng thời hiển thị các thành phần của một hệ thống tập tin (tổng quát).</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-1">┌──────────┬──────────┬──────────┐
+Disk   │partition │partition │partition │
+       └────┬─────┴─────┬────┴─────┬────┘
+            │           │          │
+            └─ ─ ─ ─ ─ ─┼─ ─ ─ ─ ─ ┘
+                        │
+       ┌────────┬───────┴──┬────────┬────────────────────────┐
+File   │  boot  │  super-  │ i-node │     data blocks        │
+system │  block │  block   │ table  │                        │
+       └────────┴──────────┴────────┴────────────────────────┘</code></pre></div>
+<p><strong>Hình 14-1:</strong> Bố cục của các phân vùng đĩa và một hệ thống tập tin</p>
+<p>Một hệ thống tập tin bao gồm các thành phần sau:</p>
+<ul class="md-list">
+<li>Khối khởi động (Boot block): Đây luôn là khối đầu tiên trong hệ thống tập tin. Khối khởi động không được sử dụng bởi hệ thống tập tin; thay vào đó, nó chứa thông tin được sử dụng để khởi động hệ điều hành (operating system). Mặc dù hệ điều hành chỉ cần một khối khởi động, tất cả các hệ thống tập tin đều có khối khởi động (hầu hết trong số đó không được sử dụng).</li>
+<li>Siêu khối (Superblock): Đây là một khối duy nhất, nằm ngay sau khối khởi động, chứa thông tin tham số về hệ thống tập tin, bao gồm:</li>
+<li>kích thước của bảng i-node (i-node table);</li>
+<li>kích thước của các khối logic trong hệ thống tập tin này; và</li>
+<li>kích thước của hệ thống tập tin tính theo khối logic.</li>
+</ul>
+<p>Các hệ thống tập tin khác nhau nằm trên cùng một thiết bị vật lý có thể có các loại và kích thước khác nhau, cũng như có các thiết lập tham số khác nhau (ví dụ: kích thước khối). Đây là một trong những lý do để chia một đĩa thành nhiều phân vùng.</p>
+<ul class="md-list">
+<li>Bảng i-node (I-node table): Mỗi tệp hoặc thư mục trong hệ thống tập tin có một mục nhập (entry) duy nhất trong bảng i-node. Mục nhập này ghi lại các thông tin khác nhau về tệp. I-node được thảo luận chi tiết hơn ở phần tiếp theo. Bảng i-node đôi khi còn được gọi là danh sách i (i-list).</li>
+<li>Khối dữ liệu (Data blocks): Phần lớn không gian trong hệ thống tập tin được sử dụng cho các khối dữ liệu cấu thành nên các tệp và thư mục nằm trong hệ thống tập tin đó.</li>
+</ul>
+<p>Trong trường hợp cụ thể của hệ thống tập tin ext2, bức tranh toàn cảnh có phần phức tạp hơn so với mô tả trong văn bản chính. Sau khối khởi động ban đầu, hệ thống tập tin được chia thành một tập hợp các nhóm khối (block group) có kích thước bằng nhau. Mỗi nhóm khối chứa một bản sao của siêu khối, thông tin tham số về nhóm khối đó, tiếp theo là bảng i-node và các khối dữ liệu dành cho nhóm khối này. Bằng cách cố gắng lưu trữ tất cả các khối của một tệp trong cùng một nhóm khối, hệ thống tập tin ext2 nhằm mục đích giảm thời gian tìm kiếm (seek time) khi truy cập tuần tự vào một tệp. Để biết thêm thông tin, hãy tham khảo tệp mã nguồn Linux <code class="inline-code">Documentation/filesystems/ext2.txt</code>, mã nguồn của chương trình <code class="inline-code">dumpe2fs</code> đi kèm như một phần của gói <code class="inline-code">e2fsprogs</code>, và [Bovet &amp; Cesati, 2005].</p>
+<h2 id="sec-144-các-i-node-10">14.4 Các I-node</h2>
+<p>Bảng i-node của một hệ thống tập tin chứa một i-node (viết tắt của index node - nút chỉ mục) cho mỗi tệp nằm trong hệ thống tập tin đó. I-node được nhận dạng bằng số dựa trên vị trí tuần tự của chúng trong bảng i-node. Số i-node (hoặc đơn giản là i-number) của một tệp là trường đầu tiên được hiển thị bởi lệnh <code class="inline-code">ls –li</code>. Thông tin được duy trì trong một i-node bao gồm những mục sau:</p>
+<ul class="md-list">
+<li>Loại tệp (ví dụ: tệp thông thường, thư mục, liên kết mềm - symbolic link, thiết bị ký tự - character device).</li>
+<li>Chủ sở hữu (còn được gọi là định danh người dùng hay UID) của tệp.</li>
+<li>Nhóm (còn được gọi là định danh nhóm hay GID) của tệp.</li>
+<li>Quyền truy cập (access permissions) cho ba loại người dùng: chủ sở hữu (đôi khi được gọi là user), nhóm (group), và người dùng khác (other - phần còn lại của thế giới). Mục <a href="#page-61-0" class="doc-anchor-link">15.4</a> cung cấp thêm chi tiết.</li>
+</ul>
+<ul class="md-list">
+<li>Ba mốc thời gian (timestamp): thời điểm truy cập tệp lần cuối (được hiển thị bởi <code class="inline-code">ls –lu</code>), thời điểm chỉnh sửa tệp lần cuối (thời gian mặc định được hiển thị bởi <code class="inline-code">ls –l</code>), và thời điểm thay đổi trạng thái lần cuối (lần thay đổi cuối cùng đối với thông tin i-node, được hiển thị bởi <code class="inline-code">ls –lc</code>). Giống như trên các hệ thống thực thi UNIX khác, điều đáng chú ý là hầu hết các hệ thống tệp Linux không ghi lại thời gian tạo của một tệp.</li>
+<li>Số lượng liên kết cứng (hard links) trỏ đến tệp.</li>
+<li>Kích thước của tệp tính bằng byte.</li>
+<li>Số lượng block thực tế được cấp phát cho tệp, được đo lường bằng đơn vị block 512-byte. Có thể không có sự tương ứng đơn giản giữa con số này và kích thước của tệp tính bằng byte, vì một tệp có thể chứa các khoảng trống (hole) (Mục 4.7), và do đó yêu cầu ít block được cấp phát hơn so với dự kiến theo kích thước danh nghĩa của nó tính bằng byte.</li>
+<li>Các con trỏ trỏ đến các data block của tệp.</li>
+</ul>
+<h3 id="sec-i-node-và-con-trỏ-data-block-trong-ext2-11">I-node và con trỏ data block trong ext2</h3>
+<p>Giống như hầu hết các hệ thống tệp UNIX, hệ thống tệp ext2 không lưu trữ các data block của một tệp một cách liên tục (contiguously) hay thậm chí theo thứ tự tuần tự (mặc dù nó có cố gắng lưu trữ chúng ở vị trí gần nhau). Để định vị các data block của tệp, kernel duy trì một tập hợp các con trỏ trong i-node. Hệ thống được sử dụng để thực hiện việc này trên hệ thống tệp ext2 được minh họa trong Hình 14-2.</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Việc loại bỏ yêu cầu phải lưu trữ các block của một tệp một cách liên tục cho phép hệ thống tệp sử dụng không gian một cách hiệu quả. Cụ thể, nó làm giảm tình trạng phân mảnh (fragmentation) của không gian đĩa trống—sự lãng phí do sự tồn tại của nhiều phần không gian trống không liên tục, tất cả đều quá nhỏ để sử dụng. Nói cách khác, chúng ta có thể coi lợi ích của việc sử dụng hiệu quả không gian đĩa trống được đánh đổi bằng việc phân mảnh các tệp nằm trong không gian đĩa đã được lấp đầy.</p></div></div>
+<p>Dưới ext2, mỗi i-node chứa 15 con trỏ. 12 con trỏ đầu tiên (được đánh số từ 0 đến 11 trong Hình 14-2) trỏ đến vị trí trong hệ thống tệp của 12 block đầu tiên của tệp. Con trỏ tiếp theo là một con trỏ trỏ đến một block chứa các con trỏ (block của con trỏ), cung cấp vị trí của data block thứ 13 và các data block tiếp theo của tệp. Số lượng con trỏ trong block này phụ thuộc vào kích thước block của hệ thống tệp. Mỗi con trỏ yêu cầu 4 byte, do đó có thể có từ 256 con trỏ (đối với kích thước block 1024-byte) đến 1024 con trỏ (đối với kích thước block 4096-byte). Điều này cho phép hỗ trợ các tệp có kích thước khá lớn. Đối với các tệp thậm chí còn lớn hơn nữa, con trỏ thứ 14 (được đánh số 13 trong sơ đồ) là một con trỏ gián tiếp kép (double indirect pointer) — nó trỏ đến các block chứa con trỏ, mà các block này lại trỏ đến các block chứa con trỏ tiếp theo, rồi các block đó mới trỏ đến các data block của tệp. Và nếu phát sinh nhu cầu sử dụng một tệp thực sự khổng lồ, sẽ có thêm một mức độ gián tiếp nữa: con trỏ cuối cùng trong i-node là một con trỏ gián tiếp ba (triple-indirect pointer).</p>
+<p>Hệ thống thoạt nhìn có vẻ phức tạp này được thiết kế để đáp ứng một số yêu cầu. Trước tiên, nó cho phép cấu trúc i-node có kích thước cố định, đồng thời vẫn cho phép các tệp có kích thước tùy ý. Thêm vào đó, nó cho phép hệ thống tệp lưu trữ các block của một tệp không liên tục, đồng thời cho phép dữ liệu được truy cập ngẫu nhiên thông qua hàm <code class="inline-code">lseek()</code>; kernel chỉ cần tính toán xem phải đi theo con trỏ nào. Cuối cùng, đối với các tệp nhỏ (chiếm đại đa số các tệp trên hầu hết các hệ thống), cơ chế này cho phép các data block của tệp được truy cập nhanh chóng thông qua các con trỏ trực tiếp (direct pointers) của i-node.</p>
+<div class="mermaid-card" id="card-code-snip-2"><div class="mermaid-card-header"><div class="mermaid-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="mermaid-lang-badge">📊 MERMAID</span></div><div class="mermaid-header-actions"><button class="btn-mermaid-toggle" onclick="toggleMermaidSource('code-snip-2', this)">Mã nguồn</button><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div></div><div class="mermaid-body"><div class="mermaid-viewport" id="viewport-code-snip-2"><div class="mermaid-render-target" id="render-code-snip-2" data-snippet-id="code-snip-2"><div class="mermaid-loading"><span class="mermaid-spinner"></span><span>Đang dựng sơ đồ...</span></div></div></div><div class="mermaid-source-wrapper" id="source-code-snip-2" style="display: none;"><pre class="ascii-art"><code id="code-snip-2">graph LR
+    subgraph INODE["i-node entry"]
+        INFO["Other file&lt;br/&gt;information"]
+        P0[0]
+        P1[1]
+        P2[2]
+        P3[3]
+        P4[4]
+        P5[5]
+        P6[6]
+        P7[7]
+        P8[8]
+        P9[9]
+        P10[10]
+        P11[11]
+        P12[12]
+        P13[13]
+        P14[14]
+    end
+    
+    P0 --&gt; DB0[DB 0]
+    P5 --&gt; DB5[DB 5]
+    
+    P9 --&gt; DB11[DB 11]
+    DB11 --&gt; DB12[DB 12]
+    
+    P10 --&gt; IPB1[IPB]
+    IPB1 --&gt; DB13[DB 13]
+    
+    P11 --&gt; IPB2[IPB]
+    IPB2 --&gt; DB_A[DB]
+    
+    P12 --&gt; IPB3[IPB]
+    IPB3 --&gt; IPB4[IPB]
+    IPB4 --&gt; DB_B[DB]
+    
+    P13 --&gt; DIPB1[2IPB]
+    DIPB1 --&gt; IPB5[IPB]
+    IPB5 --&gt; DB_C[DB]
+    
+    P14 --&gt; TIPB1[3IPB]
+    TIPB1 --&gt; DIPB2[2IPB]
+    DIPB2 --&gt; IPB6[IPB]
+    IPB6 --&gt; DB_D[DB]
+    
+    TIPB1 --&gt; DIPB3[2IPB]
+    DIPB3 --&gt; IPB7[IPB]
+    IPB7 --&gt; DB_E[DB]
+    
+    KEY["Key:&lt;br/&gt;DB = Data block&lt;br/&gt;IPB = Indirect pointer block&lt;br/&gt;2IPB = Double IPB&lt;br/&gt;3IPB = Triple IPB&lt;br/&gt;&lt;i&gt;Note: not all blocks are shown&lt;/i&gt;"]
+    
+    style INFO fill:#f9f9f9
+    style KEY fill:#ffffcc
+    
+    classDef direct fill:#e6f3ff
+    classDef indirect fill:#ffe6f0
+    
+    class P0,P1,P2,P3,P4,P5,P6,P7,P8 direct
+    class P9,P10,P11,P12,P13,P14 indirect</code></pre></div></div></div>
+<p><strong>Hình 14-2:</strong> Cấu trúc của các khối tệp (file blocks) đối với một tệp trong hệ thống tệp (file system) <em>ext2</em></p>
+<p>Như một ví dụ, tác giả đã đo đạc trên một hệ thống chứa hơn 150.000 tệp một chút. Có hơn 30% số tệp có kích thước nhỏ hơn 1000 byte và 80% chiếm từ 10.000 byte trở xuống. Giả sử kích thước khối (block size) là 1024 byte, tất cả các tệp ở nhóm sau có thể được tham chiếu chỉ bằng 12 con trỏ trực tiếp (direct pointers), vốn có thể trỏ tới các khối chứa tổng cộng 12.288 byte. Khi sử dụng kích thước khối 4096 byte, giới hạn này tăng lên 49.152 byte (95% số tệp trên hệ thống nằm dưới giới hạn đó).</p>
+<p>Thiết kế này cũng cho phép kích thước tệp cực kỳ lớn; với kích thước khối là 4096 byte, kích thước tệp lớn nhất về mặt lý thuyết lớn hơn một chút so với 1024\<em>1024\</em>4096, tức là khoảng 4 terabyte (4096 GB). (Chúng ta nói <em>lớn hơn một chút</em> là do các khối được trỏ tới bởi các con trỏ trực tiếp, gián tiếp và gián tiếp kép [direct, indirect, and double indirect pointers]. Những khối này không đáng kể so với phạm vi mà con trỏ gián tiếp ba [triple indirect pointer] có thể trỏ tới.)</p>
+<p>Một lợi ích khác mang lại từ thiết kế này là các tệp có thể có các lỗ hổng (holes), như được mô tả trong Mục 4.7. Thay vì cấp phát các khối byte null cho các lỗ hổng trong tệp, hệ thống tệp (file system) có thể chỉ đánh dấu (với giá trị 0) các con trỏ thích hợp trong i-node và trong các khối con trỏ gián tiếp để chỉ ra rằng chúng không trỏ đến các khối đĩa thực tế.</p>
+<h2 id="sec-145-hệ-thống-tệp-ảo-virtual-file-system-vfs-12">14.5 Hệ thống Tệp Ảo (Virtual File System - VFS)</h2>
+<p>Mỗi hệ thống tệp khả dụng trên Linux đều khác nhau về chi tiết triển khai. Những điểm khác biệt này bao gồm, ví dụ, cách thức các khối của tệp được cấp phát và cách thức các thư mục được tổ chức. Nếu mọi chương trình làm việc với tệp đều cần phải hiểu rõ các chi tiết cụ thể của từng hệ thống tệp, thì nhiệm vụ viết các chương trình hoạt động với tất cả các hệ thống tệp khác nhau sẽ gần như là bất khả thi. Hệ thống tệp ảo (Virtual File System - VFS, đôi khi cũng được gọi là virtual file switch) là một tính năng của kernel giải quyết vấn đề này bằng cách tạo ra một lớp trừu tượng hóa (abstraction layer) cho các thao tác hệ thống tệp (xem Hình 14-3). Các ý tưởng đằng sau VFS rất đơn giản:</p>
+<ul class="md-list">
+<li>VFS định nghĩa một giao diện chung (generic interface) cho các thao tác hệ thống tệp. Tất cả các chương trình làm việc với tệp đều chỉ định các thao tác của chúng thông qua giao diện chung này.</li>
+<li>Mỗi hệ thống tệp cung cấp một bản triển khai (implementation) cho giao diện VFS.</li>
+</ul>
+<p>Theo mô hình này, các chương trình chỉ cần hiểu giao diện VFS và có thể bỏ qua các chi tiết triển khai của từng hệ thống tệp riêng lẻ.</p>
+<p>Giao diện VFS bao gồm các thao tác tương ứng với tất cả các System Call thông thường để làm việc với hệ thống tệp và thư mục, chẳng hạn như open(), read(), write(), lseek(), close(), truncate(), stat(), mount(), umount(), mmap(), mkdir(), link(), unlink(), symlink(), và rename().</p>
+<p>Lớp trừu tượng hóa VFS được mô phỏng chặt chẽ theo mô hình hệ thống tệp UNIX truyền thống. Dĩ nhiên, một số hệ thống tệp—đặc biệt là các hệ thống tệp không phải của UNIX—không hỗ trợ tất cả các thao tác VFS (ví dụ, VFAT của Microsoft không hỗ trợ khái niệm liên kết tượng trưng [symbolic links], được tạo bằng symlink()). Trong những trường hợp như vậy, hệ thống tệp bên dưới sẽ trả về một mã lỗi (error code) cho lớp VFS để cho biết sự thiếu hỗ trợ này, và VFS đổi lại sẽ chuyển mã lỗi này về cho ứng dụng (application).</p>
+<div class="mermaid-card" id="card-code-snip-3"><div class="mermaid-card-header"><div class="mermaid-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="mermaid-lang-badge">📊 MERMAID</span></div><div class="mermaid-header-actions"><button class="btn-mermaid-toggle" onclick="toggleMermaidSource('code-snip-3', this)">Mã nguồn</button><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div></div><div class="mermaid-body"><div class="mermaid-viewport" id="viewport-code-snip-3"><div class="mermaid-render-target" id="render-code-snip-3" data-snippet-id="code-snip-3"><div class="mermaid-loading"><span class="mermaid-spinner"></span><span>Đang dựng sơ đồ...</span></div></div></div><div class="mermaid-source-wrapper" id="source-code-snip-3" style="display: none;"><pre class="ascii-art"><code id="code-snip-3">graph TD
+    APP[Application]
+    VFS[Virtual File System VFS]
+    EXT2[ext2]
+    EXT3[ext3]
+    REISER[Reiserfs]
+    VFAT[VFAT]
+    NFS[NFS]
+    
+    APP --&gt; VFS
+    VFS --&gt; EXT2
+    VFS --&gt; EXT3
+    VFS --&gt; REISER
+    VFS --&gt; VFAT
+    VFS --&gt; NFS</code></pre></div></div></div>
+<p><strong>Hình 14-3:</strong> Hệ thống tệp ảo</p>
+<h2 id="sec-146-hệ-thống-tệp-nhật-ký-journaling-file-systems-13">14.6 Hệ thống Tệp Nhật ký (Journaling File Systems)</h2>
+<p>Hệ thống tệp ext2 là một ví dụ điển hình về hệ thống tệp UNIX truyền thống, và gặp phải một hạn chế kinh điển của các hệ thống tệp như vậy: sau khi hệ thống bị treo (crash), việc kiểm tra tính nhất quán của hệ thống tệp (file-system consistency check - <code class="inline-code">fsck</code>) phải được thực hiện khi khởi động lại nhằm đảm bảo tính toàn vẹn của hệ thống tệp. Điều này là cần thiết bởi vì, tại thời điểm hệ thống bị treo, việc cập nhật tệp có thể mới chỉ hoàn thành một phần, và siêu dữ liệu hệ thống tệp (file-system metadata) (các mục thư mục, thông tin i-node, và các con trỏ khối dữ liệu tệp) có thể đang ở trạng thái không nhất quán (inconsistent state), do đó hệ thống tệp có thể bị tổn hại nặng hơn nếu những sự không nhất quán này không được sửa chữa. Quá trình kiểm tra tính nhất quán của hệ thống tệp đảm bảo tính nhất quán của siêu dữ liệu hệ thống tệp. Khi có thể, các hoạt động sửa chữa sẽ được thực hiện; nếu không, thông tin không thể khôi phục được (có thể bao gồm cả dữ liệu tệp) sẽ bị hủy bỏ.</p>
+<p>Vấn đề là quá trình kiểm tra tính nhất quán đòi hỏi phải kiểm tra toàn bộ hệ thống tệp. Trên một hệ thống tệp nhỏ, việc này có thể mất từ vài giây đến vài phút. Trên một hệ thống tệp lớn, quá trình này có thể đòi hỏi vài giờ, đây là một vấn đề nghiêm trọng đối với các hệ thống phải duy trì tính sẵn sàng cao (high availability) (ví dụ: máy chủ mạng).</p>
+<p>Các hệ thống tệp nhật ký (Journaling file systems) loại bỏ sự cần thiết phải thực hiện các kiểm tra tính nhất quán hệ thống tệp kéo dài sau khi hệ thống bị treo. Hệ thống tệp nhật ký ghi nhật ký (logs/journals) tất cả các cập nhật siêu dữ liệu vào một tệp nhật ký chuyên biệt trên đĩa (on-disk journal file) trước khi chúng thực sự được thực thi. Các cập nhật được ghi nhật ký theo các nhóm cập nhật siêu dữ liệu có liên quan (các giao dịch - transactions). Trong trường hợp hệ thống bị treo ở giữa một giao dịch, khi khởi động lại hệ thống, nhật ký có thể được sử dụng để nhanh chóng thực hiện lại (redo) bất kỳ cập nhật nào chưa hoàn thành và đưa hệ thống tệp trở lại trạng thái nhất quán. (Mượn thuật ngữ từ cơ sở dữ liệu, chúng ta có thể nói rằng hệ thống tệp nhật ký đảm bảo rằng các giao dịch siêu dữ liệu tệp luôn được cam kết [committed] như một thể thống nhất hoàn chỉnh.) Ngay cả những hệ thống tệp nhật ký rất lớn cũng thường có thể sẵn sàng hoạt động trong vòng vài giây sau khi hệ thống bị treo, điều này khiến chúng trở nên rất hấp dẫn đối với các hệ thống có yêu cầu tính sẵn sàng cao.</p>
+<p>Nhược điểm đáng chú ý nhất của hệ thống tập tin nhật ký (journaling file system) là nó làm tăng thời gian cập nhật tệp, mặc dù thiết kế tốt có thể giúp giảm thiểu mức chi phí phát sinh (overhead) này.</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Một số hệ thống tập tin nhật ký chỉ đảm bảo tính nhất quán của siêu dữ liệu tệp (file metadata). Do chúng không ghi nhật ký dữ liệu tệp (file data), dữ liệu vẫn có thể bị mất trong trường hợp xảy ra sự cố sập hệ thống (crash). Các hệ thống tập tin ext3, ext4 và Reiserfs cung cấp các tùy chọn để ghi nhật ký các cập nhật dữ liệu, nhưng tùy thuộc vào khối lượng công việc (workload), điều này có thể dẫn đến hiệu năng I/O của tệp thấp hơn.</p></div></div>
+<p>Các hệ thống tập tin nhật ký có sẵn cho Linux bao gồm:</p>
+<ul class="md-list">
+<li>Reiserfs là hệ thống tập tin nhật ký đầu tiên được tích hợp vào nhân (kernel) (trong phiên bản 2.4.1). Reiserfs cung cấp một tính năng gọi là gói đuôi (tail packing hoặc tail merging): các tệp nhỏ (và phân mảnh cuối cùng của các tệp lớn hơn) được đóng gói vào cùng các khối đĩa (disk block) với siêu dữ liệu tệp. Vì nhiều hệ thống có (và một số ứng dụng tạo ra) số lượng lớn các tệp nhỏ, điều này có thể tiết kiệm một lượng đáng kể dung lượng đĩa.</li>
+<li>Hệ thống tập tin ext3 là kết quả của một dự án nhằm bổ sung tính năng nhật ký (journaling) vào ext2 với mức độ ảnh hưởng tối thiểu. Đường dẫn di chuyển từ ext2 sang ext3 rất dễ dàng (không cần sao lưu và khôi phục), và việc di chuyển theo chiều ngược lại cũng có thể thực hiện được. Hệ thống tập tin ext3 đã được tích hợp vào nhân trong phiên bản 2.4.15.</li>
+</ul>
+<ul class="md-list">
+<li>JFS được phát triển tại IBM. Nó được tích hợp vào nhân phiên bản 2.4.20.</li>
+<li>XFS (http://oss.sgi.com/projects/xfs/) ban đầu được phát triển bởi Silicon Graphics (SGI) vào đầu những năm 1990 cho Irix, bản triển khai UNIX độc quyền của họ. Vào năm 2001, XFS đã được chuyển cảng (port) sang Linux và được phát hành như một dự án phần mềm tự do. XFS được tích hợp vào nhân phiên bản 2.4.24.</li>
+</ul>
+<p>Hỗ trợ cho các hệ thống tập tin khác nhau được kích hoạt bằng cách sử dụng các tùy chọn của nhân được thiết lập trong menu <em>File systems</em> khi cấu hình nhân.</p>
+<p>Tại thời điểm viết bài này, công việc đang được tiến hành trên hai hệ thống tập tin khác cung cấp tính năng nhật ký và một loạt các tính năng nâng cao khác:</p>
+<ul class="md-list">
+<li>Hệ thống tập tin ext4 (http://ext4.wiki.kernel.org/) là phiên bản kế nhiệm của ext3. Các phần đầu tiên của việc triển khai đã được thêm vào nhân 2.6.19, và nhiều tính năng khác nhau đã được bổ sung trong các phiên bản nhân sau đó. Trong số các tính năng đã lên kế hoạch (hoặc đã được triển khai) cho ext4 có extents (đặt trước các khối lưu trữ liên tục) và các tính năng cấp phát khác nhằm giảm phân mảnh tệp, chống phân mảnh hệ thống tập tin trực tuyến (online), kiểm tra hệ thống tập tin nhanh hơn, và hỗ trợ dấu thời gian (timestamp) độ chính xác nano giây.</li>
+<li>Btrfs (B-tree FS, thường được phát âm là &quot;butter FS&quot;; http://btrfs.wiki.kernel.org/) là một hệ thống tập tin mới được thiết kế từ con số không để cung cấp một loạt các tính năng hiện đại, bao gồm extents, các bản chụp có thể ghi (writable snapshot - cung cấp chức năng tương đương với việc ghi nhật ký siêu dữ liệu và dữ liệu), tổng kiểm tra (checksum) trên dữ liệu và siêu dữ liệu, kiểm tra hệ thống tập tin trực tuyến, chống phân mảnh hệ thống tập tin trực tuyến, đóng gói các tệp nhỏ tiết kiệm không gian, và các thư mục được đánh chỉ mục tiết kiệm không gian. Nó đã được tích hợp vào nhân ở phiên bản 2.6.29.</li>
+</ul>
+<h2 id="sec-147-cấu-trúc-phân-cấp-thư-mục-đơn-và-các-điểm-gắn-kết-mount-points-14">14.7 Cấu trúc phân cấp thư mục đơn và các Điểm gắn kết (Mount Points)</h2>
+<p>Trên Linux, cũng như trên các hệ thống UNIX khác, tất cả các tệp từ mọi hệ thống tập tin đều nằm dưới một cây thư mục duy nhất. Ở gốc của cây này là thư mục gốc (root directory), <code class="inline-code">/</code> (dấu gạch chéo). Các hệ thống tập tin khác được gắn kết (mount) dưới thư mục gốc và xuất hiện như các cây con trong tổng thể phân cấp. Siêu người dùng (superuser) sử dụng một lệnh có dạng sau để gắn kết một hệ thống tập tin:</p>
+<h3 id="sec-mount-thiết_bị-thư_mục-15">\$ mount thiết_bị thư_mục</h3>
+<p>Lệnh này gắn hệ thống tập tin trên thiết bị được chỉ định vào hệ thống phân cấp thư mục tại thư mục được chỉ định—điểm gắn kết (mount point) của hệ thống tập tin. Có thể thay đổi vị trí mà hệ thống tập tin được gắn kết—hệ thống tập tin được gỡ kết nối (unmount) bằng lệnh <code class="inline-code">umount</code>, sau đó được gắn kết lại một lần nữa tại một điểm khác.</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Kể từ Linux 2.4.19 và các phiên bản sau, mọi thứ trở nên phức tạp hơn. Kernel hiện hỗ trợ không gian tên gắn kết theo từng tiến trình (per-process mount namespace).</p></div></div>
+<p>Điều này có nghĩa là mỗi tiến trình có khả năng có tập hợp các điểm gắn kết hệ thống tập tin của riêng mình, và do đó có thể nhìn thấy một cấu trúc phân cấp thư mục đơn khác với các tiến trình khác. Chúng tôi sẽ giải thích điểm này kỹ hơn khi mô tả cờ <code class="inline-code">CLONE_NEWNS</code> trong Mục 28.2.1.</p>
+<p>Để liệt kê các hệ thống tập tin hiện đang được gắn kết, chúng ta có thể sử dụng lệnh <em>mount</em> mà không có đối số nào, như trong ví dụ sau (với đầu ra đã được rút gọn phần nào):</p>
+<h3 id="sec-mount-devsda6-on-type-ext4-rw-proc-on-proc-type-proc-rw-sysfs-on-sys-type-sysfs-rw-devpts-on-devpts-type-devpts-rwmode0620gid5-devsda8-on-home-type-ext3-rwacluser-xattr-devsda1-on-windowsc-type-vfat-rwnoexecnosuidnodev-devsda9-on-homemtktest-type-reiserfs-rw-16">\$ mount /dev/sda6 on / type ext4 (rw) proc on /proc type proc (rw) sysfs on /sys type sysfs (rw) devpts on /dev/pts type devpts (rw,mode=0620,gid=5) /dev/sda8 on /home type ext3 (rw,acl,user xattr) /dev/sda1 on /windows/C type vfat (rw,noexec,nosuid,nodev) /dev/sda9 on /home/mtk/test type reiserfs (rw)</h3>
+<p>Hình 14-4 hiển thị cấu trúc thư mục và tập tin một phần cho hệ thống mà trên đó lệnh mount ở trên đã được thực thi. Sơ đồ này cho thấy các điểm gắn kết (mount point) ánh xạ vào hệ thống phân cấp thư mục như thế nào.</p>
+<div class="mermaid-card" id="card-code-snip-4"><div class="mermaid-card-header"><div class="mermaid-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="mermaid-lang-badge">📊 MERMAID</span></div><div class="mermaid-header-actions"><button class="btn-mermaid-toggle" onclick="toggleMermaidSource('code-snip-4', this)">Mã nguồn</button><button class="btn-copy-code" onclick="copyCode('code-snip-4', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div></div><div class="mermaid-body"><div class="mermaid-viewport" id="viewport-code-snip-4"><div class="mermaid-render-target" id="render-code-snip-4" data-snippet-id="code-snip-4"><div class="mermaid-loading"><span class="mermaid-spinner"></span><span>Đang dựng sơ đồ...</span></div></div></div><div class="mermaid-source-wrapper" id="source-code-snip-4" style="display: none;"><pre class="ascii-art"><code id="code-snip-4">
+graph TD
+%% Chú thích Mount points
+MP["Mount points"] -.-&gt; home
+MP -.-&gt; test
+MP -.-&gt; windows_dir
+
+style MP fill:none,stroke:none,font-style:italic
+
+subgraph sda6 [sda6 file system]
+root(["/"])
+bin(["bin"])
+boot(["boot"])
+bash["bash"]
+vmlinuz["vmlinuz"]
+end
+
+subgraph sda8 [sda8 file system]
+home(["home"])
+avr(["avr"])
+mtk(["mtk"])
+end
+
+subgraph sda9 [sda9 file system]
+test(["test"])
+copy_c["copy.c"]
+end
+
+subgraph sda1 [sda1 file system]
+windows_dir(["windows"])
+C(["C"])
+Britta(["Britta"])
+windows_sub(["windows"])
+explorer["explorer.exe"]
+end
+
+%% Các đường nối cây thư mục
+root --&gt; bin
+root --&gt; boot
+root --&gt; home
+root --&gt; windows_dir
+
+bin --&gt; bash
+boot --&gt; vmlinuz
+
+home --&gt; avr
+home --&gt; mtk
+mtk --&gt; test
+
+test --&gt; copy_c
+
+windows_dir --&gt; C
+C --&gt; Britta
+C --&gt; windows_sub
+windows_sub --&gt; explorer
+</code></pre></div></div></div>
+<p>Hình 14-4: Ví dụ về phân cấp thư mục hiển thị các điểm gắn kết (mount point) của hệ thống tập tin</p>
+<h2 id="sec-148-gắn-kết-và-gỡ-gắn-kết-hệ-thống-tập-tin-mounting-and-unmounting-file-systems-17">14.8 Gắn kết và Gỡ gắn kết Hệ thống Tập tin (Mounting and Unmounting File Systems)</h2>
+<p>Các System Call <code class="inline-code">mount()</code> và <code class="inline-code">umount()</code> cho phép một tiến trình có đặc quyền (<code class="inline-code">CAP_SYS_ADMIN</code>) gắn kết (mount) và gỡ gắn kết (unmount) các hệ thống tập tin (file system). Hầu hết các bản cài đặt UNIX đều cung cấp các phiên bản của các System Call này. Tuy nhiên, chúng không được tiêu chuẩn hóa bởi SUSv3 và hoạt động của chúng thay đổi tùy theo các bản cài đặt UNIX cũng như các hệ thống tập tin khác nhau.</p>
+<p>Trước khi tìm hiểu về các System Call này, việc biết về ba tập tin chứa thông tin về các hệ thống tập tin hiện đang được gắn kết hoặc có thể gắn kết là rất hữu ích:</p>
+<ul class="md-list">
+<li>Danh sách các hệ thống tập tin hiện đang được gắn kết có thể được đọc từ tập tin ảo cụ thể của Linux <code class="inline-code">/proc/mounts</code>. <code class="inline-code">/proc/mounts</code> là một giao diện trỏ tới các cấu trúc dữ liệu của kernel (Kernel Space), do đó nó luôn chứa thông tin chính xác về các hệ thống tập tin đã được gắn kết.</li>
+</ul>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Với sự xuất hiện của tính năng không gian tên gắn kết trên mỗi tiến trình (per-process mount namespace) được đề cập trước đó, mỗi tiến trình hiện có một tập tin <code class="inline-code">/proc/PID/mounts</code> liệt kê các điểm gắn kết tạo nên không gian tên gắn kết của nó và <code class="inline-code">/proc/mounts</code> chỉ là một liên kết tượng trưng (symbolic link) trỏ đến <code class="inline-code">/proc/self/mounts</code>.</p></div></div>
+<ul class="md-list">
+<li>Các lệnh <code class="inline-code">mount(8)</code> và <code class="inline-code">umount(8)</code> tự động duy trì tập tin <code class="inline-code">/etc/mtab</code>, tập tin này chứa thông tin tương tự như trong <code class="inline-code">/proc/mounts</code>, nhưng chi tiết hơn một chút. Cụ thể, <code class="inline-code">/etc/mtab</code> bao gồm các tùy chọn dành riêng cho hệ thống tập tin được truyền cho <code class="inline-code">mount(8)</code>, những tùy chọn này không được hiển thị trong <code class="inline-code">/proc/mounts</code>. Tuy nhiên, vì các System Call <code class="inline-code">mount()</code> và <code class="inline-code">umount()</code> không cập nhật <code class="inline-code">/etc/mtab</code>, tập tin này có thể không chính xác nếu một ứng dụng nào đó thực hiện gắn kết hoặc gỡ gắn kết thiết bị nhưng không cập nhật nó.</li>
+<li>Tập tin <code class="inline-code">/etc/fstab</code>, do quản trị viên hệ thống (system administrator) quản lý thủ công, chứa mô tả về tất cả các hệ thống tập tin có sẵn trên hệ thống và được sử dụng bởi các lệnh <code class="inline-code">mount(8)</code>, <code class="inline-code">umount(8)</code> và <code class="inline-code">fsck(8)</code>.</li>
+</ul>
+<p>Các tập tin <code class="inline-code">/proc/mounts</code>, <code class="inline-code">/etc/mtab</code> và <code class="inline-code">/etc/fstab</code> có chung một định dạng, được mô tả trong trang hướng dẫn (man page) <code class="inline-code">fstab(5)</code>. Dưới đây là ví dụ về một dòng từ tập tin <code class="inline-code">/proc/mounts</code>:</p>
+<p>/dev/sda9 /boot ext3 rw 0 0</p>
+<p>Dòng này chứa sáu trường (field):</p>
+<ul class="md-list">
+<li>1. Tên của thiết bị được gắn kết.</li>
+<li>2. Điểm gắn kết (mount point) cho thiết bị.</li>
+<li>3. Loại hệ thống tập tin (file-system type).</li>
+<li>4. Các cờ gắn kết (mount flag). Trong ví dụ trên, <code class="inline-code">rw</code> cho biết hệ thống tập tin được gắn kết ở chế độ đọc-ghi (read-write).</li>
+<li>5. Một số được sử dụng để điều khiển hoạt động sao lưu hệ thống tập tin bởi <code class="inline-code">dump(8)</code>. Trường này và trường tiếp theo chỉ được sử dụng trong tập tin <code class="inline-code">/etc/fstab</code>; đối với <code class="inline-code">/proc/mounts</code> và <code class="inline-code">/etc/mtab</code>, các trường này luôn có giá trị là 0.</li>
+<li>6. Một số được sử dụng để điều khiển thứ tự mà <code class="inline-code">fsck(8)</code> kiểm tra các hệ thống tập tin tại thời điểm khởi động hệ thống.</li>
+</ul>
+<p>Các trang hướng dẫn <code class="inline-code">getfsent(3)</code> và <code class="inline-code">getmntent(3)</code> tài liệu hóa các hàm có thể được sử dụng để đọc các bản ghi từ các tập tin này.</p>
+<h3 id="sec-1481-gắn-kết-một-hệ-thống-tập-tin-mount-18">14.8.1 Gắn kết một Hệ thống Tập tin: mount()</h3>
+<p>System Call <code class="inline-code">mount()</code> gắn kết hệ thống tập tin có trên thiết bị được chỉ định bởi <code class="inline-code">source</code> vào dưới thư mục (điểm gắn kết) được chỉ định bởi <code class="inline-code">target</code>.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-5', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-5">
+<span class="tok-preproc">## include &lt;sys/mount.h&gt;</span>
+
+<span class="tok-kw">int</span> mount(<span class="tok-kw">const</span> char *source, <span class="tok-kw">const</span> char *target, <span class="tok-kw">const</span> char *fstype,
+<span class="tok-kw">unsigned</span> <span class="tok-kw">long</span> mountflags, <span class="tok-kw">const</span> <span class="tok-kw">void</span> *data);
+<span class="tok-comment">/* Trả về 0 khi thành công, hoặc –1 khi lỗi */</span>
+</code></pre></div>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-6', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-6">
+Tên `source` và `target` được sử dụng cho hai tham số đầu tiên vì `mount()` có thể thực hiện các tác vụ khác ngoài việc gắn kết một hệ thống tập tin đĩa dưới một thư mục.
+
+Tham số `fstype` là một chuỗi định danh loại hệ thống tệp (file system) có trên thiết bị, chẳng hạn như `ext4` hoặc `btrfs`.
+
+Tham số `mountflags` là một mặt nạ bit (bit mask) được tạo ra bằng cách kết hợp OR (phép toán `|`) với không hoặc nhiều cờ được hiển thị trong Bảng 14-1, các cờ này sẽ được mô tả chi tiết hơn bên dưới.
+
+Tham số cuối cùng của `mount()`, `data`, là một con trỏ trỏ đến một vùng đệm (buffer) chứa thông tin mà cách diễn giải của nó phụ thuộc vào hệ thống tệp. Đối với hầu hết các loại hệ thống tệp, tham số này là một chuỗi bao gồm các thiết lập tùy chọn được phân tách bằng dấu phẩy. Danh sách đầy đủ các tùy chọn này có thể được tìm thấy trong trang hướng dẫn sử dụng `mount(8)` (hoặc trong tài liệu của hệ thống tệp liên quan, nếu nó không được mô tả trong `mount(8)`).
+
+**Bảng 14-1:** Các giá trị `mountflags` cho hàm `mount()`
+
+| Cờ (Flag)      | Mục đích                                                                  |
+|----------------|---------------------------------------------------------------------------|
+| MS_BIND        | Tạo một bind mount (kể từ Linux 2.4)                                      |
+| MS_DIRSYNC     | Làm cho các bản cập nhật thư mục ở chế độ đồng bộ (synchronous) (kể từ Linux 2.6) |
+| MS_MANDLOCK    | Cho phép khóa bắt buộc (mandatory locking) đối với các tệp                  |
+| MS_MOVE        | Di chuyển điểm mount (mount point) đến vị trí mới một cách nguyên tử (atomically) |
+| MS_NOATIME     | Không cập nhật thời gian truy cập lần cuối (last access time) đối với các tệp |
+| MS_NODEV       | Không cho phép truy cập vào các thiết bị (devices)                         |
+| MS_NODIRATIME  | Không cập nhật thời gian truy cập lần cuối đối với các thư mục            |
+| MS_NOEXEC      | Không cho phép thực thi các chương trình                                  |
+| MS_NOSUID      | Vô hiệu hóa các chương trình set-user-ID và set-group-ID                  |
+| MS_RDONLY      | Mount ở chế độ chỉ đọc (read-only); không thể tạo hoặc chỉnh sửa tệp      |
+| MS_REC         | Mount đệ quy (recursive mount) (kể từ Linux 2.6.20)                      |
+| MS_RELATIME    | Chỉ cập nhật thời gian truy cập lần cuối nếu nó cũ hơn thời gian sửa đổi lần cuối hoặc thời gian thay đổi trạng thái lần cuối (kể từ Linux 2.4.11) |
+| MS_REMOUNT     | Mount lại với các `mountflags` và `data` mới                             |
+| MS_STRICTATIME | Luôn luôn cập nhật thời gian truy cập lần cuối (kể từ Linux 2.6.30)       |
+| MS_SYNCHRONOUS | Làm cho tất cả các bản cập nhật tệp và thư mục ở chế độ đồng bộ           |
+
+Tham số `mountflags` là một mặt nạ bit gồm các cờ làm thay đổi hoạt động của `mount()`. Có thể chỉ định không hoặc nhiều cờ sau đây trong `mountflags`:
+</code></pre></div>
+<h3 id="sec-ms_bind-từ-linux-24-19">MS\_BIND (từ Linux 2.4)</h3>
+<p>Tạo một liên kết gắn kết (bind mount). Chúng tôi mô tả tính năng này trong Mục <a href="#page-39-0" class="doc-anchor-link">14.9.4.</a> Nếu cờ này được chỉ định, thì các đối số <code class="inline-code">fstype</code>, <code class="inline-code">mountflags</code> và <code class="inline-code">data</code> sẽ bị bỏ qua.</p>
+<h3 id="sec-ms_dirsync-từ-linux-26-20">MS\_DIRSYNC (từ Linux 2.6)</h3>
+<p>Làm cho các cập nhật thư mục mang tính đồng bộ (synchronous). Điều này tương tự như hiệu ứng của cờ <code class="inline-code">open()</code> <code class="inline-code">O_SYNC</code> (Mục <a href="#page-6-1" class="doc-anchor-link">13.3</a>), nhưng chỉ áp dụng cho các cập nhật thư mục. Cờ <code class="inline-code">MS_SYNCHRONOUS</code> được mô tả bên dưới cung cấp một tập siêu tập (superset) các chức năng của <code class="inline-code">MS_DIRSYNC</code>, đảm bảo rằng cả cập nhật tệp và thư mục đều được thực hiện đồng bộ. Cờ <code class="inline-code">MS_DIRSYNC</code> cho phép một ứng dụng đảm bảo rằng các cập nhật thư mục (ví dụ: <code class="inline-code">open(pathname, O_CREAT)</code>, <code class="inline-code">rename()</code>, <code class="inline-code">link()</code>, <code class="inline-code">unlink()</code>, <code class="inline-code">symlink()</code>, và <code class="inline-code">mkdir()</code>) được đồng bộ hóa mà không phải chịu chi phí tốn kém khi đồng bộ hóa tất cả các cập nhật tệp. Cờ <code class="inline-code">FS_DIRSYNC_FL</code> (Mục <a href="#page-71-0" class="doc-anchor-link">15.5</a>) phục vụ một mục đích tương tự như <code class="inline-code">MS_DIRSYNC</code>, với điểm khác biệt là <code class="inline-code">FS_DIRSYNC_FL</code> có thể được áp dụng cho từng thư mục riêng lẻ. Thêm vào đó, trên Linux, việc gọi <code class="inline-code">fsync()</code> trên một File Descriptor (mô tả tệp) trỏ tới một thư mục cung cấp một phương pháp đồng bộ hóa các cập nhật thư mục trên cơ sở từng thư mục. (Hành vi <code class="inline-code">fsync()</code> đặc trưng cho Linux này không được quy định trong SUSv3.)</p>
+<h3 id="sec-ms_mandlock-21">MS\_MANDLOCK</h3>
+<p>Cho phép khóa bản ghi bắt buộc (mandatory record locking) trên các tệp trong hệ thống tệp này. Chúng tôi mô tả việc khóa bản ghi trong Chương 55.</p>
+<h3 id="sec-ms_move-22">MS\_MOVE</h3>
+<p>Di chuyển một cách nguyên tử (atomically) điểm gắn kết (mount point) hiện có được chỉ định bởi <code class="inline-code">source</code> đến vị trí mới được chỉ định bởi <code class="inline-code">target</code>. Điều này tương ứng với tùy chọn <code class="inline-code">--move</code> của <code class="inline-code">mount(8)</code>. Thao tác này tương đương với việc hủy gắn kết (unmounting) cây con (subtree) và sau đó gắn kết lại (remounting) ở một vị trí khác, ngoại trừ việc không có khoảng thời gian nào mà cây con bị hủy gắn kết. Đối số <code class="inline-code">source</code> phải là một chuỗi được chỉ định làm <code class="inline-code">target</code> trong một lệnh gọi <code class="inline-code">mount()</code> trước đó. Khi cờ này được chỉ định, các đối số <code class="inline-code">fstype</code>, <code class="inline-code">mountflags</code> và <code class="inline-code">data</code> sẽ bị bỏ qua.</p>
+<h3 id="sec-ms_noatime-23">MS\_NOATIME</h3>
+<p>Không cập nhật thời gian truy cập lần cuối (last access time) cho các tệp trong hệ thống tệp này. Mục đích của cờ này, cũng như cờ <code class="inline-code">MS_NODIRATIME</code> được mô tả bên dưới, là loại bỏ các thao tác truy cập đĩa bổ sung cần thiết để cập nhật i-node của tệp mỗi khi tệp được truy cập. Trong một số ứng dụng, việc duy trì dấu thời gian (timestamp) này không quá quan trọng, và việc tránh làm như vậy có thể cải thiện hiệu năng một cách đáng kể. Cờ <code class="inline-code">MS_NOATIME</code> phục vụ một mục đích tương tự như cờ <code class="inline-code">FS_NOATIME_FL</code> (Mục <a href="#page-71-0" class="doc-anchor-link">15.5</a>), với điểm khác biệt là <code class="inline-code">FS_NOATIME_FL</code> có thể được áp dụng cho từng tệp đơn lẻ. Linux cũng cung cấp chức năng tương tự thông qua cờ <code class="inline-code">open()</code> <code class="inline-code">O_NOATIME</code>, cho phép chọn hành vi này cho các tệp được mở riêng lẻ (Mục 4.3.1).</p>
+<h3 id="sec-ms_nodev-24">MS\_NODEV</h3>
+<p>Không cho phép truy cập vào các thiết bị khối (block device) và thiết bị ký tự (character device) trên hệ thống tệp này. Đây là một tính năng bảo mật được thiết kế nhằm ngăn chặn người dùng thực hiện các hành động như chèn một đĩa di động chứa các tệp đặc biệt của thiết bị (device special files), vốn có thể cho phép quyền truy cập tùy ý vào hệ thống.</p>
+<h3 id="sec-ms_nodiratime-25">MS\_NODIRATIME</h3>
+<p>Không cập nhật thời gian truy cập lần cuối cho các thư mục trong hệ thống tệp này. (Cờ này cung cấp một tập con chức năng của <code class="inline-code">MS_NOATIME</code>, vốn ngăn chặn việc cập nhật thời gian truy cập lần cuối cho tất cả các loại tệp).</p>
+<h3 id="sec-ms_noexec-26">MS\_NOEXEC</h3>
+<p>Không cho phép các chương trình (hoặc tập lệnh) được thực thi từ hệ thống tệp này. Điều này hữu ích nếu hệ thống tệp chứa các tệp thực thi không phải của Linux.</p>
+<h3 id="sec-ms_nosuid-27">MS\_NOSUID</h3>
+<p>Vô hiệu hóa các chương trình set-user-ID và set-group-ID trên hệ thống tệp này. Đây là một tính năng bảo mật nhằm ngăn chặn người dùng chạy các chương trình set-user-ID và set-group-ID từ các thiết bị di động.</p>
+<h3 id="sec-ms_rdonly-28">MS\_RDONLY</h3>
+<p>Gắn kết hệ thống tệp ở chế độ chỉ đọc (read-only), do đó không thể tạo tệp mới và không thể sửa đổi bất kỳ tệp hiện có nào.</p>
+<h3 id="sec-ms_rec-kể-từ-linux-2411-29">MS\_REC (kể từ Linux 2.4.11)</h3>
+<p>Cờ (flag) này được sử dụng kết hợp với các cờ khác (ví dụ: MS\_BIND) để áp dụng đệ quy thao tác mount cho tất cả các điểm mount (mount) trong một cây con (subtree).</p>
+<h3 id="sec-ms_relatime-kể-từ-linux-2620-30">MS\_RELATIME (kể từ Linux 2.6.20)</h3>
+<p>Cập nhật dấu thời gian truy cập lần cuối (last access timestamp) đối với các tệp trên hệ thống tệp (file system) này chỉ khi thiết lập hiện tại của dấu thời gian này nhỏ hơn hoặc bằng dấu thời gian sửa đổi lần cuối (last modification) hoặc thay đổi trạng thái lần cuối (last status change). Điều này mang lại một số lợi ích về hiệu năng (performance) của MS\_NOATIME, nhưng hữu ích cho các chương trình cần biết liệu một tệp đã được đọc kể từ lần cập nhật cuối cùng của nó hay chưa. Kể từ Linux 2.6.30, hành vi được cung cấp bởi MS\_RELATIME là hành vi mặc định (trừ khi cờ MS\_NOATIME được chỉ định) và cờ MS\_STRICTATIME là bắt buộc để có được hành vi cổ điển. Ngoài ra, kể từ Linux 2.6.30, dấu thời gian truy cập lần cuối luôn được cập nhật nếu giá trị hiện tại của nó cách đây hơn 24 giờ, ngay cả khi giá trị hiện tại mới hơn dấu thời gian sửa đổi lần cuối và thay đổi trạng thái lần cuối. (Điều này hữu ích cho một số chương trình hệ thống giám sát các thư mục để xem các tệp có gần đây được truy cập hay không.)</p>
+<h3 id="sec-ms_remount-31">MS\_REMOUNT</h3>
+<p>Thay đổi các cờ mount (<code class="inline-code">mountflags</code>) và dữ liệu cho một hệ thống tệp đã được mount (ví dụ: để chuyển đổi một hệ thống tệp chỉ đọc thành có thể ghi). Khi sử dụng cờ này, các đối số nguồn (<code class="inline-code">source</code>) và đích (<code class="inline-code">target</code>) phải giống với lệnh gọi <code class="inline-code">mount()</code> ban đầu, và đối số <code class="inline-code">fstype</code> bị bỏ qua. Cờ này giúp tránh việc phải unmount và mount lại đĩa, điều mà có thể không khả thi trong một số trường hợp. Ví dụ, chúng ta không thể unmount một hệ thống tệp nếu có bất kỳ tiến trình (<code class="inline-code">process</code>) nào đang mở tệp trên đó, hoặc có thư mục làm việc hiện tại (<code class="inline-code">current working directory</code>) nằm bên trong hệ thống tệp đó (điều này sẽ luôn đúng đối với hệ thống tệp gốc - root file system). Một ví dụ khác mà chúng ta cần sử dụng MS\_REMOUNT là với các hệ thống tệp tmpfs (dựa trên bộ nhớ - memory-based) (Mục <a href="#page-41-0" class="doc-anchor-link">14.10\)</a>, vốn không thể unmount mà không làm mất nội dung của chúng. Không phải tất cả các cờ mount đều có thể sửa đổi; hãy xem trang hướng dẫn sử dụng (manual page) <code class="inline-code">mount(2)</code> để biết chi tiết.</p>
+<h3 id="sec-ms_strictatime-kể-từ-linux-2630-32">MS\_STRICTATIME (kể từ Linux 2.6.30)</h3>
+<p>Luôn cập nhật dấu thời gian truy cập lần cuối khi các tệp trên hệ thống tệp này được truy cập. Đây là hành vi mặc định trước Linux 2.6.30. Nếu MS\_STRICTATIME được chỉ định, thì MS\_NOATIME và MS\_RELATIME sẽ bị bỏ qua nếu chúng cũng được chỉ định trong <code class="inline-code">mountflags</code>.</p>
+<h3 id="sec-ms_synchronous-33">MS\_SYNCHRONOUS</h3>
+<p>Làm cho mọi cập nhật tệp và thư mục trên hệ thống tệp này diễn ra đồng bộ (synchronous). (Trong trường hợp các tệp, điều này giống như thể các tệp luôn được mở với cờ <code class="inline-code">open()</code> <code class="inline-code">O_SYNC</code>.)</p>
+<p>Bắt đầu từ kernel 2.6.15, Linux cung cấp bốn cờ mount mới để hỗ trợ khái niệm cây con được chia sẻ (shared subtrees). Các cờ mới là MS\_PRIVATE, MS\_SHARED, MS\_SLAVE và MS\_UNBINDABLE. (Các cờ này có thể được sử dụng kết hợp với MS\_REC để truyền lan các hiệu ứng của chúng đến tất cả các điểm submount nằm dưới một cây con mount.) Các cây con được chia sẻ được thiết kế để sử dụng với một số tính năng hệ thống tệp nâng cao, chẳng hạn như không gian tên mount theo từng tiến trình (per-process mount namespaces - xem mô tả về <code class="inline-code">CLONE_NEWNS</code> trong Mục 28.2.1), và cơ chế Filesystem in Userspace (FUSE). Cơ chế cây con được chia sẻ cho phép các điểm mount hệ thống tệp được truyền lan giữa các không gian tên mount (mount namespaces) theo một cách có kiểm soát. Chi tiết về cây con được chia sẻ có thể được tìm thấy trong tệp mã nguồn kernel <code class="inline-code">Documentation/filesystems/sharedsubtree.txt</code> và [Viro &amp; Pai, 2006].</p>
+<h3 id="sec-chương-trình-ví-dụ-34">Chương trình ví dụ</h3>
+<p>Chương trình trong Liệt kê 14-1 cung cấp một giao diện cấp dòng lệnh (command-level interface) đối với system call <code class="inline-code">mount(2)</code>. Về mặt thực tế, nó là một phiên bản thô sơ của lệnh <code class="inline-code">mount(8)</code>. Nhật ký phiên shell sau đây minh họa cách sử dụng chương trình này. Chúng ta bắt đầu bằng cách tạo một thư mục để dùng làm điểm gắn kết (mount point) và mount một file system (hệ thống tệp):</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">BASH</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-7', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-7">
+$ su <span class="tok-comment"># Cần có đặc quyền để mount một file system</span>
+Password:
+</code></pre></div>
+<h2 id="sec-mkdir-testfs-35">mkdir /testfs</h2>
+<h2 id="sec-t_mount-t-ext2-o-bsdgroups-devsda12-testfs-36">./t_mount -t ext2 -o bsdgroups /dev/sda12 /testfs</h2>
+<h2 id="sec-cat-procmounts-grep-sda12-xác-minh-thiết-lập-37">cat /proc/mounts | grep sda12 # Xác minh thiết lập</h2>
+<p>/dev/sda12 /testfs ext3 rw 0 0 # Không hiển thị bsdgroups</p>
+<h2 id="sec-grep-sda12-etcmtab-38">grep sda12 /etc/mtab</h2>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-8', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-8">
+Chúng ta nhận thấy rằng lệnh `grep` trước đó không tạo ra đầu ra (output) nào vì chương trình của chúng ta không cập nhật tệp `/etc/mtab`. Chúng ta tiếp tục remount hệ thống tệp ở chế độ chỉ đọc (read-only):
+</code></pre></div>
+<h2 id="sec-t_mount-f-rr-devsda12-testfs-39">./t_mount -f Rr /dev/sda12 /testfs</h2>
+<h2 id="sec-cat-procmounts-grep-sda12-xác-minh-thay-đổi-40">cat /proc/mounts | grep sda12 # Xác minh thay đổi</h2>
+<p>/dev/sda12 /testfs ext3 ro 0 0</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-9', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-9">
+Chuỗi `ro` trong dòng được hiển thị từ `/proc/mounts` chỉ ra rằng đây là một điểm mount chỉ đọc (read-only mount).
+
+Cuối cùng, chúng ta di chuyển điểm mount (mount point) đến một vị trí mới trong hệ thống phân cấp thư mục (directory hierarchy):
+</code></pre></div>
+<h2 id="sec-mkdir-demo-41">mkdir /demo</h2>
+<h2 id="sec-t_mount-f-m-testfs-demo-42">./t_mount -f m /testfs /demo</h2>
+<h2 id="sec-cat-procmounts-grep-sda12-xác-minh-thay-đổi-43">cat /proc/mounts | grep sda12 # Xác minh thay đổi</h2>
+<p>/dev/sda12 /demo ext3 ro 0</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-10', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-10">
+Liệt kê 14-1: Sử dụng mount()
+––––––––––––––––––––––––––––––––––––––––––––––––––––––––– filesys/t_mount.c
+</code></pre></div>
+<h2 id="sec-include-sysmounth-44">include &lt;sys/mount.h&gt;</h2>
+<h2 id="sec-include-tlpi_hdrh-45">include &quot;tlpi_hdr.h&quot;</h2>
+<p>static void</p>
+<p>usageError(const char <em>progName, const char </em>msg)</p>
+<p>{</p>
+<p>if (msg != NULL)</p>
+<p>fprintf(stderr, &quot;%s&quot;, msg);</p>
+<p>fprintf(stderr, &quot;Usage: %s [options] source target\n\n&quot;, progName);</p>
+<p>fprintf(stderr, &quot;Available options:\n&quot;);</p>
+<h2 id="sec-define-fpestr-fprintfstderr-str-ngắn-gọn-hơn-46">define fpe(str) fprintf(stderr, &quot;    &quot; str) / Ngắn gọn hơn! /</h2>
+<p>fpe(&quot;-t fstype        [e.g., &#x27;ext2&#x27; or &#x27;reiserfs&#x27;]\n&quot;);</p>
+<p>fpe(&quot;-o data          [file system-dependent options,\n&quot;);</p>
+<p>fpe(&quot;                  e.g., &#x27;bsdgroups&#x27; for ext2]\n&quot;);</p>
+<p>fpe(&quot;-f mountflags    can include any of:\n&quot;);</p>
+<h2 id="sec-define-fpe2str-fprintfstderr-str-47">define fpe2(str) fprintf(stderr, &quot;        &quot; str)</h2>
+<p>fpe2(&quot;b - MS_BIND        create a bind mount\n&quot;);</p>
+<p>fpe2(&quot;d - MS_DIRSYNC     synchronous directory updates\n&quot;);</p>
+<p>fpe2(&quot;l - MS_MANDLOCK    permit mandatory locking\n&quot;);</p>
+<p>fpe2(&quot;m - MS_MOVE        atomically move subtree\n&quot;);</p>
+<p>fpe2(&quot;A - MS_NOATIME     don&#x27;t update atime (last access time)\n&quot;);</p>
+<p>fpe2(&quot;V - MS_NODEV       don&#x27;t permit device access\n&quot;);</p>
+<p>fpe2(&quot;D - MS_NODIRATIME  don&#x27;t update atime on directories\n&quot;);</p>
+<p>fpe2(&quot;E - MS_NOEXEC      don&#x27;t allow executables\n&quot;);</p>
+<p>fpe2(&quot;S - MS_NOSUID      disable set-user/group-ID programs\n&quot;);</p>
+<p>fpe2(&quot;r - MS_RDONLY      read-only mount\n&quot;);</p>
+<p>fpe2(&quot;c - MS_REC         recursive mount\n&quot;);</p>
+<p>fpe2(&quot;R - MS_REMOUNT     remount\n&quot;);</p>
+<p>fpe2(&quot;s - MS_SYNCHRONOUS make writes synchronous\n&quot;);</p>
+<p>exit(EXIT_FAILURE);</p>
+<p>}</p>
+<p>int</p>
+<p>main(int argc, char *argv[])</p>
+<p>{</p>
+<p>unsigned long flags;</p>
+<p>char <em>data, </em>fstype;</p>
+<p>int j, opt;</p>
+<p>flags = 0;</p>
+<p>data = NULL;</p>
+<p>fstype = NULL;</p>
+<p>while ((opt = getopt(argc, argv, &quot;o:t:f:&quot;)) != -1) {</p>
+<p>switch (opt) {</p>
+<p>case &#x27;o&#x27;:</p>
+<p>data = optarg;</p>
+<p>break;</p>
+<p>case &#x27;t&#x27;:</p>
+<p>fstype = optarg;</p>
+<p>break;</p>
+<p>case &#x27;f&#x27;:</p>
+<p>for (j = 0; j &lt; strlen(optarg); j++) {</p>
+<p>switch (optarg[j]) {</p>
+<p>case &#x27;b&#x27;: flags |= MS_BIND; break;</p>
+<p>case &#x27;d&#x27;: flags |= MS_DIRSYNC; break;</p>
+<p>case &#x27;l&#x27;: flags |= MS_MANDLOCK; break;</p>
+<p>case &#x27;m&#x27;: flags |= MS_MOVE; break;</p>
+<p>case &#x27;A&#x27;: flags |= MS_NOATIME; break;</p>
+<p>case &#x27;V&#x27;: flags |= MS_NODEV; break;</p>
+<p>case &#x27;D&#x27;: flags |= MS_NODIRATIME; break;</p>
+<p>case &#x27;E&#x27;: flags |= MS_NOEXEC; break;</p>
+<p>case &#x27;S&#x27;: flags |= MS_NOSUID; break;</p>
+<p>case &#x27;r&#x27;: flags |= MS_RDONLY; break;</p>
+<p>case &#x27;c&#x27;: flags |= MS_REC; break;</p>
+<p>case &#x27;R&#x27;: flags |= MS_REMOUNT; break;</p>
+<p>case &#x27;s&#x27;: flags |= MS_SYNCHRONOUS; break;</p>
+<p>default:  usageError(argv[0], NULL);</p>
+<p>}</p>
+<p>}</p>
+<p>break;</p>
+<p>default:</p>
+<p>usageError(argv[0], NULL);</p>
+<p>}</p>
+<p>}</p>
+<p>if (argc != optind + 2)</p>
+<p>usageError(argv[0], &quot;Sai số lượng đối số (Wrong number of arguments)\n&quot;);</p>
+<p>if (mount(argv[optind], argv[optind + 1], fstype, flags, data) == -1)</p>
+<p>errExit(&quot;mount&quot;);</p>
+<p>exit(EXIT_SUCCESS);</p>
+<p>}</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-11', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-11">
+––––––––––––––––––––––––––––––––––––––––––––––––––––––––– filesys/t_mount.c
+</code></pre></div>
+<h3 id="sec-1482-gỡ-gắn-kết-hệ-thống-tập-tin-unmounting-a-file-system-umount-và-umount2-48">14.8.2 Gỡ gắn kết Hệ thống Tập tin (Unmounting a File System): umount() và umount2()</h3>
+<p>System call <code class="inline-code">umount()</code> dùng để gỡ gắn kết (unmount) một hệ thống tập tin đã được gắn kết.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-12', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-12">
+<span class="tok-preproc">## include &lt;sys/mount.h&gt;</span>
+
+<span class="tok-kw">int</span> umount(<span class="tok-kw">const</span> char *target);
+<span class="tok-comment">/* Trả về 0 khi thành công, hoặc –1 khi lỗi */</span>
+</code></pre></div>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-13', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-13">
+Đối số `target` chỉ định điểm gắn kết (mount point) của hệ thống tập tin cần gỡ gắn kết.
+
+Trên Linux 2.2 trở về trước, hệ thống tập tin có thể được xác định bằng hai cách: thông qua điểm gắn kết hoặc tên của thiết bị chứa hệ thống tập tin đó. Kể từ kernel 2.4, Linux không cho phép cách thứ hai nữa, vì hiện tại một hệ thống tập tin duy nhất có thể được gắn kết tại nhiều vị trí khác nhau, do đó việc chỉ định hệ thống tập tin cho `target` sẽ gây ra sự mơ hồ. Chúng tôi sẽ giải thích chi tiết hơn điểm này ở Mục [14.9.1.](#page-38-0)
+
+Không thể gỡ gắn kết một hệ thống tập tin đang bận (busy); nghĩa là, nếu có các tập tin đang mở trên hệ thống tập tin đó, hoặc thư mục làm việc hiện tại (current working directory) của một Process nào đó nằm đâu đó trong hệ thống tập tin đó. Gọi `umount()` trên một hệ thống tập tin đang bận sẽ trả về lỗi `EBUSY`.
+
+System call `umount2()` là một phiên bản mở rộng của `umount()`. Nó cho phép kiểm soát chi tiết hơn đối với thao tác gỡ gắn kết thông qua đối số `flags`.
+</code></pre></div>
+<h2 id="sec-include-sysmounth-49">include &lt;sys/mount.h&gt;</h2>
+<p>int umount2(const char *target, int flags);</p>
+<p>/<em> Trả về 0 khi thành công, hoặc –1 khi lỗi </em>/</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-14', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-14"></code></pre></div>
+<p>Đối số mặt nạ bit (bit-mask) <code class="inline-code">flags</code> này bao gồm từ không đến nhiều giá trị sau được kết hợp với nhau bằng phép toán OR:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-15', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-15">
+MNT_DETACH (từ Linux 2.4.11)
+</code></pre></div>
+<p>Thực hiện gỡ gắn kết lười (lazy unmount). Điểm gắn kết được đánh dấu để không Process nào có thể tạo các truy cập mới vào nó, nhưng các Process đang sử dụng nó vẫn có thể tiếp tục làm như vậy. Hệ thống tập tin thực sự được gỡ gắn kết khi tất cả các Process ngừng sử dụng điểm gắn kết đó.</p>
+<h3 id="sec-mnt_expire-từ-linux-268-50">MNT\_EXPIRE (từ Linux 2.6.8)</h3>
+<p>Đánh dấu điểm gắn kết là hết hạn (expired). Nếu một lời gọi <code class="inline-code">umount2()</code> ban đầu được thực hiện với việc chỉ định cờ này và điểm gắn kết không bận, thì lời gọi sẽ thất bại với lỗi <code class="inline-code">EAGAIN</code>, nhưng điểm gắn kết được đánh dấu là hết hạn. (Nếu điểm gắn kết đang bận, thì lời gọi sẽ thất bại với lỗi <code class="inline-code">EBUSY</code>, và điểm gắn kết không được đánh dấu hết hạn). Điểm gắn kết vẫn ở trạng thái hết hạn chừng nào không có Process nào sau đó sử dụng nó. Lời gọi <code class="inline-code">umount2()</code> thứ hai chỉ định <code class="inline-code">MNT_EXPIRE</code> sẽ gỡ gắn kết một điểm gắn kết đã hết hạn. Điều này cung cấp một cơ chế để gỡ gắn kết một hệ thống tập tin không được sử dụng trong một khoảng thời gian. Cờ này không thể được chỉ định cùng với <code class="inline-code">MNT_DETACH</code> hoặc <code class="inline-code">MNT_FORCE</code>.</p>
+<h3 id="sec-mnt_force-51">MNT\_FORCE</h3>
+<p>Buộc gỡ gắn kết (force unmount) ngay cả khi thiết bị đang bận (chỉ áp dụng cho các điểm gắn kết NFS). Việc sử dụng tùy chọn này có thể gây mất dữ liệu.</p>
+<h3 id="sec-umount_nofollow-từ-linux-2634-52">UMOUNT\_NOFOLLOW (từ Linux 2.6.34)</h3>
+<p>Không giải tham chiếu (dereference) <code class="inline-code">target</code> nếu nó là một liên kết tượng trưng (symbolic link). Cờ này được thiết kế để sử dụng trong một số chương trình set-user-ID-root cho phép người dùng không có đặc quyền (unprivileged users) thực hiện các thao tác gỡ gắn kết, nhằm tránh các vấn đề bảo mật có thể xảy ra nếu <code class="inline-code">target</code> là một liên kết tượng trưng bị thay đổi để trỏ đến một vị trí khác.</p>
+<h2 id="sec-149-các-tính-năng-gắn-kết-nâng-cao-advanced-mount-features-53">14.9 Các Tính năng Gắn kết Nâng cao (Advanced Mount Features)</h2>
+<p>Bây giờ chúng ta sẽ xem xét một số tính năng nâng cao hơn có thể được áp dụng khi gắn kết các hệ thống tập tin. Chúng tôi minh họa việc sử dụng hầu hết các tính năng này bằng lệnh <code class="inline-code">mount(8)</code>. Các hiệu ứng tương tự cũng có thể được thực hiện từ một chương trình thông qua các lời gọi tới <code class="inline-code">mount(2)</code>.</p>
+<h3 id="sec-1491-mount-gắn-kết-một-hệ-thống-tập-tin-tại-nhiều-điểm-mount-54">14.9.1 Mount (Gắn kết) một Hệ thống Tập tin tại Nhiều Điểm Mount</h3>
+<p>Trong các phiên bản kernel trước 2.4, một hệ thống tập tin (file system) chỉ có thể được mount tại một điểm mount (mount point) duy nhất. Kể từ kernel 2.4 trở đi, một hệ thống tập tin có thể được mount tại nhiều vị trí trong hệ thống tập tin. Bởi vì mỗi điểm mount đều hiển thị cùng một cây thư mục con (subtree), các thay đổi được thực hiện thông qua một điểm mount sẽ có thể nhìn thấy được thông qua (các) điểm mount còn lại, như được minh họa trong phiên bản dòng lệnh (shell session) sau:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-16', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-16">
+$ su Privilege is required to use mount(8)
+Password:
+</code></pre></div>
+<h2 id="sec-mkdir-testfs-create-two-directories-for-mount-points-55">mkdir /testfs Create two directories for mount points</h2>
+<h2 id="sec-mkdir-demo-56">mkdir /demo</h2>
+<h2 id="sec-mount-devsda12-testfs-mount-file-system-at-one-mount-point-57">mount /dev/sda12 /testfs Mount file system at one mount point</h2>
+<h2 id="sec-mount-devsda12-demo-mount-file-system-at-second-mount-point-58">mount /dev/sda12 /demo Mount file system at second mount point</h2>
+<h2 id="sec-mount-grep-sda12-verify-the-setup-59">mount | grep sda12 Verify the setup</h2>
+<p>/dev/sda12 on /testfs type ext3 (rw)</p>
+<p>/dev/sda12 on /demo type ext3 (rw)</p>
+<h2 id="sec-touch-testfsmyfile-make-a-change-via-first-mount-point-60">touch /testfs/myfile Make a change via first mount point</h2>
+<h2 id="sec-ls-demo-view-files-at-second-mount-point-61">ls /demo View files at second mount point</h2>
+<p>lost+found myfile</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-17', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-17">
+Đầu ra của lệnh `ls` cho thấy rằng thay đổi được thực hiện thông qua điểm mount thứ nhất (`/testfs`) có thể nhìn thấy được thông qua điểm mount thứ hai (`/demo`).
+
+Chúng tôi trình bày một ví dụ về lý do tại sao việc mount một hệ thống tập tin tại nhiều điểm lại hữu ích khi chúng ta thảo luận về các mount liên kết (bind mount) ở Mục [14.9.4](#page-39-0).
+</code></pre></div>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Chính vì một thiết bị (device) có thể được mount tại nhiều điểm mà system call <code class="inline-code">umount()</code> không thể nhận tên thiết bị làm đối số của nó trong Linux 2.4 trở về sau.</p></div></div>
+<h3 id="sec-1492-xếp-chồng-nhiều-mount-trên-cùng-một-điểm-mount-62">14.9.2 Xếp chồng Nhiều Mount trên Cùng một Điểm Mount</h3>
+<p>Trong các phiên bản kernel trước 2.4, một điểm mount chỉ có thể được sử dụng một lần. Kể từ kernel 2.4, Linux cho phép nhiều mount được xếp chồng (stack) lên nhau tại một điểm mount duy nhất. Mỗi mount mới sẽ ẩn đi cây thư mục con trước đó vốn hiển thị tại điểm mount đó. Khi mount ở trên cùng của ngăn xếp (stack) được unmount, mount bị ẩn trước đó sẽ hiển thị trở lại, như được minh họa trong phiên bản dòng lệnh sau:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-18', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-18">$ su Privilege is required to use mount(8)
+Password:</code></pre></div>
+<h2 id="sec-mount-devsda12-testfs-create-first-mount-on-testfs-63">mount /dev/sda12 /testfs Create first mount on /testfs</h2>
+<h2 id="sec-touch-testfsmyfile-make-a-file-in-this-subtree-64">touch /testfs/myfile Make a file in this subtree</h2>
+<h2 id="sec-mount-devsda13-testfs-stack-a-second-mount-on-testfs-65">mount /dev/sda13 /testfs Stack a second mount on /testfs</h2>
+<h2 id="sec-mount-grep-testfs-verify-the-setup-66">mount | grep testfs Verify the setup</h2>
+<p>/dev/sda12 on /testfs type ext3 (rw)</p>
+<p>/dev/sda13 on /testfs type reiserfs (rw)</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-19', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-19"></code></pre></div>
+<h2 id="sec-touch-testfsnewfile-create-a-file-in-this-subtree-67">touch /testfs/newfile Create a file in this subtree</h2>
+<h2 id="sec-ls-testfs-view-files-in-this-subtree-68">ls /testfs View files in this subtree</h2>
+<p>newfile</p>
+<h2 id="sec-umount-testfs-pop-a-mount-from-the-stack-69">umount /testfs Pop a mount from the stack</h2>
+<h2 id="sec-mount-grep-testfs-70">mount | grep testfs</h2>
+<p>/dev/sda12 on /testfs type ext3 (rw) Now only one mount on /testfs</p>
+<h2 id="sec-ls-testfs-previous-mount-is-now-visible-71">ls /testfs Previous mount is now visible</h2>
+<p>lost+found myfile</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-20', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-20">
+Một công dụng của việc xếp chồng mount (mount stacking) là để xếp chồng một mount mới lên một điểm mount hiện có đang bận (busy). Các tiến trình (process) đang giữ các bộ mô tả tập tin (file descriptor) mở, đang bị giam giữ trong môi trường `chroot()` (`chroot()`-jailed), hoặc có thư mục làm việc hiện tại (current working directory) nằm trong điểm mount cũ sẽ tiếp tục hoạt động dưới mount đó, nhưng các tiến trình thực hiện các truy cập mới vào điểm mount sẽ sử dụng mount mới. Kết hợp với việc unmount kiểu `MNT_DETACH`, điều này có thể giúp di chuyển mượt mà khỏi một hệ thống tập tin mà không cần phải đưa hệ thống về chế độ đơn người dùng (single-user mode). Chúng ta sẽ thấy một ví dụ khác về sự hữu ích của việc xếp chồng mount khi thảo luận về hệ thống tập tin `tmpfs` ở Mục [14.10](#page-41-0).
+</code></pre></div>
+<h3 id="sec-1493-các-cờ-mount-mount-flag-là-tùy-chọn-riêng-cho-từng-mount-72">14.9.3 Các Cờ Mount (Mount Flag) là Tùy chọn Riêng cho từng Mount</h3>
+<p>Trong các phiên bản kernel trước 2.4, có mối tương quan một-một giữa các hệ thống tập tin và các điểm mount. Do điều này không còn đúng trong Linux 2.4 trở về sau, một số giá trị <code class="inline-code">mountflags</code> được mô tả ở Mục <a href="#page-31-0" class="doc-anchor-link">14.8.1</a> có thể được thiết lập tính trên cơ sở từng mount (per-mount basis). Các cờ này bao gồm <code class="inline-code">MS_NOATIME</code> (từ Linux 2.6.16), <code class="inline-code">MS_NODEV</code>, <code class="inline-code">MS_NODIRATIME</code> (từ Linux 2.6.16), <code class="inline-code">MS_NOEXEC</code>, <code class="inline-code">MS_NOSUID</code>, <code class="inline-code">MS_RDONLY</code> (từ Linux 2.6.26), và <code class="inline-code">MS_RELATIME</code>. Phiên bản dòng lệnh sau minh họa hiệu ứng này đối với cờ <code class="inline-code">MS_NOEXEC</code>:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-21', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-21">
+$ su
+Password:
+</code></pre></div>
+<h2 id="sec-mount-devsda12-testfs-73">mount /dev/sda12 /testfs</h2>
+<h2 id="sec-mount-o-noexec-devsda12-demo-74">mount -o noexec /dev/sda12 /demo</h2>
+<h2 id="sec-cat-procmounts-grep-sda12-75">cat /proc/mounts | grep sda12</h2>
+<p>/dev/sda12 /testfs ext3 rw 0 0</p>
+<p>/dev/sda12 /demo ext3 rw,noexec 0 0</p>
+<h2 id="sec-cp-binecho-testfs-76">cp /bin/echo /testfs</h2>
+<h2 id="sec-testfsecho-art-is-something-which-is-well-done-77">/testfs/echo &quot;Art is something which is well done&quot;</h2>
+<p>Art is something which is well done</p>
+<h2 id="sec-demoecho-art-is-something-which-is-well-done-78">/demo/echo &quot;Art is something which is well done&quot;</h2>
+<p>bash: /demo/echo: Permission denied</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-22', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-22"></code></pre></div>
+<h3 id="sec-1494-bind-mount-gắn-kết-liên-kết-79">14.9.4 Bind Mount (Gắn kết liên kết)</h3>
+<p>Bắt đầu từ phiên bản kernel 2.4, Linux cho phép tạo các bind mount. Một bind mount (được tạo bằng cách sử dụng cờ <code class="inline-code">MS_BIND</code> trong hàm <code class="inline-code">mount()</code>) cho phép một thư mục hoặc một tệp được gắn kết (mount) tại một vị trí khác trong phân cấp hệ thống tệp (file-system hierarchy). Kết quả là thư mục hoặc tệp đó sẽ hiển thị ở cả hai vị trí. Một bind mount có điểm tương tự như liên kết cứng (hard link), nhưng khác biệt ở hai điểm sau:</p>
+<ul class="md-list">
+<li>Một bind mount có thể vượt qua các điểm gắn kết hệ thống tệp (file-system mount points) (và thậm chí cả các vùng <code class="inline-code">chroot</code> jail).</li>
+<li>Có thể tạo bind mount cho một thư mục.</li>
+</ul>
+<p>Chúng ta có thể tạo một bind mount từ shell bằng cách sử dụng tùy chọn <code class="inline-code">--bind</code> của lệnh <code class="inline-code">mount(8)</code>, như minh họa trong các ví dụ sau.</p>
+<p>Trong ví dụ đầu tiên, chúng ta thực hiện bind mount một thư mục tại một vị trí khác và cho thấy các tệp được tạo ở một thư mục có thể nhìn thấy ở vị trí kia:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-23', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-23">
+$ su Cần có quyền root để sử dụng lệnh mount(8)
+Password:
+</code></pre></div>
+<h2 id="sec-pwd-80">pwd</h2>
+<p>/testfs</p>
+<h2 id="sec-mkdir-d1-tạo-thư-mục-sẽ-được-bind-tại-vị-trí-khác-81">mkdir d1 Tạo thư mục sẽ được bind tại vị trí khác</h2>
+<h2 id="sec-touch-d1x-tạo-tệp-trong-thư-mục-82">touch d1/x Tạo tệp trong thư mục</h2>
+<h2 id="sec-mkdir-d2-tạo-điểm-mount-mount-point-mà-d1-sẽ-được-bind-vào-83">mkdir d2 Tạo điểm mount (mount point) mà d1 sẽ được bind vào</h2>
+<h2 id="sec-mount-bind-d1-d2-tạo-bind-mount-d1-hiển-thị-thông-qua-d2-84">mount --bind d1 d2 Tạo bind mount: d1 hiển thị thông qua d2</h2>
+<h2 id="sec-ls-d2-kiểm-tra-xem-chúng-ta-có-thể-thấy-nội-dung-của-d1-thông-qua-d2-không-85">ls d2 Kiểm tra xem chúng ta có thể thấy nội dung của d1 thông qua d2 không</h2>
+<p>x</p>
+<h2 id="sec-touch-d2y-tạo-tệp-thứ-hai-trong-thư-mục-d2-86">touch d2/y Tạo tệp thứ hai trong thư mục d2</h2>
+<h2 id="sec-ls-d1-kiểm-tra-xem-thay-đổi-này-có-hiển-thị-thông-qua-d1-không-87">ls d1 Kiểm tra xem thay đổi này có hiển thị thông qua d1 không</h2>
+<p>x y</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-24', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-24">
+Trong ví dụ thứ hai, chúng ta thực hiện bind mount một tệp tại một vị trí khác và chứng minh rằng các thay đổi đối với tệp thông qua một mount có thể nhìn thấy thông qua mount kia:
+</code></pre></div>
+<h2 id="sec-cat-f1-tạo-tệp-để-bind-tới-vị-trí-khác-88">cat &gt; f1 Tạo tệp để bind tới vị trí khác</h2>
+<p>Chance is always powerful. Let your hook be always cast.</p>
+<p>Type Control-D</p>
+<h2 id="sec-touch-f2-đây-là-điểm-mount-mới-89">touch f2 Đây là điểm mount mới</h2>
+<h2 id="sec-mount-bind-f1-f2-bind-f1-thành-f2-90">mount --bind f1 f2 Bind f1 thành f2</h2>
+<h2 id="sec-mount-egrep-d1f1-xem-các-điểm-mount-trông-như-thế-nào-91">mount | egrep &#x27;(d1|f1)&#x27; Xem các điểm mount trông như thế nào</h2>
+<p>/testfs/d1 on /testfs/d2 type none (rw,bind)</p>
+<p>/testfs/f1 on /testfs/f2 type none (rw,bind)</p>
+<h2 id="sec-cat-f2-thay-đổi-f2-92">cat &gt;&gt; f2 Thay đổi f2</h2>
+<p>In the pool where you least expect it, will be a fish.</p>
+<h2 id="sec-cat-f1-thay-đổi-có-thể-nhìn-thấy-thông-qua-tệp-gốc-f1-93">cat f1 Thay đổi có thể nhìn thấy thông qua tệp gốc f1</h2>
+<p>Chance is always powerful. Let your hook be always cast.</p>
+<p>In the pool where you least expect it, will be a fish.</p>
+<h2 id="sec-rm-f2-không-thể-làm-điều-này-vì-nó-là-một-điểm-mount-94">rm f2 Không thể làm điều này vì nó là một điểm mount</h2>
+<p>rm: cannot unlink `f2&#x27;: Device or resource busy</p>
+<h2 id="sec-umount-f2-thực-hiện-unmount-95">umount f2 Thực hiện unmount</h2>
+<h2 id="sec-rm-f2-bây-giờ-chúng-ta-có-thể-xóa-f2-96">rm f2 Bây giờ chúng ta có thể xóa f2</h2>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-25', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-25">
+Một ví dụ về thời điểm chúng ta có thể sử dụng bind mount là trong việc tạo một môi trường `chroot` jail (Mục 18.12). Thay vì nhân bản các thư mục tiêu chuẩn khác nhau (chẳng hạn như `/lib`) trong jail, chúng ta có thể đơn giản tạo các bind mount cho các thư mục này (có thể được mount ở chế độ chỉ đọc - read-only) bên trong jail.
+</code></pre></div>
+<h3 id="sec-1495-recursive-bind-mount-bind-mount-đệ-quy-97">14.9.5 Recursive Bind Mount (Bind Mount đệ quy)</h3>
+<p>Theo mặc định, nếu chúng ta tạo một bind mount cho một thư mục bằng cách sử dụng <code class="inline-code">MS_BIND</code>, thì chỉ có thư mục đó được mount tại vị trí mới; nếu có bất kỳ submount (gắn kết con) nào bên dưới thư mục nguồn, chúng sẽ không được nhân bản bên dưới đích mount (mount target). Linux 2.4.11 đã bổ sung cờ <code class="inline-code">MS_REC</code>, có thể kết hợp phép toán OR với <code class="inline-code">MS_BIND</code> như một phần của đối số flags cho hàm <code class="inline-code">mount()</code> để các submount được nhân bản bên dưới đích mount. Điều này được gọi là một recursive bind mount (bind mount đệ quy). Lệnh <code class="inline-code">mount(8)</code> cung cấp tùy chọn <code class="inline-code">--rbind</code> để đạt được hiệu quả tương tự từ shell, như được minh họa trong phiên làm việc shell sau đây.</p>
+<p>Chúng ta bắt đầu bằng cách tạo một cây thư mục (<code class="inline-code">src1</code>) được mount bên dưới <code class="inline-code">top</code>. Cây này bao gồm một submount (<code class="inline-code">src2</code>) tại <code class="inline-code">top/sub</code>.</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-26', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-26">$ su
+Password:</code></pre></div>
+<h2 id="sec-mkdir-top-đây-là-điểm-mount-cấp-cao-nhất-của-chúng-ta-98">mkdir top Đây là điểm mount cấp cao nhất của chúng ta</h2>
+<h2 id="sec-mkdir-src1-chúng-ta-sẽ-mount-thư-mục-này-bên-dưới-top-99">mkdir src1 Chúng ta sẽ mount thư mục này bên dưới top</h2>
+<h2 id="sec-touch-src1aaa-100">touch src1/aaa</h2>
+<h2 id="sec-mount-bind-src1-top-tạo-một-bind-mount-thông-thường-101">mount --bind src1 top Tạo một bind mount thông thường</h2>
+<h2 id="sec-mkdir-topsub-tạo-thư-mục-cho-một-submount-bên-dưới-top-102">mkdir top/sub Tạo thư mục cho một submount bên dưới top</h2>
+<h2 id="sec-mkdir-src2-chúng-ta-sẽ-mount-thư-mục-này-bên-dưới-topsub-103">mkdir src2 Chúng ta sẽ mount thư mục này bên dưới top/sub</h2>
+<h2 id="sec-touch-src2bbb-104">touch src2/bbb</h2>
+<h2 id="sec-mount-bind-src2-topsub-tạo-một-bind-mount-thông-thường-105">mount --bind src2 top/sub Tạo một bind mount thông thường</h2>
+<h2 id="sec-find-top-kiểm-tra-nội-dung-bên-dưới-cây-mount-top-106">find top Kiểm tra nội dung bên dưới cây mount top</h2>
+<p>top</p>
+<p>top/aaa</p>
+<p>top/sub Đây là submount</p>
+<p>top/sub/bbb</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-27', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-27">
+Bây giờ chúng ta tạo một bind mount khác (`dir1`) sử dụng `top` làm nguồn. Vì mount mới này không mang tính đệ quy (nonrecursive), submount không được nhân bản.
+</code></pre></div>
+<h2 id="sec-mkdir-dir1-107">mkdir dir1</h2>
+<h2 id="sec-mount-bind-top-dir1-ở-đây-chúng-ta-sử-dụng-bind-mount-thông-thường-108">mount --bind top dir1 Ở đây chúng ta sử dụng bind mount thông thường</h2>
+<h2 id="sec-find-dir1-109">find dir1</h2>
+<p>dir1</p>
+<p>dir1/aaa</p>
+<p>dir1/sub</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-28', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-28">
+Sự vắng mặt của `dir1/sub/bbb` trong đầu ra của lệnh `find` cho thấy submount `top/sub` đã không được nhân bản.
+
+Bây giờ chúng ta tạo một recursive bind mount (`dir2`) sử dụng `top` làm nguồn.
+</code></pre></div>
+<h2 id="sec-mkdir-dir2-110">mkdir dir2</h2>
+<h2 id="sec-mount-rbind-top-dir2-111">mount --rbind top dir2</h2>
+<h2 id="sec-find-dir2-112">find dir2</h2>
+<p>dir2</p>
+<p>dir2/aaa</p>
+<p>dir2/sub</p>
+<p>dir2/sub/bbb</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-29', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-29">
+Sự hiện diện của `dir2/sub/bbb` trong đầu ra của lệnh `find` cho thấy submount `top/sub` đã được nhân bản.
+</code></pre></div>
+<h2 id="sec-1410-hệ-thống-tệp-bộ-nhớ-ảo-tmpfs-113">14.10 Hệ thống tệp bộ nhớ ảo: tmpfs</h2>
+<p>Tất cả các hệ thống tệp mà chúng ta đã mô tả cho đến nay trong chương này đều nằm trên đĩa cứng. Tuy nhiên, Linux cũng hỗ trợ khái niệm về các hệ thống tệp ảo nằm trong bộ nhớ (memory). Đối với các ứng dụng, chúng trông giống như bất kỳ hệ thống tệp nào khác — các thao tác tương tự (<code class="inline-code">open()</code>, <code class="inline-code">read()</code>, <code class="inline-code">write()</code>, <code class="inline-code">link()</code>, <code class="inline-code">mkdir()</code>, v.v.) có thể được áp dụng cho các tệp và thư mục trong các hệ thống tệp đó. Tuy nhiên, có một sự khác biệt quan trọng: các thao tác trên tệp nhanh hơn rất nhiều, vì không có quyền truy cập đĩa cứng nào liên quan.</p>
+<p>Nhiều hệ thống tập tin dựa trên bộ nhớ (memory-based file systems) khác nhau đã được phát triển cho Linux. Tiên tiến nhất trong số này cho đến nay là hệ thống tập tin tmpfs, xuất hiện lần đầu tiên trong Linux 2.4. Hệ thống tập tin tmpfs khác với các hệ thống tập tin dựa trên bộ nhớ khác ở chỗ nó là một hệ thống tập tin bộ nhớ ảo (virtual memory file system). Điều này có nghĩa là tmpfs không chỉ sử dụng RAM mà còn sử dụng cả không gian swap (swap space) nếu RAM cạn kiệt. (Mặc dù hệ thống tập tin tmpfs được mô tả ở đây là đặc thù của Linux, hầu hết các hệ thống cài đặt UNIX đều cung cấp một số dạng hệ thống tập tin dựa trên bộ nhớ.)</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Hệ thống tập tin tmpfs là một thành phần nhân Linux (Linux kernel) tùy chọn được cấu hình thông qua tùy chọn <code class="inline-code">CONFIG_TMPFS</code>.</p></div></div>
+<p>Để tạo một hệ thống tập tin tmpfs, chúng ta sử dụng một lệnh có dạng sau:</p>
+<h2 id="sec-mount-t-tmpfs-source-target-114">mount -t tmpfs source target</h2>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-30', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-30">
+Phần `source` có thể là bất kỳ tên nào; ý nghĩa duy nhất của nó là xuất hiện trong `/proc/mounts` và được hiển thị bởi các lệnh `mount` và `df`. Như thường lệ, `target` là điểm gắn kết (mount point) cho hệ thống tập tin. Lưu ý rằng không cần thiết phải sử dụng `mkfs` để tạo hệ thống tập tin trước, bởi vì nhân hệ thống (kernel) sẽ tự động xây dựng một hệ thống tập tin như một phần của System Call `mount()`.
+
+Là một ví dụ về việc sử dụng tmpfs, chúng ta có thể áp dụng việc chồng gắn kết (mount stacking) — nhờ đó chúng ta không cần bận tâm liệu `/tmp` đã được sử dụng hay chưa — và tạo một hệ thống tập tin tmpfs được gắn kết trên `/tmp` như sau:
+</code></pre></div>
+<h2 id="sec-mount-t-tmpfs-newtmp-tmp-115">mount -t tmpfs newtmp /tmp</h2>
+<h2 id="sec-cat-procmounts-grep-tmp-116">cat /proc/mounts | grep tmp</h2>
+<p>newtmp /tmp tmpfs rw 0 0</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-31', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-31">
+Một lệnh như trên (hoặc một dòng cấu hình tương đương trong `/etc/fstab`) đôi khi được sử dụng để cải thiện hiệu năng của các ứng dụng (ví dụ: trình biên dịch) vốn sử dụng rất nhiều thư mục `/tmp` để tạo các tập tin tạm thời.
+
+Theo mặc định, một hệ thống tập tin tmpfs được phép phát triển đến một nửa kích thước của RAM, nhưng tùy chọn gắn kết `size=nbytes` có thể được sử dụng để thiết lập một giới hạn trần khác cho kích thước hệ thống tập tin, khi tạo hệ thống tập tin hoặc trong một lần remount sau đó. (Một hệ thống tập tin tmpfs chỉ tiêu thụ lượng bộ nhớ và không gian swap đúng bằng mức cần thiết cho các tập tin mà nó đang lưu giữ.)
+
+Nếu chúng ta ngắt kết nối (unmount) một hệ thống tập tin tmpfs, hoặc hệ thống bị treo/sập (crash), thì toàn bộ dữ liệu trong hệ thống tập tin đó sẽ bị mất; do đó có tên là tmpfs.
+
+Ngoài việc được sử dụng bởi các ứng dụng người dùng (user applications), các hệ thống tập tin tmpfs còn phục vụ hai mục đích đặc biệt:
+
+- Một hệ thống tập tin tmpfs ẩn, được gắn kết nội bộ bởi nhân (kernel), được sử dụng để triển khai bộ nhớ chia sẻ System V (System V shared memory) (Chương 48) và các ánh xạ bộ nhớ ẩn danh được chia sẻ (shared anonymous memory mappings) (Chương 49).
+- Một hệ thống tập tin tmpfs được gắn kết tại `/dev/shm` được sử dụng cho việc cài đặt POSIX shared memory và POSIX semaphores của glibc.
+</code></pre></div>
+<h2 id="sec-1411-lấy-thông-tin-về-một-hệ-thống-tập-tin-statvfs-117">14.11 Lấy thông tin về một hệ thống tập tin: statvfs()</h2>
+<p>Các hàm thư viện <code class="inline-code">statvfs()</code> và <code class="inline-code">fstatvfs()</code> lấy thông tin về một hệ thống tập tin đã được gắn kết (mounted file system).</p>
+<h2 id="sec-include-sysstatvfsh-118">include &lt;sys/statvfs.h&gt;</h2>
+<p>int statvfs(const char <em>pathname, struct statvfs </em>statvfsbuf);</p>
+<p>int fstatvfs(int fd, struct statvfs *statvfsbuf);</p>
+<p>Cả hai trả về 0 khi thành công, hoặc –1 khi lỗi</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-32', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-32">
+Sự khác biệt duy nhất giữa hai hàm này nằm ở cách hệ thống tập tin được định danh. Đối với `statvfs()`, chúng ta sử dụng `pathname` để chỉ định tên của bất kỳ tập tin nào trong hệ thống tập tin. Đối với `fstatvfs()`, chúng ta chỉ định một File Descriptor đang mở, `fd`, trỏ tới bất kỳ tập tin nào trong hệ thống tập tin đó. Cả hai hàm đều trả về một cấu trúc `statvfs` chứa thông tin về hệ thống tập tin trong vùng đệm (buffer) được trỏ tới bởi `statvfsbuf`. Cấu trúc này có dạng như sau:
+</code></pre></div>
+<p>struct statvfs {</p>
+<p>unsigned long f_bsize; /<em> Kích thước khối của hệ thống tập tin (tính bằng byte) </em>/</p>
+<p>unsigned long f_frsize; /* Kích thước khối cơ sở của hệ thống tập tin</p>
+<p>(tính bằng byte) */</p>
+<p>fsblkcnt_t f_blocks; /* Tổng số khối trong hệ thống tập tin</p>
+<p>(tính theo đơn vị &#x27;f_frsize&#x27;) */</p>
+<p>fsblkcnt_t f_bfree; /<em> Tổng số khối trống </em>/</p>
+<p>fsblkcnt_t f_bavail; /* Số khối trống khả dụng cho</p>
+<p>tiến trình phi đặc quyền (unprivileged process) */</p>
+<p>fsfilcnt_t f_files; /<em> Tổng số i-node </em>/</p>
+<p>fsfilcnt_t f_ffree; /<em> Tổng số i-node trống </em>/</p>
+<p>fsfilcnt_t f_favail; /* Số i-node khả dụng cho tiến trình phi đặc quyền</p>
+<p>(được đặt bằng &#x27;f_ffree&#x27; trên Linux) */</p>
+<p>unsigned long f_fsid; /<em> ID hệ thống tập tin </em>/</p>
+<p>unsigned long f_flag; /<em> Các cờ gắn kết (Mount flags) </em>/</p>
+<p>unsigned long f_namemax; /* Chiều dài tối đa của tên tập tin trên</p>
+<p>hệ thống tập tin này */</p>
+<p>};</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-33', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-33">
+Mục đích của hầu hết các trường trong cấu trúc `statvfs` đã được làm rõ trong các chú thích ở trên. Chúng ta lưu ý thêm một số điểm liên quan đến một số trường:
+
+- Các kiểu dữ liệu `fsblkcnt_t` và `fsfilcnt_t` là các kiểu số nguyên được quy định bởi SUSv3.
+- Đối với hầu hết các hệ thống tập tin Linux, các giá trị của `f_bsize` và `f_frsize` là giống nhau. Tuy nhiên, một số hệ thống tập tin hỗ trợ khái niệm phân đoạn khối (block fragments), có thể được sử dụng để phân bổ một đơn vị lưu trữ nhỏ hơn ở cuối tập tin nếu không cần dùng đến một khối đầy đủ. Điều này giúp tránh lãng phí dung lượng vốn có thể xảy ra nếu phân bổ một khối hoàn chỉnh. Trên các hệ thống tập tin đó, `f_frsize` là kích thước của một phân đoạn, và `f_bsize` là kích thước của toàn bộ khối. (Khái niệm phân đoạn trong hệ thống tập tin UNIX lần đầu tiên xuất hiện vào đầu những năm 1980 với hệ thống tập tin nhanh 4.2BSD - 4.2BSD Fast File System, được mô tả trong [McKusick và cộng sự, 1984].)
+
+- Nhiều hệ thống tập tin (file system) nguyên bản của UNIX và Linux hỗ trợ khái niệm dự trữ một phần các khối (block) của hệ thống tập tin dành riêng cho siêu người dùng (superuser), do đó nếu hệ thống tập tin bị đầy, siêu người dùng vẫn có thể đăng nhập vào hệ thống và thực hiện một số công việc để giải quyết vấn đề. Nếu có các khối được dự trữ trong hệ thống tập tin, thì sự khác biệt về giá trị giữa các trường `f_bfree` và `f_bavail` trong cấu trúc `statvfs` cho biết có bao nhiêu khối được dự trữ.
+- Trường `f_flag` là một mặt nạ bit (bit mask) của các cờ (flag) được sử dụng để gắn kết (mount) hệ thống tập tin; nghĩa là, nó chứa thông tin tương tự như đối số `mountflags` được truyền cho System Call `mount(2)`. Tuy nhiên, các hằng số được sử dụng cho các bit trong trường này có tên bắt đầu bằng `ST_` thay vì `MS_` được dùng cho `mountflags`. SUSv3 chỉ yêu cầu các hằng số `ST_RDONLY` và `ST_NOSUID`, nhưng bản cài đặt glibc hỗ trợ toàn bộ dải hằng số có tên tương ứng với các hằng số `MS_*` được mô tả cho đối số `mountflags` của hàm `mount()`.
+- Trường `f_fsid` được sử dụng trên một số cài đặt UNIX để trả về một định danh duy nhất (unique identifier) cho hệ thống tập tin — ví dụ, một giá trị dựa trên định danh của thiết bị mà hệ thống tập tin đó cư trú. Đối với hầu hết các hệ thống tập tin Linux, trường này chứa giá trị 0.
+
+SUSv3 quy định cả hai hàm `statvfs()` và `fstatvfs()`. Trên Linux (giống như trên một số cài đặt UNIX khác), các hàm này được xây dựng lớp phủ lên trên các System Call khá tương đồng là `statfs()` và `fstatfs()`. (Một số cài đặt UNIX cung cấp System Call `statfs()`, nhưng không cung cấp `statvfs()`). Các khác biệt chính (ngoại trừ một số trường có tên khác nhau) như sau:
+
+- Các hàm `statvfs()` và `fstatvfs()` trả về trường `f_flag`, cung cấp thông tin về các cờ gắn kết hệ thống tập tin (file-system mount flag). (Bản cài đặt glibc lấy thông tin này bằng cách quét tệp `/proc/mounts` hoặc `/etc/mtab`).
+- Các System Call `statfs()` và `fstatfs()` trả về trường `f_type`, cung cấp loại của hệ thống tập tin (ví dụ, giá trị `0xef53` chỉ ra rằng đây là một hệ thống tập tin ext2).
+
+Thư mục con `filesys` trong gói mã nguồn phân phối của cuốn sách này chứa hai tệp, `t_statvfs.c` và `t_statfs.c`, minh họa việc sử dụng `statvfs()` và `statfs()`.
+</code></pre></div>
+<h2 id="sec-1412-tóm-tắt-119">14.12 Tóm tắt</h2>
+<p>Các thiết bị được biểu diễn bằng các mục nhập (entry) trong thư mục <code class="inline-code">/dev</code>. Mỗi thiết bị có một trình điều khiển thiết bị (device driver) tương ứng, thực thi một tập hợp các thao tác chuẩn, bao gồm các thao tác tương ứng với các System Call <code class="inline-code">open()</code>, <code class="inline-code">read()</code>, <code class="inline-code">write()</code>, và <code class="inline-code">close()</code>. Một thiết bị có thể là thiết bị thực (real), nghĩa là có một thiết bị phần cứng tương ứng, hoặc thiết bị ảo (virtual), nghĩa là không có thiết bị phần cứng nào tồn tại, nhưng kernel vẫn cung cấp một device driver thực thi một API giống như một thiết bị thực.</p>
+<p>Một ổ đĩa cứng được chia thành một hoặc nhiều phân vùng (partition), mỗi phân vùng có thể chứa một hệ thống tập tin. Hệ thống tập tin là một tập hợp có tổ chức gồm các tệp thông thường (regular file) và thư mục (directory).</p>
+<p>Linux thực thi một loạt các hệ thống tập tin, bao gồm hệ thống tập tin ext2 truyền thống. Hệ thống tập tin ext2 có cấu trúc tương tự về mặt khái niệm với các hệ thống tập tin UNIX thời kỳ đầu, bao gồm một khối khởi động (boot block), một siêu khối (superblock), một bảng i-node (i-node table), và một vùng dữ liệu chứa các khối dữ liệu của tệp (file data block). Mỗi tệp có một mục nhập trong bảng i-node của hệ thống tập tin. Mục nhập này chứa nhiều thông tin khác nhau về tệp, bao gồm loại, kích thước, số lượng liên kết (link count), quyền sở hữu, quyền truy cập, dấu thời gian (timestamp) và các con trỏ trỏ đến các khối dữ liệu của tệp.</p>
+<p>Linux cung cấp một loạt các hệ thống tập tin có nhật ký (journaling file system), bao gồm Reiserfs, ext3, ext4, XFS, JFS và Btrfs. Hệ thống tập tin có nhật ký ghi lại các bản cập nhật siêu dữ liệu (metadata) (và tùy chọn trên một số hệ thống tập tin là cả các bản cập nhật dữ liệu) vào một tệp nhật ký (log file) trước khi các cập nhật tệp thực sự được thực hiện. Điều này có nghĩa là trong trường hợp hệ thống bị treo (crash), tệp nhật ký có thể được phát lại (replay) để nhanh chóng khôi phục hệ thống tập tin về trạng thái nhất quán (consistent state). Lợi ích chính của các hệ thống tập tin có nhật ký là chúng tránh được quá trình kiểm tra tính nhất quán của hệ thống tập tin vốn tốn nhiều thời gian, điều mà các hệ thống tập tin UNIX thông thường phải thực hiện sau khi hệ thống bị treo.</p>
+<p>Tất cả các hệ thống tập tin trên một hệ thống Linux được gắn kết dưới một cây thư mục duy nhất, với thư mục <code class="inline-code">/</code> làm gốc. Vị trí mà tại đó một hệ thống tập tin được gắn kết trong cây thư mục được gọi là điểm gắn kết (mount point).</p>
+<p>Một tiến trình có đặc quyền (privileged process) có thể gắn kết và gỡ gắn kết một hệ thống tập tin bằng cách sử dụng các System Call <code class="inline-code">mount()</code> và <code class="inline-code">umount()</code>. Thông tin về một hệ thống tập tin đã được gắn kết có thể được truy xuất bằng cách sử dụng <code class="inline-code">statvfs()</code>.</p>
+<h3 id="sec-thông-tin-thêm-120">Thông tin thêm</h3>
+<p>Để biết thông tin chi tiết về các thiết bị (device) và trình điều khiển thiết bị (device driver), hãy xem [Bovet &amp; Cesati, 2005] và đặc biệt là [Corbet et al., 2005]. Một số thông tin hữu ích về các thiết bị có thể được tìm thấy trong tệp mã nguồn nhân (kernel source file) <code class="inline-code">Documentation/devices.txt</code>.</p>
+<p>Một số cuốn sách cung cấp thêm thông tin về các hệ thống tệp (file system). [Tanenbaum, 2007] là một tài liệu giới thiệu chung về cấu trúc và việc cài đặt hệ thống tệp. [Bach, 1986] cung cấp phần giới thiệu về việc cài đặt hệ thống tệp UNIX, hướng chủ yếu đến System V. [Vahalia, 1996] và [Goodheart &amp; Cox, 1994] cũng mô tả việc cài đặt hệ thống tệp của System V. [Love, 2010] và [Bovet &amp; Cesati, 2005] mô tả việc cài đặt VFS (Virtual File System) của Linux.</p>
+<p>Tài liệu về các hệ thống tệp khác nhau có thể được tìm thấy trong thư mục con mã nguồn nhân <code class="inline-code">Documentation/filesystems</code>. Có thể tìm thấy các trang web riêng lẻ mô tả hầu hết các bản cài đặt hệ thống tệp có sẵn trên Linux.</p>
+<h2 id="sec-1413-bài-tập-121">14.13 Bài tập</h2>
+<p><strong>14-1.</strong> Viết một chương trình đo thời gian cần thiết để tạo và sau đó xóa một số lượng lớn các tệp 1 byte từ một thư mục đơn. Chương trình nên tạo các tệp có tên dạng <code class="inline-code">xNNNNNN</code>, trong đó <code class="inline-code">NNNNNN</code> được thay thế bằng một số ngẫu nhiên gồm sáu chữ số. Các tệp phải được tạo theo thứ tự ngẫu nhiên khi tên của chúng được tạo ra, và sau đó bị xóa theo thứ tự tăng dần về mặt số học (tức là thứ tự khác với thứ tự chúng được tạo ra). Số lượng tệp (NF) và thư mục nơi chúng được tạo phải có thể chỉ định được trên dòng lệnh (command line). Đo thời gian cần thiết cho các giá trị NF khác nhau (ví dụ: trong phạm vi từ 1.000 đến 20.000) và cho các hệ thống tệp khác nhau (ví dụ: <code class="inline-code">ext2</code>, <code class="inline-code">ext3</code> và <code class="inline-code">XFS</code>). Bạn quan sát thấy những mẫu (pattern) nào trên mỗi hệ thống tệp khi NF tăng lên? Các hệ thống tệp khác nhau so sánh như thế nào? Kết quả có thay đổi nếu các tệp được tạo theo thứ tự số học tăng dần (<code class="inline-code">x000000</code>, <code class="inline-code">x000001</code>, <code class="inline-code">x000002</code>, v.v.) và sau đó bị xóa theo chính thứ tự đó không? Nếu có, bạn nghĩ lý do có thể là gì? Một lần nữa, kết quả có thay đổi theo các loại hệ thống tệp khác nhau không?</p>
+        </article>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+let mermaidRenderCounter = 0;
+function waitForMermaid(maxWaitMs = 5000, intervalMs = 60)
+{
+    return new Promise(resolve =>
+    {
+        if (typeof mermaid !== 'undefined') { resolve(true); return; }
+        const start = Date.now();
+        const timer = setInterval(() =>
+        {
+            if (typeof mermaid !== 'undefined') { clearInterval(timer); resolve(true); }
+            else if (Date.now() - start >= maxWaitMs) { clearInterval(timer); resolve(false); }
+        }, intervalMs);
+    });
+}
+async function renderAllMermaidDiagrams()
+{
+    const targets = document.querySelectorAll('.mermaid-render-target');
+    if (!targets.length) { return; }
+    if (typeof mermaid === 'undefined')
+    {
+        const ok = await waitForMermaid();
+        if (!ok) { return; }
+    }
+    const theme = document.documentElement.getAttribute('data-theme') || 'dark';
+    const isDark = theme === 'dark';
+    try
+    {
+        mermaid.initialize({
+            startOnLoad: false,
+            securityLevel: 'loose',
+            theme: isDark ? 'dark' : 'default',
+            themeVariables: isDark ? {
+                darkMode: true, background: '#18191e', primaryColor: '#202228',
+                primaryTextColor: '#f9fafb', primaryBorderColor: '#454955', lineColor: '#38bdf8',
+                secondaryColor: '#1f2127', tertiaryColor: '#121316',
+                fontFamily: 'JetBrains Mono, Plus Jakarta Sans, monospace', fontSize: '13px'
+            } : {
+                darkMode: false, background: '#f0ece1', primaryColor: '#e2ddd0',
+                primaryTextColor: '#111827', primaryBorderColor: '#b5ac99', lineColor: '#0369a1',
+                secondaryColor: '#faf7f0', tertiaryColor: '#f4f0e6',
+                fontFamily: 'JetBrains Mono, Plus Jakarta Sans, monospace', fontSize: '13px'
+            }
+        });
+    }
+    catch (e) {}
+    for (const target of targets)
+    {
+        const sid = target.getAttribute('data-snippet-id');
+        const codeEl = document.getElementById(sid);
+        if (!codeEl) { continue; }
+        const raw = codeEl.textContent.trim();
+        if (!raw) { continue; }
+        mermaidRenderCounter++;
+        const rid = 'm_' + sid + '_' + mermaidRenderCounter;
+        try
+        {
+            const { svg } = await mermaid.render(rid, raw);
+            target.innerHTML = svg;
+        }
+        catch (err)
+        {
+            const stray = document.getElementById(rid) || document.getElementById('d' + rid);
+            if (stray && stray.parentNode) { stray.parentNode.removeChild(stray); }
+            target.innerHTML = '<div class="mermaid-render-error"><div class="mermaid-err-title">⚠️ Không thể dựng sơ đồ tự động</div><div class="mermaid-err-desc">Nhấn "Mã nguồn" để xem cấu trúc gốc.</div></div>';
+        }
+    }
+}
+function toggleMermaidSource(snippetId, btn)
+{
+    const vp = document.getElementById('viewport-' + snippetId);
+    const src = document.getElementById('source-' + snippetId);
+    if (!vp || !src) { return; }
+    const showing = src.style.display !== 'none';
+    src.style.display = showing ? 'none' : 'block';
+    vp.style.display = showing ? 'flex' : 'none';
+    if (btn)
+    {
+        btn.textContent = showing ? 'Mã nguồn' : 'Xem sơ đồ';
+        btn.classList.toggle('active', !showing);
+    }
+}
+window.addEventListener('DOMContentLoaded', renderAllMermaidDiagrams);
+
+    </script>
+</body>
+</html>

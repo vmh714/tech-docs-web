@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chương 18: Thư mục và Liên kết (Directories and Links)</title>
+    <meta name="doc-title" content="Chương 18: Thư mục và Liên kết (Directories and Links)">
+    <meta name="doc-tag" content="TLPI">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">TLPI</span>
+                <span class="doc-read-time">⏱️ ~96 phút đọc (17,154 từ)</span>
+            </div>
+            <h1 class="doc-main-title">Chương 18: Thư mục và Liên kết (Directories and Links)</h1>
+        </header>
+        <article class="doc-body">
+<h1 id="sec-chương-18-thư-mục-và-liên-kết-directories-and-links-1">Chương 18: Thư mục và Liên kết (Directories and Links)</h1>
+<p>Trong chương này, chúng ta kết thúc phần thảo luận về các chủ đề liên quan đến tập tin bằng cách xem xét các thư mục (directory) và liên kết (link). Sau phần tổng quan về cách thức triển khai của chúng, chúng ta sẽ mô tả các system call (lệnh hệ thống) được sử dụng để tạo và xóa thư mục cũng như liên kết. Tiếp theo, chúng ta xem xét các hàm thư viện (library function) cho phép một tiến trình (process) quét nội dung của một thư mục đơn lẻ và duyệt qua (tức là kiểm tra từng tập tin trong) một cây thư mục (directory tree).</p>
+<p>Mỗi tiến trình có hai thuộc tính liên quan đến thư mục: thư mục gốc (root directory), xác định điểm khởi đầu để diễn giải các đường dẫn tuyệt đối (absolute pathname), và thư mục làm việc hiện tại (current working directory), xác định điểm khởi đầu để diễn giải các đường dẫn tương đối (relative pathname). Chúng ta sẽ tìm hiểu các system call cho phép một tiến trình thay đổi cả hai thuộc tính này.</p>
+<p>Chúng ta kết thúc chương bằng phần thảo luận về các hàm thư viện được sử dụng để phân giải các đường dẫn (resolve pathname) và phân tích cú pháp chúng thành các thành phần thư mục và tên tập tin.</p>
+<h2 id="sec-181-thư-mục-và-liên-kết-cứng-hard-links-2">18.1 Thư mục và Liên kết Cứng (Hard Links)</h2>
+<p>Một thư mục được lưu trữ trong hệ thống tập tin (file system) theo cách tương tự như một tập tin thông thường (regular file). Có hai điểm phân biệt giữa một thư mục và một tập tin thông thường:</p>
+<ul class="md-list">
+<li>Một thư mục được đánh dấu bằng một loại tập tin khác trong mục nhập i-node (i-node entry) của nó (Mục 14.4).</li>
+<li>Một thư mục là một tập tin có cấu trúc đặc biệt. Về bản chất, nó là một bảng bao gồm các tên tập tin và số hiệu i-node (i-node number).</li>
+</ul>
+<p>Trên hầu hết các hệ thống tập tin nguyên bản của Linux (native Linux file system), tên tập tin có thể dài tới 255 ký tự. Mối quan hệ giữa các thư mục và i-node được minh họa trong <a href="#page-1-0" class="doc-anchor-link">Hình 18-1,</a> hiển thị một phần nội dung của bảng i-node hệ thống tập tin và các tập tin thư mục có liên quan được duy trì cho một tập tin ví dụ (/etc/passwd).</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Mặc dù một tiến trình có thể mở (open) một thư mục, nhưng nó không thể sử dụng <code class="inline-code">read()</code> để đọc nội dung của thư mục đó. Để truy xuất nội dung của một thư mục, thay vào đó, tiến trình phải sử dụng các system call và hàm thư viện được thảo luận sau trong chương này. (Trên một số bản cài đặt UNIX, việc thực hiện <code class="inline-code">read()</code> trên một thư mục là khả thi, nhưng điều này không có tính di động (portable).) Tiến trình cũng không thể trực tiếp thay đổi nội dung của thư mục bằng <code class="inline-code">write()</code>; nó chỉ có thể thay đổi nội dung một cách gián tiếp (tức là yêu cầu kernel) bằng cách sử dụng các system call như <code class="inline-code">open()</code> (để tạo một tập tin mới), <code class="inline-code">link()</code>, <code class="inline-code">mkdir()</code>, <code class="inline-code">symlink()</code>, <code class="inline-code">unlink()</code>, và <code class="inline-code">rmdir()</code>. (Tất cả các system call này được mô tả sau trong chương này, ngoại trừ <code class="inline-code">open()</code>, đã được mô tả ở Mục 4.3.)</p></div></div>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Bảng i-node được đánh số bắt đầu từ 1, thay vì 0, bởi vì số 0 trong trường i-node của một mục nhập thư mục (directory entry) cho biết mục nhập đó không được sử dụng. I-node 1 được sử dụng để ghi lại các khối bị lỗi (bad block) trong hệ thống tập tin. Thư mục gốc (/) của một hệ thống tập tin luôn được lưu trữ trong mục nhập i-node 2 (như được hiển thị trong <a href="#page-1-0" class="doc-anchor-link">Hình 18-1\)</a>, để kernel biết nơi bắt đầu khi phân giải một đường dẫn (pathname).</p></div></div>
+<div class="mermaid-card" id="card-code-snip-1"><div class="mermaid-card-header"><div class="mermaid-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="mermaid-lang-badge">📊 MERMAID</span></div><div class="mermaid-header-actions"><button class="btn-mermaid-toggle" onclick="toggleMermaidSource('code-snip-1', this)">Mã nguồn</button><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div></div><div class="mermaid-body"><div class="mermaid-viewport" id="viewport-code-snip-1"><div class="mermaid-render-target" id="render-code-snip-1" data-snippet-id="code-snip-1"><div class="mermaid-loading"><span class="mermaid-spinner"></span><span>Đang dựng sơ đồ...</span></div></div></div><div class="mermaid-source-wrapper" id="source-code-snip-1" style="display: none;"><pre class="ascii-art"><code id="code-snip-1">graph LR
+    subgraph Inodes [I-node table]
+        I2["i-node 2&lt;br/&gt;UID=root, GID=root&lt;br/&gt;type=directory&lt;br/&gt;perm=rw-r-xr-x&lt;br/&gt;...&lt;br/&gt;Data block pointers"]
+        I7["i-node 7&lt;br/&gt;UID=root, GID=root&lt;br/&gt;type=directory&lt;br/&gt;perm=rw-r-xr-x&lt;br/&gt;...&lt;br/&gt;Data block pointers"]
+        I6422["i-node 6422&lt;br/&gt;UID=root, GID=root&lt;br/&gt;type=file&lt;br/&gt;perm=rw-r--r--&lt;br/&gt;...&lt;br/&gt;Data block pointers"]
+    end
+
+    subgraph Data [File data - data blocks]
+        D_ROOT["/ directory&lt;br/&gt;... | ...&lt;br/&gt;tmp | 5&lt;br/&gt;etc | 7&lt;br/&gt;... | ..."]
+        D_ETC["/etc directory&lt;br/&gt;... | ...&lt;br/&gt;group | 282&lt;br/&gt;passwd | 6422&lt;br/&gt;... | ..."]
+        D_PASSWD["/etc/passwd file&lt;br/&gt;&lt;br/&gt;File data&lt;br/&gt;(login account&lt;br/&gt;information)"]
+    end
+
+    %% Flow quá trình tìm kiếm file /etc/passwd
+    I2 --&gt;|"trỏ đến block"| D_ROOT
+    D_ROOT --&gt;|"đọc entry 'etc' -&gt; i-node 7"| I7
+    I7 --&gt;|"trỏ đến block"| D_ETC
+    D_ETC --&gt;|"đọc entry 'passwd' -&gt; i-node 6422"| I6422
+    I6422 --&gt;|"trỏ đến block"| D_PASSWD</code></pre></div></div></div>
+<p><strong>Hình 18-1:</strong> Mối quan hệ giữa các cấu trúc i-node và thư mục đối với tập tin /etc/passwd</p>
+<p>Nếu chúng ta xem xét lại danh sách thông tin được lưu trữ trong i-node của tập tin (Mục 14.4), chúng ta thấy rằng i-node không chứa tên tập tin; nó chỉ là phép ánh xạ trong danh sách thư mục dùng để xác định tên của tập tin. Điều này mang lại một hệ quả hữu ích: chúng ta có thể tạo nhiều tên—trong cùng một thư mục hoặc trong các thư mục khác nhau—mỗi tên đều trỏ đến cùng một i-node. Những tên đa dạng này được gọi là liên kết (link), hoặc đôi khi là liên kết cứng (hard link) để phân biệt chúng với liên kết tượng trưng (symbolic link), mà chúng ta sẽ thảo luận ngay sau đây.</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Tất cả các hệ thống tập tin nguyên bản của Linux và UNIX đều hỗ trợ liên kết cứng. Tuy nhiên, nhiều hệ thống tập tin phi UNIX (ví dụ: VFAT của Microsoft) thì không. (Hệ thống tập tin NTFS của Microsoft có hỗ trợ liên kết cứng.)</p></div></div>
+<p>Từ shell, chúng ta có thể tạo các liên kết cứng mới trỏ đến một tập tin hiện có bằng cách sử dụng lệnh <code class="inline-code">ln</code>, như minh họa trong nhật ký phiên làm việc shell sau đây:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-2">$ echo -n 'It is good to collect things,' &gt; abc
+$ ls -li abc
+ 122232 -rw-r--r-- 1 mtk users 29 Jun 15 17:07 abc
+$ ln abc xyz
+$ echo ' but it is better to go on walks.' &gt;&gt; xyz
+$ cat abc
+It is good to collect things, but it is better to go on walks.
+$ ls -li abc xyz
+ 122232 -rw-r--r-- 2 mtk users 63 Jun 15 17:07 abc
+ 122232 -rw-r--r-- 2 mtk users 63 Jun 15 17:07 xyz</code></pre></div>
+<p>Các số hiệu i-node (i-node number) được hiển thị (ở cột đầu tiên) bởi lệnh <code class="inline-code">ls –li</code> xác nhận những gì đã rõ ràng từ đầu ra của lệnh <code class="inline-code">cat</code>: các tên <code class="inline-code">abc</code> và <code class="inline-code">xyz</code> cùng trỏ đến một mục i-node (i-node entry), và do đó trỏ đến cùng một tệp (file). Ở trường thứ ba do <code class="inline-code">ls –li</code> hiển thị, chúng ta có thể thấy số lượng liên kết (link count) của i-node. Sau lệnh <code class="inline-code">ln abc xyz</code>, số lượng liên kết của i-node mà <code class="inline-code">abc</code> trỏ tới đã tăng lên 2, vì hiện tại có hai tên cùng trỏ đến tệp này. (Cùng số lượng liên kết đó được hiển thị cho tệp <code class="inline-code">xyz</code>, vì nó trỏ đến cùng một i-node).</p>
+<p>Nếu một trong các tên tệp này bị xóa, tên còn lại và chính tệp đó vẫn tiếp tục tồn tại:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-3">$ rm abc
+$ ls -li xyz
+ 122232 -rw-r--r-- 1 mtk users 63 Jun 15 17:07 xyz</code></pre></div>
+<p>Mục i-node và các khối dữ liệu (data block) của tệp chỉ bị xóa (thu hồi bộ nhớ - deallocated) khi số lượng liên kết của i-node giảm xuống 0 — nghĩa là, khi tất cả các tên trỏ đến tệp đã bị xóa. Tóm lại: lệnh <code class="inline-code">rm</code> xóa một tên tệp khỏi danh sách thư mục (directory list), giảm số lượng liên kết của i-node tương ứng đi 1, và nếu số lượng liên kết do đó giảm xuống 0, lệnh này sẽ thu hồi i-node và các khối dữ liệu mà nó trỏ tới.</p>
+<p>Tất cả các tên (liên kết) của một tệp đều có giá trị ngang nhau — không có tên nào (ví dụ: tên đầu tiên) có ưu tiên hơn các tên khác. Như chúng ta đã thấy trong ví dụ trên, sau khi tên đầu tiên liên kết với tệp bị xóa, tệp vật lý (physical file) vẫn tiếp tục tồn tại, nhưng lúc đó chỉ có thể truy cập được thông qua tên còn lại.</p>
+<p>Một câu hỏi thường được đặt ra trên các diễn đàn trực tuyến là &quot;Làm thế nào tôi có thể tìm tên tệp liên quan đến bộ mô tả tệp (file descriptor) X trong chương trình của mình?&quot; Câu trả lời ngắn gọn là chúng ta không thể — ít nhất là không theo cách có tính di động (portable) và rõ ràng — vì một file descriptor trỏ đến một i-node, và nhiều tên tệp (hoặc thậm chí, như được mô tả trong Mục <a href="#page-5-0" class="doc-anchor-link">18.3,</a> không có tên nào cả) có thể cùng trỏ tới i-node này.</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Trên Linux, chúng ta có thể xem những tệp nào đang được mở bởi một tiến trình (process) bằng cách sử dụng <code class="inline-code">readdir()</code> (Mục <a href="#page-13-0" class="doc-anchor-link">18.8</a>) để quét nội dung của thư mục đặc trưng của Linux <code class="inline-code">/proc/PID/fd</code>, nơi chứa các liên kết tượng trưng (symbolic link) cho từng file descriptor hiện đang được mở bởi tiến trình đó. Các công cụ <code class="inline-code">lsof(1)</code> và <code class="inline-code">fuser(1)</code>, vốn đã được chuyển port (port) sang nhiều hệ thống UNIX, cũng rất hữu ích trong trường hợp này.</p></div></div>
+<p>Hard link (liên kết cứng) có hai hạn chế, cả hai đều có thể được khắc phục bằng cách sử dụng symbolic link:</p>
+<ul class="md-list">
+<li>Vì các mục thư mục (directory entry) (hard link) trỏ đến các tệp chỉ bằng một số hiệu i-node, và số hiệu i-node chỉ là duy nhất trong phạm vi một hệ thống tệp (file system), một hard link phải nằm trên cùng một hệ thống tệp với tệp mà nó trỏ tới.</li>
+<li>Không thể tạo hard link trỏ đến một thư mục. Điều này ngăn chặn việc tạo ra các liên kết vòng (circular link), vốn sẽ làm rối loạn nhiều chương trình hệ thống.</li>
+</ul>
+<p>Các phiên bản UNIX đời đầu cho phép siêu người dùng (superuser) tạo hard link trỏ đến các thư mục. Điều này là cần thiết vì các phiên bản đó không cung cấp System Call <code class="inline-code">mkdir()</code>. Thay vào đó, một thư mục được tạo bằng <code class="inline-code">mknod()</code>, và sau đó các liên kết cho các mục <code class="inline-code">.</code> và <code class="inline-code">..</code> được tạo ([Vahalia, 1996]). Mặc dù tính năng này không còn cần thiết nữa, một số hệ thống UNIX hiện đại vẫn giữ lại nó để đảm bảo khả năng tương thích ngược (backward compatibility).</p>
+<p>Một hiệu ứng tương tự như hard link áp dụng cho thư mục có thể đạt được bằng cách sử dụng bind mount (Mục 14.9.4).</p>
+<h2 id="sec-182-symbolic-soft-links-3">18.2 Symbolic (Soft) Links</h2>
+<p>Symbolic link (liên kết tượng trưng), đôi khi còn được gọi là soft link (liên kết mềm), là một loại tệp đặc biệt có dữ liệu chính là tên của một tệp khác. <a href="#page-4-0" class="doc-anchor-link">Hình 18-2</a> minh họa tình huống trong đó hai hard link, <code class="inline-code">/home/erena/this</code> và <code class="inline-code">/home/allyn/that</code>, cùng trỏ đến một tệp, và một symbolic link, <code class="inline-code">/home/kiran/other</code>, trỏ đến tên <code class="inline-code">/home/erena/this</code>.</p>
+<p>Từ shell, symbolic link được tạo bằng lệnh <code class="inline-code">ln –s</code>. Lệnh <code class="inline-code">ls –F</code> hiển thị ký tự <code class="inline-code">@</code> ở cuối các symbolic link.</p>
+<p>Đường dẫn (pathname) mà symbolic link trỏ tới có thể là tuyệt đối (absolute) hoặc tương đối (relative). Một symbolic link tương đối được thông dịch tương ứng với vị trí của chính liên kết đó.</p>
+<p>Symbolic link không có trạng thái giống như hard link. Cụ thể, một symbolic link không được tính vào số lượng liên kết của tệp mà nó trỏ tới. (Do đó, số lượng liên kết của i-node 61 trong <a href="#page-4-0" class="doc-anchor-link">Hình 18-2</a> là 2, chứ không phải 3). Do đó, nếu tên tệp mà symbolic link trỏ tới bị xóa, chính symbolic link đó vẫn tiếp tục tồn tại, mặc dù nó không còn có thể được giải tham chiếu (dereferenced - đi theo liên kết) nữa. Chúng ta gọi đó là một liên kết treo (dangling link). Thậm chí có thể tạo một symbolic link trỏ đến một tên tệp không hề tồn tại tại thời điểm liên kết được tạo.</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Symbolic link được giới thiệu bởi 4.2BSD. Mặc dù chúng không có trong POSIX.1-1990, nhưng sau đó chúng đã được đưa vào SUSv1, và do đó có mặt trong SUSv3.</p></div></div>
+<div class="mermaid-card" id="card-code-snip-4"><div class="mermaid-card-header"><div class="mermaid-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="mermaid-lang-badge">📊 MERMAID</span></div><div class="mermaid-header-actions"><button class="btn-mermaid-toggle" onclick="toggleMermaidSource('code-snip-4', this)">Mã nguồn</button><button class="btn-copy-code" onclick="copyCode('code-snip-4', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div></div><div class="mermaid-body"><div class="mermaid-viewport" id="viewport-code-snip-4"><div class="mermaid-render-target" id="render-code-snip-4" data-snippet-id="code-snip-4"><div class="mermaid-loading"><span class="mermaid-spinner"></span><span>Đang dựng sơ đồ...</span></div></div></div><div class="mermaid-source-wrapper" id="source-code-snip-4" style="display: none;"><pre class="ascii-art"><code id="code-snip-4">graph LR
+    subgraph Dir_Blocks [Directories - File Data]
+        D_ERENA["/home/erena directory&lt;br/&gt;... | ...&lt;br/&gt;this | 61&lt;br/&gt;... | ..."]
+        D_ALLYN["/home/allyn directory&lt;br/&gt;... | ...&lt;br/&gt;that | 61&lt;br/&gt;... | ..."]
+        D_KIRAN["/home/kiran directory&lt;br/&gt;... | ...&lt;br/&gt;other | 309&lt;br/&gt;... | ..."]
+    end
+
+    subgraph Inodes [I-node table]
+        I61["i-node 61&lt;br/&gt;UID=erena, GID=users&lt;br/&gt;type=file&lt;br/&gt;perm=rw-r--r--&lt;br/&gt;link count = 2, size=518&lt;br/&gt;...&lt;br/&gt;Data block pointers"]
+        
+        I309["i-node 309&lt;br/&gt;UID=kiran, GID=users&lt;br/&gt;type=symlink&lt;br/&gt;perm=rwxrwxrwx&lt;br/&gt;link count = 1, size=16&lt;br/&gt;...&lt;br/&gt;Data block pointers"]
+    end
+
+    subgraph File_Data [Target File Data]
+        D_FILE["regular file&lt;br/&gt;&lt;br/&gt;[ file data ]"]
+        D_LINK["data for soft link&lt;br/&gt;/home/kiran/other&lt;br/&gt;&lt;br/&gt;[ /home/erena/this ]"]
+    end
+
+    %% Hard link flow
+    D_ERENA --&gt;|"Hard link 1"| I61
+    D_ALLYN --&gt;|"Hard link 2"| I61
+    I61 --&gt;|"Point to"| D_FILE
+
+    %% Symlink flow
+    D_KIRAN --&gt;|"Symbolic link"| I309
+    I309 --&gt;|"Point to"| D_LINK</code></pre></div></div></div>
+<p><strong>Hình 18-2:</strong> Biểu diễn liên kết cứng (hard link) và liên kết tượng trưng (symbolic link)</p>
+<p>Vì liên kết tượng trưng (symbolic link) trỏ đến một tên tệp (filename) thay vì một số i-node (i-node number), nó có thể được sử dụng để liên kết đến một tệp nằm trong một hệ thống tệp (file system) khác. Các liên kết tượng trưng cũng không gặp phải hạn chế khác của liên kết cứng (hard link): chúng ta có thể tạo liên kết tượng trưng đến các thư mục (directory). Các công cụ như <code class="inline-code">find</code> và <code class="inline-code">tar</code> có thể phân biệt được sự khác biệt giữa liên kết cứng và liên kết tượng trưng, và theo mặc định chúng hoặc không đi theo (không dereference) các liên kết tượng trưng, hoặc tránh bị mắc kẹt trong các vòng lặp tham chiếu do liên kết tượng trưng tạo ra.</p>
+<p>Có thể chuỗi hóa các liên kết tượng trưng (ví dụ: <code class="inline-code">a</code> là liên kết tượng trưng trỏ đến <code class="inline-code">b</code>, và <code class="inline-code">b</code> là liên kết tượng trưng trỏ đến <code class="inline-code">c</code>). Khi một liên kết tượng trưng được chỉ định trong các system call (system call) liên quan đến tệp khác nhau, kernel (kernel) sẽ giải tham chiếu (dereference) chuỗi liên kết để đi đến tệp đích cuối cùng.</p>
+<p>SUSv3 yêu cầu một cài đặt phải cho phép ít nhất <code class="inline-code">_POSIX_SYMLOOP_MAX</code> lần giải tham chiếu (dereference) cho mỗi thành phần liên kết tượng trưng của một đường dẫn (pathname). Giá trị được chỉ định cho <code class="inline-code">_POSIX_SYMLOOP_MAX</code> là 8. Tuy nhiên, trước kernel phiên bản 2.6.18, Linux áp dụng giới hạn 5 lần giải tham chiếu khi duyệt qua chuỗi liên kết tượng trưng. Bắt đầu từ kernel 2.6.18, Linux đã triển khai mức tối thiểu 8 lần giải tham chiếu theo quy định của SUSv3. Linux cũng áp dụng tổng cộng 40 lần giải tham chiếu cho toàn bộ đường dẫn (pathname). Các giới hạn này là bắt buộc để ngăn chặn các chuỗi liên kết tượng trưng cực kỳ dài, cũng như các vòng lặp liên kết tượng trưng (symbolic link loop), gây ra hiện tượng tràn ngăn xếp (stack overflow) trong mã nguồn kernel thực hiện việc phân giải liên kết tượng trưng.</p>
+<p>Một số hệ thống tệp UNIX thực hiện một tối ưu hóa không được đề cập trong văn bản chính cũng như không được hiển thị trong <a href="#page-4-0" class="doc-anchor-link">Hình 18-2.</a> Khi tổng chiều dài của chuỗi tạo nên nội dung của liên kết tượng trưng đủ nhỏ để vừa vặn trong phần của i-node vốn thông thường được dùng cho các con trỏ dữ liệu (data pointer), chuỗi liên kết sẽ được lưu trữ ngay tại đó thay vì cấp phát một khối đĩa (disk block). Điều này giúp tiết kiệm việc cấp phát khối đĩa và đồng thời tăng tốc độ truy cập vào thông tin liên kết tượng trưng, vì nó được truy xuất cùng với i-node của tệp. Ví dụ, <code class="inline-code">ext2</code>, <code class="inline-code">ext3</code> và <code class="inline-code">ext4</code> áp dụng kỹ thuật này để nhét các chuỗi liên kết ngắn vào 60 byte thường được dùng cho các con trỏ khối dữ liệu (data block pointer). Trên thực tế, đây có thể là một tối ưu hóa rất hiệu quả. Trong số 20.700 liên kết tượng trưng trên một hệ thống được kiểm tra bởi tác giả, 97% có kích thước từ 60 byte trở xuống.</p>
+<h3 id="sec-giải-thích-về-liên-kết-tượng-trưng-qua-các-system-call-4">Giải thích về liên kết tượng trưng qua các system call</h3>
+<p>Nhiều system call thực hiện việc giải tham chiếu (dereference / đi theo) liên kết tượng trưng và do đó hoạt động trên tệp mà liên kết trỏ tới. Một số system call không giải tham chiếu liên kết tượng trưng, thay vào đó chúng thao tác trực tiếp trên chính tệp liên kết đó. Khi mỗi system call được đề cập, chúng tôi sẽ mô tả hành vi của nó đối với các liên kết tượng trưng. Hành vi này cũng được tóm tắt trong Bảng 18-1.</p>
+<p>Trong một số ít trường hợp cần có chức năng tương tự cho cả tệp mà liên kết tượng trưng trỏ tới lẫn cho chính liên kết tượng trưng đó, các system call thay thế sẽ được cung cấp: một lệnh thực hiện giải tham chiếu liên kết và một lệnh khác thì không, với lệnh thứ hai có tiền tố là chữ cái <code class="inline-code">l</code>; ví dụ: <code class="inline-code">stat()</code> và <code class="inline-code">lstat()</code>.</p>
+<p>Một điểm nhìn chung được áp dụng: các liên kết tượng trưng nằm trong phần thư mục của một đường dẫn (pathname) (tức là tất cả các thành phần đứng trước dấu gạch chéo cuối cùng) sẽ luôn luôn được giải tham chiếu. Do đó, trong đường dẫn <code class="inline-code">/somedir/somesubdir/file</code>, <code class="inline-code">somedir</code> và <code class="inline-code">somesubdir</code> sẽ luôn luôn được giải tham chiếu nếu chúng là liên kết tượng trưng, và <code class="inline-code">file</code> có thể được giải tham chiếu hay không còn tùy thuộc vào system call mà đường dẫn đó được truyền vào.</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Trong Mục <a href="#page-26-0" class="doc-anchor-link">18.11</a>, chúng tôi mô tả một tập hợp các system call được bổ sung từ Linux 2.6.16, nhằm mở rộng chức năng của một số giao diện hiển thị trong Bảng 18-1. Đối với một số system call này, hành vi liên quan đến việc đi theo liên kết tượng trưng có thể được điều khiển thông qua tham số cờ (<code class="inline-code">flags</code>) truyền vào hàm.</p></div></div>
+<h3 id="sec-quyền-hạn-và-chủ-sở-hữu-của-liên-kết-tượng-trưng-symbolic-link-5">Quyền hạn và chủ sở hữu của liên kết tượng trưng (symbolic link)</h3>
+<p>Quyền sở hữu và quyền truy cập của một liên kết tượng trưng (symbolic link) bị bỏ qua đối với hầu hết các thao tác (liên kết tượng trưng luôn được tạo ra với tất cả các quyền được bật). Thay vào đó, quyền sở hữu và quyền truy cập của tệp mà liên kết trỏ tới sẽ được sử dụng để xác định xem một thao tác có được phép hay không. Quyền sở hữu của một liên kết tượng trưng chỉ có ý nghĩa khi chính liên kết đó bị xóa hoặc đổi tên trong một thư mục được thiết lập bit quyền dính (sticky permission bit) (Mục 15.4.5).</p>
+<h2 id="sec-183-tạo-và-xóa-liên-kết-cứng-hard-link-link-và-unlink-6">18.3 Tạo và Xóa Liên kết Cứng (Hard Link): link() và unlink()</h2>
+<p>Các lời gọi hệ thống (System Call) <code class="inline-code">link()</code> và <code class="inline-code">unlink()</code> tạo và xóa các liên kết cứng (hard link).</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-5', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-5"><span class="tok-preproc">## include &lt;unistd.h&gt;</span>
+<span class="tok-kw">int</span> link(<span class="tok-kw">const</span> char *oldpath, <span class="tok-kw">const</span> char *newpath);
+                                            Trả về <span class="tok-num">0</span> khi thành công, hoặc –<span class="tok-num">1</span> khi lỗi</code></pre></div>
+<p><strong>Bảng 18-1:</strong> Cách giải thích các liên kết tượng trưng bởi các hàm khác nhau</p>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Hàm</th><th>Có theo dấu liên kết không?</th><th>Ghi chú</th></tr></thead><tbody><tr><td>access()</td><td>z</td><td></td></tr><tr><td>acct()</td><td>z</td><td></td></tr><tr><td>bind()</td><td>z</td><td>Socket miền UNIX (UNIX domain socket) có tên đường dẫn</td></tr><tr><td>chdir()</td><td>z</td><td></td></tr><tr><td>chmod()</td><td>z</td><td></td></tr><tr><td>chown()</td><td>z</td><td></td></tr><tr><td>chroot()</td><td>z</td><td></td></tr><tr><td>creat()</td><td>z</td><td></td></tr><tr><td>exec()</td><td>z</td><td></td></tr><tr><td>getxattr()</td><td>z</td><td></td></tr><tr><td>lchown()</td><td></td><td></td></tr><tr><td>lgetxattr()</td><td></td><td></td></tr><tr><td>link()</td><td></td><td>Xem Mục 18.3</td></tr><tr><td>listxattr()</td><td>z</td><td></td></tr><tr><td>llistxattr()</td><td></td><td></td></tr><tr><td>lremovexattr()</td><td></td><td></td></tr><tr><td>lsetxattr()</td><td></td><td></td></tr><tr><td>lstat()</td><td></td><td></td></tr><tr><td>lutimes()</td><td></td><td></td></tr><tr><td>open()</td><td>z</td><td>Trừ khi chỉ định O_NOFOLLOW hoặc O_EXCL&lt;br&gt;  O_CREAT</td></tr><tr><td>opendir()</td><td>z</td><td></td></tr><tr><td>pathconf()</td><td>z</td><td></td></tr><tr><td>pivot_root()</td><td>z</td><td></td></tr><tr><td>quotactl()</td><td>z</td><td></td></tr><tr><td>readlink()</td><td></td><td></td></tr><tr><td>removexattr()</td><td>z</td><td></td></tr><tr><td>rename()</td><td></td><td>Không theo dấu liên kết trong cả hai đối tham số</td></tr><tr><td>rmdir()</td><td></td><td>Thất bại với ENOTDIR nếu tham số là liên kết tượng trưng</td></tr><tr><td>setxattr()</td><td>z</td><td></td></tr><tr><td>stat()</td><td>z</td><td></td></tr><tr><td>statfs(), statvfs()</td><td>z</td><td></td></tr><tr><td>swapon(), swapoff()</td><td>z</td><td></td></tr><tr><td>truncate()</td><td>z</td><td></td></tr><tr><td>unlink()</td><td></td><td></td></tr><tr><td>uselib()</td><td>z</td><td></td></tr><tr><td>utime(), utimes()</td><td>z</td><td></td></tr></tbody></table></div>
+<p>Với đường dẫn của một tệp hiện có trong <code class="inline-code">oldpath</code>, lời gọi hệ thống <code class="inline-code">link()</code> tạo ra một liên kết mới, sử dụng đường dẫn được chỉ định trong <code class="inline-code">newpath</code>. Nếu <code class="inline-code">newpath</code> đã tồn tại, nó không bị ghi đè; thay vào đó, một lỗi (<code class="inline-code">EEXIST</code>) sẽ trả về.</p>
+<p>Trên Linux, lời gọi hệ thống <code class="inline-code">link()</code> không giải tham chiếu (dereference) các liên kết tượng trưng. Nếu <code class="inline-code">oldpath</code> là một liên kết tượng trưng, thì <code class="inline-code">newpath</code> được tạo như một liên kết cứng mới trỏ đến chính tệp liên kết tượng trưng đó. (Nói cách khác, <code class="inline-code">newpath</code> cũng là một liên kết tượng trưng trỏ đến cùng một tệp mà <code class="inline-code">oldpath</code> trỏ tới). Hành vi này không tuân thủ SUSv3, tiêu chuẩn quy định rằng tất cả các hàm thực hiện phân giải đường dẫn (pathname resolution) phải giải tham chiếu các liên kết tượng trưng trừ khi được chỉ định khác (và không có ngoại lệ nào được chỉ định cho <code class="inline-code">link()</code>). Hầu hết các bản cài đặt UNIX khác hoạt động theo cách được quy định bởi SUSv3. Một ngoại lệ đáng chú ý là Solaris, cung cấp hành vi giống như Linux theo mặc định, nhưng cung cấp hành vi tuân thủ SUSv3 nếu các tùy chọn trình biên dịch thích hợp được sử dụng. Hệ quả của sự thiếu nhất quán này giữa các hệ thống là các ứng dụng khả chuyển (portable application) nên tránh chỉ định liên kết tượng trưng cho tham số <code class="inline-code">oldpath</code>.</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>SUSv4 thừa nhận sự không nhất quán giữa các cài đặt (implementation) hiện có và quy định rằng việc lựa chọn <code class="inline-code">link()</code> có giải tham chiếu (dereference) các symbolic link hay không là do cài đặt quyết định (implementation-defined). SUSv4 cũng bổ sung đặc tả của <code class="inline-code">linkat()</code>, thực hiện tác vụ giống như <code class="inline-code">link()</code>, nhưng có thêm một tham số <code class="inline-code">flags</code> có thể được sử dụng để kiểm soát việc system call này có giải tham chiếu các symbolic link hay không. Xem Mục <a href="#page-26-0" class="doc-anchor-link">18.11</a> để biết thêm chi tiết.</p></div></div>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-6', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-6"><span class="tok-preproc">## include &lt;unistd.h&gt;</span>
+<span class="tok-kw">int</span> unlink(<span class="tok-kw">const</span> char *pathname);
+                                            Trả về <span class="tok-num">0</span> khi thành công, hoặc –<span class="tok-num">1</span> khi lỗi</code></pre></div>
+<p>System call <code class="inline-code">unlink()</code> xóa một liên kết (xóa một tên tệp - filename) và, nếu đó là liên kết cuối cùng trỏ đến tệp, cũng sẽ xóa chính tệp đó. Nếu liên kết được chỉ định trong <code class="inline-code">pathname</code> không tồn tại, thì <code class="inline-code">unlink()</code> sẽ thất bại với lỗi <code class="inline-code">ENOENT</code>.</p>
+<p>Chúng ta không thể sử dụng <code class="inline-code">unlink()</code> để xóa một thư mục; tác vụ đó yêu cầu <code class="inline-code">rmdir()</code> hoặc <code class="inline-code">remove()</code>, mà chúng ta sẽ xem xét ở Mục <a href="#page-11-0" class="doc-anchor-link">18.6</a>.</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>SUSv3 quy định rằng nếu <code class="inline-code">pathname</code> chỉ định một thư mục, thì <code class="inline-code">unlink()</code> phải thất bại với lỗi <code class="inline-code">EPERM</code>. Tuy nhiên, trên Linux, <code class="inline-code">unlink()</code> lại thất bại với lỗi <code class="inline-code">EISDIR</code> trong trường hợp này. (LSB cho phép một cách rõ ràng sự sai lệch này so với SUSv3.) Một ứng dụng khả chuyển (portable application) nên sẵn sàng xử lý cả hai giá trị nếu kiểm tra trường hợp này.</p></div></div>
+<p>System call <code class="inline-code">unlink()</code> không giải tham chiếu symbolic link. Nếu <code class="inline-code">pathname</code> là một symbolic link, chính liên kết đó sẽ bị xóa, chứ không phải tên tệp mà nó trỏ tới.</p>
+<h3 id="sec-một-tệp-đang-mở-chỉ-bị-xóa-khi-tất-cả-các-file-descriptor-đã-được-đóng-7">Một tệp đang mở chỉ bị xóa khi tất cả các File Descriptor đã được đóng</h3>
+<p>Ngoài việc duy trì bộ đếm liên kết (link count) cho mỗi i-node, kernel cũng đếm các mô tả tệp đang mở (open file description) cho tệp đó (xem Hình 5-2, trang 95). Nếu liên kết cuối cùng đến một tệp bị xóa và có bất kỳ process nào đang giữ các mô tả tệp (file descriptor) mở trỏ đến tệp đó, tệp sẽ không thực sự bị xóa cho đến khi tất cả các descriptor đều được đóng. Đây là một tính năng hữu ích, vì nó cho phép chúng ta hủy liên kết (unlink) một tệp mà không cần phải lo lắng về việc liệu có process nào khác đang mở nó hay không. (Tuy nhiên, chúng ta không thể gắn lại một tên mới vào một tệp đang mở có link count đã giảm xuống 0.) Ngoài ra, chúng ta có thể thực hiện các thủ thuật như tạo và mở một tệp tạm thời, hủy liên kết nó ngay lập tức, sau đó tiếp tục sử dụng nó trong chương trình của mình, dựa trên thực tế là tệp chỉ bị tiêu hủy khi chúng ta đóng file descriptor — một cách tường minh (explicitly) hoặc ngầm định (implicitly) khi chương trình thoát. (Đây là những gì hàm <code class="inline-code">tmpfile()</code> được mô tả ở Mục 5.12 thực hiện.)</p>
+<p>Chương trình trong <a href="#page-8-0" class="doc-anchor-link">Danh sách 18-1</a> minh họa rằng ngay cả khi liên kết cuối cùng đến một tệp bị xóa, tệp đó chỉ bị xóa khi tất cả các open file descriptor trỏ đến nó được đóng lại.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-7', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-7">––––––––––––––––––––––––––––––––––––––––––––––––––––– dirs_links/t_unlink.c
+<span class="tok-preproc">## include &lt;sys/stat.h&gt;</span>
+<span class="tok-preproc">## include &lt;fcntl.h&gt;</span>
+<span class="tok-preproc">## include "tlpi_hdr.h"</span>
+<span class="tok-preproc">## define CMD_SIZE 200</span>
+<span class="tok-preproc">## define BUF_SIZE 1024</span>
+<span class="tok-kw">int</span>
+main(<span class="tok-kw">int</span> argc, char *argv[])
+{
+<span class="tok-kw">int</span> fd, j, numBlocks;
+char shellCmd[CMD_SIZE]; <span class="tok-comment">/* Lệnh được truyền vào system() */</span>
+char buf[BUF_SIZE]; <span class="tok-comment">/* Các byte ngẫu nhiên để ghi vào tệp */</span>
+<span class="tok-kw">if</span> (argc &lt; <span class="tok-num">2</span> || strcmp(argv[<span class="tok-num">1</span>], "--help") == <span class="tok-num">0</span>)
+usageErr("%s temp-file [num-1kB-blocks] \n", argv[<span class="tok-num">0</span>]);
+numBlocks = (argc &gt; <span class="tok-num">2</span>) ? getInt(argv[<span class="tok-num">2</span>], GN_GT_0, "num-1kB-blocks")
+: <span class="tok-num">100000</span>;
+fd = open(argv[<span class="tok-num">1</span>], O_WRONLY | O_CREAT | O_EXCL, S_IRUSR | S_IWUSR);
+<span class="tok-kw">if</span> (fd == -<span class="tok-num">1</span>)
+errExit("open");
+<span class="tok-kw">if</span> (unlink(argv[<span class="tok-num">1</span>]) == -<span class="tok-num">1</span>) <span class="tok-comment">/* Xóa tên tệp */</span>
+errExit("unlink");
+<span class="tok-kw">for</span> (j = <span class="tok-num">0</span>; j &lt; numBlocks; j++) <span class="tok-comment">/* Ghi rất nhiều dữ liệu rác vào tệp */</span>
+<span class="tok-kw">if</span> (write(fd, buf, BUF_SIZE) != BUF_SIZE)
+fatal("ghi một phần/thất bại");
+snprintf(shellCmd, CMD_SIZE, "df -k `dirname %s`", argv[<span class="tok-num">1</span>]);
+system(shellCmd); <span class="tok-comment">/* Xem dung lượng được sử dụng trong hệ thống tệp */</span>
+<span class="tok-kw">if</span> (close(fd) == -<span class="tok-num">1</span>) <span class="tok-comment">/* Tệp lúc này đã bị tiêu hủy */</span>
+errExit("close");
+printf("********** Đã đóng file descriptor\n");
+system(shellCmd); <span class="tok-comment">/* Xem lại dung lượng được sử dụng trong hệ thống tệp */</span>
+exit(EXIT_SUCCESS);
+}
+––––––––––––––––––––––––––––––––––––––––––––––––––––– dirs_links/t_unlink.c
+</code></pre></div>
+<p>Chương trình trong Danh sách 18-1 nhận hai đối số dòng lệnh (command-line argument). Đối số đầu tiên xác định tên của tệp mà chương trình nên tạo. Chương trình mở tệp này và sau đó ngay lập tức hủy liên kết tên tệp đó. Mặc dù tên tệp biến mất, bản thân tệp vẫn tiếp tục tồn tại. Chương trình sau đó ghi các khối dữ liệu ngẫu nhiên vào tệp. Số lượng các khối này được chỉ định trong đối số dòng lệnh thứ hai tùy chọn của chương trình. Tại thời điểm này, chương trình sử dụng lệnh <code class="inline-code">df(1)</code> để hiển thị dung lượng được sử dụng trên hệ thống tệp (file system). Chương trình sau đó đóng file descriptor, tại thời điểm đó tệp được gỡ bỏ, và sử dụng lại <code class="inline-code">df(1)</code> để cho thấy rằng dung lượng đĩa đang sử dụng đã giảm xuống. Phiên làm việc shell sau đây minh họa việc sử dụng chương trình trong Danh sách 18-1:</p>
+<h3 id="sec-t_unlink-tmptfile-1000000-8">\$ ./t\_unlink /tmp/tfile 1000000</h3>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-8', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-8">
+Filesystem 1K-blocks Used Available Use% Mounted on
+/dev/sda10 5245020 3204044 2040976 62% /
+********** Closed file descriptor
+Filesystem 1K-blocks Used Available Use% Mounted on
+/dev/sda10 5245020 2201128 3043892 42% /
+</code></pre></div>
+<p>Trong <a href="#page-8-0" class="doc-anchor-link">Liệt kê 18-1</a>, chúng ta sử dụng hàm <code class="inline-code">system()</code> để thực thi một câu lệnh shell. Chúng ta sẽ mô tả chi tiết về <code class="inline-code">system()</code> trong Mục 27.6.</p>
+<h2 id="sec-184-thay-đổi-tên-của-một-file-rename-9">18.4 Thay đổi Tên của một File: rename()</h2>
+<p>System Call (lệnh gọi hệ thống) <code class="inline-code">rename()</code> có thể được sử dụng để đổi tên một file cũng như di chuyển nó sang một thư mục khác trên cùng một file system (hệ thống file).</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-9', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-9">
+<span class="tok-preproc">## include &lt;stdio.h&gt;</span>
+
+<span class="tok-kw">int</span> rename(<span class="tok-kw">const</span> char *oldpath, <span class="tok-kw">const</span> char *newpath);
+Trả về <span class="tok-num">0</span> nếu thành công, hoặc –<span class="tok-num">1</span> nếu có lỗi
+</code></pre></div>
+<p>Đối số <code class="inline-code">oldpath</code> là một đường dẫn (pathname) hiện có, sẽ được đổi tên thành đường dẫn được chỉ định trong <code class="inline-code">newpath</code>.</p>
+<p>Lệnh gọi <code class="inline-code">rename()</code> chỉ thao tác với các mục nhập thư mục (directory entries); nó không di chuyển dữ liệu của file. Việc đổi tên một file không ảnh hưởng đến các hard link (liên kết cứng) khác trỏ tới file đó, cũng như không ảnh hưởng đến bất kỳ tiến trình (process) nào đang giữ File Descriptor (bộ mô tả file) mở cho file đó, vì các bộ mô tả này tham chiếu đến các open file description (mô tả file mở), vốn (sau lời gọi <code class="inline-code">open()</code>) không có kết nối nào với tên file.</p>
+<p>Các quy tắc sau đây được áp dụng khi sử dụng <code class="inline-code">rename()</code>:</p>
+<ul class="md-list">
+<li>Nếu <code class="inline-code">newpath</code> đã tồn tại, nó sẽ bị ghi đè.</li>
+<li>Nếu <code class="inline-code">newpath</code> và <code class="inline-code">oldpath</code> tham chiếu đến cùng một file, thì không có thay đổi nào được thực hiện (và lời gọi thành công). Điều này có vẻ khá phản trực giác. Theo điểm trước đó, thông thường chúng ta kỳ vọng rằng nếu có hai tên file <code class="inline-code">x</code> và <code class="inline-code">y</code> tồn tại, thì lời gọi <code class="inline-code">rename(&quot;x&quot;, &quot;y&quot;)</code> sẽ xóa tên <code class="inline-code">x</code>. Điều này không xảy ra nếu <code class="inline-code">x</code> và <code class="inline-code">y</code> là các liên kết trỏ đến cùng một file.</li>
+</ul>
+<p>Lý do cho quy tắc này, xuất phát từ phần cài đặt BSD ban đầu, có lẽ là để đơn giản hóa các bước kiểm tra mà kernel (nhân) phải thực hiện nhằm đảm bảo rằng các lời gọi như <code class="inline-code">rename(&quot;x&quot;, &quot;x&quot;)</code>, <code class="inline-code">rename(&quot;x&quot;, &quot;./x&quot;)</code>, và <code class="inline-code">rename(&quot;x&quot;, &quot;somedir/../x&quot;)</code> không làm xóa mất file.</p>
+<p>System Call <code class="inline-code">rename()</code> không giải tham chiếu (dereference) symbolic link (liên kết tượng trưng) ở bất kỳ đối số nào trong hai đối số của nó. Nếu <code class="inline-code">oldpath</code> là một symbolic link, thì bản thân symbolic link đó sẽ được đổi tên. Nếu <code class="inline-code">newpath</code> là một symbolic link, thì nó được coi như một đường dẫn thông thường mà <code class="inline-code">oldpath</code> sẽ được đổi tên thành (nghĩa là symbolic link <code class="inline-code">newpath</code> hiện có sẽ bị xóa).</p>
+<p>Nếu <code class="inline-code">oldpath</code> tham chiếu đến một file không phải là thư mục, thì <code class="inline-code">newpath</code> không thể chỉ định đường dẫn của một thư mục (lỗi trả về là <code class="inline-code">EISDIR</code>). Để đổi tên một file vào một vị trí bên trong một thư mục (tức là di chuyển file sang thư mục khác), <code class="inline-code">newpath</code> phải bao gồm tên file mới. Lệnh gọi sau đây vừa di chuyển một file sang một thư mục khác vừa thay đổi tên của nó:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-10', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-10">
+rename("sub1/x", "sub2/y");
+</code></pre></div>
+<ul class="md-list">
+<li>Việc chỉ định tên của một thư mục trong <code class="inline-code">oldpath</code> cho phép chúng ta đổi tên thư mục đó. Trong trường hợp này, <code class="inline-code">newpath</code> hoặc không được tồn tại hoặc phải là tên của một thư mục trống. Nếu <code class="inline-code">newpath</code> là một file đã tồn tại hoặc là một thư mục không trống đã tồn tại, thì sẽ xảy ra lỗi (tương ứng là <code class="inline-code">ENOTDIR</code> và <code class="inline-code">ENOTEMPTY</code>).</li>
+<li>Nếu <code class="inline-code">oldpath</code> là một thư mục, thì <code class="inline-code">newpath</code> không được chứa tiền tố thư mục giống với <code class="inline-code">oldpath</code>. Ví dụ, chúng ta không thể đổi tên <code class="inline-code">/home/mtk</code> thành <code class="inline-code">/home/mtk/bin</code> (lỗi trả về là <code class="inline-code">EINVAL</code>).</li>
+<li>Các file được tham chiếu bởi <code class="inline-code">oldpath</code> và <code class="inline-code">newpath</code> phải nằm trên cùng một file system. Điều này là bắt buộc vì một thư mục là một danh sách các hard link tham chiếu đến các i-node trong cùng một file system với thư mục đó. Như đã nêu trước đây, <code class="inline-code">rename()</code> chỉ đơn giản là thao tác với nội dung của các danh sách thư mục. Cố gắng đổi tên một file sang một file system khác sẽ thất bại với lỗi <code class="inline-code">EXDEV</code>. (Để đạt được kết quả mong muốn, thay vào đó, chúng ta phải sao chép nội dung của file từ file system này sang file system khác và sau đó xóa file cũ. Đây là những gì câu lệnh <code class="inline-code">mv</code> thực hiện trong trường hợp này.)</li>
+</ul>
+<h2 id="sec-185-làm-việc-với-symbolic-link-symlink-và-readlink-10">18.5 Làm việc với Symbolic Link: symlink() và readlink()</h2>
+<p>Bây giờ chúng ta xem xét các system call được sử dụng để tạo symbolic link và kiểm tra nội dung của chúng.</p>
+<p>System Call <code class="inline-code">symlink()</code> tạo một symbolic link mới, <code class="inline-code">linkpath</code>, trỏ tới đường dẫn được chỉ định trong <code class="inline-code">filepath</code>. (Để xóa một symbolic link, chúng ta sử dụng <code class="inline-code">unlink()</code>.)</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-11', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-11">
+<span class="tok-preproc">## include &lt;unistd.h&gt;</span>
+
+<span class="tok-kw">int</span> symlink(<span class="tok-kw">const</span> char *filepath, <span class="tok-kw">const</span> char *linkpath);
+Trả về <span class="tok-num">0</span> nếu thành công, hoặc –<span class="tok-num">1</span> nếu có lỗi
+</code></pre></div>
+<p>Nếu đường dẫn được cung cấp trong <code class="inline-code">linkpath</code> đã tồn tại, thì lời gọi sẽ thất bại (với <code class="inline-code">errno</code> được đặt thành <code class="inline-code">EEXIST</code>). Đường dẫn được chỉ định trong <code class="inline-code">filepath</code> có thể là tuyệt đối hoặc tương đối.</p>
+<p>File hoặc thư mục được đặt tên trong <code class="inline-code">filepath</code> không cần phải tồn tại tại thời điểm gọi hàm. Ngay cả khi nó tồn tại tại thời điểm đó, không có gì ngăn cản việc nó bị xóa sau đó. Trong trường hợp này, <code class="inline-code">linkpath</code> trở thành một dangling link (liên kết treo), và các cố gắng giải tham chiếu nó trong các system call khác sẽ sinh ra lỗi (thường là <code class="inline-code">ENOENT</code>).</p>
+<p>Nếu chúng ta chỉ định một symbolic link làm đối số đường dẫn cho <code class="inline-code">open()</code>, nó sẽ mở file mà liên kết đó trỏ tới. Đôi khi, chúng ta muốn lấy nội dung của chính liên kết đó—tức là đường dẫn mà nó trỏ tới. System Call <code class="inline-code">readlink()</code> thực hiện tác vụ này, đặt một bản sao của chuỗi symbolic link vào mảng ký tự được trỏ tới bởi <code class="inline-code">buffer</code>.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-12', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-12">
+<span class="tok-preproc">## include &lt;unistd.h&gt;</span>
+
+<span class="tok-type">ssize_t</span> readlink(<span class="tok-kw">const</span> char *pathname, char *buffer, <span class="tok-type">size_t</span> bufsiz);
+Trả về số byte thực tế được ghi vào buffer nếu thành công, hoặc –<span class="tok-num">1</span> nếu lỗi
+</code></pre></div>
+<p>Tham số <code class="inline-code">bufsiz</code> là một số nguyên được dùng để thông báo cho <code class="inline-code">readlink()</code> biết số byte có sẵn trong <code class="inline-code">buffer</code>.</p>
+<p>Nếu không có lỗi xảy ra, <code class="inline-code">readlink()</code> sẽ trả về số byte thực sự được đưa vào <code class="inline-code">buffer</code>. Nếu độ dài của liên kết (link) vượt quá <code class="inline-code">bufsiz</code>, một chuỗi bị cắt bớt (truncated string) sẽ được đặt vào <code class="inline-code">buffer</code> (và <code class="inline-code">readlink()</code> trả về kích thước của chuỗi đó—nghĩa là <code class="inline-code">bufsiz</code>).</p>
+<p>Vì một byte null kết thúc (terminating null byte) không được đặt ở cuối <code class="inline-code">buffer</code>, nên không có cách nào để phân biệt giữa trường hợp <code class="inline-code">readlink()</code> trả về một chuỗi bị cắt bớt và trường hợp nó trả về một chuỗi lấp đầy hoàn toàn <code class="inline-code">buffer</code>. Một cách để kiểm tra xem trường hợp sau có xảy ra hay không là cấp phát lại một mảng đệm lớn hơn và gọi lại <code class="inline-code">readlink()</code>. Ngoài ra, chúng ta có thể định kích thước cho <code class="inline-code">pathname</code> bằng cách sử dụng hằng số <code class="inline-code">PATH_MAX</code> (được mô tả trong Mục 11.1), định nghĩa độ dài của đường dẫn dài nhất mà một chương trình cần phải đáp ứng.</p>
+<p>Chúng ta minh họa việc sử dụng <code class="inline-code">readlink()</code> trong Liệt kê (Listing) 18-4.</p>
+<p>SUSv3 định nghĩa một giới hạn mới, <code class="inline-code">SYMLINK_MAX</code>, mà một cài đặt (implementation) nên định nghĩa để chỉ ra số byte tối đa có thể được lưu trữ trong một liên kết tượng trưng (symbolic link). Giới hạn này được yêu cầu tối thiểu là 255 byte. Tại thời điểm viết bài này, Linux không định nghĩa giới hạn này. Trong phần nội dung chính, chúng tôi đề xuất sử dụng <code class="inline-code">PATH_MAX</code> vì giới hạn đó ít nhất phải lớn bằng <code class="inline-code">SYMLINK_MAX</code>.</p>
+<p>Trong SUSv2, kiểu trả về của <code class="inline-code">readlink()</code> được quy định là <code class="inline-code">int</code>, và nhiều cài đặt hiện tại (cũng như các phiên bản glibc cũ hơn trên Linux) tuân theo quy định đó. SUSv3 đã thay đổi kiểu trả về thành <code class="inline-code">ssize_t</code>.</p>
+<h2 id="sec-186-tạo-và-xóa-thư-mục-mkdir-và-rmdir-11">18.6 Tạo và Xóa Thư mục: mkdir() và rmdir()</h2>
+<p>System Call <code class="inline-code">mkdir()</code> tạo ra một thư mục mới.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-13', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-13">
+<span class="tok-preproc">## include &lt;sys/stat.h&gt;</span>
+
+<span class="tok-kw">int</span> mkdir(<span class="tok-kw">const</span> char *pathname, mode_t mode);
+Trả về <span class="tok-num">0</span> nếu thành công, hoặc –<span class="tok-num">1</span> nếu lỗi
+</code></pre></div>
+<p>Tham số <code class="inline-code">pathname</code> chỉ định đường dẫn của thư mục mới. Đường dẫn này có thể là tương đối (relative) hoặc tuyệt đối (absolute). Nếu một tệp (file) với đường dẫn này đã tồn tại, lời gọi sẽ thất bại với mã lỗi <code class="inline-code">EEXIST</code>.</p>
+<p>Quyền sở hữu (ownership) của thư mục mới được thiết lập theo các quy tắc được mô tả trong Mục 15.3.1.</p>
+<p>Tham số <code class="inline-code">mode</code> chỉ định các quyền (permissions) cho thư mục mới. (Chúng tôi mô tả ý nghĩa của các bit quyền cho thư mục trong các Mục 15.3.1, 15.3.2 và 15.4.5). Giá trị mặt nạ bit (bit-mask) này có thể được chỉ định bằng cách thực hiện phép toán OR (<code class="inline-code">|</code>) các hằng số từ Bảng 15-4 ở trang 295, nhưng giống như <code class="inline-code">open()</code>, nó cũng có thể được chỉ định dưới dạng một số bát phân (octal number). Giá trị được cung cấp trong <code class="inline-code">mode</code> sẽ được thực hiện phép toán AND với umask của tiến trình (Process) (Mục 15.4.6). Thêm vào đó, bit set-user-ID (<code class="inline-code">S_ISUID</code>) luôn bị vô hiệu hóa, vì nó không có ý nghĩa gì đối với thư mục.</p>
+<p>Nếu bit dính (sticky bit - <code class="inline-code">S_ISVTX</code>) được thiết lập trong <code class="inline-code">mode</code>, thì nó sẽ được thiết lập trên thư mục mới.</p>
+<p>Việc thiết lập bit set-group-ID (<code class="inline-code">S_ISGID</code>) trong <code class="inline-code">mode</code> sẽ bị bỏ qua. Thay vào đó, nếu bit set-group-ID được thiết lập trên thư mục cha (parent directory), thì nó cũng sẽ được thiết lập trên thư mục mới tạo. Trong Mục 15.3.1, chúng tôi đã lưu ý rằng việc thiết lập bit quyền set-group-ID trên một thư mục khiến các tệp mới được tạo trong thư mục đó lấy ID nhóm (group ID) từ ID nhóm của thư mục, thay vì ID nhóm hiệu dụng (effective group ID) của tiến trình. System Call <code class="inline-code">mkdir()</code> lan truyền bit quyền set-group-ID theo cách được mô tả ở đây để tất cả các thư mục con (subdirectory) bên dưới một thư mục sẽ chia sẻ cùng một hành vi.</p>
+<p>SUSv3 lưu ý rõ ràng rằng cách thức mà <code class="inline-code">mkdir()</code> xử lý các bit set-user-ID, set-group-ID và sticky là do cài đặt quyết định (implementation-defined). Trên một số cài đặt UNIX, 3 bit này luôn bị vô hiệu hóa trên một thư mục mới.</p>
+<p>Thư mục mới tạo chứa hai mục nhập (entries): <code class="inline-code">.</code> (dot - chấm), là liên kết trỏ đến chính thư mục đó, và <code class="inline-code">..</code> (dot-dot - hai chấm), là liên kết trỏ đến thư mục cha.</p>
+<blockquote class="md-quote">SUSv3 không bắt buộc các thư mục phải chứa các mục nhập <code class="inline-code">.</code> và <code class="inline-code">..</code>. Nó chỉ yêu cầu một cài đặt phải giải thích chính xác <code class="inline-code">.</code> và <code class="inline-code">..</code> khi chúng xuất hiện trong đường dẫn. Một ứng dụng khả chuyển (portable application) không nên dựa vào sự tồn tại của các mục nhập này trong một thư mục.</blockquote>
+<p>System Call <code class="inline-code">mkdir()</code> chỉ tạo thành phần cuối cùng của <code class="inline-code">pathname</code>. Nói cách khác, lời gọi <code class="inline-code">mkdir(&quot;aaa/bbb/ccc&quot;, mode)</code> sẽ chỉ thành công nếu các thư mục <code class="inline-code">aaa</code> và <code class="inline-code">aaa/bbb</code> đã tồn tại trước đó. (Điều này tương ứng với hoạt động mặc định của lệnh <code class="inline-code">mkdir(1)</code>, nhưng <code class="inline-code">mkdir(1)</code> cũng cung cấp tùy chọn <code class="inline-code">-p</code> để tạo tất cả các tên thư mục trung gian nếu chúng chưa tồn tại).</p>
+<blockquote class="md-quote">Thư viện C của GNU (GNU C library) cung cấp hàm <code class="inline-code">mkdtemp(template)</code>, đây là hàm tương tự dành cho thư mục của hàm <code class="inline-code">mkstemp()</code>. Nó tạo ra một thư mục có tên duy nhất với các quyền đọc, ghi và thực thi được bật cho chủ sở hữu (owner), và không cho phép bất kỳ quyền nào đối với các người dùng khác. Thay vì trả về một File Descriptor làm kết quả, <code class="inline-code">mkdtemp()</code> trả về con trỏ trỏ đến một chuỗi đã được sửa đổi chứa tên thư mục thực tế trong <code class="inline-code">template</code>. SUSv3 không quy định hàm này và nó không có sẵn trên tất cả các cài đặt UNIX; nó được quy định trong SUSv4.</blockquote>
+<p>System call <code class="inline-code">rmdir()</code> dùng để xóa thư mục được chỉ định bởi <code class="inline-code">pathname</code>, có thể là đường dẫn tuyệt đối (absolute pathname) hoặc đường dẫn tương đối (relative pathname).</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-14', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-14">
+<span class="tok-preproc">## include &lt;unistd.h&gt;</span>
+
+<span class="tok-kw">int</span> rmdir(<span class="tok-kw">const</span> char *pathname);
+Trả về <span class="tok-num">0</span> khi thành công, hoặc –<span class="tok-num">1</span> khi lỗi
+</code></pre></div>
+<p>Để <code class="inline-code">rmdir()</code> thực hiện thành công, thư mục đó phải trống (empty). Nếu thành phần cuối cùng của <code class="inline-code">pathname</code> là một liên kết tượng trưng (symbolic link), nó sẽ không bị giải tham chiếu (dereference); thay vào đó, lỗi <code class="inline-code">ENOTDIR</code> sẽ xảy ra.</p>
+<h2 id="sec-187-xóa-file-hoặc-thư-mục-remove-12">18.7 Xóa File hoặc Thư mục: remove()</h2>
+<p>Hàm thư viện <code class="inline-code">remove()</code> dùng để xóa một file hoặc một thư mục trống.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-15', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-15">
+<span class="tok-preproc">## include &lt;stdio.h&gt;</span>
+
+<span class="tok-kw">int</span> remove(<span class="tok-kw">const</span> char *pathname);
+Trả về <span class="tok-num">0</span> khi thành công, hoặc –<span class="tok-num">1</span> khi lỗi
+</code></pre></div>
+<p>Nếu <code class="inline-code">pathname</code> là một file, <code class="inline-code">remove()</code> sẽ gọi <code class="inline-code">unlink()</code>; nếu <code class="inline-code">pathname</code> là một thư mục, <code class="inline-code">remove()</code> gọi <code class="inline-code">rmdir()</code>.</p>
+<p>Giống như <code class="inline-code">unlink()</code> và <code class="inline-code">rmdir()</code>, <code class="inline-code">remove()</code> không giải tham chiếu (dereference) các liên kết tượng trưng (symbolic links). Nếu <code class="inline-code">pathname</code> là một liên kết tượng trưng, <code class="inline-code">remove()</code> sẽ xóa chính liên kết đó, chứ không phải file mà nó trỏ tới.</p>
+<p>Nếu chúng ta muốn xóa một file để chuẩn bị tạo một file mới có cùng tên, thì việc sử dụng <code class="inline-code">remove()</code> sẽ đơn giản hơn đoạn mã phải kiểm tra xem <code class="inline-code">pathname</code> trỏ tới file hay thư mục rồi mới gọi <code class="inline-code">unlink()</code> hoặc <code class="inline-code">rmdir()</code>.</p>
+<blockquote class="md-quote">Hàm <code class="inline-code">remove()</code> được phát minh cho thư viện chuẩn C (standard C library), vốn được triển khai trên cả hệ thống UNIX và phi-UNIX. Hầu hết các hệ thống phi-UNIX không hỗ trợ liên kết cứng (hard links), vì vậy việc xóa các file bằng một hàm có tên là <code class="inline-code">unlink()</code> sẽ không hợp lý.</blockquote>
+<h2 id="sec-188-đọc-thư-mục-opendir-và-readdir-13">18.8 Đọc Thư mục: opendir() và readdir()</h2>
+<p>Các hàm thư viện được mô tả trong phần này có thể được sử dụng để mở một thư mục và lấy ra tên của các file chứa bên trong nó từng cái một.</p>
+<blockquote class="md-quote">Các hàm thư viện dùng để đọc thư mục được xây dựng chồng lên trên (layered on top of) system call <code class="inline-code">getdents()</code> (vốn không phải là một phần của chuẩn SUSv3), nhưng cung cấp một giao diện dễ sử dụng hơn. Linux cũng cung cấp system call <code class="inline-code">readdir(2)</code> (ngược lại với hàm thư viện <code class="inline-code">readdir(3)</code> được mô tả ở đây), thực hiện tác vụ tương tự nhưng đã trở nên lỗi thời (obsolete) bởi <code class="inline-code">getdents()</code>.</blockquote>
+<p>Hàm <code class="inline-code">opendir()</code> mở một thư mục và trả về một handle được sử dụng để tham chiếu đến thư mục đó trong các lời gọi sau.</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-16', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-16">
+## include &lt;dirent.h&gt;
+
+DIR *opendir(const char *dirpath);
+Trả về handle của luồng thư mục (directory stream), hoặc NULL nếu lỗi
+</code></pre></div>
+<p>Hàm <code class="inline-code">opendir()</code> mở thư mục được chỉ định bởi <code class="inline-code">dirpath</code> và trả về một con trỏ trỏ tới một cấu trúc kiểu <code class="inline-code">DIR</code>. Cấu trúc này được gọi là một luồng thư mục (directory stream), đây là một handle mà tiến trình gọi (caller) truyền cho các hàm khác được mô tả bên dưới. Ngay khi trả về từ <code class="inline-code">opendir()</code>, luồng thư mục được định vị ở mục (entry) đầu tiên trong danh sách thư mục.</p>
+<p>Hàm <code class="inline-code">fdopendir()</code> tương tự như <code class="inline-code">opendir()</code>, ngoại trừ việc thư mục cần tạo luồng được chỉ định thông qua bộ mô tả file (file descriptor) <code class="inline-code">fd</code> đã được mở.</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-17', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-17">
+## include &lt;dirent.h&gt;
+
+DIR *fdopendir(int fd);
+Trả về handle của luồng thư mục, hoặc NULL nếu lỗi
+</code></pre></div>
+<p>Hàm <code class="inline-code">fdopendir()</code> được cung cấp để các ứng dụng có thể tránh được các loại điều kiện tranh chấp (race conditions) được mô tả trong Mục <a href="#page-26-0" class="doc-anchor-link">18.11</a>.</p>
+<p>Sau một lời gọi thành công đến <code class="inline-code">fdopendir()</code>, file descriptor này nằm dưới sự kiểm soát của hệ thống và chương trình không được truy cập nó theo bất kỳ cách nào khác ngoài việc sử dụng các hàm được mô tả trong phần còn lại của mục này.</p>
+<p>Hàm <code class="inline-code">fdopendir()</code> được định nghĩa trong chuẩn SUSv4 (nhưng không có trong SUSv3).</p>
+<p>Hàm <code class="inline-code">readdir()</code> đọc các mục kế tiếp từ một luồng thư mục.</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-18', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-18">
+## include &lt;dirent.h&gt;
+
+struct dirent *readdir(DIR *dirp);
+Trả về con trỏ tới cấu trúc được cấp phát tĩnh (statically allocated structure)
+mô tả mục thư mục tiếp theo, hoặc NULL khi kết thúc thư mục hoặc lỗi
+</code></pre></div>
+<p>Mỗi lời gọi <code class="inline-code">readdir()</code> đọc thư mục tiếp theo từ luồng thư mục do <code class="inline-code">dirp</code> tham chiếu và trả về một con trỏ trỏ tới cấu trúc được cấp phát tĩnh kiểu <code class="inline-code">dirent</code>, chứa các thông tin sau về mục đó:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-19', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-19">
+struct dirent {
+ino_t d_ino; /* Số i-node của file */
+char d_name[]; /* Tên file kết thúc bằng ký tự null */
+};
+</code></pre></div>
+<p>Cấu trúc này bị ghi đè (overwritten) tại mỗi lời gọi <code class="inline-code">readdir()</code>.</p>
+<p>Chúng ta đã bỏ qua các trường phi tiêu chuẩn khác nhau trong cấu trúc <code class="inline-code">dirent</code> của Linux khỏi định nghĩa trên, vì việc sử dụng chúng làm cho ứng dụng không thể mang tính di port (nonportable). Trường thú vị nhất trong số các trường phi tiêu chuẩn này là <code class="inline-code">d_type</code>, cũng xuất hiện trên các hệ phái BSD (BSD derivatives), nhưng không có trên các triển khai UNIX khác. Trường này chứa một giá trị biểu thị loại file có tên trong <code class="inline-code">d_name</code>, chẳng hạn như <code class="inline-code">DT_REG</code> (file thông thường), <code class="inline-code">DT_DIR</code> (thư mục), <code class="inline-code">DT_LNK</code> (liên kết tượng trưng), hoặc <code class="inline-code">DT_FIFO</code> (FIFO). (Các tên này tương tự như các macro trong Bảng 15-1, trang 282). Việc sử dụng thông tin trong trường này giúp tiết kiệm chi phí khi gọi <code class="inline-code">lstat()</code> để khám phá loại file. Tuy nhiên, xin lưu ý rằng tại thời điểm viết bài này, trường này chỉ được hỗ trợ hoàn toàn trên Btrfs, ext2, ext3 và ext4.</p>
+<p>Thông tin chi tiết về tệp được trỏ tới bởi <code class="inline-code">d_name</code> có thể được lấy bằng cách gọi <code class="inline-code">stat()</code> trên đường dẫn (pathname) được cấu trúc bằng cách nối đối số <code class="inline-code">dirpath</code> đã được chỉ định cho <code class="inline-code">opendir()</code> với (một dấu gạch chéo và) giá trị được trả về trong trường <code class="inline-code">d_name</code>.</p>
+<p>Các tên tệp do <code class="inline-code">readdir()</code> trả về không theo thứ tự được sắp xếp (sorted order), mà theo thứ tự xuất hiện ngẫu nhiên của chúng trong thư mục (điều này phụ thuộc vào thứ tự mà hệ thống tệp tin (file system) thêm tệp vào thư mục và cách nó lấp đầy các khoảng trống trong danh sách thư mục sau khi các tệp bị xóa). (Lệnh <code class="inline-code">ls –f</code> liệt kê các tệp theo cùng một thứ tự chưa sắp xếp giống như cách chúng được truy xuất bởi <code class="inline-code">readdir()</code>.)</p>
+<blockquote class="md-quote">Chúng ta có thể sử dụng hàm <code class="inline-code">scandir(3)</code> để truy xuất một danh sách tệp đã được sắp xếp khớp với các tiêu chí do lập trình viên định nghĩa; hãy xem trang hướng dẫn sử dụng (manual page) để biết thêm chi tiết. Mặc dù không được quy định trong chuẩn SUSv3, <code class="inline-code">scandir()</code> vẫn được cung cấp trên hầu hết các cài đặt UNIX.</blockquote>
+<p>Khi kết thúc thư mục (end-of-directory) hoặc xảy ra lỗi, <code class="inline-code">readdir()</code> trả về <code class="inline-code">NULL</code>, và trong trường hợp xảy ra lỗi, nó sẽ thiết lập biến <code class="inline-code">errno</code> để chỉ ra mã lỗi đó. Để phân biệt hai trường hợp này, chúng ta có thể viết đoạn mã sau:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-20', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-20">
+errno = <span class="tok-num">0</span>;
+direntp = readdir(dirp);
+<span class="tok-kw">if</span> (direntp == NULL) {
+<span class="tok-kw">if</span> (errno != <span class="tok-num">0</span>) {
+<span class="tok-comment">/* Xử lý lỗi */</span>
+} <span class="tok-kw">else</span> {
+<span class="tok-comment">/* Chúng ta đã đến cuối thư mục */</span>
+}
+}
+</code></pre></div>
+<p>Nếu nội dung của một thư mục thay đổi trong khi một chương trình đang quét (scanning) nó bằng <code class="inline-code">readdir()</code>, chương trình có thể sẽ không nhìn thấy các thay đổi đó. Chuẩn SUSv3 lưu ý rõ ràng rằng không xác định liệu <code class="inline-code">readdir()</code> có trả về tên tệp đã được thêm vào hoặc xóa khỏi thư mục kể từ lần gọi <code class="inline-code">opendir()</code> hoặc <code class="inline-code">rewinddir()</code> gần nhất hay không. Tất cả các tên tệp không bị thêm vào cũng không bị xóa kể từ lần gọi gần nhất như vậy được đảm bảo sẽ được trả về.</p>
+<p>Hàm <code class="inline-code">rewinddir()</code> đưa luồng thư mục (directory stream) quay trở lại phần đầu để lệnh gọi <code class="inline-code">readdir()</code> tiếp theo sẽ bắt đầu lại từ tệp đầu tiên trong thư mục.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-21', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-21">
+<span class="tok-preproc">## include &lt;dirent.h&gt;</span>
+
+<span class="tok-kw">void</span> rewinddir(DIR *dirp);
+</code></pre></div>
+<p>Hàm <code class="inline-code">closedir()</code> đóng luồng thư mục đang mở được trỏ tới bởi <code class="inline-code">dirp</code>, giải phóng các tài nguyên mà luồng này đang sử dụng.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-22', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-22">
+<span class="tok-preproc">## include &lt;dirent.h&gt;</span>
+
+<span class="tok-kw">int</span> closedir(DIR *dirp);
+Trả về <span class="tok-num">0</span> khi thành công, hoặc –<span class="tok-num">1</span> khi lỗi
+</code></pre></div>
+<p>Hai hàm bổ sung khác là <code class="inline-code">telldir()</code> và <code class="inline-code">seekdir()</code>, cũng được quy định trong SUSv3, cho phép truy cập ngẫu nhiên (random access) bên trong một luồng thư mục. Hãy tham khảo các trang hướng dẫn sử dụng (manual pages) để biết thêm thông tin về các hàm này.</p>
+<h3 id="sec-luồng-thư-mục-và-bộ-mô-tả-tệp-directory-streams-and-file-descriptors-14">Luồng thư mục và bộ mô tả tệp (Directory streams and file descriptors)</h3>
+<p>Một luồng thư mục (directory stream) sẽ gắn liền với một bộ mô tả tệp (file descriptor). Hàm <code class="inline-code">dirfd()</code> trả về bộ mô tả tệp liên kết với luồng thư mục được trỏ tới bởi <code class="inline-code">dirp</code>.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-23', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-23">
+<span class="tok-preproc">## include &lt;dirent.h&gt;</span>
+
+<span class="tok-kw">int</span> dirfd(DIR *dirp);
+Trả về bộ mô tả tệp khi thành công, hoặc –<span class="tok-num">1</span> khi lỗi
+</code></pre></div>
+<p>Ví dụ, chúng ta có thể truyền bộ mô tả tệp do <code class="inline-code">dirfd()</code> trả về cho hàm <code class="inline-code">fchdir()</code> (Mục <a href="#page-24-0" class="doc-anchor-link">18.10</a>) nhằm thay đổi thư mục làm việc hiện tại (current working directory) của tiến trình (process) thành thư mục tương ứng. Ngoài ra, chúng ta cũng có thể truyền bộ mô tả tệp làm đối số <code class="inline-code">dirfd</code> cho một trong các hàm được mô tả tại Mục <a href="#page-26-0" class="doc-anchor-link">18.11</a>.</p>
+<p>Hàm <code class="inline-code">dirfd()</code> cũng xuất hiện trên các hệ thống BSD, nhưng có mặt ở rất ít các bản cài đặt khác. Nó không được quy định trong SUSv3, nhưng đã được quy định trong SUSv4.</p>
+<p>Tại thời điểm này, cần lưu ý rằng <code class="inline-code">opendir()</code> sẽ tự động thiết lập cờ đóng-khi-thực-thi (close-on-exec flag - <code class="inline-code">FD_CLOEXEC</code>) cho bộ mô tả tệp liên kết với luồng thư mục. Điều này đảm bảo rằng bộ mô tả tệp sẽ được tự động đóng lại khi một lệnh gọi <code class="inline-code">exec()</code> được thực thi. (Chuẩn SUSv3 yêu cầu hành vi này.) Chúng ta sẽ mô tả cờ close-on-exec trong Mục 27.4.</p>
+<h3 id="sec-chương-trình-ví-dụ-15">Chương trình ví dụ</h3>
+<p><a href="#page-17-0" class="doc-anchor-link">Liệt kê 18-2</a> sử dụng các hàm <code class="inline-code">opendir()</code>, <code class="inline-code">readdir()</code> và <code class="inline-code">closedir()</code> để liệt kê nội dung của từng thư mục được chỉ định trong dòng lệnh của nó (hoặc trong thư mục làm việc hiện tại nếu không có đối số nào được cung cấp). Dưới đây là một ví dụ về cách sử dụng chương trình này:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-24', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-24">
+$ mkdir sub Tạo một thư mục kiểm tra
+$ touch sub/a sub/b Tạo một số tệp trong thư mục kiểm tra
+$ ./list_files sub Liệt kê nội dung của thư mục
+sub/a
+sub/b
+</code></pre></div>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-25', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-25">
+––––––––––––––––––––––––––––––––––––––––––––––––––– dirs_links/list_files.c
+
+## include &lt;dirent.h&gt;
+
+## include "tlpi_hdr.h"
+
+static void /* Liệt kê tất cả các tệp trong thư mục 'dirPath' */
+listFiles(const char *dirpath)
+{
+DIR *dirp;
+struct dirent *dp;
+Boolean isCurrent; /* True nếu 'dirpath' là "." */
+isCurrent = strcmp(dirpath, ".") == 0;
+dirp = opendir(dirpath);
+if (dirp == NULL) {
+errMsg("opendir thất bại trên '%s'", dirpath);
+return;
+}
+/* Đối với mỗi mục trong thư mục này, in ra thư mục + tên tệp */
+for (;;) {
+errno = 0; /* Để phân biệt lỗi với điểm kết thúc thư mục */
+dp = readdir(dirp);
+if (dp == NULL)
+break;
+if (strcmp(dp-&gt;d_name, ".") == 0 || strcmp(dp-&gt;d_name, "..") == 0)
+continue; /* Bỏ qua . và .. */
+if (!isCurrent)
+printf("%s/", dirpath);
+printf("%s\n", dp-&gt;d_name);
+}
+if (errno != 0)
+errExit("readdir");
+if (closedir(dirp) == -1)
+errMsg("closedir");
+}
+int
+main(int argc, char *argv[])
+{
+if (argc &gt; 1 &amp;&amp; strcmp(argv[1], "--help") == 0)
+usageErr("%s [dir...]\n", argv[0]);
+if (argc == 1) /* Không có đối số - sử dụng thư mục hiện tại */
+listFiles(".");
+</code></pre></div>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-26', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-26">
+else
+for (argv++; *argv; argv++)
+listFiles(*argv);
+exit(EXIT_SUCCESS);
+}
+––––––––––––––––––––––––––––––––––––––––––––––––––– dirs_links/list_files.c
+</code></pre></div>
+<h3 id="sec-hàm-readdir_r-16">Hàm readdir\_r()</h3>
+<p>Hàm <code class="inline-code">readdir_r()</code> là một biến thể của <code class="inline-code">readdir()</code>. Sự khác biệt ngữ nghĩa quan trọng giữa <code class="inline-code">readdir_r()</code> và <code class="inline-code">readdir()</code> là hàm đầu tiên có khả năng tái nhập (reentrant), trong khi hàm sau thì không. Điều này là do <code class="inline-code">readdir_r()</code> trả về mục tệp thông qua tham số <code class="inline-code">entry</code> do người gọi cấp phát, trong khi <code class="inline-code">readdir()</code> trả về thông tin thông qua một con trỏ trỏ đến một cấu trúc được cấp phát tĩnh (statically allocated structure). Chúng ta thảo luận về tính tái nhập (reentrancy) tại Mục 21.1.2 và 31.1.</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-27', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-27">
+## include &lt;dirent.h&gt;
+
+int readdir_r(DIR *dirp, struct dirent *entry, struct dirent **result);
+Trả về 0 khi thành công, hoặc một số lỗi dương khi có lỗi
+</code></pre></div>
+<p>Với <code class="inline-code">dirp</code> là một luồng thư mục (directory stream) đã được mở trước đó thông qua <code class="inline-code">opendir()</code>, hàm <code class="inline-code">readdir_r()</code> đặt thông tin về mục thư mục tiếp theo vào cấu trúc <code class="inline-code">dirent</code> được trỏ bởi <code class="inline-code">entry</code>. Ngoài ra, một con trỏ trỏ đến cấu trúc này sẽ được đặt vào <code class="inline-code">result</code>. Nếu đã đến cuối luồng thư mục, giá trị <code class="inline-code">NULL</code> sẽ được đặt vào <code class="inline-code">result</code> thay vào đó (và <code class="inline-code">readdir_r()</code> trả về 0). Khi xảy ra lỗi, <code class="inline-code">readdir_r()</code> không trả về <code class="inline-code">-1</code>, mà thay vào đó trả về một số nguyên dương tương ứng với một trong các giá trị <code class="inline-code">errno</code>.</p>
+<p>Trên Linux, trường <code class="inline-code">d_name</code> của cấu trúc <code class="inline-code">dirent</code> có kích thước là một mảng 256 byte, đủ dài để chứa tên tệp lớn nhất có thể. Mặc dù một số hệ triển khai UNIX khác cũng định nghĩa cùng kích thước cho <code class="inline-code">d_name</code>, chuẩn SUSv3 lại không quy định điểm này, và một số hệ triển khai UNIX thay vào đó định nghĩa trường này như một mảng 1 byte, khiến chương trình gọi phải tự thực hiện việc cấp phát một cấu trúc có kích thước chính xác. Khi làm điều này, chúng ta nên đặt kích thước cho trường <code class="inline-code">d_name</code> lớn hơn giá trị của hằng số <code class="inline-code">NAME_MAX</code> một đơn vị (để chứa byte null kết thúc). Do đó, các ứng dụng di động (portable applications) nên cấp phát cấu trúc <code class="inline-code">dirent</code> như sau:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-28', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-28">
+struct dirent *entryp;
+size_t len;
+len = offsetof(struct dirent, d_name) + NAME_MAX + 1;
+entryp = malloc(len);
+if (entryp == NULL)
+errExit("malloc");
+</code></pre></div>
+<p>Việc sử dụng macro <code class="inline-code">offsetof()</code> (được định nghĩa trong <code class="inline-code">&lt;stddef.h&gt;</code>) giúp tránh mọi sự phụ thuộc cụ thể của hệ triển khai vào số lượng và kích thước các trường trong cấu trúc <code class="inline-code">dirent</code> đứng trước trường <code class="inline-code">d_name</code> (luôn là trường cuối cùng trong cấu trúc).</p>
+<p>Macro <code class="inline-code">offsetof()</code> nhận hai đối số—một kiểu cấu trúc và tên của một trường bên trong cấu trúc đó—và trả về một giá trị kiểu <code class="inline-code">size_t</code> chính là độ dịch chuyển tính bằng byte của trường đó kể từ điểm bắt đầu của cấu trúc. Macro này là cần thiết bởi vì trình biên dịch có thể chèn các byte đệm (padding bytes) vào một cấu trúc để đáp ứng các yêu cầu canh lề (alignment requirements) đối với các kiểu dữ liệu như <code class="inline-code">int</code>, dẫn đến việc độ dịch chuyển của một trường trong cấu trúc có thể lớn hơn tổng kích thước của các trường đứng trước nó.</p>
+<h2 id="sec-189-duyệt-cây-thư-mục-nftw-17">18.9 Duyệt Cây Thư mục: nftw()</h2>
+<p>Hàm <code class="inline-code">nftw()</code> cho phép một chương trình duyệt đệ quy qua toàn bộ một cây con thư mục (directory subtree), thực hiện một số thao tác nào đó (tức là gọi một hàm do lập trình viên định nghĩa) cho mỗi tệp trong cây con đó.</p>
+<blockquote class="md-quote">Hàm <code class="inline-code">nftw()</code> là một phiên bản cải tiến của hàm <code class="inline-code">ftw()</code> cũ hơn, vốn thực hiện một tác vụ tương tự. Các ứng dụng mới nên sử dụng <code class="inline-code">nftw()</code> (new ftw) vì nó cung cấp nhiều tính năng hơn và cách xử lý liên kết tượng trưng (symbolic link) có thể dự đoán được (SUSv3 cho phép <code class="inline-code">ftw()</code> hoặc tuân theo hoặc không tuân theo các liên kết tượng trưng). SUSv3 quy định cả <code class="inline-code">nftw()</code> và <code class="inline-code">ftw()</code>, nhưng hàm sau được đánh dấu là lỗi thời (obsolete) trong SUSv4.</blockquote>
+<blockquote class="md-quote">Thư viện GNU C cũng cung cấp API <code class="inline-code">fts</code> có nguồn gốc từ BSD (<code class="inline-code">fts_open()</code>, <code class="inline-code">fts_read()</code>, <code class="inline-code">fts_children()</code>, <code class="inline-code">fts_set()</code>, và <code class="inline-code">fts_close()</code>). Các hàm này thực hiện một nhiệm vụ tương tự như <code class="inline-code">ftw()</code> và <code class="inline-code">nftw()</code>, nhưng mang lại sự linh hoạt lớn hơn cho một ứng dụng duyệt cây (tree walking). Tuy nhiên, API này không chuẩn hóa và chỉ được cung cấp trên một số ít các triển khai UNIX ngoài các hệ phái BSD, vì vậy chúng tôi bỏ qua việc thảo luận về nó ở đây.</blockquote>
+<p>Hàm <code class="inline-code">nftw()</code> duyệt qua cây thư mục (directory tree) được chỉ định bởi <code class="inline-code">dirpath</code> và gọi hàm <code class="inline-code">func</code> do lập trình viên định nghĩa một lần cho mỗi tệp trong cây thư mục đó.</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-29', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-29">
+## define _XOPEN_SOURCE 500
+
+## include &lt;ftw.h&gt;
+
+int nftw(const char *dirpath,
+int (*func) (const char *pathname, const struct stat *statbuf,
+int typeflag, struct FTW *ftwbuf),
+int nopenfd, int flags);
+Trả về 0 sau khi duyệt thành công toàn bộ cây, hoặc –1 khi lỗi,
+hoặc giá trị khác 0 đầu tiên được trả về bởi một lời gọi tới func
+</code></pre></div>
+<p>Theo mặc định, <code class="inline-code">nftw()</code> thực hiện việc duyệt theo thứ tự trước (preorder traversal) không sắp xếp của cây cho trước, xử lý từng thư mục trước khi xử lý các tệp và thư mục con bên trong thư mục đó.</p>
+<p>Trong quá trình duyệt cây thư mục, <code class="inline-code">nftw()</code> mở tối đa một File Descriptor cho mỗi cấp (level) của cây. Tham số <code class="inline-code">nopenfd</code> chỉ định số lượng File Descriptor tối đa mà <code class="inline-code">nftw()</code> có thể sử dụng. Nếu độ sâu của cây thư mục vượt quá mức tối đa này, <code class="inline-code">nftw()</code> sẽ thực hiện một số việc quản lý sổ sách (bookkeeping), đồng thời đóng và mở lại các Descriptor để tránh việc giữ mở nhiều hơn <code class="inline-code">nopenfd</code> Descriptor cùng một lúc (và do đó chạy chậm hơn). Sự cần thiết của tham số này lớn hơn dưới các triển khai UNIX cũ, một số trong đó có giới hạn 20 File Descriptor mở cho mỗi Process (tiến trình). Các triển khai UNIX hiện đại cho phép một Process mở một số lượng lớn File Descriptor, do đó chúng ta có thể chỉ định một con số thoải mái ở đây (giả sử là 10 hoặc lớn hơn).</p>
+<p>Tham số <code class="inline-code">flags</code> trong <code class="inline-code">nftw()</code> được tạo bằng cách thực hiện phép OR (<code class="inline-code">|</code>) trên không hoặc nhiều hằng số sau đây, nhằm thay đổi hoạt động của hàm:</p>
+<h3 id="sec-ftw_chdir-18">FTW\_CHDIR</h3>
+<p>Thực hiện <code class="inline-code">chdir()</code> vào mỗi thư mục trước khi xử lý nội dung của nó. Điều này rất hữu ích nếu <code class="inline-code">func</code> được thiết kế để thực hiện một số công việc trong thư mục nơi tệp được chỉ định bởi tham số <code class="inline-code">pathname</code> của nó cư trú.</p>
+<h3 id="sec-ftw_depth-19">FTW\_DEPTH</h3>
+<p>Thực hiện duyệt cây thư mục theo thứ tự sau (postorder traversal). Điều này có nghĩa là <code class="inline-code">nftw()</code> gọi <code class="inline-code">func</code> trên tất cả các tệp (và thư mục con) bên trong một thư mục trước khi thực thi <code class="inline-code">func</code> trên chính thư mục đó. (Tên của cờ này có chút gây nhầm lẫn—<code class="inline-code">nftw()</code> luôn thực hiện duyệt theo chiều sâu (depth-first) thay vì theo chiều rộng (breadth-first) của cây thư mục. Tất cả những gì cờ này làm là chuyển đổi việc duyệt từ thứ tự trước (preorder) sang thứ tự sau (postorder)).</p>
+<h3 id="sec-ftw_mount-20">FTW\_MOUNT</h3>
+<p>Không băng qua (cross over) hệ thống tệp khác. Do đó, nếu một trong các thư mục con của cây là một điểm gắn kết (mount point), nó sẽ không bị duyệt qua.</p>
+<h3 id="sec-ftw_phys-21">FTW\_PHYS</h3>
+<p>Theo mặc định, <code class="inline-code">nftw()</code> giải tham chiếu (dereference) các liên kết tượng trưng (symbolic links). Cờ này yêu cầu nó không làm như vậy. Thay vào đó, một liên kết tượng trưng được truyền đến <code class="inline-code">func</code> với giá trị <code class="inline-code">typeflag</code> là <code class="inline-code">FTW_SL</code>, như được mô tả bên dưới.</p>
+<p>Đối với mỗi tệp, <code class="inline-code">nftw()</code> truyền bốn tham số khi gọi <code class="inline-code">func</code>. Tham số đầu tiên trong số này, <code class="inline-code">pathname</code>, là đường dẫn của tệp. Đường dẫn này có thể là tuyệt đối, nếu <code class="inline-code">dirpath</code> được chỉ định là đường dẫn tuyệt đối, hoặc tương đối với thư mục làm việc hiện tại (current working directory) của Process gọi tại thời điểm gọi <code class="inline-code">ntfw()</code>, nếu <code class="inline-code">dirpath</code> được thể hiện dưới dạng đường dẫn tương đối. Tham số thứ hai, <code class="inline-code">statbuf</code>, là một con trỏ tới một cấu trúc <code class="inline-code">stat</code> (Mục 15.1) chứa thông tin về tệp này. Tham số thứ ba, <code class="inline-code">typeflag</code>, cung cấp thêm thông tin về tệp và nhận một trong các giá trị tượng trưng sau:</p>
+<p>FTW\_D</p>
+<p>Đây là một thư mục.</p>
+<p>FTW\_DNR</p>
+<p>Đây là một thư mục không thể đọc được (và do đó <code class="inline-code">nftw()</code> không duyệt qua bất kỳ hậu duệ nào của nó).</p>
+<p>FTW\_DP</p>
+<p>Chúng ta đang thực hiện duyệt theo thứ tự sau (<code class="inline-code">FTW_DEPTH</code>) của một thư mục, và mục hiện tại là một thư mục có các tệp và thư mục con đã được xử lý xong.</p>
+<p>FTW\_F</p>
+<p>Đây là một tệp thuộc bất kỳ loại nào ngoài thư mục hoặc liên kết tượng trưng.</p>
+<p>FTW\_NS</p>
+<p>Việc gọi <code class="inline-code">stat()</code> trên tệp này đã thất bại, có thể do các hạn chế về quyền (permission restrictions). Giá trị trong <code class="inline-code">statbuf</code> là không xác định (undefined).</p>
+<p>FTW\_SL</p>
+<p>Đây là một liên kết tượng trưng. Giá trị này chỉ được trả về nếu <code class="inline-code">nftw()</code> được gọi với cờ <code class="inline-code">FTW_PHYS</code>.</p>
+<p>FTW\_SLN</p>
+<p>Mục này là một liên kết tượng trưng treo (dangling symbolic link). Giá trị này chỉ xuất hiện nếu <code class="inline-code">FTW_PHYS</code> không được chỉ định trong tham số <code class="inline-code">flags</code>.</p>
+<p>Tham số thứ tư của <code class="inline-code">func</code>, <code class="inline-code">ftwbuf</code>, là con trỏ tới một cấu trúc được định nghĩa như sau:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-30', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-30">
+struct FTW {
+int base; /* Độ lệch đến phần tên cơ sở (basename) của đường dẫn */
+int level; /* Độ sâu của tệp trong quá trình duyệt cây */
+};
+</code></pre></div>
+<p>Trường <code class="inline-code">base</code> của cấu trúc này là độ lệch số nguyên (integer offset) của phần tên tệp (thành phần sau dấu <code class="inline-code">/</code> cuối cùng) của tham số <code class="inline-code">pathname</code> trong <code class="inline-code">func</code>. Trường <code class="inline-code">level</code> là độ sâu của mục này tính từ điểm bắt đầu của quá trình duyệt (là cấp 0).</p>
+<p>Mỗi khi được gọi, <code class="inline-code">func</code> phải trả về một giá trị số nguyên và giá trị này được diễn giải bởi <code class="inline-code">nftw()</code>. Trả về 0 bảo <code class="inline-code">nftw()</code> tiếp tục việc duyệt cây, và nếu tất cả các lời gọi tới <code class="inline-code">func</code> đều trả về 0, bản thân <code class="inline-code">nftw()</code> sẽ trả về 0 cho hàm gọi nó. Trả về một giá trị khác 0 bảo <code class="inline-code">nftw()</code> ngay lập tức dừng việc duyệt cây, trong trường hợp đó <code class="inline-code">nftw()</code> trả về chính giá trị khác 0 đó làm giá trị trả về của nó.</p>
+<p>Vì <code class="inline-code">nftw()</code> sử dụng các cấu trúc dữ liệu được cấp phát động (dynamically allocated data structures), cách duy nhất để một chương trình chấm dứt sớm việc duyệt cây thư mục (directory tree walk) là trả về một giá trị khác không từ <code class="inline-code">func</code>. Việc sử dụng <code class="inline-code">longjmp()</code> (Mục 6.8) để thoát khỏi <code class="inline-code">func</code> có thể dẫn đến các kết quả không thể đoán trước—ít nhất là gây rò rỉ bộ nhớ (memory leaks) trong chương trình.</p>
+<h3 id="sec-chương-trình-ví-dụ-22">Chương trình ví dụ</h3>
+<p>Liệt kê 18-3 minh họa việc sử dụng <code class="inline-code">nftw()</code>.</p>
+<p><strong>Liệt kê 18-3:</strong> Sử dụng <code class="inline-code">nftw()</code> để duyệt cây thư mục</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-31', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-31">
+––––––––––––––––––––––––––––––––––––––––––––––––– dirs_links/nftw_dir_tree.c
+
+## define _XOPEN_SOURCE 600 /* Get nftw() and S_IFSOCK declarations */
+
+## include &lt;ftw.h&gt;
+
+## include "tlpi_hdr.h"
+
+static void
+usageError(const char *progName, const char *msg)
+{
+if (msg != NULL)
+fprintf(stderr, "%s\n", msg);
+fprintf(stderr, "Usage: %s [-d] [-m] [-p] [directory-path]\n", progName);
+fprintf(stderr, "\t-d Use FTW_DEPTH flag\n");
+fprintf(stderr, "\t-m Use FTW_MOUNT flag\n");
+fprintf(stderr, "\t-p Use FTW_PHYS flag\n");
+exit(EXIT_FAILURE);
+}
+static int /* Function called by nftw() */
+dirTree(const char *pathname, const struct stat *sbuf, int type,
+struct FTW *ftwb)
+</code></pre></div>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-32', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-32">
+{
+switch (sbuf-&gt;st_mode &amp; S_IFMT) { /* Print file type */
+case S_IFREG: printf("-"); break;
+case S_IFDIR: printf("d"); break;
+case S_IFCHR: printf("c"); break;
+case S_IFBLK: printf("b"); break;
+case S_IFLNK: printf("l"); break;
+case S_IFIFO: printf("p"); break;
+case S_IFSOCK: printf("s"); break;
+default: printf("?"); break; /* Should never happen (on Linux) */
+}
+printf(" %s ",
+(type == FTW_D) ? "D " : (type == FTW_DNR) ? "DNR" :
+(type == FTW_DP) ? "DP " : (type == FTW_F) ? "F " :
+(type == FTW_SL) ? "SL " : (type == FTW_SLN) ? "SLN" :
+(type == FTW_NS) ? "NS " : " ");
+if (type != FTW_NS)
+printf("%7ld ", (long) sbuf-&gt;st_ino);
+else
+printf(" ");
+printf(" %*s", 4 * ftwb-&gt;level, ""); /* Indent suitably */
+printf("%s\n", &amp;pathname[ftwb-&gt;base]); /* Print basename */
+return 0; /* Tell nftw() to continue */
+}
+int
+main(int argc, char *argv[])
+{
+int flags, opt;
+flags = 0;
+while ((opt = getopt(argc, argv, "dmp")) != -1) {
+switch (opt) {
+case 'd': flags |= FTW_DEPTH; break;
+case 'm': flags |= FTW_MOUNT; break;
+case 'p': flags |= FTW_PHYS; break;
+default: usageError(argv[0], NULL);
+}
+}
+if (argc &gt; optind + 1)
+usageError(argv[0], NULL);
+if (nftw((argc &gt; optind) ? argv[optind] : ".", dirTree, 10, flags) == -1) {
+perror("nftw");
+exit(EXIT_FAILURE);
+}
+exit(EXIT_SUCCESS);
+}
+––––––––––––––––––––––––––––––––––––––––––––––––– dirs_links/nftw_dir_tree.c
+</code></pre></div>
+<p>Chương trình trong Liệt kê 18-3 hiển thị hệ thống phân cấp được thụt lề của các tên tệp trong cây thư mục, mỗi tệp trên một dòng, cũng như loại tệp và số i-node (i-node number). Các tùy chọn dòng lệnh (command-line options) có thể được sử dụng để chỉ định các thiết lập cho đối số <code class="inline-code">flags</code> được truyền khi gọi <code class="inline-code">nftw()</code>. Phiên dòng lệnh (shell session) sau đây cho thấy các ví dụ về những gì chúng ta nhìn thấy khi chạy chương trình này. Đầu tiên, chúng ta tạo một thư mục con trống mới, điền vào đó các loại tệp khác nhau:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-33', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-33">
+$ mkdir dir
+$ touch dir/a dir/b Tạo một số tệp thông thường (plain files)
+$ ln -s a dir/sl và một liên kết tượng trưng (symbolic link)
+$ ln -s x dir/dsl và một liên kết tượng trưng bị treo (dangling symbolic link)
+$ mkdir dir/sub và một thư mục con
+$ touch dir/sub/x với một tệp của riêng nó
+$ mkdir dir/sub2 và một thư mục con khác
+$ chmod 0 dir/sub2 không có quyền đọc (not readable)
+</code></pre></div>
+<p>Sau đó, chúng ta sử dụng chương trình của mình để gọi <code class="inline-code">nftw()</code> với đối số <code class="inline-code">flags</code> bằng 0:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-34', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-34">
+$ ./nftw_dir_tree dir
+d D 2327983 dir
+
+- F 2327984 a
+- F 2327985 b
+- F 2327984 sl Liên kết tượng trưng sl đã được phân giải (resolved) thành a
+l SLN 2327987 dsl
+d D 2327988 sub
+
+- F 2327989 x
+d DNR 2327994 sub2
+</code></pre></div>
+<p>Trong phần đầu ra ở trên, chúng ta có thể thấy rằng liên kết tượng trưng <code class="inline-code">sl</code> đã được phân giải.</p>
+<p>Tiếp theo, chúng ta sử dụng chương trình để gọi <code class="inline-code">nftw()</code> với đối số <code class="inline-code">flags</code> chứa <code class="inline-code">FTW_PHYS</code> và <code class="inline-code">FTW_DEPTH</code>:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-35', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-35">
+$ ./nftw_dir_tree -p -d dir
+
+- F 2327984 a
+- F 2327985 b
+l SL 2327986 sl Liên kết tượng trưng sl không được phân giải
+l SL 2327987 dsl
+
+- F 2327989 x
+d DP 2327988 sub
+d DNR 2327994 sub2
+d DP 2327983 dir
+</code></pre></div>
+<p>Từ phần đầu ra ở trên, chúng ta có thể thấy rằng liên kết tượng trưng <code class="inline-code">sl</code> không được phân giải.</p>
+<h3 id="sec-cờ-ftw_actionretval-của-nftw-23">Cờ FTW\_ACTIONRETVAL của nftw()</h3>
+<p>Bắt đầu từ phiên bản 2.3.3, glibc cho phép chỉ định một cờ bổ sung, phi tiêu chuẩn (nonstandard) trong tham số <code class="inline-code">flags</code>. Cờ này, <code class="inline-code">FTW\_ACTIONRETVAL</code>, làm thay đổi cách <code class="inline-code">nftw()</code> diễn giải giá trị trả về từ các lời gọi hàm <code class="inline-code">func()</code>. Khi cờ này được chỉ định, <code class="inline-code">func()</code> nên trả về một trong các giá trị sau:</p>
+<h3 id="sec-ftw_continue-24">FTW\_CONTINUE</h3>
+<p>Tiếp tục xử lý các mục trong cây thư mục (directory tree), giống như cách trả về 0 truyền thống từ <code class="inline-code">func()</code>.</p>
+<h3 id="sec-ftw_skip_siblings-25">FTW\_SKIP\_SIBLINGS</h3>
+<p>Không xử lý thêm bất kỳ mục nào trong thư mục hiện tại; tiếp tục xử lý ở thư mục cha (parent directory).</p>
+<h3 id="sec-ftw_skip_subtree-26">FTW\_SKIP\_SUBTREE</h3>
+<p>Nếu <code class="inline-code">pathname</code> là một thư mục (tức là <code class="inline-code">typeflag</code> là <code class="inline-code">FTW\_D</code>), thì không gọi <code class="inline-code">func()</code> cho các mục nằm bên trong thư mục đó. Quá trình xử lý tiếp tục với mục anh em (sibling) tiếp theo của thư mục này.</p>
+<h3 id="sec-ftw_stop-27">FTW\_STOP</h3>
+<p>Không xử lý thêm bất kỳ mục nào trong cây thư mục, giống như cách trả về giá trị khác không (nonzero) truyền thống từ <code class="inline-code">func()</code>. Giá trị <code class="inline-code">FTW\_STOP</code> được trả về cho tiến trình gọi <code class="inline-code">nftw()</code>.</p>
+<p>Macro kiểm tra tính năng <code class="inline-code">_GNU\_SOURCE</code> phải được định nghĩa để có được định nghĩa của <code class="inline-code">FTW\_ACTIONRETVAL</code> từ <code class="inline-code">&lt;ftw.h&gt;</code>.</p>
+<h2 id="sec-1810-thư-mục-làm-việc-hiện-tại-của-một-process-28">18.10 Thư mục làm việc hiện tại của một Process</h2>
+<p>Thư mục làm việc hiện tại (current working directory) của một process định nghĩa điểm bắt đầu cho việc phân giải (resolution) các đường dẫn tương đối (relative pathname) được tham chiếu bởi process đó. Một process mới kế thừa thư mục làm việc hiện tại từ process cha của nó.</p>
+<h3 id="sec-truy-xuất-thư-mục-làm-việc-hiện-tại-29">Truy xuất thư mục làm việc hiện tại</h3>
+<p>Một process có thể truy xuất thư mục làm việc hiện tại của nó bằng cách sử dụng <code class="inline-code">getcwd()</code>.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-36', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-36">
+<span class="tok-preproc">## include &lt;unistd.h&gt;</span>
+
+char *getcwd(char *cwdbuf, <span class="tok-type">size_t</span> size);
+Trả về cwdbuf khi thành công, hoặc NULL khi lỗi
+</code></pre></div>
+<p>Hàm <code class="inline-code">getcwd()</code> đặt một chuỗi kết thúc bằng ký tự null (null-terminated string) chứa đường dẫn tuyệt đối (absolute pathname) của thư mục làm việc hiện tại vào vùng đệm (buffer) được cấp phát do <code class="inline-code">cwdbuf</code> trỏ tới. Người gọi phải cấp phát bộ đệm <code class="inline-code">cwdbuf</code> có độ dài ít nhất là <code class="inline-code">size</code> byte. (Thông thường, chúng ta sẽ đặt kích thước cho <code class="inline-code">cwdbuf</code> bằng cách sử dụng hằng số <code class="inline-code">PATH_MAX</code>).</p>
+<p>Khi thành công, <code class="inline-code">getcwd()</code> trả về một con trỏ trỏ tới <code class="inline-code">cwdbuf</code> làm kết quả hàm. Nếu đường dẫn của thư mục làm việc hiện tại vượt quá <code class="inline-code">size</code> byte, thì <code class="inline-code">getcwd()</code> trả về <code class="inline-code">NULL</code>, với <code class="inline-code">errno</code> được thiết lập thành <code class="inline-code">ERANGE</code>.</p>
+<p>Trên Linux/x86-32, <code class="inline-code">getcwd()</code> trả về tối đa 4096 (<code class="inline-code">PATH_MAX</code>) byte. Nếu thư mục làm việc hiện tại (và <code class="inline-code">cwdbuf</code> cùng <code class="inline-code">size</code>) vượt quá giới hạn này, thì đường dẫn sẽ bị cắt cụt một cách âm thầm (silently truncated), loại bỏ các tiền tố thư mục hoàn chỉnh từ đầu chuỗi (vẫn được kết thúc bằng ký tự null). Nói cách khác, chúng ta không thể sử dụng <code class="inline-code">getcwd()</code> một cách đáng tin cậy khi độ dài của đường dẫn tuyệt đối cho thư mục làm việc hiện tại vượt quá giới hạn này.</p>
+<blockquote class="md-quote">Trên thực tế, System Call <code class="inline-code">getcwd()</code> của Linux cấp phát nội bộ một trang bộ nhớ ảo (virtual memory page) cho đường dẫn được trả về. Trên kiến trúc x86-32, kích thước trang (page size) là 4096 byte, nhưng trên các kiến trúc có kích thước trang lớn hơn (ví dụ: Alpha với kích thước trang là 8192 byte), <code class="inline-code">getcwd()</code> có thể trả về các đường dẫn lớn hơn.</blockquote>
+<p>Nếu đối số <code class="inline-code">cwdbuf</code> là <code class="inline-code">NULL</code> và <code class="inline-code">size</code> là 0, thì hàm bao bọc (wrapper function) của glibc cho <code class="inline-code">getcwd()</code> sẽ cấp phát một bộ đệm lớn tùy theo yêu cầu và trả về một con trỏ trỏ đến bộ đệm đó làm kết quả của hàm. Để tránh rò rỉ bộ nhớ (memory leak), người gọi phải giải phóng bộ đệm này sau đó bằng <code class="inline-code">free()</code>. Nên tránh phụ thuộc vào tính năng này trong các ứng dụng có tính di động cao (portable applications). Hầu hết các implementations khác cung cấp một phần mở rộng đơn giản hơn của đặc tả SUSv3: nếu <code class="inline-code">cwdbuf</code> là <code class="inline-code">NULL</code>, thì <code class="inline-code">getcwd()</code> cấp phát <code class="inline-code">size</code> byte và sử dụng bộ đệm này để trả về kết quả cho người gọi. Implementation <code class="inline-code">getcwd()</code> của glibc cũng cung cấp tính năng này.</p>
+<blockquote class="md-quote">Thư viện GNU C cũng cung cấp hai hàm khác để lấy thư mục làm việc hiện tại. Hàm <code class="inline-code">getwd(path)</code> có nguồn gốc từ BSD dễ bị tràn bộ đệm (buffer overrun), vì nó không cung cấp phương pháp nào để chỉ định giới hạn trên cho kích thước của đường dẫn được trả về. Hàm <code class="inline-code">get_current_dir_name()</code> trả về một chuỗi chứa tên thư mục làm việc hiện tại làm kết quả hàm. Hàm này rất dễ sử dụng, nhưng nó không có tính di động (portable). Vì lý do bảo mật và tính di động, <code class="inline-code">getcwd()</code> được ưu tiên hơn hai hàm này (miễn là chúng ta tránh sử dụng các phần mở rộng của GNU).</blockquote>
+<p>Với các quyền thích hợp (đại khái là chúng ta sở hữu process đó hoặc có capability <code class="inline-code">CAP_SYS_PTRACE</code>), chúng ta có thể xác định thư mục làm việc hiện tại của bất kỳ process nào bằng cách đọc (<code class="inline-code">readlink()</code>) nội dung của symbolic link <code class="inline-code">/proc/PID/cwd</code> đặc trưng của Linux.</p>
+<h3 id="sec-thay-đổi-thư-mục-làm-việc-hiện-tại-current-working-directory-30">Thay đổi thư mục làm việc hiện tại (current working directory)</h3>
+<p>System call <code class="inline-code">chdir()</code> thay đổi thư mục làm việc hiện tại (current working directory) của tiến trình gọi (calling process) thành đường dẫn tuyệt đối hoặc tương đối được chỉ định trong <code class="inline-code">pathname</code> (đường dẫn này sẽ được giải tham chiếu nếu nó là một symbolic link).</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-37', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-37">
+## include &lt;unistd.h&gt;
+
+int chdir(const char *pathname);
+Trả về 0 khi thành công, hoặc –1 khi lỗi
+</code></pre></div>
+<p>System call <code class="inline-code">fchdir()</code> thực hiện chức năng tương tự như <code class="inline-code">chdir()</code>, ngoại trừ việc thư mục được chỉ định thông qua một file descriptor (mô tả tệp) có được trước đó bằng cách mở thư mục đó bằng <code class="inline-code">open()</code>.</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-38', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-38">
+## define _XOPEN_SOURCE 500 /* Hoặc: #define _BSD_SOURCE */
+
+## include &lt;unistd.h&gt;
+
+int fchdir(int fd);
+Trả về 0 khi thành công, hoặc –1 khi lỗi
+</code></pre></div>
+<p>Chúng ta có thể sử dụng <code class="inline-code">fchdir()</code> để thay đổi thư mục làm việc hiện tại của tiến trình sang một vị trí khác, và sau đó quay lại vị trí ban đầu như sau:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-39', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-39">
+int fd;
+fd = open(".", O_RDONLY); /* Ghi nhớ vị trí hiện tại của chúng ta */
+chdir(somepath); /* Đi đến một nơi khác */
+fchdir(fd); /* Quay lại thư mục ban đầu */
+close(fd);
+</code></pre></div>
+<p>Cách tương đương sử dụng <code class="inline-code">chdir()</code> được thực hiện như sau:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-40', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-40">
+char buf[PATH_MAX];
+getcwd(buf, PATH_MAX); /* Ghi nhớ vị trí hiện tại của chúng ta */
+chdir(somepath); /* Đi đến một nơi khác */
+chdir(buf); /* Quay lại thư mục ban đầu */
+</code></pre></div>
+<h2 id="sec-1811-thao-tác-tương-đối-theo-một-file-descriptor-của-thư-mục-31">18.11 Thao tác tương đối theo một File Descriptor của Thư mục</h2>
+<p>Bắt đầu từ phiên bản kernel 2.6.16, Linux cung cấp một loạt các system call mới thực hiện các tác vụ tương tự như các system call truyền thống khác, nhưng cung cấp thêm các tính năng hữu ích cho một số ứng dụng. Các system call này được tóm tắt trong <a href="#page-26-1" class="doc-anchor-link">Bảng 18-2.</a> Chúng tôi mô tả các system call này trong chương này vì chúng cung cấp các biến thể dựa trên ngữ nghĩa truyền thống của thư mục làm việc hiện tại của tiến trình.</p>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Giao diện mới&lt;br&gt;(New interface)</th><th>Bản tương đương truyền thống&lt;br&gt;(Traditional analog)</th><th>Ghi chú&lt;br&gt;(Notes)</th></tr></thead><tbody><tr><td>faccessat()</td><td>access()</td><td>Hỗ trợ các cờ AT_EACCESS và AT_SYMLINK_NOFOLLOW</td></tr><tr><td>fchmodat()</td><td>chmod()</td><td></td></tr><tr><td>fchownat()</td><td>chown()</td><td>Hỗ trợ cờ AT_SYMLINK_NOFOLLOW</td></tr><tr><td>fstatat()</td><td>stat()</td><td>Hỗ trợ cờ AT_SYMLINK_NOFOLLOW</td></tr><tr><td>linkat()</td><td>link()</td><td>Hỗ trợ cờ AT_SYMLINK_FOLLOW (từ Linux 2.6.18)</td></tr><tr><td>mkdirat()</td><td>mkdir()</td><td></td></tr><tr><td>mkfifoat()</td><td>mkfifo()</td><td>Hàm thư viện được xây dựng chồng lên trên mknodat()</td></tr><tr><td>mknodat()</td><td>mknod()</td><td></td></tr><tr><td>openat()</td><td>open()</td><td></td></tr><tr><td>readlinkat()</td><td>readlink()</td><td></td></tr><tr><td>renameat()</td><td>rename()</td><td></td></tr><tr><td>symlinkat()</td><td>symlink()</td><td></td></tr><tr><td>unlinkat()</td><td>unlink()</td><td>Hỗ trợ cờ AT_REMOVEDIR</td></tr><tr><td>utimensat()</td><td>utimes()</td><td>Hỗ trợ cờ AT_SYMLINK_NOFOLLOW</td></tr></tbody></table></div>
+<p>Để mô tả các system call này, chúng ta sẽ sử dụng một ví dụ cụ thể: <code class="inline-code">openat()</code>.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-41', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-41">
+<span class="tok-preproc">## define _XOPEN_SOURCE 700 ___TOK_0___</span>
+
+<span class="tok-preproc">## include &lt;fcntl.h&gt;</span>
+
+<span class="tok-kw">int</span> openat(<span class="tok-kw">int</span> dirfd, <span class="tok-kw">const</span> char *pathname, <span class="tok-kw">int</span> flags, ... <span class="tok-comment">/* mode_t mode */</span>);
+Returns file descriptor khi thành công, hoặc –<span class="tok-num">1</span> khi lỗi
+</code></pre></div>
+<p>System call <code class="inline-code">openat()</code> tương tự như system call <code class="inline-code">open()</code> truyền thống, nhưng bổ sung thêm một đối số <code class="inline-code">dirfd</code>, được sử dụng như sau:</p>
+<ul class="md-list">
+<li>Nếu <code class="inline-code">pathname</code> chỉ định một đường dẫn tương đối, thì nó được hiểu là tương đối với thư mục được trỏ tới bởi file descriptor mở <code class="inline-code">dirfd</code>, thay vì tương đối với thư mục làm việc hiện tại của tiến trình.</li>
+<li>Nếu <code class="inline-code">pathname</code> chỉ định một đường dẫn tương đối và <code class="inline-code">dirfd</code> chứa giá trị đặc biệt <code class="inline-code">AT_FDCWD</code>, thì <code class="inline-code">pathname</code> được hiểu là tương đối với thư mục làm việc hiện tại của tiến trình (tức là có hành vi giống như <code class="inline-code">open(2)</code>).</li>
+<li>Nếu <code class="inline-code">pathname</code> chỉ định một đường dẫn tuyệt đối, thì <code class="inline-code">dirfd</code> sẽ bị bỏ qua.</li>
+</ul>
+<p>Đối số <code class="inline-code">flags</code> của <code class="inline-code">openat()</code> phục vụ cùng một mục đích như đối với <code class="inline-code">open()</code>. Tuy nhiên, một số system call được liệt kê trong <a href="#page-26-1" class="doc-anchor-link">Bảng 18-2</a> hỗ trợ đối số <code class="inline-code">flags</code> không được cung cấp bởi system call truyền thống tương ứng và mục đích của đối số này là sửa đổi ngữ nghĩa của lệnh gọi. Cờ được cung cấp thường xuyên nhất là <code class="inline-code">AT_SYMLINK_NOFOLLOW</code>, chỉ định rằng nếu <code class="inline-code">pathname</code> là một symbolic link, thì system call sẽ thao tác trên chính liên kết đó, thay vì tệp mà nó trỏ tới. (System call <code class="inline-code">linkat()</code> cung cấp cờ <code class="inline-code">AT_SYMLINK_FOLLOW</code>, thực hiện hành động ngược lại, thay đổi hành vi mặc định của <code class="inline-code">linkat()</code> sao cho nó giải tham chiếu <code class="inline-code">oldpath</code> nếu đó là một symbolic link). Để biết chi tiết về các cờ khác, hãy tham khảo các trang manual (man pages) tương ứng.</p>
+<p>Các system call được liệt kê trong <a href="#page-26-1" class="doc-anchor-link">Table 18-2</a> được hỗ trợ vì hai lý do (một lần nữa, chúng ta giải thích bằng cách sử dụng ví dụ về openat()):</p>
+<ul class="md-list">
+<li>Sử dụng openat() cho phép một ứng dụng tránh được một số race condition nhất định có thể xảy ra khi open() được dùng để mở các tệp ở các vị trí không phải là thư mục làm việc hiện tại (current working directory). Các hiện tượng tranh chấp này có thể xảy ra do một số thành phần trong phần tiền tố thư mục (directory prefix) của đường dẫn tệp (pathname) có thể bị thay đổi đồng thời (in parallel) với lời gọi open(). Bằng cách mở một file descriptor cho thư mục đích và truyền descriptor đó cho openat(), các race condition như vậy có thể được tránh khỏi.</li>
+<li>Trong Chương 29, chúng ta sẽ thấy rằng thư mục làm việc là một thuộc tính của tiến trình (process attribute) được chia sẻ bởi tất cả các thread của tiến trình đó. Đối với một số ứng dụng, việc các thread khác nhau có các thư mục làm việc &quot;ảo&quot; (&quot;virtual&quot; working directories) khác nhau là rất hữu ích. Một ứng dụng có thể giả lập (emulate) tính năng này bằng cách sử dụng openat() kết hợp với các file descriptor thư mục được duy trì bởi ứng dụng.</li>
+</ul>
+<p>Các system call này không được tiêu chuẩn hóa trong SUSv3, nhưng đã được đưa vào SUSv4. Để hiển thị khai báo của mỗi system call này, macro kiểm tra tính năng (feature test macro) <code class="inline-code">_XOPEN_SOURCE</code> phải được định nghĩa với giá trị lớn hơn hoặc bằng 700 trước khi bao gồm (include) tệp header thích hợp (ví dụ: <code class="inline-code">&lt;fcntl.h&gt;</code> cho open()). Ngoài ra, macro <code class="inline-code">_POSIX_C_SOURCE</code> có thể được định nghĩa với giá trị lớn hơn hoặc bằng 200809. (Trước glibc 2.10, macro <code class="inline-code">_ATFILE_SOURCE</code> cần phải được định nghĩa để hiển thị các khai báo của các system call này.)</p>
+<blockquote class="md-quote">Solaris 9 trở về sau cung cấp các phiên bản của một số giao diện được liệt kê trong <a href="#page-26-1" class="doc-anchor-link">Table 18-2</a>, với ngữ nghĩa có sự khác biệt nhỏ.</blockquote>
+<h2 id="sec-1812-thay-đổi-thư-mục-gốc-của-một-tiến-trình-chroot-32">18.12 Thay đổi Thư mục Gốc của một Tiến trình: chroot()</h2>
+<p>Mọi tiến trình (process) đều có một thư mục gốc (root directory), là điểm xuất phát từ đó các đường dẫn tuyệt đối (absolute pathnames, tức là những đường dẫn bắt đầu bằng <code class="inline-code">/</code>) được diễn giải. Theo mặc định, đây là thư mục gốc thực sự của hệ thống tệp (file system). (Một tiến trình mới kế thừa thư mục gốc của tiến trình cha.) Thỉnh thoảng, việc một tiến trình thay đổi thư mục gốc của chính nó là rất hữu ích, và một tiến trình có đặc quyền (privileged - <code class="inline-code">CAP_SYS_CHROOT</code>) có thể thực hiện điều này bằng cách sử dụng system call chroot().</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-42', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-42">
+<span class="tok-preproc">## define _BSD_SOURCE</span>
+
+<span class="tok-preproc">## include &lt;unistd.h&gt;</span>
+
+<span class="tok-kw">int</span> chroot(<span class="tok-kw">const</span> char *pathname);
+Trả về <span class="tok-num">0</span> khi thành công, hoặc –<span class="tok-num">1</span> khi lỗi
+</code></pre></div>
+<p>System call chroot() thay đổi thư mục gốc của tiến trình thành thư mục được chỉ định bởi <code class="inline-code">pathname</code> (đường dẫn này sẽ được giải tham chiếu - dereferenced nếu nó là một liên kết tượng trưng - symbolic link). Sau đó, tất cả các đường dẫn tuyệt đối đều được diễn giải là bắt đầu từ vị trí đó trong hệ thống tệp. Điều này đôi khi được gọi là thiết lập một chroot jail, vì chương trình lúc đó bị giới hạn (confined) trong một khu vực cụ thể của hệ thống tệp.</p>
+<p>SUSv2 có chứa đặc tả kỹ thuật cho chroot() (được đánh dấu là <code class="inline-code">LEGACY</code>), nhưng điều này đã bị loại bỏ trong SUSv3. Mặc dù vậy, chroot() vẫn xuất hiện trên hầu hết các cài đặt UNIX.</p>
+<blockquote class="md-quote">System call chroot() được sử dụng bởi lệnh chroot, cho phép chúng ta thực thi các lệnh shell bên trong một chroot jail.</blockquote>
+<blockquote class="md-quote">Thư mục gốc của bất kỳ tiến trình nào cũng có thể được tìm thấy bằng cách đọc (<code class="inline-code">readlink()</code>) nội dung của liên kết tượng trưng đặc trưng của Linux <code class="inline-code">/proc/PID/root</code>.</blockquote>
+<p>Ví dụ cổ điển về việc sử dụng chroot() là trong chương trình ftp. Như một biện pháp bảo mật, khi một người dùng đăng nhập ẩn danh ( anonymously) qua FTP, chương trình ftp sẽ sử dụng chroot() để đặt thư mục gốc cho tiến trình mới thành thư mục được dành riêng cụ thể cho việc đăng nhập ẩn danh. Sau lời gọi chroot(), người dùng bị giới hạn trong cây con của hệ thống tệp (file-system subtree) nằm dưới thư mục gốc mới của họ, do đó họ không thể di chuyển khắp toàn bộ hệ thống tệp. (Điều này dựa trên thực tế là thư mục gốc tự nhận nó là thư mục cha của chính nó; nghĩa là, <code class="inline-code">/..</code> là một liên kết trỏ đến <code class="inline-code">/</code>, do đó việc chuyển thư mục đến <code class="inline-code">/</code> và sau đó cố gắng thực hiện <code class="inline-code">cd ..</code> vẫn giữ người dùng ở cùng một thư mục đó.)</p>
+<blockquote class="md-quote">Một số bản cài đặt UNIX (nhưng không phải Linux) cho phép nhiều hard link trỏ đến một thư mục, do đó có thể tạo một hard link bên trong một thư mục con trỏ ngược lại thư mục cha của nó (hoặc một thư mục cấp cao hơn nữa - ancestor). Trên các bản cài đặt cho phép điều này, sự hiện diện của một hard link vươn ra bên ngoài cây thư mục của jail sẽ làm thỏa hiệp (compromise) sự an toàn của jail. Các symbolic link trỏ đến các thư mục bên ngoài jail không gây ra vấn đề gì vì chúng được diễn giải trong khuôn khổ thư mục gốc mới của tiến trình, chúng không thể vươn ra bên ngoài chroot jail.</blockquote>
+<p>Thông thường, chúng ta không thể thực thi các chương trình tùy ý bên trong một chroot jail. Lý do là vì hầu hết các chương trình đều được liên kết động (dynamically linked) với các thư viện chia sẻ (shared libraries). Do đó, chúng ta hoặc phải tự giới hạn chỉ thực thi các chương trình được liên kết tĩnh (statically linked), hoặc phải sao chép một tập hợp các thư mục hệ thống chuẩn chứa các thư viện chia sẻ (bao gồm, ví dụ, <code class="inline-code">/lib</code> và <code class="inline-code">/usr/lib</code>) vào bên trong jail (về mặt này, tính năng bind mount được mô tả trong Mục 14.9.4 có thể rất hữu ích).</p>
+<p>System call chroot() không được thiết kế như một cơ chế jail hoàn toàn bảo mật. Trước hết, có nhiều cách khác nhau mà một chương trình có quyền đặc biệt (privileged program) sau đó có thể sử dụng thêm một lời gọi chroot() nữa để phá vỡ jail thoát ra ngoài. Ví dụ, một chương trình có đặc quyền (<code class="inline-code">CAP_MKNOD</code>) có thể sử dụng mknod() để tạo một tệp thiết bị bộ nhớ (memory device file, tương tự như <code class="inline-code">/dev/mem</code>) cung cấp quyền truy cập vào nội dung của RAM, và từ thời điểm đó, mọi thứ đều có thể xảy ra. Nhìn chung, bạn nên tránh bao gồm các chương trình set-user-ID-root bên trong hệ thống tệp của chroot jail.</p>
+<p>Ngay cả với các chương trình không có đặc quyền (unprivileged program), chúng ta vẫn phải cẩn trọng ngăn chặn các con đường có thể xảy ra để thoát khỏi chroot jail (vùng cách ly chroot):</p>
+<ul class="md-list">
+<li>Việc gọi <code class="inline-code">chroot()</code> không làm thay đổi thư mục làm việc hiện tại (current working directory) của tiến trình (Process). Do đó, một lời gọi <code class="inline-code">chroot()</code> thường đi kèm trước hoặc sau đó bằng một lời gọi <code class="inline-code">chdir()</code> (ví dụ: <code class="inline-code">chdir(&quot;/&quot;)</code> sau lời gọi <code class="inline-code">chroot()</code>). Nếu điều này không được thực hiện, tiến trình có thể sử dụng đường dẫn tương đối (relative pathname) để truy cập các tệp và thư mục nằm bên ngoài vùng cách ly. (Một số hệ phái phái sinh từ BSD ngăn chặn khả năng này — nếu thư mục làm việc hiện tại nằm bên ngoài cây thư mục gốc mới, nó sẽ được thay đổi bởi lời gọi <code class="inline-code">chroot()</code> để trở thành giống với thư mục gốc mới.)</li>
+<li>Nếu một tiến trình nắm giữ một bộ mô tả tệp đang mở (open file descriptor) trỏ đến một thư mục bên ngoài vùng cách ly, thì sự kết hợp giữa <code class="inline-code">fchdir()</code> và <code class="inline-code">chroot()</code> có thể được sử dụng để thoát khỏi vùng cách ly, như được minh họa trong đoạn mã nguồn sau:</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-43', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-43">
+<span class="tok-kw">int</span> fd;
+fd = open("/", O_RDONLY);
+chroot("/home/mtk"); <span class="tok-comment">/* Jailed */</span>
+fchdir(fd);
+chroot("."); <span class="tok-comment">/* Out of jail */</span>
+</code></pre></div>
+<p>Để ngăn chặn khả năng này, chúng ta phải đóng tất cả các bộ mô tả tệp đang mở trỏ đến các thư mục bên ngoài vùng cách ly. (Một số cài đặt UNIX khác cung cấp System Call <code class="inline-code">fchroot()</code>, có thể được sử dụng để đạt được kết quả tương tự như đoạn mã nguồn trên.)</p>
+<p>Ngay cả việc ngăn chặn các khả năng trước đó vẫn là chưa đủ để ngăn một chương trình không có đặc quyền tùy ý (tức là chương trình mà ta không kiểm soát được cách thức hoạt động của nó) thoát khỏi vùng cách ly. Tiến trình bị giam giữ vẫn có thể sử dụng một UNIX domain socket để nhận một bộ mô tả tệp (từ một tiến trình khác) trỏ đến một thư mục nằm bên ngoài vùng cách ly. (Chúng tôi giải thích ngắn gọn về khái niệm truyền bộ mô tả tệp giữa các tiến trình thông qua socket tại Mục 61.13.3.) Bằng cách chỉ định bộ mô tả tệp này trong lời gọi <code class="inline-code">fchdir()</code>, chương trình có thể đặt thư mục làm việc hiện tại của nó ra bên ngoài vùng cách ly và sau đó truy cập vào các tệp và thư mục tùy ý bằng cách sử dụng đường dẫn tương đối.</p>
+<blockquote class="md-quote">Một số hệ phái phái sinh từ BSD cung cấp System Call <code class="inline-code">jail()</code>, giải quyết các vấn đề được mô tả ở trên cũng như một số vấn đề khác, nhằm tạo ra một vùng cách ly an toàn ngay cả đối với một tiến trình có đặc quyền (privileged process).</blockquote>
+<h2 id="sec-1813-phân-giải-đường-dẫn-realpath-33">18.13 Phân giải Đường dẫn: realpath()</h2>
+<p>Hàm thư viện <code class="inline-code">realpath()</code> thực hiện giải tham chiếu (dereference) tất cả các liên kết tượng trưng (symbolic link) trong <code class="inline-code">pathname</code> (một chuỗi kết thúc bằng byte null) và phân giải tất cả các tham chiếu đến <code class="inline-code">/.</code> và <code class="inline-code">/..</code> để tạo ra một chuỗi kết thúc bằng byte null chứa đường dẫn tuyệt đối (absolute pathname) tương ứng.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-44', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-44">
+<span class="tok-preproc">## include &lt;stdlib.h&gt;</span>
+
+char *realpath(<span class="tok-kw">const</span> char *pathname, char *resolved_path);
+Trả về con trỏ đến đường dẫn đã phân giải nếu thành công, hoặc NULL nếu lỗi
+</code></pre></div>
+<p>Chuỗi kết quả được đặt trong bộ đệm do <code class="inline-code">resolved_path</code> trỏ tới, vốn nên là một mảng ký tự có kích thước ít nhất là <code class="inline-code">PATH_MAX</code> byte. Khi thành công, <code class="inline-code">realpath()</code> cũng trả về một con trỏ trỏ tới chuỗi đã phân giải này.</p>
+<p>Việc cài đặt <code class="inline-code">realpath()</code> trong glibc cho phép bên gọi chỉ định <code class="inline-code">resolved_path</code> là <code class="inline-code">NULL</code>. Trong trường hợp này, <code class="inline-code">realpath()</code> sẽ tự động cấp phát một bộ đệm có kích thước lên tới <code class="inline-code">PATH_MAX</code> byte cho đường dẫn đã phân giải và trả về con trỏ trỏ tới bộ đệm đó như là kết quả của hàm. (Bên gọi phải giải phóng bộ đệm này bằng cách sử dụng <code class="inline-code">free()</code>.) Tiêu chuẩn SUSv3 không quy định phần mở rộng này, nhưng nó đã được quy định trong SUSv4.</p>
+<p>Chương trình trong Liệt kê 18-4 sử dụng <code class="inline-code">readlink()</code> và <code class="inline-code">realpath()</code> để đọc nội dung của một liên kết tượng trưng và phân giải liên kết đó thành một đường dẫn tuyệt đối. Dưới đây là một ví dụ về cách sử dụng chương trình này:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">BASH</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-45', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-45">
+$ <span class="tok-kw">pwd</span> Chúng ta đang ở đâu?
+/home/mtk
+$ touch x Tạo một tệp
+$ ln<span class="tok-type"> -s</span> x y và một liên kết tượng trưng trỏ đến nó
+$ ./view_symlink y
+readlink: y<span class="tok-type"> --</span>&gt; x
+realpath: y<span class="tok-type"> --</span>&gt; /home/mtk/x
+</code></pre></div>
+<p><strong>Liệt kê 18-4:</strong> Đọc và phân giải một liên kết tượng trưng</p>
+<p>–––––––––––––––––––––––––––––––––––––––––––––––––– <strong>dirs_links/view_symlink.c</strong></p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-46', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-46">
+<span class="tok-preproc">## include &lt;sys/stat.h&gt;</span>
+
+<span class="tok-preproc">## include &lt;limits.h&gt; ___TOK_0___</span>
+
+<span class="tok-preproc">## include "tlpi_hdr.h"</span>
+
+<span class="tok-preproc">## define BUF_SIZE PATH_MAX</span>
+
+<span class="tok-kw">int</span>
+main(<span class="tok-kw">int</span> argc, char *argv[])
+{
+<span class="tok-kw">struct</span> stat statbuf;
+char buf[BUF_SIZE];
+<span class="tok-type">ssize_t</span> numBytes;
+<span class="tok-kw">if</span> (argc != <span class="tok-num">2</span> || strcmp(argv[<span class="tok-num">1</span>], "--help") == <span class="tok-num">0</span>)
+usageErr("%s pathname\n", argv[<span class="tok-num">0</span>]);
+</code></pre></div>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-47', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-47">
+<span class="tok-kw">if</span> (lstat(argv[<span class="tok-num">1</span>], &amp;statbuf) == -<span class="tok-num">1</span>)
+errExit("lstat");
+<span class="tok-kw">if</span> (!S_ISLNK(statbuf.st_mode))
+fatal("%s is not a symbolic link", argv[<span class="tok-num">1</span>]);
+numBytes = readlink(argv[<span class="tok-num">1</span>], buf, BUF_SIZE - <span class="tok-num">1</span>);
+<span class="tok-kw">if</span> (numBytes == -<span class="tok-num">1</span>)
+errExit("readlink");
+buf[numBytes] = <span class="tok-string">'\0'</span>; <span class="tok-comment">/* Thêm byte null kết thúc chuỗi */</span>
+printf("readlink: %s --&gt; %s\n", argv[<span class="tok-num">1</span>], buf);
+<span class="tok-kw">if</span> (realpath(argv[<span class="tok-num">1</span>], buf) == NULL)
+errExit("realpath");
+printf("realpath: %s --&gt; %s\n", argv[<span class="tok-num">1</span>], buf);
+exit(EXIT_SUCCESS);
+}
+–––––––––––––––––––––––––––––––––––––––––––––––––– dirs_links/view_symlink.c
+</code></pre></div>
+<h2 id="sec-1814-phân-tích-chuỗi-đường-dẫn-dirname-và-basename-34">18.14 Phân tích Chuỗi Đường dẫn: dirname() và basename()</h2>
+<p>Các hàm dirname() và basename() tách một chuỗi đường dẫn (pathname string) thành phần thư mục (directory) và phần tên tệp (filename). (Các hàm này thực hiện tác vụ tương tự như các lệnh dirname(1) và basename(1)).</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-48', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-48">
+## include &lt;libgen.h&gt;
+
+char *dirname(char *pathname);
+char *basename(char *pathname);
+Cả hai đều trả về một con trỏ trỏ đến chuỗi kết thúc bằng
+null (và có thể được cấp phát tĩnh)
+</code></pre></div>
+<p>Ví dụ, với đường dẫn <code class="inline-code">/home/britta/prog.c</code>, <code class="inline-code">dirname()</code> trả về <code class="inline-code">/home/britta</code> và <code class="inline-code">basename()</code> trả về <code class="inline-code">prog.c</code>. Việc nối chuỗi do <code class="inline-code">dirname()</code> trả về, một dấu gạch chéo (<code class="inline-code">/</code>), và chuỗi do <code class="inline-code">basename()</code> trả về sẽ tạo ra một đường dẫn hoàn chỉnh.</p>
+<p>Lưu ý các điểm sau đây về hoạt động của <code class="inline-code">dirname()</code> và <code class="inline-code">basename()</code>:</p>
+<ul class="md-list">
+<li>Các ký tự dấu gạch chéo ở cuối (trailing slash) trong <code class="inline-code">pathname</code> sẽ bị bỏ qua.</li>
+<li>Nếu <code class="inline-code">pathname</code> không chứa dấu gạch chéo nào, thì <code class="inline-code">dirname()</code> trả về chuỗi <code class="inline-code">.</code> (dấu chấm) và <code class="inline-code">basename()</code> trả về chính <code class="inline-code">pathname</code>.</li>
+<li>Nếu <code class="inline-code">pathname</code> chỉ gồm một dấu gạch chéo duy nhất, thì cả <code class="inline-code">dirname()</code> và <code class="inline-code">basename()</code> đều trả về chuỗi <code class="inline-code">/</code>. Áp dụng quy tắc nối chuỗi ở trên để tạo một đường dẫn từ các chuỗi được trả về này sẽ mang lại chuỗi <code class="inline-code">///</code>. Đây là một đường dẫn hợp lệ. Do nhiều dấu gạch chéo liên tiếp tương đương với một dấu gạch chéo duy nhất, đường dẫn <code class="inline-code">///</code> tương đương với đường dẫn <code class="inline-code">/</code>.</li>
+</ul>
+<p>Nếu <code class="inline-code">pathname</code> là một con trỏ <code class="inline-code">NULL</code> hoặc là một chuỗi rỗng, thì cả <code class="inline-code">dirname()</code> và <code class="inline-code">basename()</code> đều trả về chuỗi <code class="inline-code">.</code> (dấu chấm). (Việc nối các chuỗi này tạo ra đường dẫn <code class="inline-code">./.</code>, tương đương với <code class="inline-code">.</code>, tức là thư mục hiện tại).</p>
+<p><a href="#page-32-0" class="doc-anchor-link">Bảng 18-3</a> minh họa các chuỗi do <code class="inline-code">dirname()</code> và <code class="inline-code">basename()</code> trả về cho các đường dẫn ví dụ khác nhau.</p>
+<p><strong>Bảng 18-3:</strong> Ví dụ về các chuỗi được trả về bởi dirname() và basename()</p>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Chuỗi đường dẫn (Pathname string)</th><th>dirname()</th><th>basename()</th></tr></thead><tbody><tr><td>/</td><td>/</td><td>/</td></tr><tr><td>/usr/bin/zip</td><td>/usr/bin</td><td>zip</td></tr><tr><td>/etc/passwd////</td><td>/etc</td><td>passwd</td></tr><tr><td>/etc////passwd</td><td>/etc</td><td>passwd</td></tr><tr><td>etc/passwd</td><td>etc</td><td>passwd</td></tr><tr><td>passwd</td><td>.</td><td>passwd</td></tr><tr><td>passwd/</td><td>.</td><td>passwd</td></tr><tr><td></td><td>.</td><td>.</td></tr><tr><td>NULL</td><td>.</td><td>.</td></tr></tbody></table></div>
+<p><strong>Liệt kê 18-5:</strong> Sử dụng dirname() và basename()</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-49', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-49">
+––––––––––––––––––––––––––––––––––––––––––––––––– dirs_links/t_dirbasename.c
+
+## include &lt;libgen.h&gt;
+
+## include "tlpi_hdr.h"
+
+int
+main(int argc, char *argv[])
+{
+char *t1, *t2;
+int j;
+for (j = 1; j &lt; argc; j++) {
+t1 = strdup(argv[j]);
+if (t1 == NULL)
+errExit("strdup");
+t2 = strdup(argv[j]);
+if (t2 == NULL)
+errExit("strdup");
+printf("%s ==&gt; %s + %s\n", argv[j], dirname(t1), basename(t2));
+free(t1);
+free(t2);
+}
+exit(EXIT_SUCCESS);
+}
+––––––––––––––––––––––––––––––––––––––––––––––––– dirs_links/t_dirbasename.c
+</code></pre></div>
+<p>Cả <code class="inline-code">dirname()</code> và <code class="inline-code">basename()</code> đều có thể sửa đổi chuỗi mà <code class="inline-code">pathname</code> trỏ tới. Do đó, nếu muốn giữ nguyên chuỗi đường dẫn ban đầu, chúng ta phải truyền các bản sao của nó cho <code class="inline-code">dirname()</code> và <code class="inline-code">basename()</code>, như được minh họa trong Liệt kê 18-5 (trang 371). Chương trình này sử dụng hàm <code class="inline-code">strdup()</code> (gọi <code class="inline-code">malloc()</code>) để tạo các bản sao của chuỗi truyền vào <code class="inline-code">dirname()</code> và <code class="inline-code">basename()</code>, sau đó sử dụng <code class="inline-code">free()</code> để giải phóng bộ nhớ của các chuỗi nhân bản này.</p>
+<p>Cuối cùng, cần lưu ý rằng cả <code class="inline-code">dirname()</code> và <code class="inline-code">basename()</code> đều có thể trả về các con trỏ trỏ đến các chuỗi được cấp phát tĩnh, các chuỗi này có thể bị sửa đổi bởi các lần gọi tiếp theo đến chính các hàm đó.</p>
+<h2 id="sec-1815-tóm-tắt-35">18.15 Tóm tắt</h2>
+<p>Một i-node không chứa tên của tệp. Thay vào đó, các tệp được gán tên thông qua các mục nhập trong thư mục (directory entries), vốn là các bảng ánh xạ mối tương quan giữa tên tệp và số hiệu i-node. Các mục nhập thư mục này được gọi là liên kết cứng (hard links). Một tệp có thể có nhiều liên kết, tất cả đều có vị thế ngang bằng nhau. Các liên kết được tạo và xóa bằng cách sử dụng <code class="inline-code">link()</code> và <code class="inline-code">unlink()</code>. Một tệp có thể được đổi tên bằng System Call <code class="inline-code">rename()</code>.</p>
+<p>Một liên kết tượng trưng (symbolic hoặc soft link) được tạo bằng cách sử dụng <code class="inline-code">symlink()</code>. Liên kết tượng trưng tương tự như liên kết cứng ở một vài khía cạnh, với sự khác biệt là liên kết tượng trưng có thể vượt qua ranh giới hệ thống tệp (filesystem boundaries) và có thể trỏ đến các thư mục. Một liên kết tượng trưng đơn thuần là một tệp chứa tên của một tệp khác; tên này có thể được truy xuất bằng <code class="inline-code">readlink()</code>. Liên kết tượng trưng không được tính vào bộ đếm liên kết của i-node (mục tiêu), và nó có thể bị treo (dangling) nếu tên tệp mà nó trỏ tới bị xóa. Một số System Call tự động giải tham chiếu (dereference / đi theo) liên kết tượng trưng; số khác thì không. Trong một số trường hợp, có hai phiên bản của một System Call được cung cấp: một phiên bản giải tham chiếu liên kết tượng trưng và phiên bản còn lại thì không. Các ví dụ bao gồm <code class="inline-code">stat()</code> và <code class="inline-code">lstat()</code>.</p>
+<p>Các thư mục được tạo bằng <code class="inline-code">mkdir()</code> và được xóa bằng <code class="inline-code">rmdir()</code>. Để quét nội dung của một thư mục, chúng ta có thể sử dụng <code class="inline-code">opendir()</code>, <code class="inline-code">readdir()</code> và các hàm liên quan. Hàm <code class="inline-code">nftw()</code> cho phép một chương trình duyệt qua toàn bộ cây thư mục (directory tree), gọi một hàm do lập trình viên định nghĩa để thao tác trên từng tệp trong cây.</p>
+<p>Hàm <code class="inline-code">remove()</code> có thể được sử dụng để xóa một tệp (tức là một liên kết) hoặc một thư mục trống.</p>
+<p>Mỗi tiến trình (process) có một thư mục gốc (root directory), quyết định điểm bắt đầu để diễn giải các đường dẫn tuyệt đối (absolute pathnames), và một thư mục làm việc hiện tại (current working directory), quyết định điểm bắt đầu để diễn giải các đường dẫn tương đối (relative pathnames). Các System Call <code class="inline-code">chroot()</code> và <code class="inline-code">chdir()</code> được sử dụng để thay đổi các thuộc tính này. Hàm <code class="inline-code">getcwd()</code> trả về thư mục làm việc hiện tại của một tiến trình.</p>
+<p>Linux cung cấp một tập hợp các System Call (ví dụ: <code class="inline-code">openat()</code>) hoạt động giống như các hàm tương đương truyền thống của chúng (ví dụ: <code class="inline-code">open()</code>), ngoại trừ việc các đường dẫn tương đối có thể được diễn giải dựa trên thư mục được chỉ định bởi một File Descriptor được cung cấp cho lệnh gọi (thay vì sử dụng thư mục làm việc hiện tại của tiến trình). Điều này rất hữu ích để tránh một số loại điều kiện tranh đua (race conditions) nhất định và để triển khai các thư mục làm việc ảo theo từng luồng (per-thread virtual working directories).</p>
+<p>Hàm <code class="inline-code">realpath()</code> phân giải một đường dẫn — giải tham chiếu tất cả các liên kết tượng trưng và phân giải tất cả các tham chiếu đến <code class="inline-code">.</code> và <code class="inline-code">..</code> thành các thư mục tương ứng — để tạo ra một đường dẫn tuyệt đối tương ứng. Các hàm <code class="inline-code">dirname()</code> và <code class="inline-code">basename()</code> có thể được sử dụng để phân tích cú pháp một đường dẫn thành các thành phần thư mục và tên tệp.</p>
+<h2 id="sec-1816-bài-tập-36">18.16 Bài tập</h2>
+<p><strong>18-1.</strong> Trong Mục 4.3.2, chúng ta đã lưu ý rằng không thể mở một tệp để ghi nếu tệp đó đang được thực thi (<code class="inline-code">open()</code> trả về –1, với <code class="inline-code">errno</code> được đặt thành <code class="inline-code">ETXTBSY</code>). Mặc dù vậy, chúng ta vẫn có thể thực hiện các thao tác sau từ shell:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-50', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-50">
+$ cc -o longrunner longrunner.c
+$ ./longrunner &amp; Để chạy trong nền
+$ vi longrunner.c Thực hiện một số thay đổi đối với mã nguồn
+$ cc -o longrunner longrunner.c
+</code></pre></div>
+<p>Lệnh cuối cùng ghi đè lên tệp thực thi hiện có cùng tên. Điều này làm sao có được? (Để có gợi ý, hãy sử dụng <code class="inline-code">ls –li</code> để xem số i-node của tệp thực thi sau mỗi lần biên dịch).</p>
+<p><strong>18-2.</strong> Tại sao lệnh gọi <code class="inline-code">chmod()</code> trong đoạn mã sau lại thất bại?</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-51', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-51">
+mkdir("test", S_IRUSR | S_IWUSR | S_IXUSR);
+chdir("test");
+fd = open("myfile", O_RDWR | O_CREAT, S_IRUSR | S_IWUSR);
+symlink("myfile", "../mylink");
+chmod("../mylink", S_IRUSR);
+</code></pre></div>
+<ul class="md-list">
+<li><strong>18-3.</strong> Triển khai hàm <code class="inline-code">realpath()</code>.</li>
+<li><strong>18-4.</strong> Sửa đổi chương trình trong <a href="#page-17-0" class="doc-anchor-link">Listing 18-2</a> (<code class="inline-code">list_files.c</code>) để sử dụng <code class="inline-code">readdir_r()</code> thay vì <code class="inline-code">readdir()</code>.</li>
+<li><strong>18-5.</strong> Triển khai một hàm thực hiện chức năng tương đương với <code class="inline-code">getcwd()</code>. Một mẹo hữu ích để giải quyết vấn đề này là bạn có thể tìm tên của thư mục làm việc hiện tại (current working directory) bằng cách sử dụng <code class="inline-code">opendir()</code> và <code class="inline-code">readdir()</code> để duyệt qua từng mục trong thư mục cha (<code class="inline-code">..</code>) nhằm tìm một mục có cùng số i-node và số thiết bị như thư mục làm việc hiện tại (tương ứng là các trường <code class="inline-code">st_ino</code> và <code class="inline-code">st_dev</code> trong cấu trúc <code class="inline-code">stat</code> do <code class="inline-code">stat()</code> và <code class="inline-code">lstat()</code> trả về). Do đó, có thể xây dựng đường dẫn thư mục bằng cách đi ngược lên cây thư mục (<code class="inline-code">chdir(&quot;..&quot;)</code>) từng bước một và thực hiện việc quét như vậy. Quá trình duyệt có thể kết thúc khi thư mục cha trùng với thư mục hiện tại (cần nhớ rằng <code class="inline-code">/..</code> cũng chính là <code class="inline-code">/</code>). Người gọi phải được giữ ở nguyên thư mục ban đầu khi bắt đầu, bất kể hàm <code class="inline-code">getcwd()</code> của bạn thành công hay thất bại (<code class="inline-code">open()</code> kết hợp với <code class="inline-code">fchdir()</code> rất hữu ích cho mục đích này).</li>
+<li><strong>18-6.</strong> Sửa đổi chương trình trong Listing 18-3 (<code class="inline-code">nftw_dir_tree.c</code>) để sử dụng cờ <code class="inline-code">FTW_DEPTH</code>. Hãy chú ý sự khác biệt về thứ tự mà cây thư mục được duyệt qua.</li>
+<li><strong>18-7.</strong> Viết một chương trình sử dụng <code class="inline-code">nftw()</code> để duyệt qua một cây thư mục và kết thúc bằng việc in ra số lượng và tỷ lệ phần trăm của các loại tệp khác nhau (tệp thông thường, thư mục, liên kết tượng trưng, v.v.) có trong cây đó.</li>
+<li><strong>18-8.</strong> Triển khai hàm <code class="inline-code">nftw()</code>. (Việc này sẽ đòi hỏi phải sử dụng các System Call như <code class="inline-code">opendir()</code>, <code class="inline-code">readdir()</code>, <code class="inline-code">closedir()</code> và <code class="inline-code">stat()</code>, cùng với một số hàm khác).</li>
+<li><strong>18-9.</strong> Trong Mục <a href="#page-24-0" class="doc-anchor-link">18.10,</a> chúng ta đã trình bày hai kỹ thuật khác nhau (lần lượt sử dụng <code class="inline-code">fchdir()</code> và <code class="inline-code">chdir()</code>) để quay trở lại thư mục làm việc hiện tại trước đó sau khi đã chuyển thư mục làm việc hiện tại sang một vị trí khác. Giả sử chúng ta đang thực hiện thao tác đó lặp đi lặp lại. Bạn kỳ vọng phương pháp nào sẽ hiệu quả (efficient) hơn? Tại sao? Hãy viết một chương trình để kiểm chứng câu trả lời của bạn.</li>
+</ul>
+        </article>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+let mermaidRenderCounter = 0;
+function waitForMermaid(maxWaitMs = 5000, intervalMs = 60)
+{
+    return new Promise(resolve =>
+    {
+        if (typeof mermaid !== 'undefined') { resolve(true); return; }
+        const start = Date.now();
+        const timer = setInterval(() =>
+        {
+            if (typeof mermaid !== 'undefined') { clearInterval(timer); resolve(true); }
+            else if (Date.now() - start >= maxWaitMs) { clearInterval(timer); resolve(false); }
+        }, intervalMs);
+    });
+}
+async function renderAllMermaidDiagrams()
+{
+    const targets = document.querySelectorAll('.mermaid-render-target');
+    if (!targets.length) { return; }
+    if (typeof mermaid === 'undefined')
+    {
+        const ok = await waitForMermaid();
+        if (!ok) { return; }
+    }
+    const theme = document.documentElement.getAttribute('data-theme') || 'dark';
+    const isDark = theme === 'dark';
+    try
+    {
+        mermaid.initialize({
+            startOnLoad: false,
+            securityLevel: 'loose',
+            theme: isDark ? 'dark' : 'default',
+            themeVariables: isDark ? {
+                darkMode: true, background: '#18191e', primaryColor: '#202228',
+                primaryTextColor: '#f9fafb', primaryBorderColor: '#454955', lineColor: '#38bdf8',
+                secondaryColor: '#1f2127', tertiaryColor: '#121316',
+                fontFamily: 'JetBrains Mono, Plus Jakarta Sans, monospace', fontSize: '13px'
+            } : {
+                darkMode: false, background: '#f0ece1', primaryColor: '#e2ddd0',
+                primaryTextColor: '#111827', primaryBorderColor: '#b5ac99', lineColor: '#0369a1',
+                secondaryColor: '#faf7f0', tertiaryColor: '#f4f0e6',
+                fontFamily: 'JetBrains Mono, Plus Jakarta Sans, monospace', fontSize: '13px'
+            }
+        });
+    }
+    catch (e) {}
+    for (const target of targets)
+    {
+        const sid = target.getAttribute('data-snippet-id');
+        const codeEl = document.getElementById(sid);
+        if (!codeEl) { continue; }
+        const raw = codeEl.textContent.trim();
+        if (!raw) { continue; }
+        mermaidRenderCounter++;
+        const rid = 'm_' + sid + '_' + mermaidRenderCounter;
+        try
+        {
+            const { svg } = await mermaid.render(rid, raw);
+            target.innerHTML = svg;
+        }
+        catch (err)
+        {
+            const stray = document.getElementById(rid) || document.getElementById('d' + rid);
+            if (stray && stray.parentNode) { stray.parentNode.removeChild(stray); }
+            target.innerHTML = '<div class="mermaid-render-error"><div class="mermaid-err-title">⚠️ Không thể dựng sơ đồ tự động</div><div class="mermaid-err-desc">Nhấn "Mã nguồn" để xem cấu trúc gốc.</div></div>';
+        }
+    }
+}
+function toggleMermaidSource(snippetId, btn)
+{
+    const vp = document.getElementById('viewport-' + snippetId);
+    const src = document.getElementById('source-' + snippetId);
+    if (!vp || !src) { return; }
+    const showing = src.style.display !== 'none';
+    src.style.display = showing ? 'none' : 'block';
+    vp.style.display = showing ? 'flex' : 'none';
+    if (btn)
+    {
+        btn.textContent = showing ? 'Mã nguồn' : 'Xem sơ đồ';
+        btn.classList.toggle('active', !showing);
+    }
+}
+window.addEventListener('DOMContentLoaded', renderAllMermaidDiagrams);
+
+    </script>
+</body>
+</html>

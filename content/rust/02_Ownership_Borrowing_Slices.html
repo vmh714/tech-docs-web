@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>02 Ownership Borrowing Slices</title>
+    <meta name="doc-title" content="02 Ownership Borrowing Slices">
+    <meta name="doc-tag" content="Rust">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">Rust</span>
+                <span class="doc-read-time">⏱️ ~7 phút đọc (1,087 từ)</span>
+            </div>
+            <h1 class="doc-main-title">02 Ownership Borrowing Slices</h1>
+        </header>
+        <article class="doc-body">
+<hr>
+<p>tags:</p>
+<ul class="md-list">
+<li>rust</li>
+<li>ownership</li>
+<li>borrowing</li>
+<li>memory-safety</li>
+<li>slices</li>
+</ul>
+<p>aliases:</p>
+<ul class="md-list">
+<li>Phần 2 - Ownership &amp; Borrowing</li>
+</ul>
+<hr>
+<h1 id="sec-phần-2-trái-tim-của-rust-ownership-borrowing-slices-chương-4-1">PHẦN 2: TRÁI TIM CỦA RUST — OWNERSHIP, BORROWING &amp; SLICES (CHƯƠNG 4)</h1>
+<blockquote class="md-quote">[!INFO] Liên kết Lộ trình</blockquote>
+<blockquote class="md-quote">Trước: [[01_Core_Syntax_Cargo_Memory_Model]] | Mục lục: [[00_Rust_Master_Roadmap]] | Tiếp theo: [[03_Structs_Enums_Pattern_Matching]]</blockquote>
+<hr>
+<h2 id="sec-1-bản-chất-memory-safety-không-cần-garbage-collector-2">1. Bản chất Memory-Safety Không Cần Garbage Collector</h2>
+<p>C/C++ giao quyền giải phóng bộ nhớ cho lập trình viên (<code class="inline-code">free</code>/<code class="inline-code">delete</code> hoặc RAII), dẫn đến hai nhóm lỗi chí mạng:</p>
+<ul class="md-list">
+<li><strong>Temporal Memory Safety Errors</strong>: Use-After-Free (UAF), Double Free, Dangling Pointer.</li>
+<li><strong>Spatial Memory Safety Errors</strong>: Buffer Overflow, Out-of-Bounds Read/Write.</li>
+</ul>
+<p>Java/Go dùng Garbage Collector (GC) ở runtime, gây pause bất định (không chấp nhận được trong Hard Real-Time / RTOS / ISR). Rust giải quyết triệt để cả hai nhóm lỗi <strong>tại compile-time</strong> thông qua <strong>Ownership System</strong> và <strong>Borrow Checker</strong>.</p>
+<hr>
+<h2 id="sec-2-ba-quy-tắc-ownership-move-semantics-3">2. Ba Quy tắc Ownership &amp; Move Semantics</h2>
+<h3 id="sec-21-quy-tắc-cốt-lõi-4">2.1 Quy tắc Cốt lõi</h3>
+<ol class="md-ol">
+<li>Mỗi giá trị (value) trong Rust có duy nhất một biến làm <strong>chủ sở hữu (owner)</strong>.</li>
+<li>Tại một thời điểm, chỉ có <strong>đúng 1 owner</strong>.</li>
+<li>Khi owner ra khỏi scope (<code class="inline-code">}</code>), giá trị bị thu hồi tự động qua <code class="inline-code">Drop::drop()</code> (tương đương Destructor trong C++ RAII).</li>
+</ol>
+<h3 id="sec-22-stack-vs-heap-destructive-move-vs-c-stdmove-5">2.2 Stack vs Heap &amp; Destructive Move vs C++ <code class="inline-code">std::move</code></h3>
+<p>Xét <code class="inline-code">String</code> (cấu trúc gồm 3 word trên Stack: <code class="inline-code">ptr</code>, <code class="inline-code">len</code>, <code class="inline-code">capacity</code>; buffer thực tế nằm trên Heap):</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-1">Stack Frame (s1)                    Heap
+┌───────────────────┐               ┌───┬───┬───┬───┬───┐
+│ ptr  ─────────────┼──────────────►│ R │ u │ s │ t │   │
+│ len: 4            │               └───┴───┴───┴───┴───┘
+│ cap: 5            │
+└───────────────────┘</code></pre></div>
+<p>Khi thực hiện <code class="inline-code">let s2 = s1;</code>:</p>
+<ul class="md-list">
+<li><strong>Trong C++</strong>: Copy constructor sao chép sâu buffer trên Heap, hoặc <code class="inline-code">std::move(s1)</code> chuyển con trỏ sang <code class="inline-code">s2</code> nhưng <strong><code class="inline-code">s1</code> vẫn truy cập được</strong> (moved-from state — nguồn gốc nhiều bug âm thầm).</li>
+<li><strong>Trong Rust (Destructive Move)</strong>: Chỉ copy 3 word <code class="inline-code">(ptr, len, cap)</code> trên Stack sang <code class="inline-code">s2</code> (chi phí <span class="complexity-badge">O(1)</span> như <code class="inline-code">memcpy</code> 24 bytes trên 64-bit) và <strong>compiler vô hiệu hóa <code class="inline-code">s1</code> ngay lập tức</strong>. Mọi truy cập tới <code class="inline-code">s1</code> sau đó đều bị từ chối lúc biên dịch, loại bỏ hoàn toàn <strong>Double Free</strong> và <strong>Use-After-Move</strong>.</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-2"><span class="tok-kw">fn</span> ownership_transfer()
+{
+    <span class="tok-kw">let</span> s1 = <span class="tok-type">String</span>::from("STM32F4");
+    <span class="tok-kw">let</span> s2 = s1; <span class="tok-comment">// Ownership chuyển từ s1 -&gt; s2 (Move)</span>
+    <span class="tok-comment">// println!("{}", s1); // LỖI BIÊN DỊCH: borrow of moved value: `s1`</span>
+    println!("{}", s2);    <span class="tok-comment">// Hợp lệ; khi s2 ra khỏi scope, heap được free đúng 1 lần</span>
+}</code></pre></div>
+<h3 id="sec-23-move-vs-copy-trait-6">2.3 <code class="inline-code">Move</code> vs <code class="inline-code">Copy</code> Trait</h3>
+<ul class="md-list">
+<li>Các kiểu chỉ nằm trên Stack (không sở hữu tài nguyên ngoài như heap/fd/socket) và implement trait <code class="inline-code">Copy</code> (<code class="inline-code">i32</code>, <code class="inline-code">u8</code>, <code class="inline-code">bool</code>, <code class="inline-code">f64</code>, <code class="inline-code">&amp;T</code>, <code class="inline-code">[u8; 16]</code>) sẽ <strong>tự động sao chép bit-wise</strong> thay vì Move khi gán hoặc truyền vào hàm.</li>
+<li>Bất kỳ kiểu nào implement <code class="inline-code">Drop</code> đều <strong>không thể</strong> implement <code class="inline-code">Copy</code>.</li>
+<li>Để sao chép sâu dữ liệu Heap, phải gọi tường minh <code class="inline-code">.clone()</code>.</li>
+</ul>
+<hr>
+<h2 id="sec-3-references-borrowing-tham-chiếu-mượn-7">3. References &amp; Borrowing (Tham chiếu Mượn)</h2>
+<p>Thay vì chuyển quyền sở hữu liên tục qua tham số hàm rồi trả ngược lại, Rust sử dụng <strong>References</strong> (mượn quyền truy cập tạm thời, <strong>không sở hữu</strong>, không gọi <code class="inline-code">drop</code> khi hết scope).</p>
+<h3 id="sec-31-quy-tắc-vàng-aliasing-xor-mutability-8">3.1 Quy tắc Vàng: Aliasing XOR Mutability</h3>
+<p>Tại bất kỳ thời điểm nào trên một vùng dữ liệu, compiler chỉ cho phép <strong>một trong hai trạng thái</strong>:</p>
+<ol class="md-ol">
+<li><strong>Nhiều Immutable References (<code class="inline-code">&amp;T</code>)</strong>: Cho phép đọc đồng thời (Multiple Readers).</li>
+<li><strong>Duy nhất 1 Mutable Reference (<code class="inline-code">&amp;mut T</code>)</strong>: Độc quyền ghi (Single Writer), nghiêm cấm tồn tại bất kỳ <code class="inline-code">&amp;T</code> hay <code class="inline-code">&amp;mut T</code> nào khác song song.</li>
+</ol>
+<div class="callout-box callout-important"><div class="callout-header">⭐ ĐIỂM NEO TƯ DUY / IMPORTANT</div><div class="callout-content"><p>Ý nghĩa Hệ thống của Aliasing XOR Mutability</p><p>Quy tắc này loại bỏ đồng thời:</p><p>- <strong>Iterator Invalidation</strong> trên single-thread (ví dụ vừa giữ tham chiếu phần tử trong <code class="inline-code">Vec</code>, vừa gọi <code class="inline-code">vec.push()</code> làm reallocate heap).</p><p>- <strong>Data Race</strong> trên multi-thread (Data Race chỉ xảy ra khi có $\ge 2$ luồng cùng trỏ vào một ô nhớ, ít nhất 1 luồng ghi, và không đồng bộ).</p><p>- Cho phép compiler thực hiện các tối ưu hóa tương đương từ khóa <code class="inline-code">restrict</code> trong C một cách an toàn tuyệt đối.</p></div></div>
+<h3 id="sec-32-non-lexical-lifetimes-nll-9">3.2 Non-Lexical Lifetimes (NLL)</h3>
+<p>Lifetime của một reference kết thúc tại <strong>lần sử dụng cuối cùng</strong> của reference đó, không phải tại dấu <code class="inline-code">}</code> cuối scope:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-3"><span class="tok-kw">fn</span> nll_example()
+{
+    <span class="tok-kw">let</span> <span class="tok-kw">mut</span> rx_count: <span class="tok-type">u32</span> = <span class="tok-num">10</span>;
+
+    <span class="tok-kw">let</span> r1 = &amp;rx_count;
+    <span class="tok-kw">let</span> r2 = &amp;rx_count;
+    println!("{} {}", r1, r2);
+    <span class="tok-comment">// r1 và r2 không còn được dùng sau dòng trên -&gt; borrow kết thúc tại đây</span>
+
+    <span class="tok-kw">let</span> r3 = &amp;<span class="tok-kw">mut</span> rx_count; <span class="tok-comment">// Hợp lệ vì r1, r2 đã hết vùng hoạt động (NLL)</span>
+    *r3 += <span class="tok-num">1</span>;
+}</code></pre></div>
+<h3 id="sec-33-chặn-dangling-reference-tại-compile-time-10">3.3 Chặn Dangling Reference tại Compile-Time</h3>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-4', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-4"><span class="tok-comment">// LỖI BIÊN DỊCH: missing lifetime specifier / returns a reference to data owned by current function</span>
+<span class="tok-comment">// fn dangle() -&gt; &amp;String</span>
+<span class="tok-comment">// {</span>
+<span class="tok-comment">//     let s = String::from("hello");</span>
+<span class="tok-comment">//     &amp;s // s bị drop khi hàm kết thúc -&gt; &amp;s trỏ vào vùng stack đã giải phóng</span>
+<span class="tok-comment">// }</span></code></pre></div>
+<hr>
+<h2 id="sec-4-slice-types-t-str-an-toàn-buffer-liên-tục-11">4. Slice Types (<code class="inline-code">&amp;[T]</code> &amp; <code class="inline-code">&amp;str</code>): An toàn Buffer Liên tục</h2>
+<p>Trong C/Embedded, hàm xử lý frame truyền thông thường có chữ ký:</p>
+<p><code class="inline-code">int parse_frame(const uint8_t *buf, size_t len);</code> — dễ sai lệch <code class="inline-code">len</code> hoặc trỏ nhầm vùng nhớ.</p>
+<p>Rust gộp con trỏ và độ dài thành một <strong>Fat Pointer (2 machine words)</strong> gọi là <strong>Slice</strong>:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-5', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-5">Slice &amp;[u8] trên Stack (16 bytes trên 64-bit, 8 bytes trên 32-bit MCU)
+┌──────────────────┐         Buffer liên tục (Stack, Heap, hoặc .rodata Flash)
+│ ptr  ────────────┼────────► ┌────┬────┬────┬────┬────┬────┐
+│ len: 4           │          │ 02 │ A1 │ FF │ 0D │ .. │ .. │
+└──────────────────┘          └────┴────┴────┴────┴────┴────┘</code></pre></div>
+<h3 id="sec-41-ứng-dụng-xử-lý-buffer-không-copy-zero-copy-12">4.1 Ứng dụng Xử lý Buffer Không Copy (Zero-Copy)</h3>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-6', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-6"><span class="tok-kw">fn</span> parse_uart_header(frame: &amp;[<span class="tok-type">u8</span>]) -&gt; <span class="tok-type">Option</span>&lt;(<span class="tok-type">u8</span>, &amp;[<span class="tok-type">u8</span>])&gt;
+{
+    <span class="tok-kw">if</span> frame.len() &lt; <span class="tok-num">2</span>
+    {
+        <span class="tok-kw">return</span> None;
+    }
+    <span class="tok-kw">let</span> msg_id = frame[<span class="tok-num">0</span>];
+    <span class="tok-kw">let</span> payload = &amp;frame[<span class="tok-num">1</span>..]; <span class="tok-comment">// Slice trỏ trực tiếp vào phần còn lại, 0 byte copy</span>
+    Some((msg_id, payload))
+}
+
+<span class="tok-kw">fn</span> slice_demo()
+{
+    <span class="tok-kw">let</span> rx_dma_buffer: [<span class="tok-type">u8</span>; <span class="tok-num">64</span>] = [<span class="tok-num">0x10</span>; <span class="tok-num">64</span>];
+    <span class="tok-comment">// Array tự động coerce sang slice &amp;[u8]</span>
+    <span class="tok-kw">if</span> <span class="tok-kw">let</span> Some((id, data)) = parse_uart_header(&amp;rx_dma_buffer[<span class="tok-num">0</span>..<span class="tok-num">12</span>])
+    {
+        println!("ID={:#X}, payload_len={}", id, data.len());
+    }
+}</code></pre></div>
+<ul class="md-list">
+<li><strong><code class="inline-code">&amp;str</code> (String Slice)</strong>: Thực chất là <code class="inline-code">&amp;[u8]</code> kèm bất biến (invariant) do type system bảo đảm luôn là chuỗi <strong>UTF-8 hợp lệ</strong>.</li>
+<li><strong>Mutable Slice (<code class="inline-code">&amp;mut [T]</code>)</strong>: Cho phép ghi trực tiếp vào buffer (như DMA TX buffer) hoặc tách làm 2 nửa không giao nhau qua <code class="inline-code">buf.split_at_mut(mid)</code> để xử lý song song an toàn mà không vi phạm quy tắc borrowing.</li>
+</ul>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

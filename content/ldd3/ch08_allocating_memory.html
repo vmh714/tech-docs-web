@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chương 8: Cấp phát bộ nhớ (Allocating Memory)</title>
+    <meta name="doc-title" content="Chương 8: Cấp phát bộ nhớ (Allocating Memory)">
+    <meta name="doc-tag" content="LDD3">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">LDD3</span>
+                <span class="doc-read-time">⏱️ ~63 phút đọc (11,211 từ)</span>
+            </div>
+            <h1 class="doc-main-title">Chương 8: Cấp phát bộ nhớ (Allocating Memory)</h1>
+        </header>
+        <article class="doc-body">
+<h1 id="sec-chương-8-cấp-phát-bộ-nhớ-allocating-memory-1">Chương 8: Cấp phát bộ nhớ (Allocating Memory)</h1>
+<p>Cho đến nay, chúng ta đã sử dụng <em>kmalloc</em> và <em>kfree</em> để cấp phát và giải phóng bộ nhớ. Tuy nhiên, Linux kernel cung cấp một tập hợp các nguyên thủy cấp phát bộ nhớ phong phú hơn. Trong chương này, chúng ta sẽ xem xét các cách khác để sử dụng bộ nhớ trong trình điều khiển thiết bị (device driver) và cách tối ưu hóa tài nguyên bộ nhớ của hệ thống. Chúng ta sẽ không đi sâu vào việc các kiến trúc khác nhau thực sự quản lý bộ nhớ như thế nào. Các module (module) không tham gia vào các vấn đề phân đoạn (segmentation), phân trang (paging), v.v., vì kernel cung cấp một giao diện quản lý bộ nhớ thống nhất cho các driver. Thêm vào đó, chúng ta sẽ không mô tả các chi tiết bên trong của việc quản lý bộ nhớ trong chương này, mà để dành nó cho Chương 15.</p>
+<h2 id="sec-bản-chất-thực-sự-của-kmalloc-2">Bản chất thực sự của kmalloc</h2>
+<p>Bộ máy cấp phát <em>kmalloc</em> là một công cụ mạnh mẽ và dễ học do nó tương tự như <em>malloc</em>. Hàm này chạy nhanh (trừ khi nó bị chặn - block) và không xóa vùng bộ nhớ mà nó nhận được; vùng được cấp phát vẫn giữ nguyên nội dung trước đó.\<em> Vùng được cấp phát cũng nằm liên tục trong bộ nhớ vật lý (physical memory). Trong vài phần tiếp theo, chúng ta sẽ thảo luận chi tiết về </em>kmalloc*, để bạn có thể so sánh nó với các kỹ thuật cấp phát bộ nhớ mà chúng ta thảo luận sau này.</p>
+<h3 id="sec-đối-số-cờ-the-flags-argument-3">Đối số Cờ (The Flags Argument)</h3>
+<p>Hãy nhớ rằng nguyên mẫu (prototype) cho <em>kmalloc</em> là:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-1"><span class="tok-preproc">## include &lt;linux/slab.h&gt;</span>
+
+<span class="tok-kw">void</span> *kmalloc(<span class="tok-type">size_t</span> size, <span class="tok-kw">int</span> flags);</code></pre></div>
+<p>Trong số những điều khác, điều này ngụ ý rằng bạn nên chủ động xóa sạch bất kỳ bộ nhớ nào có thể bị lộ ra không gian người dùng (user space) hoặc được ghi vào thiết bị; nếu không, bạn có nguy cơ làm rò rỉ thông tin vốn dĩ phải được giữ kín.</p>
+<p>Đối số đầu tiên của <em>kmalloc</em> là kích thước của khối cần cấp phát. Đối số thứ hai, các cờ cấp phát (allocation flags), thú vị hơn nhiều, bởi vì nó kiểm soát hành vi của <em>kmalloc</em> theo nhiều cách khác nhau.</p>
+<p>Cờ được sử dụng phổ biến nhất, GFP\_KERNEL, có nghĩa là việc cấp phát (được thực hiện bên trong bằng cách gọi cuối cùng là <em>\_\_get\_free\_pages</em>, nguồn gốc của tiền tố GFP\_) được thực hiện thay mặt cho một tiến trình (process) đang chạy trong không gian hạt nhân (kernel space). Nói cách khác, điều này có nghĩa là hàm gọi đang thực thi một lời gọi hệ thống (system call) thay mặt cho một tiến trình. Sử dụng GFP\_KERNEL có nghĩa là <em>kmalloc</em> có thể đặt tiến trình hiện tại vào trạng thái ngủ (sleep) để chờ một trang (page) khi được gọi trong các tình huống thiếu bộ nhớ (low-memory situations). Do đó, một hàm cấp phát bộ nhớ sử dụng GFP\_KERNEL phải có khả năng tái nhập (reentrant) và không thể chạy trong ngữ cảnh nguyên tử (atomic context). Trong khi tiến trình hiện tại ngủ, kernel thực hiện hành động thích hợp để định vị một số bộ nhớ trống, bằng cách xả (flush) các bộ đệm xuống đĩa hoặc bằng cách hoán đổi (swap out) bộ nhớ từ một tiến trình người dùng.</p>
+<p>GFP\_KERNEL không phải lúc nào cũng là cờ cấp phát phù hợp để sử dụng; đôi khi <em>kmalloc</em> được gọi từ bên ngoài ngữ cảnh của tiến trình. Loại lệnh gọi này có thể xảy ra, ví dụ, trong các trình xử lý ngắt (interrupt handler), tasklet, và bộ định thời kernel (kernel timer). Trong trường hợp này, tiến trình hiện tại không được đưa vào trạng thái ngủ, và driver nên sử dụng cờ GFP\_ATOMIC thay thế. Kernel thường cố gắng giữ một số trang trống xung quanh để đáp ứng việc cấp phát nguyên tử. Tuy nhiên, khi sử dụng GFP\_ATOMIC, <em>kmalloc</em> có thể sử dụng cả trang trống cuối cùng. Dù vậy, nếu trang cuối cùng đó không tồn tại, việc cấp phát sẽ thất bại.</p>
+<p>Các cờ khác có thể được sử dụng thay thế cho hoặc bổ sung cho GFP\_KERNEL và GFP\_ATOMIC, mặc dù hai cờ đó đáp ứng phần lớn nhu cầu của các device driver. Tất cả các cờ được định nghĩa trong <em>&lt;linux/gfp.h&gt;</em>, và các cờ riêng lẻ có tiền tố là dấu gạch dưới kép, chẳng hạn như \_ \_GFP\_DMA. Ngoài ra, có các ký hiệu đại diện cho các tổ hợp cờ được sử dụng thường xuyên; chúng không có tiền tố và đôi khi được gọi là <em>ưu tiên cấp phát</em> (allocation priorities). Các ưu tiên này bao gồm:</p>
+<h4 id="sec-gfp_atomic-4">GFP\_ATOMIC</h4>
+<p>Được sử dụng để cấp phát bộ nhớ từ các trình xử lý ngắt và mã nguồn khác bên ngoài ngữ cảnh tiến trình. Không bao giờ ngủ.</p>
+<h4 id="sec-gfp_kernel-5">GFP\_KERNEL</h4>
+<p>Cấp phát bộ nhớ kernel thông thường. Có thể ngủ.</p>
+<h4 id="sec-gfp_user-6">GFP\_USER</h4>
+<p>Được sử dụng để cấp phát bộ nhớ cho các trang không gian người dùng (user-space pages); nó có thể ngủ.</p>
+<h4 id="sec-gfp_highuser-7">GFP\_HIGHUSER</h4>
+<p>Giống như GFP\_USER, nhưng cấp phát từ bộ nhớ cao (high memory), nếu có. Bộ nhớ cao được mô tả trong tiểu mục tiếp theo.</p>
+<h4 id="sec-gfp_noio-8">GFP\_NOIO</h4>
+<h4 id="sec-gfp_nofs-9">GFP\_NOFS</h4>
+<p>Các cờ này hoạt động giống như GFP\_KERNEL, nhưng chúng bổ sung các hạn chế về những gì kernel có thể làm để thỏa mãn yêu cầu. Việc cấp phát GFP\_NOFS không được phép thực hiện bất kỳ lời gọi hệ thống tập tin (filesystem call) nào, trong khi GFP\_NOIO không cho phép khởi tạo bất kỳ hoạt động I/O nào. Chúng được sử dụng chủ yếu trong mã hệ thống tập tin và bộ nhớ ảo (virtual memory) nơi việc cấp phát có thể được phép ngủ, nhưng các lời gọi hệ thống tập tin đệ quy sẽ là một ý tưởng tồi.</p>
+<p>Các cờ cấp phát được liệt kê ở trên có thể được bổ sung bằng phép toán OR với bất kỳ cờ nào sau đây, làm thay đổi cách thức tiến hành cấp phát:</p>
+<p>\_\_GFP\_DMA</p>
+<p>Cờ này yêu cầu việc cấp phát diễn ra trong vùng nhớ có khả năng hỗ trợ DMA (DMA-capable memory zone). Ý nghĩa chính xác phụ thuộc vào nền tảng (platform-dependent) và được giải thích trong phần tiếp theo.</p>
+<p>\_\_GFP\_HIGHMEM</p>
+<p>Cờ này chỉ ra rằng bộ nhớ được cấp phát có thể nằm trong vùng nhớ cao (high memory).</p>
+<p>\_\_GFP\_COLD</p>
+<p>Thông thường, trình cấp phát bộ nhớ cố gắng trả về các trang &quot;ấm cache&quot; (cache warm pages)—những trang có nhiều khả năng nằm trong bộ nhớ đệm của bộ xử lý (processor cache). Thay vào đó, cờ này yêu cầu một trang &quot;lạnh&quot; (cold page), loại trang đã không được sử dụng trong một thời gian. Nó hữu ích cho việc cấp phát các trang cho các hoạt động đọc DMA, nơi việc hiện diện trong bộ nhớ đệm bộ xử lý là không hữu ích. Xem phần &quot;Truy cập bộ nhớ trực tiếp&quot; (Direct Memory Access) trong Chương 1 để có thảo luận đầy đủ về cách cấp phát bộ đệm DMA.</p>
+<p>\_\_GFP\_NOWARN</p>
+<p>Cờ ít khi được sử dụng này ngăn không cho kernel phát ra cảnh báo (bằng <em>printk</em>) khi một yêu cầu cấp phát (allocation) không thể được đáp ứng.</p>
+<p>\_\_GFP\_HIGH</p>
+<p>Cờ này đánh dấu một yêu cầu ưu tiên cao (high-priority request), được phép tiêu thụ ngay cả các trang bộ nhớ (memory page) cuối cùng được kernel dự trữ cho các trường hợp khẩn cấp.</p>
+<p>\_\_GFP\_REPEAT</p>
+<p>\_\_GFP\_NOFAIL</p>
+<p>\_\_GFP\_NORETRY</p>
+<p>Các cờ này sửa đổi cách trình cấp phát (allocator) xử lý khi gặp khó khăn trong việc đáp ứng một yêu cầu cấp phát. \_\_GFP\_REPEAT có nghĩa là &quot;cố gắng thêm một chút&quot; bằng cách lặp lại lần thử nhưng việc cấp phát vẫn có thể thất bại. Cờ \_\_GFP\_NOFAIL ra lệnh cho trình cấp phát không bao giờ được thất bại; nó sẽ nỗ lực hết mức cần thiết để đáp ứng yêu cầu. Việc sử dụng \_\_GFP\_NOFAIL bị khuyến cáo mạnh mẽ là không nên; có lẽ sẽ không bao giờ có lý do chính đáng để sử dụng nó trong một driver thiết bị (device driver). Cuối cùng, \_\_GFP\_NORETRY bảo trình cấp phát từ bỏ ngay lập tức nếu bộ nhớ được yêu cầu không có sẵn.</p>
+<h4 id="sec-các-vùng-nhớ-memory-zones-10">Các vùng nhớ (Memory zones)</h4>
+<p>Cả \_\_GFP\_DMA và \_\_GFP\_HIGHMEM đều có vai trò phụ thuộc vào nền tảng (platform-dependent), mặc dù việc sử dụng chúng là hợp lệ cho tất cả các nền tảng.</p>
+<p>Linux kernel nhận biết tối thiểu ba <em>vùng nhớ</em> (<em>memory zones</em>): bộ nhớ hỗ trợ DMA (DMA-capable memory), bộ nhớ thông thường (normal memory), và bộ nhớ cao (high memory). Mặc dù việc cấp phát thường diễn ra trong</p>
+<p>vùng <em>thông thường</em> (<em>normal</em>), việc thiết lập một trong hai bit vừa đề cập đòi hỏi bộ nhớ phải được cấp phát từ một vùng khác. Ý tưởng là mọi nền tảng máy tính phải nhận biết về các dải nhớ đặc biệt (thay vì coi mọi RAM là tương đương) sẽ rơi vào lớp trừu tượng này.</p>
+<p><em>Bộ nhớ hỗ trợ DMA</em> (<em>DMA-capable memory</em>) là bộ nhớ nằm trong một dải địa chỉ ưu tiên, nơi các thiết bị ngoại vi có thể thực hiện truy cập DMA. Trên hầu hết các nền tảng hợp lý, tất cả bộ nhớ đều nằm trong vùng này. Trên kiến trúc x86, vùng DMA được sử dụng cho 16 MB RAM đầu tiên, nơi các thiết bị ISA cũ có thể thực hiện DMA; các thiết bị PCI không có giới hạn này.</p>
+<p><em>Bộ nhớ cao</em> (<em>High memory</em>) là cơ chế được sử dụng để cho phép truy cập vào lượng bộ nhớ (tương đối) lớn trên các nền tảng 32-bit. Bộ nhớ này không thể được truy cập trực tiếp từ kernel nếu không thiết lập trước một ánh xạ đặc biệt (special mapping) và nhìn chung khó làm việc hơn. Tuy nhiên, nếu driver của bạn sử dụng lượng lớn bộ nhớ, nó sẽ hoạt động tốt hơn trên các hệ thống lớn nếu có thể sử dụng bộ nhớ cao. Xem mục &quot;Bộ nhớ cao và thấp&quot; (&quot;High and Low Memory&quot;) trong Chương 1 để có mô tả chi tiết về cách thức hoạt động của bộ nhớ cao và cách sử dụng nó.</p>
+<p>Bất cứ khi nào một trang mới được cấp phát để thỏa mãn yêu cầu cấp phát bộ nhớ, kernel sẽ xây dựng một danh sách các vùng nhớ có thể được sử dụng trong quá trình tìm kiếm. Nếu \_\_GFP\_DMA được chỉ định, chỉ vùng DMA được tìm kiếm: nếu không có bộ nhớ nào khả dụng ở các địa chỉ thấp, việc cấp phát sẽ thất bại. Nếu không có cờ đặc biệt nào hiện diện, cả bộ nhớ thông thường và DMA đều được tìm kiếm; nếu \_\_GFP\_HIGHMEM được thiết lập, cả ba vùng sẽ được sử dụng để tìm kiếm một trang trống. (Tuy nhiên, lưu ý rằng <em>kmalloc</em> không thể cấp phát bộ nhớ cao).</p>
+<p>Tình hình sẽ phức tạp hơn trên các hệ thống truy cập bộ nhớ không đồng nhất (NUMA - Non-Uniform Memory Access). Theo nguyên tắc chung, trình cấp phát cố gắng định vị bộ nhớ cục bộ (local) với bộ xử lý thực hiện việc cấp phát, mặc dù có các cách để thay đổi hành vi đó.</p>
+<p>Cơ chế đằng sau các vùng nhớ được hiện thực hóa trong <em>mm/page\_alloc.c</em>, trong khi việc khởi tạo vùng nhớ nằm trong các tệp cụ thể theo nền tảng, thường nằm trong <em>mm/init.c</em> bên trong cây thư mục <em>arch</em>. Chúng ta sẽ quay lại các chủ đề này trong Chương 15.</p>
+<h3 id="sec-đối-số-kích-thước-the-size-argument-11">Đối số Kích thước (The Size Argument)</h3>
+<p>Kernel quản lý bộ nhớ <em>vật lý</em> (physical memory) của hệ thống, vốn chỉ khả dụng theo các khối có kích thước bằng trang (pagesized chunks). Do đó, <em>kmalloc</em> trông khá khác biệt so với một cài đặt <em>malloc</em> thông thường ở user-space. Một kỹ thuật cấp phát đơn giản, hướng tới vùng nhớ heap (heap-oriented) sẽ nhanh chóng gặp sự cố; nó sẽ rất khó khăn trong việc xử lý các ranh giới trang (page boundaries). Do đó, kernel sử dụng một kỹ thuật cấp phát hướng trang (page-oriented) đặc biệt để tận dụng tối đa RAM của hệ thống.</p>
+<p>Linux xử lý việc cấp phát bộ nhớ bằng cách tạo ra một tập hợp các pool chứa các đối tượng bộ nhớ có kích thước cố định. Các yêu cầu cấp phát (allocation requests) được xử lý bằng cách đi đến một pool chứa các đối tượng đủ lớn và trả lại toàn bộ khối bộ nhớ cho bên yêu cầu. Cơ chế quản lý bộ nhớ khá phức tạp và các chi tiết của nó thông thường không quá thú vị đối với các lập trình viên viết trình điều khiển thiết bị (device driver writers).</p>
+<p>Tuy nhiên, điều duy nhất mà các lập trình viên driver cần ghi nhớ là kernel chỉ có thể cấp phát một số mảng byte có kích thước cố định, được xác định trước. Nếu bạn yêu cầu một lượng bộ nhớ tùy ý, bạn có thể sẽ nhận được nhiều hơn một chút so với yêu cầu, thậm chí lên đến gấp đôi. Ngoài ra, các lập trình viên nên nhớ rằng khoản cấp phát nhỏ nhất mà <em>kmalloc</em> có thể xử lý có kích thước lên tới 32 hoặc 64 byte, tùy thuộc vào kích thước trang được sử dụng bởi kiến trúc của hệ thống.</p>
+<p>Có giới hạn trên cho kích thước của các khối bộ nhớ có thể được cấp phát bởi <em>kmalloc</em>. Giới hạn đó thay đổi tùy thuộc vào kiến trúc và các tùy chọn cấu hình kernel (kernel configuration options). Nếu mã nguồn của bạn cần tính di động (portable) hoàn toàn, nó không thể trông chờ vào việc có thể cấp phát bất kỳ thứ gì lớn hơn 128 KB. Tuy nhiên, nếu bạn cần nhiều hơn vài kilobyte, có những cách tốt hơn <em>kmalloc</em> để lấy bộ nhớ, mà chúng tôi sẽ mô tả sau trong chương này.</p>
+<h2 id="sec-lookaside-cache-lookaside-caches-12">Lookaside Cache (Lookaside Caches)</h2>
+<p>Một trình điều khiển thiết bị (device driver) thường kết thúc bằng việc cấp phát nhiều đối tượng có cùng kích thước, lặp đi lặp lại. Cho rằng kernel đã duy trì sẵn một tập hợp các pool bộ nhớ gồm các đối tượng có cùng kích thước, tại sao không thêm một số pool đặc biệt cho các đối tượng có tần suất sử dụng cao này? Trên thực tế, kernel thực sự cài đặt một cơ sở hạ tầng (facility) để tạo ra loại pool này, thường được gọi là <em>lookaside cache</em>. Các device driver thông thường không biểu hiện loại hành vi sử dụng bộ nhớ đủ để biện minh cho việc dùng lookaside cache, nhưng vẫn có các ngoại lệ; các driver USB và SCSI trong Linux 2.6 có sử dụng các cache này.</p>
+<p>Trình quản lý cache trong Linux kernel đôi khi được gọi là &quot;slab allocator&quot;. Vì lý do đó, các hàm và kiểu dữ liệu của nó được khai báo trong <em>&lt;linux/slab.h&gt;</em>. Slab allocator cài đặt các cache có kiểu là kmem\_cache\_t; chúng được tạo bằng lời gọi hàm <em>kmem\_cache\_create</em>:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-2">kmem_cache_t *kmem_cache_create(<span class="tok-kw">const</span> char *name, <span class="tok-type">size_t</span> size,
+ <span class="tok-type">size_t</span> offset,
+ <span class="tok-kw">unsigned</span> <span class="tok-kw">long</span> flags,
+ <span class="tok-kw">void</span> (*constructor)(<span class="tok-kw">void</span> *, kmem_cache_t *,
+ <span class="tok-kw">unsigned</span> <span class="tok-kw">long</span> flags),
+ <span class="tok-kw">void</span> (*destructor)(<span class="tok-kw">void</span> *, kmem_cache_t *,
+ <span class="tok-kw">unsigned</span> <span class="tok-kw">long</span> flags));</code></pre></div>
+<p>Hàm này tạo ra một đối tượng cache mới có thể chứa bất kỳ số lượng vùng nhớ nào có cùng kích thước, được chỉ định bởi đối số <code class="inline-code">size</code>. Đối số <code class="inline-code">name</code> được liên kết với cache này và hoạt động như thông tin quản lý nội bộ (housekeeping information) hữu ích trong việc theo dõi lỗi; thông thường, nó được đặt thành tên của kiểu cấu trúc được cache. Cache lưu giữ một con trỏ trỏ đến tên thay vì sao chép nó, vì vậy driver nên truyền vào một con trỏ trỏ đến một tên nằm trong bộ nhớ tĩnh (static storage) (thường tên chỉ là một chuỗi ký tự hằng - literal string). Tên không được chứa khoảng trắng.</p>
+<p>Đối số <code class="inline-code">offset</code> là phần bù (offset) của đối tượng đầu tiên trong trang; nó có thể được sử dụng để đảm bảo sự căn chỉnh (alignment) cụ thể cho các đối tượng được cấp phát, nhưng rất có thể bạn sẽ dùng 0 để yêu cầu giá trị mặc định. <code class="inline-code">flags</code> kiểm soát cách thức cấp phát được thực hiện và là một mặt nạ bit (bit mask) của các cờ sau:</p>
+<h4 id="sec-slab_no_reap-13">SLAB\_NO\_REAP</h4>
+<p>Thiết lập cờ này bảo vệ cache khỏi bị thu hẹp khi hệ thống đang tìm kiếm bộ nhớ. Thiết lập cờ này thông thường là một ý tồi; việc tránh hạn chế quyền tự do hành động của trình cấp phát bộ nhớ (memory allocator) một cách không cần thiết là rất quan trọng.</p>
+<h4 id="sec-slab_hwcache_align-14">SLAB\_HWCACHE\_ALIGN</h4>
+<p>Cờ này yêu cầu mỗi đối tượng dữ liệu phải được căn chỉnh theo một dòng cache (cache line); việc căn chỉnh thực tế phụ thuộc vào bố cục cache của nền tảng phần cứng chủ (host platform). Tùy chọn này có thể là một lựa chọn tốt nếu cache của bạn chứa các mục được truy cập thường xuyên trên các máy SMP. Tuy nhiên, phần đệm (padding) cần thiết để đạt được sự căn chỉnh dòng cache cuối cùng có thể làm lãng phí một lượng đáng kể bộ nhớ.</p>
+<h4 id="sec-slab_cache_dma-15">SLAB\_CACHE\_DMA</h4>
+<p>Cờ này yêu cầu mỗi đối tượng dữ liệu phải được cấp phát trong vùng nhớ DMA (DMA memory zone).</p>
+<p>Ngoài ra còn có một tập hợp các cờ có thể được sử dụng trong quá trình gỡ lỗi (debugging) việc cấp phát cache; hãy xem <em>mm/slab.c</em> để biết chi tiết. Tuy nhiên, thông thường các cờ này được thiết lập toàn cục thông qua một tùy chọn cấu hình kernel trên các hệ thống dùng để phát triển.</p>
+<p>Các đối số <code class="inline-code">constructor</code> và <code class="inline-code">destructor</code> của hàm là các hàm tùy chọn (nhưng không thể có destructor nếu không có constructor); hàm trước có thể được sử dụng để khởi tạo các đối tượng mới được cấp phát, và hàm sau có thể được sử dụng để &quot;dọn dẹp&quot; (clean up) các đối tượng trước khi bộ nhớ của chúng được giải phóng trở lại cho toàn bộ hệ thống.</p>
+<p>Các hàm khởi tạo (constructor) và hủy (destructor) có thể hữu ích, nhưng có một vài ràng buộc mà bạn nên ghi nhớ. Một constructor được gọi khi bộ nhớ cho một tập hợp các đối tượng được cấp phát (allocate); bởi vì vùng nhớ đó có thể chứa nhiều đối tượng, constructor có thể được gọi nhiều lần. Bạn không thể giả định rằng constructor sẽ được gọi như một hiệu ứng tức thời của việc cấp phát một đối tượng. Tương tự, destructor có thể được gọi vào một thời điểm nào đó trong tương lai không xác định, chứ không phải ngay sau khi một đối tượng được giải phóng (free). Các constructor và destructor có thể được phép hoặc không được phép đưa tiến trình vào trạng thái ngủ (sleep), tùy thuộc vào việc chúng có được truyền cờ <code class="inline-code">SLAB_CTOR_ATOMIC</code> hay không (trong đó CTOR là viết tắt của <em>constructor</em>).</p>
+<p>Để thuận tiện, một lập trình viên có thể sử dụng cùng một hàm cho cả constructor và destructor; bộ phân bổ slab (slab allocator) luôn truyền cờ <code class="inline-code">SLAB_CTOR_CONSTRUCTOR</code> khi hàm được gọi là constructor.</p>
+<p>Một khi bộ nhớ đệm (cache) các đối tượng đã được tạo, bạn có thể cấp phát các đối tượng từ đó bằng cách gọi <code class="inline-code">kmem_cache_alloc</code>:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-3"><span class="tok-kw">void</span> *kmem_cache_alloc(kmem_cache_t *cache, <span class="tok-kw">int</span> flags);</code></pre></div>
+<p>Ở đây, đối số <code class="inline-code">cache</code> là bộ nhớ đệm mà bạn đã tạo trước đó; các <code class="inline-code">flags</code> giống như các cờ bạn sẽ truyền cho <code class="inline-code">kmalloc</code> và sẽ được tham khảo nếu <code class="inline-code">kmem_cache_alloc</code> cần phải tự đi ra ngoài và cấp phát thêm bộ nhớ.</p>
+<p>Để giải phóng một đối tượng, hãy sử dụng <code class="inline-code">kmem_cache_free</code>:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-4', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-4"> <span class="tok-kw">void</span> kmem_cache_free(kmem_cache_t *cache, <span class="tok-kw">const</span> <span class="tok-kw">void</span> *obj);</code></pre></div>
+<p>Khi mã nguồn trình điều khiển (driver code) đã hoàn tất việc sử dụng cache, thường là khi module được gỡ bỏ (unload), nó nên giải phóng cache của mình như sau:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-5', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-5"> <span class="tok-kw">int</span> kmem_cache_destroy(kmem_cache_t *cache);</code></pre></div>
+<p>Thao tác hủy (destroy) chỉ thành công nếu tất cả các đối tượng được cấp phát từ cache đã được trả lại cho nó. Do đó, một module nên kiểm tra trạng thái trả về từ <code class="inline-code">kmem_cache_destroy</code>; một thất bại cho thấy một số loại rò rỉ bộ nhớ (memory leak) bên trong module (vì một số đối tượng đã bị bỏ sót).</p>
+<p>Một lợi ích phụ của việc sử dụng các lookaside cache là kernel duy trì các số liệu thống kê (statistics) về việc sử dụng cache. Các số liệu thống kê này có thể lấy từ <code class="inline-code">/proc/slabinfo</code>.</p>
+<h3 id="sec-một-scull-dựa-trên-các-slab-cache-scullc-16">Một scull dựa trên các Slab Cache: scullc</h3>
+<p>Đã đến lúc cho một ví dụ. <em>scullc</em> là một phiên bản rút gọn của module <em>scull</em> chỉ thực hiện thiết bị tối giản — vùng nhớ bền vững (persistent memory region). Không giống như <em>scull</em> — sử dụng <code class="inline-code">kmalloc</code>, <em>scullc</em> sử dụng memory cache. Kích thước của lượng tử (quantum) có thể được sửa đổi tại thời điểm biên dịch (compile time) và tại thời điểm nạp (load time), nhưng không phải tại thời điểm chạy (runtime) — điều đó sẽ đòi hỏi phải tạo một memory cache mới, và chúng ta không muốn giải quyết những chi tiết thừa thãi này.</p>
+<p><em>scullc</em> là một ví dụ hoàn chỉnh có thể được sử dụng để dùng thử bộ phân bổ slab (slab allocator). Nó khác biệt với <em>scull</em> chỉ ở một vài dòng mã nguồn. Đầu tiên, chúng ta phải khai báo slab cache của riêng mình:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-6', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-6"><span class="tok-comment">/* khai báo một con trỏ cache: sử dụng nó cho tất cả các thiết bị */</span>
+kmem_cache_t *scullc_cache;</code></pre></div>
+<p>Việc tạo slab cache được xử lý (tại thời điểm nạp module) theo cách này:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-7', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-7"><span class="tok-comment">/* scullc_init: tạo một cache cho các lượng tử của chúng ta */</span>
+scullc_cache = kmem_cache_create("scullc", scullc_quantum,
+ <span class="tok-num">0</span>, SLAB_HWCACHE_ALIGN, NULL, NULL); <span class="tok-comment">/* không có ctor/dtor */</span>
+<span class="tok-kw">if</span> (!scullc_cache) {
+ scullc_cleanup( );
+ <span class="tok-kw">return</span> -ENOMEM;
+}</code></pre></div>
+<p>Đây là cách nó cấp phát các lượng tử bộ nhớ:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-8', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-8"><span class="tok-comment">/* Cấp phát một lượng tử bằng cách sử dụng memory cache */</span>
+<span class="tok-kw">if</span> (!dptr-&gt;data[s_pos]) {
+ dptr-&gt;data[s_pos] = kmem_cache_alloc(scullc_cache, GFP_KERNEL);
+ <span class="tok-kw">if</span> (!dptr-&gt;data[s_pos])
+ <span class="tok-kw">goto</span> nomem;
+ memset(dptr-&gt;data[s_pos], <span class="tok-num">0</span>, scullc_quantum);
+}</code></pre></div>
+<p>Và các dòng này giải phóng bộ nhớ:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-9', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-9"><span class="tok-kw">for</span> (i = <span class="tok-num">0</span>; i &lt; qset; i++)
+<span class="tok-kw">if</span> (dptr-&gt;data[i])
+ kmem_cache_free(scullc_cache, dptr-&gt;data[i]);</code></pre></div>
+<p>Cuối cùng, tại thời điểm gỡ bỏ module, chúng ta phải trả lại cache cho hệ thống:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-10', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-10"><span class="tok-comment">/* scullc_cleanup: giải phóng cache các lượng tử của chúng ta */</span>
+<span class="tok-kw">if</span> (scullc_cache)
+ kmem_cache_destroy(scullc_cache);</code></pre></div>
+<p>Sự khác biệt chính khi chuyển từ <em>scull</em> sang <em>scullc</em> là cải thiện nhẹ về tốc độ và sử dụng bộ nhớ tốt hơn. Vì các lượng tử được cấp phát từ một vùng (pool) chứa các phân đoạn bộ nhớ có kích thước chính xác, vị trí của chúng trong bộ nhớ dày đặc nhất có thể, trái ngược với các lượng tử của <em>scull</em>, vốn mang lại sự phân mảnh bộ nhớ không thể đoán trước (unpredictable memory fragmentation).</p>
+<h3 id="sec-memory-pools-vùng-nhớ-đệm-17">Memory Pools (Vùng nhớ đệm)</h3>
+<p>Có những nơi trong nhân hệ điều hành (kernel) mà các thao tác cấp phát bộ nhớ (memory allocation) không được phép thất bại. Để đảm bảo việc cấp phát trong các tình huống đó, các nhà phát triển kernel đã tạo ra một sự trừu tượng hóa (abstraction) được gọi là <em>memory pool</em> (hoặc &quot;mempool&quot;). Memory pool thực chất chỉ là một dạng của lookaside cache luôn cố gắng duy trì sẵn một danh sách bộ nhớ trống để sử dụng trong các trường hợp khẩn cấp (emergency).</p>
+<p>Một memory pool có kiểu <code class="inline-code">mempool_t</code> (được định nghĩa trong <em>&lt;linux/mempool.h&gt;</em>); bạn có thể tạo một pool bằng hàm <em>mempool_create</em>:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-11', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-11">mempool_t *mempool_create(int min_nr,
+ mempool_alloc_t *alloc_fn,
+ mempool_free_t *free_fn,
+ void *pool_data);</code></pre></div>
+<p>Tham số <code class="inline-code">min_nr</code> là số lượng đối tượng (object) được cấp phát tối thiểu mà pool phải luôn duy trì sẵn. Việc cấp phát và giải phóng thực tế các đối tượng được xử lý bởi <code class="inline-code">alloc_fn</code> và <code class="inline-code">free_fn</code>, có các nguyên mẫu (prototype) sau:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-12', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-12">typedef void *(mempool_alloc_t)(int gfp_mask, void *pool_data);
+typedef void (mempool_free_t)(void *element, void *pool_data);</code></pre></div>
+<p>Tham số cuối cùng của <em>mempool_create</em> (<code class="inline-code">pool_data</code>) được truyền vào <code class="inline-code">alloc_fn</code> và <code class="inline-code">free_fn</code>.</p>
+<p>Nếu cần thiết, bạn có thể viết các hàm chuyên dụng để xử lý việc cấp phát bộ nhớ cho mempool. Tuy nhiên, thông thường bạn chỉ muốn để slab allocator của kernel xử lý tác vụ đó giúp bạn. Có hai hàm (<em>mempool_alloc_slab</em> và <em>mempool_free_slab</em>) thực hiện việc khớp trở kháng (impedance matching) giữa các nguyên mẫu cấp phát của memory pool với <em>kmem_cache_alloc</em> và <em>kmem_cache_free</em>. Do đó, mã nguồn thiết lập memory thường trông giống như sau:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-13', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-13">cache = kmem_cache_create(. . .);
+pool = mempool_create(MY_POOL_MINIMUM,
+ mempool_alloc_slab, mempool_free_slab,
+ cache);</code></pre></div>
+<p>Sau khi pool được tạo, các đối tượng có thể được cấp phát và giải phóng bằng:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-14', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-14">void *mempool_alloc(mempool_t *pool, int gfp_mask);
+void mempool_free(void *element, mempool_t *pool);</code></pre></div>
+<p>Khi mempool được tạo, hàm cấp phát sẽ được gọi đủ số lần để tạo ra một pool gồm các đối tượng được cấp phát trước (preallocated object). Sau đó, các lời gọi đến <em>mempool_alloc</em> sẽ cố gắng lấy thêm các đối tượng từ hàm cấp phát; nếu việc cấp phát đó thất bại, một trong các đối tượng được cấp phát trước (nếu còn sót lại) sẽ được trả về. Khi một đối tượng được giải phóng bằng <em>mempool_free</em>, nó sẽ được giữ lại trong pool nếu số lượng đối tượng được cấp phát trước hiện đang thấp hơn mức tối thiểu; ngược lại, nó sẽ được trả về hệ thống.</p>
+<p>Một mempool có thể được thay đổi kích thước bằng hàm:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-15', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-15">int mempool_resize(mempool_t *pool, int new_min_nr, int gfp_mask);</code></pre></div>
+<p>Lời gọi này, nếu thành công, sẽ thay đổi kích thước pool có ít nhất là <code class="inline-code">new_min_nr</code> đối tượng.</p>
+<p>Nếu bạn không còn cần đến memory pool nữa, hãy trả nó về hệ thống bằng:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-16', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-16">void mempool_destroy(mempool_t *pool);</code></pre></div>
+<p>Bạn phải trả lại tất cả các đối tượng đã cấp phát trước khi hủy mempool, nếu không sẽ dẫn đến lỗi kernel oops.</p>
+<p>Nếu bạn đang cân nhắc sử dụng mempool trong trình điều khiển (driver) của mình, hãy ghi nhớ một điều: mempool cấp phát một khối bộ nhớ nằm trong một danh sách, ở trạng thái nhàn rỗi (idle) và không khả dụng cho bất kỳ mục đích thực tế nào khác. Rất dễ tiêu tốn một lượng lớn bộ nhớ với mempool. Trong hầu hết mọi trường hợp, giải pháp thay thế được ưu tiên là không dùng mempool và thay vào đó hãy xử lý khả năng cấp phát thất bại. Nếu trình điều khiển của bạn có bất kỳ cách nào để phản ứng với việc cấp phát thất bại mà không làm tổn hại đến tính toàn vẹn của hệ thống, hãy làm theo cách đó. Việc sử dụng mempool trong mã nguồn driver nên rất hạn chế.</p>
+<h2 id="sec-get_free_page-và-các-hàm-liên-quan-18">get\_free\_page và các hàm liên quan</h2>
+<p>Nếu một module cần cấp phát các khối bộ nhớ lớn, thường thì tốt hơn hết là sử dụng kỹ thuật hướng trang (page-oriented). Việc yêu cầu các trang bộ nhớ nguyên vẹn cũng mang lại những ưu điểm khác, được giới thiệu trong Chương 15.</p>
+<p>Để cấp phát các trang, các hàm sau có sẵn:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-17', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-17">get_zeroed_page(unsigned int flags);</code></pre></div>
+<p>Trả về một con trỏ trỏ đến trang mới và làm sạch trang đó bằng các giá trị bằng 0 (zero-fill).</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-18', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-18">__get_free_page(unsigned int flags);</code></pre></div>
+<p>Tương tự như <em>get_zeroed_page</em>, nhưng không xóa sạch (clear) trang.</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-19', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-19">__get_free_pages(unsigned int flags, unsigned int order);</code></pre></div>
+<p>Cấp phát và trả về một con trỏ trỏ đến byte đầu tiên của một vùng nhớ có khả năng dài bằng nhiều trang (liên tục về mặt vật lý - physically contiguous) nhưng không làm sạch vùng nhớ đó.</p>
+<p>Tham số <code class="inline-code">flags</code> hoạt động theo cách tương tự như với <em>kmalloc</em>; thường thì <code class="inline-code">GFP_KERNEL</code> hoặc <code class="inline-code">GFP_ATOMIC</code> được sử dụng, có thể được bổ sung thêm cờ <code class="inline-code">__GFP_DMA</code> (đối với bộ nhớ có thể được sử dụng cho các thao tác truy cập bộ nhớ trực tiếp - direct-memory-access của ISA) hoặc <code class="inline-code">__GFP_HIGHMEM</code> khi có thể sử dụng bộ nhớ cao (high memory).\<em> <code class="inline-code">order</code> là logarit cơ số 2 của số lượng trang bạn đang yêu cầu hoặc giải phóng (tức là $\log_2 N$). Ví dụ, <code class="inline-code">order</code> bằng 0 nếu bạn muốn một trang và bằng 3 nếu bạn yêu cầu tám trang. Nếu <code class="inline-code">order</code> quá lớn (không có vùng liên tục nào có kích thước đó khả dụng), việc cấp phát trang sẽ thất bại. Hàm </em>get_order*, nhận một tham số số nguyên, có thể được sử dụng để trích xuất <code class="inline-code">order</code> từ một kích thước (phải là lũy thừa của 2) cho nền tảng phần cứng đang chạy. Giá trị tối đa cho phép của <code class="inline-code">order</code> là 10 hoặc 11 (tương ứng với 1024 hoặc 2048 trang), tùy thuộc vào kiến trúc (architecture). Tuy nhiên, khả năng thành công của việc cấp phát <code class="inline-code">order-10</code> trên bất kỳ hệ thống nào khác ngoài một hệ thống vừa mới khởi động (freshly booted) với rất nhiều bộ nhớ trống là rất thấp.</p>
+<p>Nếu bạn tò mò, <em>/proc/buddyinfo</em> cho biết có bao nhiêu khối (block) thuộc mỗi bậc (order) có sẵn cho từng vùng bộ nhớ (memory zone) trên hệ thống.</p>
+<p>Khi một chương trình đã dùng xong các trang (page), nó có thể giải phóng chúng bằng một trong các hàm sau. Hàm đầu tiên là một macro dựa trên nền tảng của hàm thứ hai:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-20', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-20"><span class="tok-kw">void</span> free_page(<span class="tok-kw">unsigned</span> <span class="tok-kw">long</span> addr);
+<span class="tok-kw">void</span> free_pages(<span class="tok-kw">unsigned</span> <span class="tok-kw">long</span> addr, <span class="tok-kw">unsigned</span> <span class="tok-kw">long</span> order);</code></pre></div>
+<p>Nếu bạn cố gắng giải phóng một số lượng trang khác với số lượng đã cấp phát, bản đồ bộ nhớ (memory map) sẽ bị hỏng, và hệ thống sẽ gặp sự cố vào một thời điểm sau đó.</p>
+<p>Cần nhấn mạnh rằng <code class="inline-code">__get_free_pages</code> và các hàm khác có thể được gọi tại bất kỳ thời điểm nào, tuân theo các quy tắc tương tự như chúng ta đã thấy đối với <code class="inline-code">kmalloc</code>. Các hàm này có thể không cấp phát được bộ nhớ trong một số hoàn cảnh nhất định, đặc biệt là khi sử dụng <code class="inline-code">GFP_ATOMIC</code>. Do đó, chương trình gọi các hàm cấp phát này phải chuẩn bị sẵn sàng để xử lý lỗi cấp phát.</p>
+<p>Mặc dù <code class="inline-code">kmalloc(GFP_KERNEL)</code> đôi khi thất bại khi không có sẵn bộ nhớ, kernel vẫn cố gắng hết sức để đáp ứng các yêu cầu cấp phát. Do đó, rất dễ làm suy giảm khả năng phản hồi của hệ thống nếu cấp phát quá nhiều bộ nhớ. Ví dụ, bạn có thể làm sập máy tính bằng cách đẩy quá nhiều dữ liệu vào một thiết bị <em>scull</em>; hệ thống bắt đầu chạy ì ạch trong khi cố gắng hoán đổi (swap out) càng nhiều càng tốt để đáp ứng yêu cầu <code class="inline-code">kmalloc</code>. Vì mọi tài nguyên đều đang bị hút cạn bởi thiết bị phình to đó, máy tính nhanh chóng trở nên không thể sử dụng được; tại thời điểm đó, bạn thậm chí không thể khởi động một tiến trình (process) mới để cố gắng giải quyết vấn đề. Chúng ta không giải quyết vấn đề này trong <em>scull</em>, vì nó chỉ là một mô-đun mẫu chứ không phải là một công cụ thực tế để đưa vào hệ thống đa người dùng (multiuser system). Tuy nhiên, với tư cách là một lập trình viên, bạn vẫn phải cẩn thận, bởi vì một mô-đun là mã đặc quyền (privileged code) và có thể mở ra các lỗ hổng bảo mật mới trong hệ thống (khả năng cao nhất là lỗ hổng từ chối dịch vụ - denial-of-service giống như trường hợp vừa nêu).</p>
+<p>Mặc dù <code class="inline-code">alloc_pages</code> (sẽ được mô tả ngay sau đây) thực sự nên được sử dụng để cấp phát các trang bộ nhớ vùng cao (high-memory pages), vì những lý do mà chúng ta chưa thể thảo luận kỹ cho đến Chương 15.</p>
+<h3 id="sec-một-scull-sử-dụng-toàn-bộ-trang-scullp-19">Một scull sử dụng toàn bộ trang: scullp</h3>
+<p>Để kiểm tra việc cấp phát trang một cách thực tế, chúng tôi đã phát hành mô-đun <em>scullp</em> cùng với mã nguồn mẫu khác. Đây là một phiên bản <em>scull</em> thu gọn, giống như <em>scullc</em> đã giới thiệu trước đó.</p>
+<p>Các lượng tử bộ nhớ (memory quanta) được cấp phát bởi <em>scullp</em> là các trang toàn vẹn hoặc tập hợp trang: biến <code class="inline-code">scullp_order</code> mặc định là 0 nhưng có thể thay đổi tại thời điểm biên dịch (compile time) hoặc thời điểm nạp (load time).</p>
+<p>Các dòng sau đây cho thấy cách nó cấp phát bộ nhớ:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-21', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-21"><span class="tok-comment">/* Đây là việc cấp phát một lượng tử đơn lẻ */</span>
+<span class="tok-kw">if</span> (!dptr-&gt;data[s_pos]) {
+ dptr-&gt;data[s_pos] =
+ (<span class="tok-kw">void</span> *)__get_free_pages(GFP_KERNEL, dptr-&gt;order);
+ <span class="tok-kw">if</span> (!dptr-&gt;data[s_pos])
+ <span class="tok-kw">goto</span> nomem;
+ memset(dptr-&gt;data[s_pos], <span class="tok-num">0</span>, PAGE_SIZE &lt;&lt; dptr-&gt;order);
+}</code></pre></div>
+<p>Mã nguồn để thu hồi bộ nhớ trong <em>scullp</em> trông như thế này:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-22', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-22"><span class="tok-comment">/* Đoạn mã này giải phóng toàn bộ một tập hợp lượng tử */</span>
+<span class="tok-kw">for</span> (i = <span class="tok-num">0</span>; i &lt; qset; i++)
+ <span class="tok-kw">if</span> (dptr-&gt;data[i])
+ free_pages((<span class="tok-kw">unsigned</span> <span class="tok-kw">long</span>)(dptr-&gt;data[i]),
+ dptr-&gt;order);</code></pre></div>
+<p>Ở tầng người dùng (user level), sự khác biệt cảm nhận được chủ yếu là sự cải thiện về tốc độ và việc sử dụng bộ nhớ tốt hơn, bởi vì không có hiện tượng phân mảnh nội bộ (internal fragmentation) của bộ nhớ. Chúng tôi đã chạy một số thử nghiệm sao chép 4 MB từ <em>scull0</em> sang <em>scull1</em> và sau đó từ <em>scullp0</em> sang <em>scullp1</em>; kết quả cho thấy một sự cải thiện nhỏ trong việc sử dụng bộ xử lý ở không gian kernel (kernel-space processor usage).</p>
+<p>Sự cải thiện hiệu năng không quá kịch tính, bởi vì <code class="inline-code">kmalloc</code> được thiết kế để hoạt động nhanh. Lợi ích chính của việc cấp phát ở cấp độ trang không thực sự là tốc độ, mà là việc sử dụng bộ nhớ hiệu quả hơn. Việc cấp phát theo trang không làm lãng phí bộ nhớ, trong khi việc sử dụng <code class="inline-code">kmalloc</code> làm lãng phí một lượng bộ nhớ không thể đoán trước do độ mịn của kích thước cấp phát (allocation granularity).</p>
+<p>Nhưng ưu điểm lớn nhất của các hàm <code class="inline-code">__get_free_page</code> là các trang nhận được hoàn toàn thuộc về bạn, và về lý thuyết, bạn có thể tập hợp các trang thành một vùng tuyến tính (linear area) bằng cách tinh chỉnh phù hợp các bảng trang (page tables). Ví dụ, bạn có thể cho phép một tiến trình người dùng thực hiện <code class="inline-code">mmap</code> các vùng bộ nhớ lấy được dưới dạng các trang đơn lẻ không liên quan đến nhau. Chúng ta sẽ thảo luận về loại thao tác này trong Chương 15, nơi chúng tôi trình bày cách <em>scullp</em> cung cấp tính năng ánh xạ bộ nhớ (memory mapping), thứ mà <em>scull</em> không thể cung cấp.</p>
+<h3 id="sec-giao-diện-alloc_pages-20">Giao diện alloc\_pages</h3>
+<p>Để tính toàn vẹn, chúng tôi giới thiệu một giao diện cấp phát bộ nhớ khác, mặc dù chúng ta chưa sẵn sàng sử dụng nó cho đến sau Chương 15. Hiện tại, chỉ cần hiểu rằng <code class="inline-code">struct page</code> là một cấu trúc nhân (kernel structure) nội bộ mô tả một trang (page) bộ nhớ. Như chúng ta sẽ thấy, có rất nhiều nơi trong kernel cần làm việc với các cấu trúc trang; chúng đặc biệt hữu ích trong bất kỳ tình huống nào bạn có thể phải xử lý bộ nhớ cao (high memory), vốn không có một địa chỉ cố định trong không gian nhân (kernel space).</p>
+<p>Cốt lõi <em>thực sự</em> của trình cấp phát trang (page allocator) Linux là một hàm có tên là <em>alloc\_pages\_node</em>:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-23', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-23"><span class="tok-kw">struct</span> page *alloc_pages_node(<span class="tok-kw">int</span> nid, <span class="tok-kw">unsigned</span> <span class="tok-kw">int</span> flags,
+ <span class="tok-kw">unsigned</span> <span class="tok-kw">int</span> order);</code></pre></div>
+<p>Hàm này cũng có hai biến thể (vốn chỉ là các macro); đây là các phiên bản mà bạn rất có thể sẽ sử dụng:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-24', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-24"><span class="tok-kw">struct</span> page *alloc_pages(<span class="tok-kw">unsigned</span> <span class="tok-kw">int</span> flags, <span class="tok-kw">unsigned</span> <span class="tok-kw">int</span> order);
+<span class="tok-kw">struct</span> page *alloc_page(<span class="tok-kw">unsigned</span> <span class="tok-kw">int</span> flags);</code></pre></div>
+<p>Hàm cốt lõi, <em>alloc\_pages\_node</em>, nhận ba đối số. <code class="inline-code">nid</code> là ID của NUMA node\* có bộ nhớ cần cấp phát, <code class="inline-code">flags</code> là các cờ cấp phát <code class="inline-code">GFP_</code> thông thường và <code class="inline-code">order</code> là kích thước của vùng cấp phát. Giá trị trả về là một con trỏ trỏ đến cấu trúc trang đầu tiên (có thể có nhiều trang) mô tả bộ nhớ được cấp phát, hoặc như thường lệ, trả về <code class="inline-code">NULL</code> nếu thất bại.</p>
+<p><em>alloc\_pages</em> đơn giản hóa tình huống bằng cách cấp phát bộ nhớ trên NUMA node hiện tại (nó gọi <em>alloc\_pages\_node</em> với giá trị trả về từ <em>numa\_node\_id</em> làm tham số <code class="inline-code">nid</code>). Và tất nhiên, <em>alloc\_page</em> bỏ qua tham số <code class="inline-code">order</code> và cấp phát một trang duy nhất.</p>
+<p>Để giải phóng các trang được cấp phát theo cách này, bạn nên sử dụng một trong các hàm sau:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-25', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-25"><span class="tok-kw">void</span> __free_page(<span class="tok-kw">struct</span> page *page);
+<span class="tok-kw">void</span> __free_pages(<span class="tok-kw">struct</span> page *page, <span class="tok-kw">unsigned</span> <span class="tok-kw">int</span> order);
+<span class="tok-kw">void</span> free_hot_page(<span class="tok-kw">struct</span> page *page);
+<span class="tok-kw">void</span> free_cold_page(<span class="tok-kw">struct</span> page *page);</code></pre></div>
+<p>Nếu bạn có kiến thức cụ thể về việc liệu nội dung của một trang đơn có khả năng nằm trong bộ nhớ đệm của bộ vi xử lý (processor cache) hay không, bạn nên thông báo điều đó cho kernel bằng <em>free\_hot\_page</em> (đối với các trang nằm trong cache) hoặc <em>free\_cold\_page</em>. Thông tin này giúp trình cấp phát bộ nhớ tối ưu hóa việc sử dụng bộ nhớ trên toàn hệ thống.</p>
+<h2 id="sec-vmalloc-và-các-hàm-liên-quan-21">vmalloc và các hàm liên quan</h2>
+<p>Hàm cấp phát bộ nhớ tiếp theo mà chúng tôi giới thiệu cho bạn là <em>vmalloc</em>, hàm này cấp phát một vùng nhớ liên tục trong không gian địa chỉ <em>ảo</em> (<em>virtual</em> address space). Mặc dù các trang không liên tiếp nhau trong bộ nhớ vật lý (mỗi trang được lấy bằng một lời gọi riêng biệt tới <em>alloc\_page</em>), nhưng kernel nhìn nhận chúng như một dải địa chỉ liên tục. <em>vmalloc</em> trả về 0 (địa chỉ <code class="inline-code">NULL</code>) nếu xảy ra lỗi, mặt khác, nó trả về một con trỏ trỏ đến vùng nhớ tuyến tính có kích thước ít nhất là <code class="inline-code">size</code>.</p>
+<p>Máy tính NUMA (truy cập bộ nhớ không đồng nhất - nonuniform memory access) là các hệ thống đa vi xử lý (multiprocessor systems) nơi bộ nhớ là &quot;cục bộ&quot; (local) đối với các nhóm bộ xử lý cụ thể (&quot;node&quot;). Việc truy cập bộ nhớ cục bộ nhanh hơn so với việc truy cập bộ nhớ không phải cục bộ. Trên các hệ thống như vậy, việc cấp phát bộ nhớ trên đúng node là rất quan trọng. Tuy nhiên, các tác giả viết trình điều khiển (driver) thường không phải lo lắng về các vấn đề NUMA.</p>
+<p>Chúng tôi mô tả <em>vmalloc</em> ở đây vì nó là một trong những cơ chế cấp phát bộ nhớ cơ bản của Linux. Tuy nhiên, chúng ta cần lưu ý rằng việc sử dụng <em>vmalloc</em> không được khuyến khích trong hầu hết các tình huống. Bộ nhớ lấy từ <em>vmalloc</em> kém hiệu quả hơn một chút khi làm việc, và trên một số kiến trúc, lượng không gian địa chỉ dành riêng cho <em>vmalloc</em> là tương đối nhỏ. Mã nguồn sử dụng <em>vmalloc</em> có thể sẽ nhận được sự đón nhận lạnh nhạt nếu được gửi để đưa vào kernel. Nếu có thể, bạn nên làm việc trực tiếp với từng trang riêng lẻ thay vì cố gắng giải quyết mọi thứ bằng <em>vmalloc</em>.</p>
+<p>Đã nói như vậy, chúng ta hãy xem <em>vmalloc</em> hoạt động như thế nào. Các nguyên mẫu (prototype) của hàm này và các hàm họ hàng của nó (<em>ioremap</em>, vốn không hoàn toàn là một hàm cấp phát, được thảo luận sau trong phần này) như sau:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-26', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-26"><span class="tok-preproc">## include &lt;linux/vmalloc.h&gt;</span>
+<span class="tok-kw">void</span> *vmalloc(<span class="tok-kw">unsigned</span> <span class="tok-kw">long</span> size);
+<span class="tok-kw">void</span> vfree(<span class="tok-kw">void</span> *addr);
+<span class="tok-kw">void</span> *ioremap(<span class="tok-kw">unsigned</span> <span class="tok-kw">long</span> offset, <span class="tok-kw">unsigned</span> <span class="tok-kw">long</span> size);
+<span class="tok-kw">void</span> iounmap(<span class="tok-kw">void</span> *addr);</code></pre></div>
+<p>Cần nhấn mạnh rằng các địa chỉ bộ nhớ do <em>kmalloc</em> và <em>\_\_get\_free\_pages</em> trả về cũng là các địa chỉ ảo. Giá trị thực tế của chúng vẫn được xử lý bởi MMU (đơn vị quản lý bộ nhớ - memory management unit, thường là một phần của CPU) trước khi được sử dụng để truy cập bộ nhớ vật lý.\<em> </em>vmalloc* không khác biệt ở cách nó sử dụng phần cứng, mà khác ở cách kernel thực hiện tác vụ cấp phát.</p>
+<p>Dải địa chỉ (ảo) được sử dụng bởi <em>kmalloc</em> và <em>\_\_get\_free\_pages</em> có đặc điểm ánh xạ một-một (one-to-one mapping) tới bộ nhớ vật lý, có thể bị dịch chuyển một giá trị <code class="inline-code">PAGE_OFFSET</code> không đổi; các hàm không cần phải sửa đổi bảng trang (page tables) cho dải địa chỉ đó. Ngược lại, dải địa chỉ được sử dụng bởi <em>vmalloc</em> và <em>ioremap</em> hoàn toàn là nhân tạo (synthetic), và mỗi lần cấp phát sẽ xây dựng vùng nhớ (ảo) bằng cách thiết lập các bảng trang một cách thích hợp.</p>
+<p>Sự khác biệt này có thể nhận thấy bằng cách so sánh các con trỏ do các hàm cấp phát trả về. Trên một số nền tảng (ví dụ: x86), các địa chỉ do <em>vmalloc</em> trả về nằm ngay sau các địa chỉ mà <em>kmalloc</em> sử dụng. Trên các nền tảng khác (ví dụ: MIPS, IA-64 và x86\_64), chúng thuộc về một dải địa chỉ hoàn toàn khác. Các địa chỉ có sẵn cho <em>vmalloc</em> nằm trong khoảng từ <code class="inline-code">VMALLOC_START</code> đến <code class="inline-code">VMALLOC_END</code>. Cả hai ký hiệu này đều được định nghĩa trong <em>&lt;asm/pgtable.h&gt;</em>.</p>
+<p>Các địa chỉ được cấp phát bởi <em>vmalloc</em> không thể được sử dụng bên ngoài vi xử lý (microprocessor), bởi vì chúng chỉ có ý nghĩa khi đi qua MMU (Memory Management Unit) của bộ xử lý. Khi một trình điều khiển (driver) cần một địa chỉ vật lý (physical address) thực sự (chẳng hạn như địa chỉ DMA, được sử dụng bởi phần cứng ngoại vi để điều khiển bus của hệ thống), bạn không thể sử dụng <em>vmalloc</em> một cách đơn giản. Thời điểm thích hợp để gọi <em>vmalloc</em> là khi</p>
+<p>Thực tế, một số kiến trúc định nghĩa các dải địa chỉ &quot;ảo&quot; (virtual address) được dành riêng để trỏ tới bộ nhớ vật lý. Khi điều này xảy ra, Linux kernel tận dụng tính năng đó, và cả địa chỉ của kernel lẫn <em>\_\_get\_free\_pages</em> đều nằm trong một trong những dải bộ nhớ đó. Sự khác biệt này là trong suốt đối với các device driver và mã nguồn khác không tham gia trực tiếp vào hệ thống con quản lý bộ nhớ (memory-management kernel subsystem) của kernel.</p>
+<p>bạn đang cấp phát bộ nhớ cho một vùng đệm tuần tự lớn (large sequential buffer) chỉ tồn tại ở phần mềm. Điều quan trọng cần lưu ý là <em>vmalloc</em> có overhead lớn hơn <em>\_\_get\_free\_pages</em>, bởi vì nó phải vừa thu hồi bộ nhớ vừa xây dựng các bảng trang (page table). Do đó, việc gọi <em>vmalloc</em> chỉ để cấp phát một trang (page) duy nhất là không hợp lý.</p>
+<p>Một ví dụ về hàm trong kernel sử dụng <em>vmalloc</em> là system call (lời gọi hệ thống) <em>create\_module</em>, hàm này sử dụng <em>vmalloc</em> để lấy không gian cho module đang được tạo. Mã nguồn và dữ liệu của module sau đó được sao chép vào không gian đã cấp phát bằng cách sử dụng <em>copy\_from\_user</em>. Bằng cách này, module có vẻ như được tải vào bộ nhớ liên tục (contiguous memory). Bạn có thể xác minh, bằng cách xem trong <em>/proc/kallsyms</em>, rằng các ký hiệu kernel (kernel symbol) được xuất ra bởi các module nằm ở một dải bộ nhớ khác với các ký hiệu được xuất ra bởi bản thân kernel.</p>
+<p>Bộ nhớ được cấp phát bằng <em>vmalloc</em> được giải phóng bởi <em>vfree</em>, tương tự như cách <em>kfree</em> giải phóng bộ nhớ được cấp phát bởi <em>kmalloc</em>.</p>
+<p>Giống như <em>vmalloc</em>, <em>ioremap</em> xây dựng các page table mới; tuy nhiên, không giống như <em>vmalloc</em>, nó không thực sự cấp phát bất kỳ bộ nhớ nào. Giá trị trả về của <em>ioremap</em> là một địa chỉ ảo đặc biệt có thể được sử dụng để truy cập dải địa chỉ vật lý được chỉ định; địa chỉ ảo thu được cuối cùng sẽ được giải phóng bằng cách gọi <em>iounmap</em>.</p>
+<p><em>ioremap</em> hữu ích nhất trong việc ánh xạ (map) địa chỉ (vật lý) của một PCI buffer vào không gian kernel ảo (virtual kernel space). Ví dụ, nó có thể được sử dụng để truy cập bộ đệm khung (frame buffer) của một thiết bị video PCI; các bộ đệm như vậy thường được ánh xạ ở các địa chỉ vật lý cao, nằm ngoài dải địa chỉ mà kernel xây dựng các page table vào thời điểm khởi động (boot time). Các vấn đề về PCI được giải thích chi tiết hơn trong Chương 12.</p>
+<p>Cần lưu ý rằng vì lý do tính di động (portability), bạn không nên trực tiếp truy cập các địa chỉ do <em>ioremap</em> trả về như thể chúng là các con trỏ bộ nhớ (pointer). Thay vào đó, bạn nên luôn sử dụng <em>readb</em> và các hàm I/O khác đã được giới thiệu trong Chương 9. Yêu cầu này áp dụng vì một số nền tảng, chẳng hạn như Alpha, không thể ánh xạ trực tiếp các vùng nhớ PCI vào không gian địa chỉ bộ xử lý do có sự khác biệt giữa thông số kỹ thuật PCI và bộ xử lý Alpha trong cách dữ liệu được truyền tải.</p>
+<p>Cả <em>ioremap</em> và <em>vmalloc</em> đều định hướng theo trang (page oriented) — chúng hoạt động bằng cách sửa đổi các page table; do đó, kích thước được định vị lại hoặc cấp phát sẽ được làm tròn lên ranh giới trang gần nhất (<em>page boundary</em>). <em>ioremap</em> mô phỏng một ánh xạ không canh lề (unaligned mapping) bằng cách &quot;làm tròn xuống&quot; (rounding down) địa chỉ cần ánh xạ lại và trả về một offset nằm trong trang được ánh xạ lại đầu tiên.</p>
+<p>Một nhược điểm nhỏ của <em>vmalloc</em> là nó không thể được sử dụng trong ngữ cảnh nguyên tử (atomic context) bởi vì, ở bên trong, nó sử dụng <em>kmalloc(GFP\_KERNEL)</em> để lấy không gian lưu trữ cho các page table, và do đó có thể gây ngủ (sleep). Điều này không phải là vấn đề lớn — nếu việc sử dụng <em>\_\_get\_free\_page</em> chưa đủ tốt cho một trình xử lý ngắt (interrupt handler), thì thiết kế phần mềm cần phải được tinh chỉnh lại.</p>
+<h3 id="sec-sử-dụng-địa-chỉ-ảo-scullv-22">Sử dụng Địa chỉ Ảo: scullv</h3>
+<p>Mã nguồn mẫu sử dụng <em>vmalloc</em> được cung cấp trong module <em>scullv</em>. Giống như <em>scullp</em>, module này là một phiên bản rút gọn của <em>scull</em> nhưng sử dụng một hàm cấp phát khác để lấy không gian (space) lưu trữ dữ liệu cho thiết bị.</p>
+<p>Module này cấp phát bộ nhớ mỗi lần 16 trang (page). Việc cấp phát được thực hiện theo các khối lớn (large chunks) nhằm đạt hiệu quả hiệu năng tốt hơn so dengan <em>scullp</em> (so với <em>scullp</em>) và để minh họa một trường hợp mà các kỹ thuật cấp phát khác mất quá nhiều thời gian để có thể khả thi. Việc cấp phát nhiều hơn một trang bằng <em>\_\_get\_free\_pages</em> rất dễ dẫn đến thất bại, và ngay cả khi thành công, nó cũng có thể diễn ra chậm chạp. Như chúng ta đã thấy trước đó, <em>vmalloc</em> nhanh hơn các hàm khác khi cấp phát vài trang, nhưng lại chậm hơn một chút khi thu hồi (retrieving) một trang đơn lẻ, do chi phí phát sinh (overhead) từ việc xây dựng bảng trang (page-table building). <em>scullv</em> được thiết kế tương tự như <em>scullp</em>. <code class="inline-code">order</code> chỉ định &quot;thứ bậc&quot; (order) của mỗi lần cấp phát và mặc định là 4. Sự khác biệt duy nhất giữa <em>scullv</em> và <em>scullp</em> nằm ở phần quản lý cấp phát. Các dòng sau sử dụng <em>vmalloc</em> để lấy bộ nhớ mới:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-27', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-27"><span class="tok-comment">/* Allocate a quantum using virtual addresses */</span>
+    <span class="tok-kw">if</span> (!dptr-&gt;data[s_pos]) {
+     dptr-&gt;data[s_pos] =
+     (<span class="tok-kw">void</span> *)vmalloc(PAGE_SIZE &lt;&lt; dptr-&gt;order);
+     <span class="tok-kw">if</span> (!dptr-&gt;data[s_pos])
+     <span class="tok-kw">goto</span> nomem;
+     memset(dptr-&gt;data[s_pos], <span class="tok-num">0</span>, PAGE_SIZE &lt;&lt; dptr-&gt;order);
+    }
+and these lines release memory:
+    <span class="tok-comment">/* Release the quantum-set */</span>
+    <span class="tok-kw">for</span> (i = <span class="tok-num">0</span>; i &lt; qset; i++)
+     <span class="tok-kw">if</span> (dptr-&gt;data[i])
+     vfree(dptr-&gt;data[i]);</code></pre></div>
+<p>Nếu bạn biên dịch cả hai module ở chế độ bật gỡ lỗi (debugging), bạn có thể xem cách chúng cấp phát dữ liệu bằng cách đọc các tệp mà chúng tạo ra trong thư mục <em>/proc</em>. Bản chụp nhanh (snapshot) này được thực hiện trên một hệ thống x86\_64:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">BASH</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-28', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-28">salma% <span class="tok-kw">cat</span> /tmp/bigfile &gt; /dev/scullp0; head<span class="tok-type"> -5</span> /proc/scullpmem
+Device 0: qset 500, order 0, sz 1535135
+ item at 000001001847da58, qset at 000001001db4c000
+ 0:1001db56000
+ 1:1003d1c7000
+salma% <span class="tok-kw">cat</span> /tmp/bigfile &gt; /dev/scullv0; head<span class="tok-type"> -5</span> /proc/scullvmem
+Device 0: qset 500, order 4, sz 1535135
+ item at 000001001847da58, qset at 0000010013dea000
+ 0:ffffff0001177000
+ 1:ffffff0001188000</code></pre></div>
+<p>Ngược lại, đầu ra sau đây đến từ một hệ thống x86:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">BASH</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-29', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-29">rudo% <span class="tok-kw">cat</span> /tmp/bigfile &gt; /dev/scullp0; head<span class="tok-type"> -5</span> /proc/scullpmem
+Device 0: qset 500, order 0, sz 1535135
+ item at ccf80e00, qset at cf7b9800
+ 0:ccc58000
+ 1:cccdd000
+rudo% <span class="tok-kw">cat</span> /tmp/bigfile &gt; /dev/scullv0; head<span class="tok-type"> -5</span> /proc/scullvmem
+Device 0: qset 500, order 4, sz 1535135
+ item at cfab4800, qset at cf8e4000
+ 0:d087a000
+ 1:d08d2000</code></pre></div>
+<p>Các giá trị cho thấy hai hành vi khác nhau. Trên x86\_64, địa chỉ vật lý (physical address) và địa chỉ ảo (virtual address) được ánh xạ tới các dải địa chỉ hoàn toàn khác nhau (0x100 và 0xffffff00), trong khi trên máy tính x86, <em>vmalloc</em> trả về các địa chỉ ảo nằm ngay phía trên vùng ánh xạ được sử dụng cho bộ nhớ vật lý.</p>
+<h2 id="sec-biến-theo-cpu-per-cpu-variables-23">Biến Theo-CPU (Per-CPU Variables)</h2>
+<p>Biến theo-CPU (Per-CPU variable) là một tính năng thú vị của kernel 2.6. Khi bạn tạo một biến per-CPU, mỗi bộ xử lý (processor) trên hệ thống sẽ nhận được một bản sao (copy) riêng của biến đó. Điều này thoạt nhìn có vẻ là một việc kỳ lạ cần làm, nhưng nó lại mang lại những ưu điểm riêng. Việc truy cập vào các biến per-CPU (hầu như) không cần khóa (lock), vì mỗi processor làm việc với bản sao của chính nó. Các biến per-CPU cũng có thể nằm lại trong bộ nhớ đệm (cache) tương ứng của từng processor, dẫn đến hiệu năng tốt hơn đáng kể đối với các đại lượng được cập nhật thường xuyên.</p>
+<p>Một ví dụ điển hình về việc sử dụng biến per-CPU có thể được tìm thấy trong hệ thống mạng (networking subsystem). Kernel duy trì vô số bộ đếm (counter) để theo dõi số lượng mỗi loại gói tin (packet) đã được nhận; các bộ đếm này có thể được cập nhật hàng ngàn lần mỗi giây. Thay vì phải đối phó với các vấn đề về caching và locking, các nhà phát triển mạng đã đưa các bộ đếm thống kê này vào các biến per-CPU. Các thao tác cập nhật giờ đây không cần khóa (lockless) và diễn ra rất nhanh chóng. Trong những trường hợp hiếm hoi mà không gian người dùng (user space) yêu cầu xem giá trị của các bộ đếm, việc cộng dồn phiên bản của từng processor và trả về tổng số là một thao tác vô cùng đơn giản.</p>
+<p>Các khai báo cho biến per-CPU có thể được tìm thấy trong <em>&lt;linux/percpu.h&gt;</em>. Để tạo một biến per-CPU tại thời điểm biên dịch (compile time), hãy sử dụng macro sau:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-30', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-30">DEFINE_PER_CPU(type, name);</code></pre></div>
+<p>Nếu biến (sẽ được đặt tên là <code class="inline-code">name</code>) là một mảng (array), hãy bao gồm thông tin kích thước (dimension) cùng với kiểu dữ liệu. Do đó, một mảng per-CPU gồm ba số nguyên (integer) sẽ được tạo bằng:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-31', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-31">DEFINE_PER_CPU(<span class="tok-kw">int</span>[<span class="tok-num">3</span>], my_percpu_array);</code></pre></div>
+<p>Các biến per-CPU có thể được thao tác mà không cần khóa tường minh (explicit locking) — hầu như là vậy. Hãy nhớ rằng kernel 2.6 hỗ trợ quyền chiếm quyền điều khiển (preemptible); sẽ không ổn chút nào nếu một processor bị ngắt quyền (preempted) ở giữa một vùng găng (critical section) đang sửa đổi một biến per-CPU. Sẽ cũng không tốt nếu tiến trình (process) của bạn bị chuyển sang một processor khác ở giữa quá trình truy cập biến per-CPU. Vì lý do này, bạn phải sử dụng tường minh macro <em>get\_cpu\_var</em> để truy cập bản sao của biến chỉ định trên processor hiện tại, và gọi <em>put\_cpu\_var</em> khi bạn hoàn tất. Lời gọi <em>get\_cpu\_var</em> trả về một lvalue (giá trị trái) cho phiên bản biến của processor hiện tại và vô hiệu hóa tính năng tiền chiếm quyền (preemption). Vì một lvalue được trả về, nó có thể được gán giá trị hoặc thao tác trực tiếp. Ví dụ, một bộ đếm trong mã nguồn mạng được tăng giá trị bằng hai câu lệnh sau:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-32', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-32">get_cpu_var(sockets_in_use)++;
+put_cpu_var(sockets_in_use);</code></pre></div>
+<p>Bạn có thể truy cập bản sao của biến trên một bộ vi xử lý (processor) khác bằng cách sử dụng:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-33', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-33">per_cpu(variable, <span class="tok-kw">int</span> cpu_id);</code></pre></div>
+<p>Nếu bạn viết mã nguồn liên quan đến việc các bộ vi xử lý (processor) truy xuất vào biến <code class="inline-code">per-CPU</code> của nhau, dĩ nhiên bạn phải triển khai một cơ chế khóa (locking scheme) để đảm bảo việc truy cập đó được an toàn.</p>
+<p>Các biến <code class="inline-code">per-CPU</code> được cấp phát động (dynamically allocated) cũng khả thi. Những biến này có thể được cấp phát bằng:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-34', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-34"><span class="tok-kw">void</span> *alloc_percpu(type);
+<span class="tok-kw">void</span> *__alloc_percpu(<span class="tok-type">size_t</span> size, <span class="tok-type">size_t</span> align);</code></pre></div>
+<p>Trong phần lớn các trường hợp, <em>alloc\_percpu</em> là đủ dùng; bạn có thể gọi <em>\_\_alloc\_percpu</em> trong các trường hợp yêu cầu một sự căn chỉnh (alignment) cụ thể. Dù ở trường hợp nào, một biến <code class="inline-code">per-CPU</code> có thể được trả lại cho hệ thống bằng hàm <em>free\_percpu</em>. Việc truy cập vào một biến <code class="inline-code">per-CPU</code> được cấp phát động được thực hiện thông qua <em>per\_cpu\_ptr</em>:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-35', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-35">per_cpu_ptr(<span class="tok-kw">void</span> *per_cpu_var, <span class="tok-kw">int</span> cpu_id);</code></pre></div>
+<p>Macro này trả về một con trỏ (pointer) trỏ đến phiên bản của <code class="inline-code">per_cpu_var</code> tương ứng với <code class="inline-code">cpu_id</code> được chỉ định. Nếu bạn đơn giản là đang đọc phiên bản biến của một CPU khác, bạn có thể giải tham chiếu (dereference) con trỏ đó là xong. Tuy nhiên, nếu bạn đang thao tác trên phiên bản của bộ vi xử lý hiện tại (current processor), bạn có lẽ cần phải đảm bảo rằng trước tiên bạn không bị chuyển (migrated) sang bộ vi xử lý khác. Nếu toàn bộ quá trình truy cập của bạn vào biến <code class="inline-code">per-CPU</code> diễn ra trong khi một spinlock đang được giữ (held), thì mọi thứ đều ổn. Mặc dù vậy, thông thường bạn cần sử dụng <em>get\_cpu</em> để chặn quyền tiền chiếm (preemption) trong khi làm việc với biến. Do đó, mã nguồn sử dụng các biến <code class="inline-code">per-CPU</code> động thường có dạng như sau:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-36', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-36"><span class="tok-kw">int</span> cpu;
+cpu = get_cpu( );
+ptr = per_cpu_ptr(per_cpu_var, cpu);
+<span class="tok-comment">/* làm việc với ptr */</span>
+put_cpu( );</code></pre></div>
+<p>Khi sử dụng các biến <code class="inline-code">per-CPU</code> được khai báo tại thời điểm biên dịch (compile-time), các macro <em>get\_cpu\_var</em> và <em>put\_cpu\_var</em> sẽ tự động xử lý các chi tiết này. Các biến <code class="inline-code">per-CPU</code> động đòi hỏi cơ chế bảo vệ tường minh (explicit protection) hơn.</p>
+<p>Các biến <code class="inline-code">per-CPU</code> có thể được xuất ra các module (export to modules), nhưng bạn phải sử dụng một phiên bản macro đặc biệt:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-37', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-37">EXPORT_PER_CPU_SYMBOL(per_cpu_var);
+EXPORT_PER_CPU_SYMBOL_GPL(per_cpu_var);</code></pre></div>
+<p>Để truy cập một biến như vậy bên trong một module, hãy khai báo nó với:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-38', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-38">DECLARE_PER_CPU(type, name);</code></pre></div>
+<p>Việc sử dụng <em>DECLARE\_PER\_CPU</em> (thay vì <em>DEFINE\_PER\_CPU</em>) báo cho trình biên dịch biết rằng một tham chiếu ngoài (external reference) đang được thực hiện.</p>
+<p>Nếu bạn muốn sử dụng các biến <code class="inline-code">per-CPU</code> để tạo một bộ đếm số nguyên đơn giản (simple integer counter), hãy tham khảo phần triển khai có sẵn trong <em>&lt;linux/percpu\_counter.h&gt;</em>. Cuối cùng, cần lưu ý rằng một số kiến trúc (architectures) có không gian địa chỉ (address space) bị giới hạn dành cho các biến <code class="inline-code">per-CPU</code>. Nếu bạn tạo các biến <code class="inline-code">per-CPU</code> trong mã nguồn của mình, bạn nên cố gắng giữ cho kích thước của chúng nhỏ gọn.</p>
+<h2 id="sec-nhận-các-bộ-đệm-lớn-obtaining-large-buffers-24">Nhận các Bộ đệm Lớn (Obtaining Large Buffers)</h2>
+<p>Như chúng ta đã lưu ý trong các phần trước, việc cấp phát các bộ đệm bộ nhớ lớn và liên tục (large, contiguous memory buffers) rất dễ dẫn đến thất bại. Bộ nhớ hệ thống bị phân mảnh (fragments) theo thời gian, và khả năng cao là một vùng nhớ thực sự lớn đơn giản là sẽ không có sẵn. Vì thường có các cách khác để hoàn thành công việc mà không cần các bộ đệm khổng lồ, các nhà phát triển nhân (kernel developers) không đặt độ ưu tiên cao cho việc làm cho các tiến trình cấp phát lớn hoạt động được. Trước khi bạn cố gắng lấy một vùng nhớ lớn, bạn thực sự nên cân nhắc các giải pháp thay thế. Cho đến nay, cách tốt nhất để thực hiện các thao tác I/O lớn là thông qua các thao tác phân tán/tập hợp (scatter/gather operations), mà chúng ta thảo luận trong phần &quot;Ánh xạ phân tán-tập hợp&quot; (Scatter-gather mappings) ở Chương 1.</p>
+<h2 id="sec-cấp-phát-một-vùng-đệm-riêng-biệt-tại-thời-điểm-khởi-động-boot-time-25">Cấp phát một vùng đệm riêng biệt tại thời điểm khởi động (Boot Time)</h2>
+<p>Nếu bạn thực sự cần một vùng đệm (buffer) rất lớn gồm các trang bộ nhớ vật lý liên tục (physically contiguous memory), cách tiếp cận tốt nhất thường là cấp phát nó bằng cách yêu cầu bộ nhớ tại thời điểm khởi động hệ thống (boot time). Cấp phát tại thời điểm khởi động là cách duy nhất để lấy lại các trang bộ nhớ liên tục (consecutive memory pages) mà không bị giới hạn bởi các ràng buộc của <em>\_\_get\_free\_pages</em> đối với kích thước vùng đệm, bao gồm cả giới hạn về kích thước tối đa cho phép và sự hạn chế trong việc chọn kích thước. Việc cấp phát bộ nhớ lúc khởi động là một kỹ thuật &quot;thô&quot;, bởi vì nó bỏ qua tất cả các chính sách quản lý bộ nhớ (memory management policies) bằng cách dành riêng một vùng nhớ riêng tư (private memory pool). Kỹ thuật này không thanh lịch và thiếu linh hoạt, nhưng lại là cách ít có khả năng thất bại nhất. Đương nhiên, một module (kernel module) không thể cấp phát bộ nhớ tại thời điểm khởi động; chỉ có các trình điều khiển (driver) được liên kết trực tiếp với kernel mới có thể làm được điều đó.</p>
+<p>Một vấn đề đáng chú ý với việc cấp phát lúc khởi động là nó không phải là một tùy chọn khả thi đối với người dùng thông thường, vì cơ chế này chỉ có sẵn cho mã nguồn được liên kết trong hình ảnh kernel (kernel image). Một trình điều khiển thiết bị (device driver) sử dụng loại cấp phát này chỉ có thể được cài đặt hoặc thay thế bằng cách biên dịch lại kernel và khởi động lại máy tính.</p>
+<p>Khi kernel khởi động, nó có quyền truy cập vào toàn bộ bộ nhớ vật lý có sẵn trong hệ thống. Sau đó, nó khởi tạo từng hệ thống con (subsystem) bằng cách gọi hàm khởi tạo của hệ thống con đó, cho phép mã khởi tạo cấp phát một vùng đệm bộ nhớ dùng riêng bằng cách giảm lượng RAM còn lại cho hoạt động thông thường của hệ thống.</p>
+<p>Việc cấp phát bộ nhớ lúc khởi động được thực hiện bằng cách gọi một trong các hàm sau:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-39', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-39"><span class="tok-preproc">## include &lt;linux/bootmem.h&gt;</span>
+<span class="tok-kw">void</span> *alloc_bootmem(<span class="tok-kw">unsigned</span> <span class="tok-kw">long</span> size);
+<span class="tok-kw">void</span> *alloc_bootmem_low(<span class="tok-kw">unsigned</span> <span class="tok-kw">long</span> size);
+<span class="tok-kw">void</span> *alloc_bootmem_pages(<span class="tok-kw">unsigned</span> <span class="tok-kw">long</span> size);
+<span class="tok-kw">void</span> *alloc_bootmem_low_pages(<span class="tok-kw">unsigned</span> <span class="tok-kw">long</span> size);</code></pre></div>
+<p>Các hàm này cấp phát toàn bộ các trang bộ nhớ (nếu kết thúc bằng hậu tố <code class="inline-code">_pages</code>) hoặc các vùng nhớ không căn chỉnh theo trang (non-pagealigned memory areas). Bộ nhớ được cấp phát có thể là bộ nhớ cao (high memory) trừ khi sử dụng một trong các phiên bản có hậu tố <code class="inline-code">_low</code>. Nếu bạn đang cấp phát vùng đệm này cho một device driver, có thể bạn muốn dùng nó cho các hoạt động DMA (Direct Memory Access), và điều đó không phải lúc hợp lệ với high memory; do đó, bạn nên sử dụng một trong các biến thể <code class="inline-code">_low</code>.</p>
+<p>Rất hiếm khi giải phóng bộ nhớ được cấp phát tại thời điểm khởi động; gần như chắc chắn bạn không thể lấy lại được nó sau này nếu muốn. Tuy nhiên, vẫn có một giao diện (interface) để giải phóng bộ nhớ này:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-40', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-40">void free_bootmem(unsigned long addr, unsigned long size);</code></pre></div>
+<p>Lưu ý rằng các trang bộ nhớ một phần (partial pages) được giải phóng theo cách này sẽ không được trả lại cho hệ thống—nhưng nếu bạn đang sử dụng kỹ thuật này, có lẽ bạn đã cấp phát khá nhiều toàn bộ trang ngay từ đầu.</p>
+<p>Nếu bạn buộc phải sử dụng việc cấp phát lúc khởi động, bạn cần liên kết driver của mình trực tiếp vào kernel. Hãy xem các tệp trong mã nguồn kernel tại thư mục <em>Documentation/kbuild</em> để biết thêm thông tin chi tiết về cách thực hiện việc này.</p>
+<h2 id="sec-tóm-tắt-nhanh-quick-reference-26">Tóm tắt nhanh (Quick Reference)</h2>
+<p>Các hàm và ký hiệu liên quan đến việc cấp phát bộ nhớ bao gồm:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-41', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-41"><span class="tok-preproc">## include &lt;linux/slab.h&gt;</span>
+<span class="tok-kw">void</span> *kmalloc(<span class="tok-type">size_t</span> size, <span class="tok-kw">int</span> flags);
+<span class="tok-kw">void</span> kfree(<span class="tok-kw">void</span> *obj);
+    Giao diện được sử dụng thường xuyên nhất để cấp phát bộ nhớ.
+<span class="tok-preproc">## include &lt;linux/mm.h&gt;</span>
+GFP_USER
+GFP_KERNEL
+GFP_NOFS
+GFP_NOIO
+GFP_ATOMIC</code></pre></div>
+<p>Các cờ (flags) kiểm soát cách thức thực hiện việc cấp phát bộ nhớ, được sắp xếp từ ít hạn chế nhất đến hạn chế nhất. Các mức ưu tiên <code class="inline-code">GFP_USER</code> và <code class="inline-code">GFP_KERNEL</code> cho phép tiến trình (process) hiện tại bị đưa vào trạng thái ngủ (sleep) để đáp ứng yêu cầu. <code class="inline-code">GFP_NOFS</code> và <code class="inline-code">GFP_NOIO</code> lần lượt vô hiệu hóa các hoạt động trên hệ thống tập tin (filesystem operations) và mọi hoạt động I/O, trong khi việc cấp phát bằng <code class="inline-code">GFP_ATOMIC</code> hoàn toàn không được phép đi ngủ (cannot sleep).</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-42', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-42">__GFP_DMA
+__GFP_HIGHMEM
+__GFP_COLD
+__GFP_NOWARN
+__GFP_HIGH
+__GFP_REPEAT
+__GFP_NOFAIL
+__GFP_NORETRY
+    Các cờ này thay đổi hành vi của kernel khi cấp phát bộ nhớ.
+## include &lt;linux/malloc.h&gt;
+kmem_cache_t *kmem_cache_create(char *name, size_t size, size_t offset,
+ unsigned long flags, constructor( ), destructor( ));
+int kmem_cache_destroy(kmem_cache_t *cache);
+    Tạo và hủy một slab cache. Cache có thể được sử dụng để cấp phát nhiều
+    đối tượng (object) có cùng kích thước.
+SLAB_NO_REAP
+SLAB_HWCACHE_ALIGN
+SLAB_CACHE_DMA
+    Các cờ có thể được chỉ định khi tạo một cache.
+SLAB_CTOR_ATOMIC
+SLAB_CTOR_CONSTRUCTOR
+    Các cờ mà trình cấp phát (allocator) có thể truyền vào các hàm khởi tạo (constructor) và hủy (destructor).
+void *kmem_cache_alloc(kmem_cache_t *cache, int flags);
+void kmem_cache_free(kmem_cache_t *cache, const void *obj);
+    Cấp phát và giải phóng một đối tượng đơn lẻ từ cache.
+/proc/slabinfo
+    Một tệp ảo (virtual file) chứa các thống kê về việc sử dụng slab cache.
+## include &lt;linux/mempool.h&gt;
+mempool_t *mempool_create(int min_nr, mempool_alloc_t *alloc_fn, mempool_free_t
+ *free_fn, void *data);
+void mempool_destroy(mempool_t *pool);
+    Các hàm dùng để tạo ra các bể bộ nhớ (memory pools), giúp tránh tình trạng
+    thất bại khi cấp phát bộ nhớ bằng cách duy trì một "danh sách khẩn cấp"
+    (emergency list) gồm các mục đã được cấp phát sẵn.
+void *mempool_alloc(mempool_t *pool, int gfp_mask);
+void mempool_free(void *element, mempool_t *pool);
+    Các hàm để cấp phát các mục từ (và trả chúng về) mempool.</code></pre></div>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-43', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-43"><span class="tok-kw">unsigned</span> <span class="tok-kw">long</span> get_zeroed_page(<span class="tok-kw">int</span> flags);
+<span class="tok-kw">unsigned</span> <span class="tok-kw">long</span> __get_free_page(<span class="tok-kw">int</span> flags);
+<span class="tok-kw">unsigned</span> <span class="tok-kw">long</span> __get_free_pages(<span class="tok-kw">int</span> flags, <span class="tok-kw">unsigned</span> <span class="tok-kw">long</span> order);
+    Các hàm cấp phát theo trang (page-oriented allocation functions). get_zeroed_page trả về một trang đơn đã được làm sạch (zero-filled). Tất cả các phiên bản gọi khác không khởi tạo nội dung của (các) trang được trả về.
+<span class="tok-kw">int</span> get_order(<span class="tok-kw">unsigned</span> <span class="tok-kw">long</span> size);
+    Trả về thứ tự cấp phát (allocation order) tương ứng với kích thước trên nền tảng hiện tại, dựa theo PAGE_SIZE. Đối số phải là một lũy thừa của hai, và giá trị trả về ít nhất là <span class="tok-num">0</span>.
+<span class="tok-kw">void</span> free_page(<span class="tok-kw">unsigned</span> <span class="tok-kw">long</span> addr);
+<span class="tok-kw">void</span> free_pages(<span class="tok-kw">unsigned</span> <span class="tok-kw">long</span> addr, <span class="tok-kw">unsigned</span> <span class="tok-kw">long</span> order);
+    Các hàm giải phóng vùng cấp phát theo trang.
+<span class="tok-kw">struct</span> page *alloc_pages_node(<span class="tok-kw">int</span> nid, <span class="tok-kw">unsigned</span> <span class="tok-kw">int</span> flags, <span class="tok-kw">unsigned</span> <span class="tok-kw">int</span> order);
+<span class="tok-kw">struct</span> page *alloc_pages(<span class="tok-kw">unsigned</span> <span class="tok-kw">int</span> flags, <span class="tok-kw">unsigned</span> <span class="tok-kw">int</span> order);
+<span class="tok-kw">struct</span> page *alloc_page(<span class="tok-kw">unsigned</span> <span class="tok-kw">int</span> flags);
+    Tất cả các biến thể của trình cấp phát trang (page allocator) cấp thấp nhất trong Linux Kernel.
+<span class="tok-kw">void</span> __free_page(<span class="tok-kw">struct</span> page *page);
+<span class="tok-kw">void</span> __free_pages(<span class="tok-kw">struct</span> page *page, <span class="tok-kw">unsigned</span> <span class="tok-kw">int</span> order);
+<span class="tok-kw">void</span> free_hot_page(<span class="tok-kw">struct</span> page *page);
+<span class="tok-kw">void</span> free_cold_page(<span class="tok-kw">struct</span> page *page);
+    Các cách khác nhau để giải phóng các trang được cấp phát bằng một trong các dạng của alloc_page.
+<span class="tok-preproc">## include &lt;linux/vmalloc.h&gt;</span>
+<span class="tok-kw">void</span> * vmalloc(<span class="tok-kw">unsigned</span> <span class="tok-kw">long</span> size);
+<span class="tok-kw">void</span> vfree(<span class="tok-kw">void</span> * addr);
+<span class="tok-preproc">## include &lt;asm/io.h&gt;</span>
+<span class="tok-kw">void</span> * ioremap(<span class="tok-kw">unsigned</span> <span class="tok-kw">long</span> offset, <span class="tok-kw">unsigned</span> <span class="tok-kw">long</span> size);
+<span class="tok-kw">void</span> iounmap(<span class="tok-kw">void</span> *addr);
+    Các hàm cấp phát hoặc giải phóng một không gian địa chỉ ảo liên tục (contiguous <span class="tok-kw">virtual</span> address space). ioremap truy cập bộ nhớ vật lý (physical memory) thông qua các địa chỉ ảo (<span class="tok-kw">virtual</span> addresses), trong khi vmalloc cấp phát các trang trống. Các vùng được ánh xạ (mapped) bằng ioremap được giải phóng bằng iounmap, trong khi các trang lấy từ vmalloc được giải phóng bằng vfree.
+<span class="tok-preproc">## include &lt;linux/percpu.h&gt;</span>
+DEFINE_PER_CPU(type, name);
+DECLARE_PER_CPU(type, name);
+    Các macro định nghĩa và khai báo biến theo từng CPU (per-CPU variable).
+per_cpu(variable, <span class="tok-kw">int</span> cpu_id)
+get_cpu_var(variable)
+put_cpu_var(variable)
+    Các macro cung cấp quyền truy cập vào các biến per-CPU được khai báo tĩnh (statically declared).</code></pre></div>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-44', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-44"><span class="tok-kw">void</span> *alloc_percpu(type);
+<span class="tok-kw">void</span> *__alloc_percpu(<span class="tok-type">size_t</span> size, <span class="tok-type">size_t</span> align);
+<span class="tok-kw">void</span> free_percpu(<span class="tok-kw">void</span> *variable);
+    Các hàm thực hiện việc cấp phát và giải phóng thời gian chạy (runtime allocation and freeing) cho các biến per-CPU.
+<span class="tok-kw">int</span> get_cpu( );
+<span class="tok-kw">void</span> put_cpu( );
+per_cpu_ptr(<span class="tok-kw">void</span> *variable, <span class="tok-kw">int</span> cpu_id)
+    get_cpu lấy một tham chiếu đến vi xử lý hiện tại (<span class="tok-kw">do</span> đó, ngăn chặn việc tiền chiếm dụng - pre-emption và chuyển sang vi xử lý khác) và trả về số ID của vi xử lý đó; put_cpu trả lại tham chiếu đó. Để truy cập một biến per-CPU được cấp phát động (dynamically allocated), hãy sử dụng per_cpu_ptr với ID của CPU có phiên bản cần truy cập. Các thao tác trên phiên bản của CPU hiện tại đối với một biến per-CPU động có lẽ nên được bao bọc bởi các lời gọi đến get_cpu và put_cpu.</code></pre></div>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-45', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-45"><span class="tok-preproc">## include &lt;linux/bootmem.h&gt;</span>
+<span class="tok-kw">void</span> *alloc_bootmem(<span class="tok-kw">unsigned</span> <span class="tok-kw">long</span> size);
+<span class="tok-kw">void</span> *alloc_bootmem_low(<span class="tok-kw">unsigned</span> <span class="tok-kw">long</span> size);
+<span class="tok-kw">void</span> *alloc_bootmem_pages(<span class="tok-kw">unsigned</span> <span class="tok-kw">long</span> size);
+<span class="tok-kw">void</span> *alloc_bootmem_low_pages(<span class="tok-kw">unsigned</span> <span class="tok-kw">long</span> size);
+<span class="tok-kw">void</span> free_bootmem(<span class="tok-kw">unsigned</span> <span class="tok-kw">long</span> addr, <span class="tok-kw">unsigned</span> <span class="tok-kw">long</span> size);</code></pre></div>
+<p>Các hàm (chỉ có thể được sử dụng bởi các trình điều khiển - drivers được liên kết trực tiếp vào kernel) thực hiện việc cấp phát và giải phóng bộ nhớ tại thời điểm khởi động hệ thống (system bootstrap time).</p>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

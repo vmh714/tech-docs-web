@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>04 Project Architecture Modules</title>
+    <meta name="doc-title" content="04 Project Architecture Modules">
+    <meta name="doc-tag" content="Rust">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">Rust</span>
+                <span class="doc-read-time">⏱️ ~6 phút đọc (964 từ)</span>
+            </div>
+            <h1 class="doc-main-title">04 Project Architecture Modules</h1>
+        </header>
+        <article class="doc-body">
+<hr>
+<p>tags:</p>
+<ul class="md-list">
+<li>rust</li>
+<li>modules</li>
+<li>crates</li>
+<li>architecture</li>
+</ul>
+<p>aliases:</p>
+<ul class="md-list">
+<li>Phần 4 - Kiến trúc Dự án &amp; Modules</li>
+</ul>
+<hr>
+<h1 id="sec-phần-4-quản-lý-kiến-trúc-dự-án-modules-chương-7-1">PHẦN 4: QUẢN LÝ KIẾN TRÚC DỰ ÁN &amp; MODULES (CHƯƠNG 7)</h1>
+<blockquote class="md-quote">[!INFO] Liên kết Lộ trình</blockquote>
+<blockquote class="md-quote">Trước: [[03_Structs_Enums_Pattern_Matching]] | Mục lục: [[00_Rust_Master_Roadmap]] | Tiếp theo: [[05_Collections_Error_Handling]]</blockquote>
+<hr>
+<h2 id="sec-1-hệ-thống-phân-cấp-biên-dịch-package-crate-module-2">1. Hệ thống Phân cấp Biên dịch: Package → Crate → Module</h2>
+<p>Khác với C/C++ biên dịch từng file <code class="inline-code">.c</code>/<code class="inline-code">.cpp</code> thành Translation Unit độc lập rồi nối bằng Linker (dễ gặp lỗi <code class="inline-code">#include</code> vòng lặp, ODR violation, macro leak), đơn vị biên dịch của Rust là <strong>Crate</strong>.</p>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Khái niệm</th><th>Định nghĩa &amp; Vai trò</th></tr></thead><tbody><tr><td><strong>Package</strong></td><td>Một bundle chứa <code class="inline-code">Cargo.toml</code>, có tối đa <strong>1 library crate</strong> (<code class="inline-code">src/lib.rs</code>) và bất kỳ số lượng <strong>binary crates</strong> (<code class="inline-code">src/main.rs</code>, <code class="inline-code">src/bin/*.rs</code>)</td></tr><tr><td><strong>Crate</strong></td><td>Đơn vị biên dịch hoàn chỉnh (<code class="inline-code">rustc</code> biên dịch cả crate làm một cây module thống nhất). Sinh ra thư viện (<code class="inline-code">.rlib</code>, <code class="inline-code">.a</code>, <code class="inline-code">.so</code>) hoặc file thực thi</td></tr><tr><td><strong>Module (<code class="inline-code">mod</code>)</strong></td><td>Đơn vị tổ chức namespace và <strong>ranh giới đóng gói (privacy boundary)</strong> bên trong một crate</td></tr><tr><td><strong>Workspace</strong></td><td>Tập hợp nhiều Package dùng chung một <code class="inline-code">Cargo.lock</code> và thư mục <code class="inline-code">target/</code> (rất phù hợp dự án gồm <code class="inline-code">firmware/</code>, <code class="inline-code">protocol/</code>, <code class="inline-code">hal-sim/</code>)</td></tr></tbody></table></div>
+<hr>
+<h2 id="sec-2-cây-module-quy-tắc-file-hiện-đại-rust-2018-3">2. Cây Module &amp; Quy tắc File Hiện đại (Rust 2018+)</h2>
+<p>Trong một crate, <code class="inline-code">src/lib.rs</code> (hoặc <code class="inline-code">src/main.rs</code>) đóng vai trò <strong>crate root</strong>. Compiler chỉ biết tới các file được khai báo tường minh qua từ khóa <code class="inline-code">mod</code>.</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-1">src/
+├── lib.rs              # Khai báo: mod drivers; mod protocol;
+├── drivers.rs          # Định nghĩa module `drivers` + khai báo `pub mod spi;`
+└── drivers/
+    └── spi.rs          # Định nghĩa submodule `drivers::spi`</code></pre></div>
+<div class="callout-box callout-tip"><div class="callout-header">💡 MẸO THỰC CHIẾN / TIP</div><div class="callout-content"><p>Quy ước File Hiện đại</p><p>Ưu tiên cấu trúc <code class="inline-code">drivers.rs</code> + thư mục <code class="inline-code">drivers/</code> thay vì kiểu cũ <code class="inline-code">drivers/mod.rs</code> để tránh có hàng chục tab cùng tên <code class="inline-code">mod.rs</code> trong IDE.</p></div></div>
+<hr>
+<h2 id="sec-3-kiểm-soát-quyền-truy-cập-visibility-encapsulation-4">3. Kiểm soát Quyền Truy cập (Visibility &amp; Encapsulation)</h2>
+<p>Mặc định trong Rust, <strong>mọi thành phần (<code class="inline-code">fn</code>, <code class="inline-code">struct</code>, <code class="inline-code">enum</code>, field của <code class="inline-code">struct</code>, <code class="inline-code">mod</code>) đều là <code class="inline-code">private</code></strong> đối với các module bên ngoài và module cha. Tuy nhiên, <strong>module con được phép truy cập thành phần private của module cha</strong> (hữu ích cho module <code class="inline-code">tests</code> nội bộ).</p>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Modifier</th><th>Phạm vi Truy cập</th></tr></thead><tbody><tr><td><em>(mặc định)</em></td><td>Private trong module hiện tại và các module con của nó</td></tr><tr><td><code class="inline-code">pub</code></td><td>Public ra toàn bộ bên ngoài (nếu các module cha dẫn tới nó cũng public)</td></tr><tr><td><code class="inline-code">pub(crate)</code></td><td>Public trong phạm vi <strong>toàn crate hiện tại</strong>, ẩn khỏi crate bên ngoài (Public API boundary)</td></tr><tr><td><code class="inline-code">pub(super)</code></td><td>Chỉ public cho module cha trực tiếp</td></tr><tr><td><code class="inline-code">pub(in crate::path)</code></td><td>Chỉ public cho một nhánh module cụ thể</td></tr></tbody></table></div>
+<h3 id="sec-bẫy-field-privacy-của-struct-vs-enum-5">Bẫy Field Privacy của <code class="inline-code">struct</code> vs <code class="inline-code">enum</code></h3>
+<ul class="md-list">
+<li><strong><code class="inline-code">pub struct</code></strong>: Bản thân tên struct là public, nhưng <strong>từng field bên trong vẫn là private</strong> nếu không gắn <code class="inline-code">pub</code>. Khi có field private, code bên ngoài không thể khởi tạo trực tiếp bằng struct literal <code class="inline-code">{ ... }</code> — buộc phải đi qua hàm <code class="inline-code">new()</code> để đảm bảo bất biến (invariant encapsulation, cực kỳ quan trọng khi bọc tài nguyên phần cứng hoặc con trỏ <code class="inline-code">unsafe</code>).</li>
+<li><strong><code class="inline-code">pub enum</code></strong>: Khi enum là <code class="inline-code">pub</code>, <strong>tất cả các variant của nó tự động public</strong>.</li>
+</ul>
+<hr>
+<h2 id="sec-4-use-alias-re-exporting-pub-use-6">4. <code class="inline-code">use</code>, Alias &amp; Re-exporting (<code class="inline-code">pub use</code>)</h2>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-2"><span class="tok-comment">// src/lib.rs</span>
+<span class="tok-kw">mod</span> hal
+{
+    <span class="tok-kw">pub</span> <span class="tok-kw">mod</span> gpio
+    {
+        <span class="tok-kw">pub</span> <span class="tok-kw">struct</span> PinConfig { <span class="tok-kw">pub</span> pull_up: <span class="tok-type">bool</span> }
+    }
+}
+
+<span class="tok-comment">// Re-export: Làm phẳng (flatten) API cho người dùng thư viện</span>
+<span class="tok-kw">pub</span> <span class="tok-kw">use</span> <span class="tok-kw">crate</span>::hal::gpio::PinConfig;</code></pre></div>
+<ul class="md-list">
+<li><strong>Quy ước idiomatic <code class="inline-code">use</code></strong>:</li>
+<li>Đối với <strong>Function</strong>: <code class="inline-code">use crate::hal::gpio;</code> rồi gọi <code class="inline-code">gpio::init()</code> (giữ ngữ cảnh module để biết hàm thuộc về đâu).</li>
+<li>Đối với <strong>Struct / Enum / Trait</strong>: <code class="inline-code">use crate::hal::gpio::PinConfig;</code> import trực tiếp tên kiểu.</li>
+<li>Khi trùng tên: dùng <code class="inline-code">use std::fmt::Result as FmtResult;</code> hoặc <code class="inline-code">std::io::Result</code>.</li>
+</ul>
+<hr>
+<h2 id="sec-5-tổ-chức-dự-án-librs-mainrs-7">5. Tổ chức Dự án <code class="inline-code">lib.rs</code> + <code class="inline-code">main.rs</code></h2>
+<p>Mẫu kiến trúc chuẩn cho cả ứng dụng CLI lẫn Firmware:</p>
+<ol class="md-ol">
+<li>Đặt toàn bộ logic nghiệp vụ, parser, state machine vào <code class="inline-code">src/lib.rs</code> (nhờ vậy <code class="inline-code">tests/</code> integration tests và benchmark mới import được).</li>
+<li><code class="inline-code">src/main.rs</code> giữ tối giản: chỉ đọc cấu hình/khởi tạo ngoại vi và gọi vào <code class="inline-code">my_crate::run()</code>.</li>
+</ol>
+<hr>
+<h2 id="sec-6-vai-trò-của-build-scripts-buildrs-8">6. Vai trò của Build Scripts (<code class="inline-code">build.rs</code>)</h2>
+<p><code class="inline-code">build.rs</code> là file Rust đặt tại thư mục gốc cạnh <code class="inline-code">Cargo.toml</code>. Cargo tự động <strong>biên dịch và thực thi <code class="inline-code">build.rs</code> trên máy host trước khi biên dịch mã nguồn chính</strong> của crate.</p>
+<h3 id="sec-61-các-tác-vụ-hệ-thống-cốt-lõi-của-buildrs-9">6.1 Các Tác vụ Hệ thống Cốt lõi của <code class="inline-code">build.rs</code></h3>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Tác vụ</th><th>Cơ chế Giao tiếp với Cargo (qua <code class="inline-code">stdout</code>)</th><th>Ứng dụng Thực tế</th></tr></thead><tbody><tr><td><strong>Chỉ định Linker Script</strong></td><td><code class="inline-code">println!(&quot;cargo:rustc-link-arg=-Tlink.x&quot;);</code></td><td>Nạp <code class="inline-code">memory.x</code> vào <code class="inline-code">OUT_DIR</code> cho firmware STM32/ARM Cortex-M (<code class="inline-code">cortex-m-rt</code>)</td></tr><tr><td><strong>Liên kết Thư viện C Tĩnh/Động</strong></td><td><code class="inline-code">println!(&quot;cargo:rustc-link-search=native=...&quot;);</code>&lt;br&gt;<code class="inline-code">println!(&quot;cargo:rustc-link-lib=static=tflm&quot;);</code></td><td>Link thư viện C/C++ biên dịch sẵn (TensorFlow Lite Micro, ESP-DL, CMSIS-DSP)</td></tr><tr><td><strong>Biên dịch Code C/C++ tại Chỗ</strong></td><td>Dùng crate <code class="inline-code">cc</code> (<code class="inline-code">cc::Build::new().file(&quot;hal.c&quot;).compile(&quot;hal&quot;)</code>)</td><td>Tự động gọi <code class="inline-code">arm-none-eabi-gcc</code> / <code class="inline-code">gcc</code> build file <code class="inline-code">.c</code> kèm vào crate Rust</td></tr><tr><td><strong>Sinh FFI Bindings / Header</strong></td><td>Dùng crate <code class="inline-code">bindgen</code> hoặc <code class="inline-code">cbindgen</code> xuất ra <code class="inline-code">OUT_DIR</code></td><td>Sinh struct/hàm Rust từ file <code class="inline-code">.h</code> của ESP-IDF/STM32 HAL trước bước compile</td></tr><tr><td><strong>Kiểm soát Rebuild Cache</strong></td><td><code class="inline-code">println!(&quot;cargo:rerun-if-changed=memory.x&quot;);</code></td><td>Tránh Cargo chạy lại <code class="inline-code">build.rs</code> vô ích khi các file không liên quan thay đổi</td></tr></tbody></table></div>
+<h3 id="sec-62-ví-dụ-chuẩn-buildrs-cho-firmware-stm32-memoryx-defmt-10">6.2 Ví dụ Chuẩn <code class="inline-code">build.rs</code> cho Firmware STM32 (<code class="inline-code">memory.x</code> + <code class="inline-code">defmt</code>)</h3>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-3"><span class="tok-kw">use</span> std::env;
+<span class="tok-kw">use</span> std::fs::File;
+<span class="tok-kw">use</span> std::io::Write;
+<span class="tok-kw">use</span> std::path::PathBuf;
+
+<span class="tok-kw">fn</span> main()
+{
+    <span class="tok-kw">let</span> out = &amp;PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    File::create(out.join("memory.x"))
+        .unwrap()
+        .write_all(include_bytes!("memory.x"))
+        .unwrap();
+
+    println!("cargo:rustc-link-search={}", out.display());
+    println!("cargo:rerun-<span class="tok-kw">if</span>-changed=memory.x");
+    println!("cargo:rustc-link-arg-bins=--nmagic");
+    println!("cargo:rustc-link-arg-bins=-Tlink.x");
+    println!("cargo:rustc-link-arg-bins=-Tdefmt.x"); <span class="tok-comment">// Linker script cho framework log defmt</span>
+}</code></pre></div>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

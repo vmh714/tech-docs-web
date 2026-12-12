@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Khóa Học Lập Trình C++: Các Tính Năng Nâng Cao (Advanced Features)</title>
+    <meta name="doc-title" content="Khóa Học Lập Trình C++: Các Tính Năng Nâng Cao (Advanced Features)">
+    <meta name="doc-tag" content="C++ Slide">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">C++ Slide</span>
+                <span class="doc-read-time">⏱️ ~23 phút đọc (4,025 từ)</span>
+            </div>
+            <h1 class="doc-main-title">Khóa Học Lập Trình C++: Các Tính Năng Nâng Cao (Advanced Features)</h1>
+        </header>
+        <article class="doc-body">
+<p>Dưới đây là toàn bộ nội dung slide bài giảng đã được chuyển đổi sang định dạng Markdown chuẩn, biên dịch và dịch thuật sang tiếng Việt theo đúng phong cách sư phạm.</p>
+<hr>
+<h1 id="sec-khóa-học-lập-trình-c-các-tính-năng-nâng-cao-advanced-features-1">Khóa Học Lập Trình C++: Các Tính Năng Nâng Cao (Advanced Features)</h1>
+<hr>
+<h2 id="sec-slide-1-trang-tiêu-đề-2">Slide 1: Trang Tiêu Đề</h2>
+<p><strong>Khóa Học Lập Trình C++</strong></p>
+<p><strong>Chủ đề:</strong> Các tính năng nâng cao (Advanced Features)</p>
+<p><em>Đơn vị phát triển:</em> FPT Software Academy</p>
+<hr>
+<h2 id="sec-slide-2-mục-tiêu-bài-học-lesson-objectives-3">Slide 2: Mục Tiêu Bài Học (Lesson Objectives)</h2>
+<p>Sau khi hoàn thành bài học này, học viên sẽ:</p>
+<ul class="md-list">
+<li><strong>Nắm vững khái niệm về Con trỏ thông minh (Smart Pointer)</strong> và cách quản lý bộ nhớ an toàn.</li>
+<li><strong>Hiểu về Lập trình Đa luồng (Multi-threading)</strong> và các vấn đề liên quan đến xử lý đồng thời.</li>
+<li><strong>Nắm rõ Quá trình biên dịch (Compiling)</strong> một chương trình C++ từ mã nguồn đến tệp thực thi.</li>
+<li><strong>Phân biệt Thư viện tĩnh (Static Library) và Thư viện động (Dynamic Library)</strong>.</li>
+</ul>
+<hr>
+<h2 id="sec-slide-3-phần-1-con-trỏ-thông-minh-smart-pointer-4">Slide 3: Phần 1 - Con Trỏ Thông Minh (Smart Pointer)</h2>
+<hr>
+<h2 id="sec-slide-4-con-trỏ-thông-minh-nội-dung-chính-agenda-5">Slide 4: Con Trỏ Thông Minh - Nội Dung Chính (Agenda)</h2>
+<ol class="md-ol">
+<li>Giới thiệu về Con trỏ thông minh (Introduction to smart pointer).</li>
+<li>Các loại Con trỏ thông minh (Types of smart pointer).</li>
+</ol>
+<hr>
+<h2 id="sec-slide-5-giới-thiệu-con-trỏ-thông-minh-vấn-đề-với-con-trỏ-thô-6">Slide 5: Giới Thiệu Con Trỏ Thông Minh - Vấn Đề Với Con Trỏ Thô</h2>
+<h3 id="sec-vấn-đề-của-con-trỏ-thô-normal-raw-pointer-7">Vấn đề của Con trỏ thô (Normal / Raw Pointer):</h3>
+<ul class="md-list">
+<li><strong>C++ không có cơ chế thu gom rác tự động (Automatic Garbage Collection)</strong> như Java hay C#.</li>
+<li><strong>Ứng dụng phải tự chịu trách nhiệm giải phóng toàn bộ tài nguyên</strong> đã cấp phát về cho hệ điều hành.</li>
+<li><strong>Tài nguyên không được giải phóng</strong> khi không còn sử dụng sẽ gây ra sự cố <strong>Rò rỉ bộ nhớ (Memory Leak)</strong>.</li>
+<li>Các tài nguyên bị rò rỉ sẽ không thể tái sử dụng bởi các chương trình khác cho đến khi tiến trình (process) kết thúc.</li>
+<li>Rò rỉ bộ nhớ là nguyên nhân phổ biến gây ra lỗi trong kiểu lập trình C-style truyền thống.</li>
+</ul>
+<p>$$\Rightarrow \text{Rất khó để đảm bảo chương trình hoàn toàn không bị rò rỉ bộ nhớ/tài nguyên và đạt tính an toàn ngoại lệ (Exception-safe).}$$</p>
+<hr>
+<h2 id="sec-slide-6-giới-thiệu-con-trỏ-thông-minh-khái-niệm-8">Slide 6: Giới Thiệu Con Trỏ Thông Minh - Khái Niệm</h2>
+<h3 id="sec-con-trỏ-thông-minh-smart-pointer-là-gì-9">Con trỏ thông minh (Smart Pointer) là gì?</h3>
+<ul class="md-list">
+<li>Là một <strong>Wrapper Class</strong> (Lớp bao bọc) một con trỏ thô bên trong, được nạp chồng (overload) các toán tử <code class="inline-code">*</code> và <code class="inline-code"> ➔ </code>.</li>
+<li>Được khởi tạo trên vùng nhớ <strong>Stack</strong> và trỏ đến một đối tượng được cấp phát trên vùng nhớ <strong>Heap</strong>.</li>
+<li>Hoạt động giống như con trỏ thô nhưng cung cấp thêm các tính năng tự động mà con trỏ thô không có: <strong>tự động dọn dẹp bộ nhớ, đếm tham chiếu (reference counting),...</strong></li>
+<li>Áp dụng nguyên lý <strong>RAII</strong>: Khi đối tượng con trỏ thông minh ra khỏi phạm vi (out of scope), hàm hủy (destructor) sẽ tự động được gọi. Từ đó, vùng nhớ cấp phát động sẽ tự động được xóa (<code class="inline-code">delete</code>).</li>
+</ul>
+<hr>
+<h2 id="sec-slide-7-ví-dụ-minh-họa-tự-cài-đặt-smart-pointer-10">Slide 7: Ví Dụ Minh Họa Tự Cài Đặt Smart Pointer</h2>
+<p>Dưới đây là cơ chế hoạt động cơ bản của một Smart Pointer đơn giản:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-1"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-kw">using</span> <span class="tok-kw">namespace</span> std;
+
+<span class="tok-kw">class</span> SmartPtr {
+<span class="tok-kw">private</span>:
+    <span class="tok-kw">int</span>* m_ptr; <span class="tok-comment">// Con trỏ thô thực sự</span>
+<span class="tok-kw">public</span>: 
+    <span class="tok-kw">explicit</span> SmartPtr(<span class="tok-kw">int</span>* p = NULL) {
+        m_ptr = p;
+    }
+    
+    ~SmartPtr() {
+        <span class="tok-kw">if</span> (m_ptr != NULL) {
+            <span class="tok-kw">delete</span> m_ptr; <span class="tok-comment">// Tự động xóa vùng nhớ khi hết scope</span>
+        }
+    }
+    
+    <span class="tok-comment">// Nạp chồng toán tử giải tham chiếu</span>
+    <span class="tok-kw">int</span>&amp; <span class="tok-kw">operator</span>*() {
+        <span class="tok-kw">return</span> *m_ptr;
+    } 
+};
+
+<span class="tok-kw">int</span> main() {
+    SmartPtr ptr(<span class="tok-kw">new</span> <span class="tok-kw">int</span>());
+    *ptr = <span class="tok-num">20</span>; 
+    cout &lt;&lt; *ptr &lt;&lt; endl; 
+    
+    <span class="tok-comment">// Không cần gọi delete ptr! </span>
+    <span class="tok-comment">// Khi đối tượng ptr ra khỏi phạm vi, hàm hủy sẽ tự động được gọi.</span>
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>; 
+}</code></pre></div>
+<hr>
+<h2 id="sec-slide-8-các-loại-con-trỏ-thông-minh-types-of-smart-pointer-11">Slide 8: Các Loại Con Trỏ Thông Minh (Types of Smart Pointer)</h2>
+<p>Chuẩn C++11 cung cấp 3 loại con trỏ thông minh chính trong thư viện <code class="inline-code">&lt;memory&gt;</code>:</p>
+<ol class="md-ol">
+<li><strong>Con trỏ độc quyền (<code class="inline-code">std::unique_ptr</code>)</strong></li>
+<li><strong>Con trỏ chia sẻ (<code class="inline-code">std::shared_ptr</code>)</strong></li>
+<li><strong>Con trỏ yếu / Yếu tham chiếu (<code class="inline-code">std::weak_ptr</code>)</strong></li>
+</ol>
+<hr>
+<h2 id="sec-slide-9-con-trỏ-độc-quyền-unique_ptr-12">Slide 9: Con Trỏ Độc Quyền (unique_ptr)</h2>
+<h3 id="sec-đặc-điểm-của-stdunique_ptr-13">Đặc điểm của <code class="inline-code">std::unique_ptr</code>:</h3>
+<ul class="md-list">
+<li>Cho phép <strong>duy nhất một đối tượng sở hữu</strong> con trỏ bên dưới tại một thời điểm.</li>
+<li>Không thể sao chép (copy) sang con trỏ khác, nhưng <strong>có thể chuyển quyền sở hữu</strong> (transfer ownership) bằng <code class="inline-code">std::move</code>.</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-2"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-preproc">#include &lt;memory&gt;</span>
+<span class="tok-kw">using</span> <span class="tok-kw">namespace</span> std;
+
+<span class="tok-kw">class</span> Rectangle {
+    <span class="tok-kw">int</span> width, height;
+<span class="tok-kw">public</span>:
+    Rectangle(<span class="tok-kw">int</span> w, <span class="tok-kw">int</span> h) : width(w), height(h) {}
+    <span class="tok-kw">int</span> area() { <span class="tok-kw">return</span> width * height; }
+};
+
+<span class="tok-kw">int</span> main() {
+    unique_ptr&lt;Rectangle&gt; P1(<span class="tok-kw">new</span> Rectangle(<span class="tok-num">10</span>, <span class="tok-num">5</span>));
+    cout &lt;&lt; P1-&gt;area() &lt;&lt; endl; <span class="tok-comment">// In ra 50</span>
+
+    <span class="tok-comment">// unique_ptr&lt;Rectangle&gt; P2(P1); // LỖI BIÊN DỊCH: Không cho phép copy</span>
+
+    unique_ptr&lt;Rectangle&gt; P2;
+    P2 = move(P1); <span class="tok-comment">// Chuyển quyền sở hữu từ P1 sang P2</span>
+
+    cout &lt;&lt; P2-&gt;area() &lt;&lt; endl; <span class="tok-comment">// In ra 50</span>
+    <span class="tok-comment">// cout &lt;&lt; P1-&gt;area() &lt;&lt; endl; // CRASH! P1 lúc này đã trở thành nullptr</span>
+
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>; 
+}</code></pre></div>
+<hr>
+<h2 id="sec-slide-10-con-trỏ-chia-sẻ-shared_ptr-14">Slide 10: Con Trỏ Chia Sẻ (shared_ptr)</h2>
+<h3 id="sec-đặc-điểm-của-stdshared_ptr-15">Đặc điểm của <code class="inline-code">std::shared_ptr</code>:</h3>
+<ul class="md-list">
+<li>Cho phép <strong>nhiều con trỏ cùng trỏ vào một đối tượng</strong> tại một thời điểm.</li>
+<li>Đối tượng chỉ bị giải phóng khi <strong>tất cả các <code class="inline-code">shared_ptr</code> trỏ tới nó đi ra khỏi phạm vi</strong> hoặc từ bỏ quyền sở hữu (bộ đếm tham chiếu = 0).</li>
+<li><code class="inline-code">shared_ptr</code> duy trì 2 con trỏ bên trong: một trỏ tới <strong>đối tượng</strong> và một trỏ tới <strong>khối điều khiển chia sẻ (control block)</strong> chứa bộ đếm tham chiếu (reference count).</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-3"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-preproc">#include &lt;memory&gt;</span>
+<span class="tok-kw">using</span> <span class="tok-kw">namespace</span> std;
+
+<span class="tok-kw">int</span> main() {
+    shared_ptr&lt;Rectangle&gt; P1(<span class="tok-kw">new</span> Rectangle(<span class="tok-num">10</span>, <span class="tok-num">5</span>));
+    cout &lt;&lt; P1-&gt;area() &lt;&lt; endl; <span class="tok-comment">// In ra 50</span>
+
+    shared_ptr&lt;Rectangle&gt; P2;
+    P2 = P1; <span class="tok-comment">// Cho phép chia sẻ sở hữu</span>
+
+    cout &lt;&lt; P2-&gt;area() &lt;&lt; endl;       <span class="tok-comment">// In ra 50</span>
+    cout &lt;&lt; P1-&gt;area() &lt;&lt; endl;       <span class="tok-comment">// Không bị lỗi, P1 vẫn hợp lệ</span>
+    cout &lt;&lt; P1.use_count() &lt;&lt; endl;   <span class="tok-comment">// In ra 2 (số lượng con trỏ cùng trỏ tới)</span>
+
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>; 
+}</code></pre></div>
+<hr>
+<h2 id="sec-slide-11-vấn-đề-tham-chiếu-vòng-với-shared-pointer-circular-reference-16">Slide 11: Vấn Đề Tham Chiếu Vòng Với Shared Pointer (Circular Reference)</h2>
+<p>Khi hai đối tượng chứa <code class="inline-code">shared_ptr</code> trỏ chéo lẫn nhau, bộ đếm tham chiếu không bao giờ giảm về 0 $\rightarrow$ <strong>Gây rò rỉ bộ nhớ</strong>.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-4', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-4"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-preproc">#include &lt;memory&gt;</span>
+<span class="tok-kw">using</span> <span class="tok-kw">namespace</span> std;
+
+<span class="tok-kw">class</span> ClassB; <span class="tok-comment">// Forward declaration</span>
+
+<span class="tok-kw">class</span> ClassA {
+<span class="tok-kw">public</span>:
+    shared_ptr&lt;ClassB&gt; m_data;
+    ClassA() { cout &lt;&lt; "A constructor" &lt;&lt; endl; }
+    ~ClassA() { cout &lt;&lt; "A destructor" &lt;&lt; endl; } <span class="tok-comment">// Sẽ KHÔNG được gọi!</span>
+};
+
+<span class="tok-kw">class</span> ClassB {
+<span class="tok-kw">public</span>:
+    shared_ptr&lt;ClassA&gt; m_data;
+    ClassB() { cout &lt;&lt; "B constructor" &lt;&lt; endl; }
+    ~ClassB() { cout &lt;&lt; "B destructor" &lt;&lt; endl; } <span class="tok-comment">// Sẽ KHÔNG được gọi!</span>
+};
+
+<span class="tok-kw">int</span> main() {
+    shared_ptr&lt;ClassA&gt; sharedA(<span class="tok-kw">new</span> ClassA());
+    shared_ptr&lt;ClassB&gt; sharedB(<span class="tok-kw">new</span> ClassB());
+
+    sharedA-&gt;m_data = sharedB; <span class="tok-comment">// A giữ B</span>
+    sharedB-&gt;m_data = sharedA; <span class="tok-comment">// B giữ A (Circular Reference)</span>
+
+    cout &lt;&lt; "ref count A: " &lt;&lt; sharedA.use_count() &lt;&lt; endl; <span class="tok-comment">// In ra 2</span>
+    cout &lt;&lt; "ref count B: " &lt;&lt; sharedB.use_count() &lt;&lt; endl; <span class="tok-comment">// In ra 2</span>
+
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>; <span class="tok-comment">// Bộ nhớ không được dọn dẹp khi kết thúc hàm!</span>
+}</code></pre></div>
+<hr>
+<h2 id="sec-slide-12-con-trỏ-yếu-weak_ptr-17">Slide 12: Con Trỏ Yếu (weak_ptr)</h2>
+<h3 id="sec-đặc-điểm-của-stdweak_ptr-18">Đặc điểm của <code class="inline-code">std::weak_ptr</code>:</h3>
+<ul class="md-list">
+<li>Cung cấp quyền truy cập tới đối tượng được quản lý bởi <code class="inline-code">shared_ptr</code> nhưng <strong>không tham gia vào bộ đếm tham chiếu</strong>.</li>
+<li>Sử dụng khi bạn muốn <strong>quan sát (observe)</strong> một đối tượng mà không yêu cầu đối tượng đó phải tiếp tục tồn tại.</li>
+<li>Dùng để <strong>phá vỡ vòng tham chiếu (Circular Reference)</strong> giữa các <code class="inline-code">shared_ptr</code>.</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-5', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-5"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-preproc">#include &lt;memory&gt;</span>
+<span class="tok-kw">using</span> <span class="tok-kw">namespace</span> std;
+
+<span class="tok-kw">int</span> main() {
+    shared_ptr&lt;Rectangle&gt; sp = make_shared&lt;Rectangle&gt;(<span class="tok-num">10</span>, <span class="tok-num">5</span>);
+    cout &lt;&lt; sp-&gt;area() &lt;&lt; endl; <span class="tok-comment">// In ra 50</span>
+
+    weak_ptr&lt;Rectangle&gt; wp;
+    wp = sp; <span class="tok-comment">// wp quan sát sp</span>
+
+    <span class="tok-comment">// Để truy cập dữ liệu, cần chuyển weak_ptr thành shared_ptr bằng lock()</span>
+    cout &lt;&lt; wp.lock()-&gt;area() &lt;&lt; endl;  <span class="tok-comment">// In ra 50</span>
+    cout &lt;&lt; sp.use_count() &lt;&lt; endl;      <span class="tok-comment">// In ra 1 (weak_ptr không làm tăng count)</span>
+
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<hr>
+<h2 id="sec-slide-13-phần-2-lập-trình-đa-luồng-multi-threading-19">Slide 13: Phần 2 - Lập Trình Đa Luồng (Multi-threading)</h2>
+<hr>
+<h2 id="sec-slide-14-lập-trình-đa-luồng-nội-dung-chính-agenda-20">Slide 14: Lập Trình Đa Luồng - Nội Dung Chính (Agenda)</h2>
+<ol class="md-ol">
+<li>Chương trình (Program), Tiến trình (Process) và Luồng (Thread).</li>
+<li>Đa luồng trong C++ (Multi-threading in C++).</li>
+<li>Các vấn đề trong Lập trình Đa luồng (Multi-threading Problems).</li>
+</ol>
+<hr>
+<h2 id="sec-slide-15-chương-trình-tiến-trình-và-luồng-chương-trình-program-21">Slide 15: Chương Trình, Tiến Trình và Luồng - Chương Trình (Program)</h2>
+<ul class="md-list">
+<li><strong>Chương trình (Program):</strong> Là một tệp tĩnh chứa các câu lệnh mã máy được lưu trữ trên đĩa cứng (ví dụ: tệp <code class="inline-code">.exe</code> hoặc tệp nhị phân).</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-6', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-6"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+
+<span class="tok-kw">int</span> main(<span class="tok-kw">void</span>) {
+    <span class="tok-type">std::cout</span> &lt;&lt; "hello world" &lt;&lt; <span class="tok-type">std::endl</span>;
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<hr>
+<h2 id="sec-slide-16-quá-trình-thực-thần-một-chương-trình-program-execution-22">Slide 16: Quá Trình Thực Thần Một Chương Trình (Program Execution)</h2>
+<p>Khi chạy một chương trình từ dòng lệnh (<code class="inline-code">shell</code>):</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">BASH</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-7', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-7">$ ./helloworld</code></pre></div>
+<p><strong>Sơ đồ luồng xử lý của Hệ điều hành:</strong></p>
+<ol class="md-ol">
+<li><strong>Clone current process:</strong> Nhân bản tiến trình hiện tại (<code class="inline-code">fork</code>).</li>
+<li><strong>Exec new program:</strong> Thay thế tiến trình bằng chương trình mới (<code class="inline-code">execve</code>).</li>
+<li><strong>Prepare to start new program:</strong> Kernel chuẩn bị không gian cho chương trình mới.</li>
+<li><strong>Load shared libs, relocate symbol:</strong> Tải các thư viện chia sẻ và liên kết ký hiệu.</li>
+<li><strong>Jump to program entry point:</strong> Nhảy đến điểm nhập của chương trình (<code class="inline-code">main</code>).</li>
+</ol>
+<hr>
+<h2 id="sec-slide-17-tiến-trình-process-23">Slide 17: Tiến Trình (Process)</h2>
+<p>Một tiến trình đang chạy được phân chia không gian bộ nhớ thành các phân đoạn (segments):</p>
+<ul class="md-list">
+<li><strong>Code Segment (Text):</strong> Chứa mã lệnh máy thực thi.</li>
+<li><strong>Data Segment:</strong> Chứa các biến toàn cục/tĩnh đã được khởi tạo.</li>
+<li><strong>BSS Segment:</strong> Chứa các biến toàn cục/tĩnh chưa được khởi tạo.</li>
+<li><strong>Stack Segment:</strong> Chứa biến cục bộ, tham số hàm, địa chỉ trả về.</li>
+<li><strong>Heap Segment:</strong> Bộ nhớ cấp phát động (<code class="inline-code">malloc</code>, <code class="inline-code">new</code>).</li>
+</ul>
+<hr>
+<h2 id="sec-slide-18-luồng-thread-24">Slide 18: Luồng (Thread)</h2>
+<ul class="md-list">
+<li><strong>Luồng (Thread):</strong> Là một chuỗi các câu lệnh có thể thực thi song song với các chuỗi khác trong môi trường đa luồng, <strong>sử dụng chung một không gian địa chỉ bộ nhớ</strong>.</li>
+<li>Luồng là một đường dẫn thực thi (path of execution) bên trong một tiến trình. Một tiến trình có thể chứa nhiều luồng.</li>
+</ul>
+<hr>
+<h2 id="sec-slide-19-so-sánh-tiến-trình-vs-luồng-process-vs-thread-25">Slide 19: So Sánh Tiến Trình vs Luồng (Process vs Thread)</h2>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Tiêu chí</th><th>Tiến trình (Process)</th><th>Luồng (Thread)</th></tr></thead><tbody><tr><td><strong>Không gian bộ nhớ</strong></td><td>Độc lập, riêng biệt giữa các tiến trình.</td><td>Chia sẻ chung bộ nhớ của tiến trình cha.</td></tr><tr><td><strong>Tính độc lập</strong></td><td>Độc lập hoàn toàn với nhau.</td><td>Chia sẻ code, data và tài nguyên OS (file open, signal).</td></tr><tr><td><strong>Dữ liệu riêng biệt</strong></td><td>Có không gian địa chỉ độc lập.</td><td>Có Program Counter (PC), Register set và Stack riêng.</td></tr></tbody></table></div>
+<hr>
+<h2 id="sec-slide-20-các-loại-luồng-types-of-thread-26">Slide 20: Các Loại Luồng (Types of Thread)</h2>
+<ul class="md-list">
+<li><strong>POSIX thread (pthread):</strong> Thường gọi là <code class="inline-code">pthread</code>, luồng ở mức người dùng (user-level thread).</li>
+<li><strong>Linux kernel thread:</strong> Luồng ở mức nhân (low-level thread), Linux xem tiến trình và luồng đều là các <code class="inline-code">task</code> (không phân biệt quá rạch ròi).</li>
+</ul>
+<hr>
+<h2 id="sec-slide-21-ưu-điểm-của-luồng-so-với-tiến-trình-27">Slide 21: Ưu Điểm Của Luồng So Với Tiến Trình</h2>
+<ol class="md-ol">
+<li><strong>Độ phản hồi (Responsiveness):</strong> Chương trình vẫn tương tác được dù một phần đang xử lý tác vụ nặng.</li>
+<li><strong>Chuyển ngữ cảnh nhanh hơn (Faster Context Switch):</strong> Tốn ít chi phí CPU hơn đổi tiến trình.</li>
+<li><strong>Khai thác hiệu quả hệ thống đa nhân (Multiprocessor system).</strong></li>
+<li><strong>Chia sẻ tài nguyên (Resource sharing):</strong> Dễ dàng chia sẻ bộ nhớ mà không cần kĩ thuật IPC phức tạp.</li>
+<li><strong>Giao tiếp hiệu quả (Communication).</strong></li>
+<li><strong>Tăng băng thông xử lý toàn hệ thống (Enhanced throughput).</strong></li>
+</ol>
+<hr>
+<h2 id="sec-slide-22-đa-luồng-trong-c-sử-dụng-c-api-pthread-28">Slide 22: Đa Luồng Trong C++ - Sử Dụng C API (pthread)</h2>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-8', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-8"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-preproc">#include &lt;pthread.h&gt;</span>
+<span class="tok-preproc">#include &lt;string&gt;</span>
+
+<span class="tok-kw">using</span> <span class="tok-kw">namespace</span> std;
+
+<span class="tok-kw">struct</span> thread_data {
+    <span class="tok-kw">int</span> id;
+    string msg;
+};
+
+<span class="tok-kw">void</span> *testFunc(<span class="tok-kw">void</span> *threadarg) {
+    thread_data *data = (thread_data *)threadarg;
+    cout &lt;&lt; "id: " &lt;&lt; data-&gt;id &lt;&lt; ", msg: " &lt;&lt; data-&gt;msg &lt;&lt; endl;
+    pthread_exit(NULL);
+}
+
+<span class="tok-kw">int</span> main() {
+    pthread_t threadIds[<span class="tok-num">10</span>];
+    thread_data threadData[<span class="tok-num">10</span>];
+
+    <span class="tok-kw">for</span>(<span class="tok-kw">int</span> i = <span class="tok-num">0</span>; i &lt; <span class="tok-num">10</span>; i++) {
+        cout &lt;&lt; "create thread: " &lt;&lt; i &lt;&lt; endl;
+        threadData[i].id = i;
+        threadData[i].msg = "Hello " + <span class="tok-type">std::to_string</span>(i);
+        pthread_create(&amp;threadIds[i], NULL, testFunc, (<span class="tok-kw">void</span> *)&amp;threadData[i]);
+    }
+
+    pthread_exit(NULL);
+    cout &lt;&lt; "exit program" &lt;&lt; endl;
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<hr>
+<h2 id="sec-slide-23-đa-luồng-trong-c-sử-dụng-stdthread-c11-29">Slide 23: Đa Luồng Trong C++ - Sử Dụng std::thread (C++11)</h2>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-9', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-9"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-preproc">#include &lt;thread&gt;</span>
+<span class="tok-preproc">#include &lt;string&gt;</span>
+
+<span class="tok-kw">using</span> <span class="tok-kw">namespace</span> std;
+
+<span class="tok-kw">void</span> testFunc(<span class="tok-kw">int</span> id, string msg) {
+    cout &lt;&lt; "id: " &lt;&lt; id &lt;&lt; ", msg: " &lt;&lt; msg &lt;&lt; endl;
+}
+
+<span class="tok-kw">int</span> main() {
+    <span class="tok-kw">for</span>(<span class="tok-kw">int</span> i = <span class="tok-num">0</span>; i &lt; <span class="tok-num">10</span>; i++) {
+        cout &lt;&lt; "create thread: " &lt;&lt; i &lt;&lt; endl;
+        thread t(testFunc, i, "Hello " + <span class="tok-type">std::to_string</span>(i));
+        t.detach(); <span class="tok-comment">// Tách luồng để chạy độc lập</span>
+    }
+
+    cout &lt;&lt; "exit program" &lt;&lt; endl;
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<hr>
+<h2 id="sec-slide-24-các-vấn-đề-trong-lập-trình-đa-luồng-30">Slide 24: Các Vấn Đề Trong Lập Trình Đa Luồng</h2>
+<ul class="md-list">
+<li><strong>Tranh chấp dữ liệu (Data race)</strong></li>
+<li><strong>Tắc nghẽn khóa (Deadlock)</strong></li>
+<li><strong>Thứ tự bộ nhớ (Memory ordering)</strong></li>
+</ul>
+<hr>
+<h2 id="sec-slide-25-tranh-chấp-dữ-liệu-data-race-minh-họa-31">Slide 25: Tranh Chấp Dữ Liệu (Data Race) - Minh Họa</h2>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-10', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-10"><span class="tok-comment">// test_datarace.cpp</span>
+<span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-preproc">#include &lt;thread&gt;</span>
+
+<span class="tok-kw">int</span> count = <span class="tok-num">0</span>;
+
+<span class="tok-kw">void</span> increaseTask() {
+    <span class="tok-kw">int</span> i = <span class="tok-num">10000000</span>;
+    <span class="tok-kw">while</span>(--i &gt;= <span class="tok-num">0</span>) {
+        ++count; <span class="tok-comment">// Hai luồng cùng ghi vào biến count mà không có đồng bộ</span>
+    }
+}
+
+<span class="tok-kw">int</span> main() {
+    <span class="tok-type">std::thread</span> t1(increaseTask);
+    <span class="tok-type">std::thread</span> t2(increaseTask);
+    t1.join();
+    t2.join();
+
+    <span class="tok-type">std::cout</span> &lt;&lt; "Count final: " &lt;&lt; count &lt;&lt; <span class="tok-type">std::endl</span>; <span class="tok-comment">// Kết quả không đạt 20,000,000</span>
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<hr>
+<h2 id="sec-slide-26-giải-thích-bản-chất-mã-máy-của-data-race-32">Slide 26: Giải Thích Bản Chất Mã Máy Của Data Race</h2>
+<p>Thao tác <code class="inline-code">count++</code> không phải là một thao tác nguyên tử (Atomic). Nó gồm 3 bước Assembly:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-11', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-11">ldr r3, [r2]    ; 1. LOAD: Đọc giá trị từ RAM vào thanh ghi
+add r3, r3, #1  ; 2. ADD:  Cộng 1 vào thanh ghi
+str r3, [r2]    ; 3. STORE: Ghi giá trị mới từ thanh ghi vào RAM</code></pre></div>
+<p><strong>Kịch bản xung đột:</strong></p>
+<ul class="md-list">
+<li><strong>Thread 1:</strong> <code class="inline-code">LOAD (0)</code> $\rightarrow$ <code class="inline-code">ADD (0 ➔ 1)</code></li>
+<li><strong>Thread 2 (Xen kẽ):</strong> <code class="inline-code">LOAD (0)</code> $\rightarrow$ <code class="inline-code">ADD (0 ➔ 1)</code> $\rightarrow$ <code class="inline-code">STORE (1)</code></li>
+<li><strong>Thread 1:</strong> <code class="inline-code">STORE (1)</code></li>
+</ul>
+<p>$\Rightarrow$ Kết quả lẽ ra phải là <code class="inline-code">2</code>, nhưng thực tế ghi ra RAM chỉ là <code class="inline-code">1</code>!</p>
+<hr>
+<h2 id="sec-slide-27-phát-hiện-data-race-data-race-detection-33">Slide 27: Phát Hiện Data Race (Data Race Detection)</h2>
+<ul class="md-list">
+<li><strong>Code Review:</strong> Rà soát kỹ các vùng bộ nhớ dùng chung giữa các luồng.</li>
+<li><strong>Sử dụng Công cụ (Tools):</strong></li>
+<li><code class="inline-code">Valgrind</code> (Helgrind / DRD tool).</li>
+<li><code class="inline-code">ThreadSanitizer</code> (gích hợp sẵn trong GCC/Clang với cờ <code class="inline-code">-fsanitize=thread</code>).</li>
+</ul>
+<hr>
+<h2 id="sec-slide-28-phòng-ngừa-data-race-data-race-prevention-34">Slide 28: Phòng Ngừa Data Race (Data Race Prevention)</h2>
+<ul class="md-list">
+<li>Sử dụng <strong>Mutex</strong> (Khóa tương hỗ).</li>
+<li>Sử dụng biến nguyên tử <strong>Atomic</strong> (<code class="inline-code">std::atomic</code>).</li>
+<li>Thay đổi thiết kế/cài đặt (tránh dùng biến toàn cục chung).</li>
+</ul>
+<hr>
+<h2 id="sec-slide-29-sử-dụng-mutex-để-khắc-phục-data-race-35">Slide 29: Sử Dụng Mutex Để Khắc Phục Data Race</h2>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-12', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-12"><span class="tok-comment">// test_thread.cpp</span>
+<span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-preproc">#include &lt;thread&gt;</span>
+<span class="tok-preproc">#include &lt;mutex&gt;</span>
+
+<span class="tok-kw">int</span> count = <span class="tok-num">0</span>;
+<span class="tok-type">std::mutex</span> countMutex;
+
+<span class="tok-kw">void</span> increaseTask() {
+    <span class="tok-kw">int</span> i = <span class="tok-num">10000000</span>;
+    <span class="tok-kw">while</span>(--i &gt;= <span class="tok-num">0</span>) {
+        countMutex.lock(); <span class="tok-comment">// Khóa tài nguyên</span>
+        ++count;
+        countMutex.unlock(); <span class="tok-comment">// Mở khóa tài nguyên</span>
+    }
+}
+
+<span class="tok-kw">int</span> main() {
+    <span class="tok-type">std::thread</span> t1(increaseTask);
+    <span class="tok-type">std::thread</span> t2(increaseTask);
+    t1.join();
+    t2.join();
+
+    <span class="tok-type">std::cout</span> &lt;&lt; count &lt;&lt; <span class="tok-type">std::endl</span>; <span class="tok-comment">// Kết quả chính xác 20,000,000</span>
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<hr>
+<h2 id="sec-slide-30-chi-phí-đánh-đổi-khi-sử-dụng-mutex-mutex-overhead-36">Slide 30: Chi Phí Đánh Đổi Khi Sử Dụng Mutex (Mutex Overhead)</h2>
+<ul class="md-list">
+<li><strong>Chi phí tài nguyên:</strong></li>
+<li><strong>Locking Overhead:</strong> Tốn thời gian CPU cho việc xin khóa và nhả khóa.</li>
+<li><strong>Locking Contention:</strong> Các luồng phải chờ đợi lẫn nhau, làm giảm hiệu năng thực thi song song.</li>
+<li><strong>Công cụ đo lường hiệu năng:</strong> <code class="inline-code">valgrind</code>, <code class="inline-code">perf</code>, <code class="inline-code">Intel VTune</code>.</li>
+</ul>
+<hr>
+<h2 id="sec-slide-31-thao-tác-đọc-có-cần-được-bảo-vệ-không-37">Slide 31: Thao Tác Đọc Có Cần Được Bảo Vệ Không?</h2>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-13', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-13"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-preproc">#include &lt;thread&gt;</span>
+<span class="tok-preproc">#include &lt;mutex&gt;</span>
+
+<span class="tok-kw">int</span> count = <span class="tok-num">0</span>;
+<span class="tok-type">std::mutex</span> countMutex;
+
+<span class="tok-kw">void</span> increaseTask() {
+    <span class="tok-kw">while</span>(<span class="tok-kw">true</span>) {
+        countMutex.lock();
+        ++count;
+        countMutex.unlock();
+    }
+}
+
+<span class="tok-kw">void</span> readTask() {
+    <span class="tok-kw">while</span>(<span class="tok-kw">true</span>) {
+        <span class="tok-comment">// Đọc dữ liệu biến count mà không dùng Mutex có thể đọc phải giá trị không nhất quán!</span>
+        <span class="tok-type">std::cout</span> &lt;&lt; count &lt;&lt; <span class="tok-type">std::endl</span>; 
+    }
+}
+
+<span class="tok-kw">int</span> main() {
+    <span class="tok-type">std::thread</span> t1(increaseTask);
+    <span class="tok-type">std::thread</span> t2(increaseTask);
+    <span class="tok-type">std::thread</span> t3(readTask);
+    t1.join(); t2.join(); t3.join();
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<blockquote class="md-quote"><strong>Lưu ý sư phạm:</strong> Đọc một biến đang được ghi bởi luồng khác mà không đồng bộ vẫn gây ra <strong>Data Race (Undefined Behavior)</strong>.</blockquote>
+<hr>
+<h2 id="sec-slide-32-bế-tắc-khóa-chết-deadlock-38">Slide 32: Bế Tắc / Khóa Chết (Deadlock)</h2>
+<p>Deadlock xảy ra khi hai hay nhiều luồng bị treo vĩnh viễn vì chờ đợi khóa Mutex lẫn nhau.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-14', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-14"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-preproc">#include &lt;thread&gt;</span>
+<span class="tok-preproc">#include &lt;mutex&gt;</span>
+
+<span class="tok-kw">int</span> count1 = <span class="tok-num">0</span>, count2 = <span class="tok-num">0</span>;
+<span class="tok-type">std::mutex</span> count1Mutex, count2Mutex;
+
+<span class="tok-kw">void</span> increaseTask1() {
+    <span class="tok-kw">while</span>(<span class="tok-kw">true</span>) {
+        count1Mutex.lock(); <span class="tok-comment">// Giữ lock 1</span>
+        count2Mutex.lock(); <span class="tok-comment">// Chờ lock 2</span>
+        ++count1; ++count2;
+        count2Mutex.unlock(); count1Mutex.unlock();
+    }
+}
+
+<span class="tok-kw">void</span> increaseTask2() {
+    <span class="tok-kw">while</span>(<span class="tok-kw">true</span>) {
+        count2Mutex.lock(); <span class="tok-comment">// Giữ lock 2</span>
+        count1Mutex.lock(); <span class="tok-comment">// Chờ lock 1</span>
+        ++count1; ++count2;
+        count1Mutex.unlock(); count2Mutex.unlock();
+    }
+}
+
+<span class="tok-kw">int</span> main() {
+    <span class="tok-type">std::thread</span> t1(increaseTask1);
+    <span class="tok-type">std::thread</span> t2(increaseTask2);
+    t1.join(); t2.join();
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<hr>
+<h2 id="sec-slide-33-phân-tích-deadlock-bằng-gdb-gdb-deadlock-stack-trace-39">Slide 33: Phân Tích Deadlock Bằng GDB (GDB Deadlock Stack Trace)</h2>
+<p>Khi kiểm tra bằng GDB (<code class="inline-code">gdb thread apply all bt</code>):</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-15', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-15">Thread 3 (Thread 0x7fa150328700 (LWP 5611)):
+#0  __lll_lock_wait () at ../sysdeps/unix/sysv/linux/x86_64/lowlevellock.S:135
+#1  0x00007fa150a05dbd in __GI___pthread_mutex_lock (mutex=0x605340 &lt;count2Mutex&gt;)
+#4  0x00000000004010de in increaseTask1() ()
+
+Thread 2 (Thread 0x7fa14fb27700 (LWP 5612)):
+#0  __lll_lock_wait () at ../sysdeps/unix/sysv/linux/x86_64/lowlevellock.S:135
+#1  0x00007fa150a05dbd in __GI___pthread_mutex_lock (mutex=0x605300 &lt;count1Mutex&gt;)
+#4  0x000000000040112a in increaseTask2() ()</code></pre></div>
+<p>$\rightarrow$ Cả hai luồng đều đang đứng ở trạng thái chờ khóa (<code class="inline-code">__lll_lock_wait</code>).</p>
+<hr>
+<h2 id="sec-slide-34-phòng-tránh-bế-tắc-deadlock-prevention-40">Slide 34: Phòng Tránh Bế Tắc (Deadlock Prevention)</h2>
+<ul class="md-list">
+<li><strong>Quy tắc thứ tự khóa:</strong> Luôn khóa các Mutex theo cùng một thứ tự nhất định trên mọi luồng.</li>
+<li>Sử dụng <code class="inline-code">std::lock</code> (C++11) để khóa nhiều Mutex cùng lúc mà không lo Deadlock:</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-16', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-16">  <span class="tok-type">std::lock</span>(count1Mutex, count2Mutex);</code></pre></div>
+<ul class="md-list">
+<li>Sử dụng <code class="inline-code">std::unique_lock</code> hoặc <code class="inline-code">std::scoped_lock</code> (C++17) quản lý khóa an toàn bằng RAII.</li>
+</ul>
+<hr>
+<h2 id="sec-slide-35-phần-3-quá-trình-biên-dịch-chương-trình-c-compiling-c-program-41">Slide 35: Phần 3 - Quá Trình Biên Dịch Chương Trình C++ (Compiling C++ Program)</h2>
+<hr>
+<h2 id="sec-slide-36-biên-dịch-c-nội-dung-chính-agenda-42">Slide 36: Biên Dịch C++ - Nội Dung Chính (Agenda)</h2>
+<ol class="md-ol">
+<li>Các giai đoạn của quá trình biên dịch (Compilation process).</li>
+<li>So sánh Macro vs Inline Function vs Normal Function.</li>
+</ol>
+<hr>
+<h2 id="sec-slide-37-tổng-quan-quá-trình-biên-dịch-compilation-process-43">Slide 37: Tổng Quan Quá Trình Biên Dịch (Compilation Process)</h2>
+<p>Sơ đồ 4 giai đoạn xử lý từ Mã nguồn tới Tệp thực thi:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-17', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-17">[Mã nguồn .cpp] 
+       │
+       ▼
+[Tiền xử lý (Pre-processing)] 
+       │
+       ▼
+[Biên dịch (Compilation)] 
+       │
+       ▼
+[Hợp dịch (Assembly)] 
+       │
+       ▼
+[Liên kết (Linking)] 
+       │
+       ▼
+[Tệp thực thi Binary]</code></pre></div>
+<hr>
+<h2 id="sec-slide-38-giai-đoạn-1-tiền-xử-lý-pre-processing-44">Slide 38: Giai Đoạn 1 - Tiền Xử Lý (Pre-processing)</h2>
+<ul class="md-list">
+<li><strong>Loại bỏ chú thích (Comments Removal):</strong> Xóa toàn bộ ghi chú <code class="inline-code">//</code> và <code class="inline-code">/<em> </em>/</code>.</li>
+<li><strong>Khai triển Macro (Macro Expansion):</strong> Thay thế tất cả các hằng số hoặc hàm macro (<code class="inline-code">#define</code>).</li>
+<li><strong>Khai triển tệp thư viện (File Inclusion):</strong> Chèn toàn bộ nội dung của các tệp header (<code class="inline-code">#include</code>).</li>
+<li><strong>Biên dịch có điều kiện (Conditional Compilation):</strong> Xử lý các chỉ thị <code class="inline-code">#ifdef</code>, <code class="inline-code">#ifndef</code>, <code class="inline-code">#endif</code>.</li>
+</ul>
+<hr>
+<h2 id="sec-slide-39-giai-đoạn-2-biên-dịch-compilation-45">Slide 39: Giai Đoạn 2 - Biên Dịch (Compilation)</h2>
+<ul class="md-list">
+<li>Biên dịch mã nguồn đã qua tiền xử lý thành tệp mã trung gian.</li>
+<li>Tệp trung gian này chứa các <strong>câu lệnh mã hợp dịch (Assembly language)</strong> dành riêng cho kiến trúc CPU tương ứng (ví dụ: <code class="inline-code">.s</code>).</li>
+</ul>
+<hr>
+<h2 id="sec-slide-40-giai-đoạn-3-hợp-dịch-assembly-46">Slide 40: Giai Đoạn 3 - Hợp Dịch (Assembly)</h2>
+<ul class="md-list">
+<li>Chuyển đổi tệp mã hợp dịch thành <strong>mã máy (Machine code / Object code)</strong>.</li>
+<li>Tạo ra các tệp đối tượng (Object file, định dạng <code class="inline-code">.o</code> trên Linux hoặc <code class="inline-code">.obj</code> trên Windows).</li>
+</ul>
+<hr>
+<h2 id="sec-slide-41-giai-đoạn-4-liên-kết-linking-47">Slide 41: Giai Đoạn 4 - Liên Kết (Linking)</h2>
+<ul class="md-list">
+<li>Giai đoạn cuối cùng liên kết tất cả các định nghĩa hàm với các lời gọi hàm tương ứng.</li>
+<li>Trình liên kết (Linker) tìm địa chỉ của các hàm nằm trong các tệp <code class="inline-code">.o</code> khác hoặc trong các thư viện tĩnh/động.</li>
+<li>Bổ sung mã khởi tạo hệ thống (Startup code) cần thiết khi chương trình bắt đầu chạy và dọn dẹp khi kết thúc.</li>
+</ul>
+<hr>
+<h2 id="sec-slide-42-so-sánh-macro-vs-inline-function-vs-function-48">Slide 42: So Sánh Macro vs Inline Function vs Function</h2>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-18', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-18"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-kw">using</span> <span class="tok-kw">namespace</span> std;
+
+<span class="tok-preproc">#define ADD_MACRO(a, b) a + b</span>
+
+<span class="tok-kw">inline</span> <span class="tok-kw">int</span> add_inline(<span class="tok-kw">int</span> a, <span class="tok-kw">int</span> b) {
+    <span class="tok-kw">return</span> a + b;
+}
+
+<span class="tok-kw">int</span> add_func(<span class="tok-kw">int</span> a, <span class="tok-kw">int</span> b) {
+    <span class="tok-kw">return</span> a + b;
+}
+
+<span class="tok-kw">int</span> main() {
+    <span class="tok-comment">// 5 * (2 + 3) = 25</span>
+    cout &lt;&lt; <span class="tok-num">5</span> * add_func(<span class="tok-num">2</span>, <span class="tok-num">3</span>) &lt;&lt; endl; 
+
+    <span class="tok-comment">// Tiền xử lý thay thế thành: 5 * 2 + 3 = 10 + 3 = 13 (SAI TÍNH TOÁN!)</span>
+    cout &lt;&lt; <span class="tok-num">5</span> * ADD_MACRO(<span class="tok-num">2</span>, <span class="tok-num">3</span>) &lt;&lt; endl; 
+    
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<ul class="md-list">
+<li><strong>Macro (<code class="inline-code">#define</code>):</strong> Thế chuỗi đơn thuần, không kiểm tra kiểu dữ liệu, dễ gây ra lỗi ưu tiên toán tử.</li>
+<li><strong>Inline Function:</strong> Ưu điểm tốc độ như Macro (chèn trực tiếp mã hàm), nhưng an toàn vì có kiểm tra kiểu dữ liệu.</li>
+<li><strong>Normal Function:</strong> Tối ưu kích thước mã nguồn, gọi hàm qua Stack nhưng tốn chi phí gọi hàm (Function Call Overhead).</li>
+</ul>
+<hr>
+<h2 id="sec-slide-43-phần-4-thư-viện-tĩnh-vs-thư-viện-động-static-vs-dynamic-library-49">Slide 43: Phần 4 - Thư Viện Tĩnh vs Thư Viện Động (Static vs Dynamic Library)</h2>
+<hr>
+<h2 id="sec-slide-44-thư-viện-tĩnh-vs-động-nội-dung-chính-agenda-50">Slide 44: Thư Viện Tĩnh vs Động - Nội Dung Chính (Agenda)</h2>
+<ol class="md-ol">
+<li>Thư viện trong lập trình là gì? (What is library?)</li>
+<li>So sánh Thư viện tĩnh và Thư viện động (Static library vs Dynamic library).</li>
+</ol>
+<hr>
+<h2 id="sec-slide-45-khái-niệm-thư-viện-what-is-library-51">Slide 45: Khái Niệm Thư Viện (What is Library?)</h2>
+<p>Thư viện là tập hợp mã nguồn được đóng gói để tái sử dụng trong nhiều chương trình khác nhau.</p>
+<p>Một thư viện thường gồm <strong>2 phần chính</strong>:</p>
+<ol class="md-ol">
+<li><strong>Tệp Header (<code class="inline-code">.h</code> / <code class="inline-code">.hpp</code>):</strong> Khai báo các giao diện, hàm, lớp mà thư viện cung cấp.</li>
+<li><strong>Tệp nhị phân đã biên dịch (Precompiled Binary):</strong> Chứa mã máy thực thi của các tính năng đó (<code class="inline-code">.a</code>/<code class="inline-code">.lib</code> hoặc <code class="inline-code">.so</code>/<code class="inline-code">.dll</code>).</li>
+</ol>
+<hr>
+<h2 id="sec-slide-46-bảng-so-sánh-thư-viện-tĩnh-vs-thư-viện-động-52">Slide 46: Bảng So Sánh Thư Viện Tĩnh vs Thư Viện Động</h2>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Tiêu chí</th><th>Thư viện Tĩnh (Static Library: <code class="inline-code">.a</code>, <code class="inline-code">.lib</code>)</th><th>Thư viện Động (Dynamic Library: <code class="inline-code">.so</code>, <code class="inline-code">.dll</code>)</th></tr></thead><tbody><tr><td><strong>Cơ chế</strong></td><td>Mã thư viện được biên dịch và <strong>liên kết trực tiếp</strong> vào tệp thực thi khi build.</td><td>Mã thư viện nằm ngoài tệp thực thi, được <strong>nạp vào bộ nhớ khi chương trình chạy</strong>.</td></tr><tr><td><strong>Phân phối ứng dụng</strong></td><td>Chỉ cần phân phối <strong>duy nhất tệp thực thi</strong> cho người dùng.</td><td>Phải phân phối <strong>cả tệp thực thi lẫn các tệp thư viện đi kèm</strong>.</td></tr><tr><td><strong>Tính tương thích</strong></td><td>Luôn đảm bảo đúng phiên bản thư viện đã sử dụng khi biên dịch.</td><td>Có thể xảy ra lỗi không tương thích phiên bản (DLL Hell).</td></tr><tr><td><strong>Dung lượng &amp; Bộ nhớ</strong></td><td>Dung lượng tệp <code class="inline-code">.exe</code> lớn; lãng phí bộ nhớ RAM nếu nhiều app cùng dùng.</td><td>Tiết kiệm bộ nhớ RAM vì nhiều ứng dụng có thể <strong>chia sẻ chung thư viện</strong>.</td></tr><tr><td><strong>Nâng cấp</strong></td><td>Muốn cập nhật thư viện phải <strong>biên dịch lại toàn bộ</strong> chương trình.</td><td>Đơn giản chỉ cần <strong>thay thế tệp <code class="inline-code">.so</code>/<code class="inline-code">.dll</code> mới</strong> mà không cần biên dịch lại app.</td></tr></tbody></table></div>
+<hr>
+<h2 id="sec-slide-47-tài-liệu-tham-khảo-references-53">Slide 47: Tài Liệu Tham Khảo (References)</h2>
+<ol class="md-ol">
+<li><a href="https://www.geeksforgeeks.org/smart-pointers-cpp/" target="_blank" rel="noopener noreferrer">GeeksforGeeks - Smart Pointers in C++</a></li>
+<li><a href="https://www.tutorialspoint.com/cplusplus/cpp_multithreading.htm" target="_blank" rel="noopener noreferrer">Tutorialspoint - C++ Multithreading</a></li>
+<li><a href="https://www.geeksforgeeks.org/thread-in-operating-system/" target="_blank" rel="noopener noreferrer">GeeksforGeeks - Threads in Operating System</a></li>
+<li><a href="https://www.geeksforgeeks.org/compiling-a-c-program-behind-the-scenes/" target="_blank" rel="noopener noreferrer">GeeksforGeeks - Compiling a C Program Behind the Scenes</a></li>
+<li><a href="http://www.learncpp.com/cpp-tutorial/a1-static-and-dynamic-libraries/" target="_blank" rel="noopener noreferrer">LearnCpp - Static and Dynamic Libraries</a></li>
+</ol>
+<hr>
+<h2 id="sec-slide-48-tóm-tắt-bài-học-lesson-summary-54">Slide 48: Tóm Tắt Bài Học (Lesson Summary)</h2>
+<ul class="md-list">
+<li><strong>Con trỏ thông minh (Smart Pointers):</strong> Tự động dọn dẹp bộ nhớ với <code class="inline-code">unique_ptr</code>, <code class="inline-code">shared_ptr</code>, <code class="inline-code">weak_ptr</code>.</li>
+<li><strong>Đa luồng (Multi-threading):</strong> Tạo luồng đồng thời, các nguy cơ <code class="inline-code">Data Race</code>, <code class="inline-code">Deadlock</code> và giải pháp phòng ngừa bằng <code class="inline-code">Mutex</code>.</li>
+<li><strong>Quá trình biên dịch C++:</strong> Gồm 4 bước (Tiền xử lý $\rightarrow$ Biên dịch $\rightarrow$ Hợp dịch $\rightarrow$ Liên kết).</li>
+<li><strong>Thư viện Tĩnh vs Động:</strong> Ưu/nhược điểm trong việc phân phối và quản lý bộ nhớ.</li>
+</ul>
+<hr>
+<h2 id="sec-slide-49-cảm-ơn-thank-you-55">Slide 49: Cảm Ơn (Thank You)</h2>
+<p><strong>Cảm ơn các bạn đã chú ý lắng nghe!</strong></p>
+<p><em>Q&amp;A: Thắc mắc và Thảo luận.</em></p>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

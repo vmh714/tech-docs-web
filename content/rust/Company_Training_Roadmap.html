@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Company Training Roadmap</title>
+    <meta name="doc-title" content="Company Training Roadmap">
+    <meta name="doc-tag" content="Rust">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">Rust</span>
+                <span class="doc-read-time">⏱️ ~17 phút đọc (2,937 từ)</span>
+            </div>
+            <h1 class="doc-main-title">Company Training Roadmap</h1>
+        </header>
+        <article class="doc-body">
+<hr>
+<p>tags:</p>
+<ul class="md-list">
+<li>rust</li>
+<li>roadmap</li>
+<li>training</li>
+<li>hexagonal-architecture</li>
+<li>capnp-rpc</li>
+<li>tokio</li>
+</ul>
+<p>aliases:</p>
+<ul class="md-list">
+<li>Company Rust Training Roadmap</li>
+<li>Lộ trình Rust Service &amp; Cap&#x27;n Proto</li>
+</ul>
+<hr>
+<h1 id="sec-lộ-trình-đào-tạo-rust-service-8-tuần-100-giờ-1">Lộ trình Đào tạo Rust Service (8 Tuần / 100 Giờ)</h1>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Phạm vi &amp; Định hướng</p><p>Tài liệu này ánh xạ trực tiếp <strong>Syllabus 8 tuần (100h)</strong> của công ty (nền tảng C/C++/Android → Rust Production Service giao tiếp C++ qua <strong>Cap&#x27;n Proto RPC</strong>) vào bộ tài liệu hiện có tại <code class="inline-code">docs/</code> và lộ trình bài tập <strong>Rustlings</strong>.</p><p>- <strong>Điểm xuất phát hiện tại:</strong> Đã hoàn thành Rustlings đến hết phần <code class="inline-code">08_enums</code> (tương đương ~70% Week 1 + Day 8 của Week 2).</p><p>- <strong>Mục tiêu cuối (Capstone <code class="inline-code">v0.1-capstone</code>):</strong> Một Order Service bằng Rust áp dụng <strong>Hexagonal Architecture (Ports &amp; Adapters)</strong>, bất đồng bộ với <strong>Tokio</strong>, log chuẩn hóa với <strong>Tracing</strong>, expose <strong>Cap&#x27;n Proto RPC Server</strong>, và gọi xuống <strong>C++ Payment Service</strong> qua <strong>Cap&#x27;n Proto RPC Client</strong>.</p></div></div>
+<hr>
+<h2 id="sec-1-đánh-giá-vị-trí-hiện-tại-lỗ-hổng-cần-bù-gap-analysis-2">1. Đánh giá Vị trí Hiện tại &amp; Lỗ hổng Cần Bù (Gap Analysis)</h2>
+<p>Với mốc đã xong <code class="inline-code">08_enums</code> trong <code class="inline-code">rustlings/exercises/</code>:</p>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Đã hoàn thành (Rustlings <code class="inline-code">00</code> → <code class="inline-code">08</code>)</th><th>Lỗ hổng còn lại trong Week 1 &amp; đầu Week 2</th><th>Hành động xử lý</th></tr></thead><tbody><tr><td>Cargo workflow, variables, functions, control flow (<code class="inline-code">00</code>–<code class="inline-code">04</code>)</td><td><strong>Slices &amp; Strings</strong> (<code class="inline-code">09_strings</code> - Day 5)</td><td>Làm ngay <code class="inline-code">09_strings</code> + đọc [[02_Ownership_Borrowing_Slices]] phần Slice/Fat pointer.</td></tr><tr><td><code class="inline-code">Vec&lt;T&gt;</code> cơ bản (<code class="inline-code">05_vecs</code>), Move semantics (<code class="inline-code">06_move_semantics</code>)</td><td><strong>Mock/Verify #1</strong> (Day 7 - Tự viết code áp dụng Ownership/Borrowing)</td><td>Không bỏ qua: tự viết 1 bài tập nhỏ thao tác <code class="inline-code">&amp;T</code>, <code class="inline-code">&amp;mut T</code>, slice trước khi sang Week 2.</td></tr><tr><td>Structs (<code class="inline-code">07_structs</code>), Enums cơ bản (<code class="inline-code">08_enums</code>)</td><td><strong>Modules, HashMap, Option, Error Handling</strong> (<code class="inline-code">10</code>–<code class="inline-code">13</code>)</td><td>Chuyển thẳng vào Week 2 từ Day 9–10, kết hợp <code class="inline-code">10_modules</code> → <code class="inline-code">13_error_handling</code>.</td></tr></tbody></table></div>
+<div class="callout-box callout-important"><div class="callout-header">⭐ ĐIỂM NEO TƯ DUY / IMPORTANT</div><div class="callout-content"><p>Khác biệt với <a href="00_Rust_Master_Roadmap.html" data-internal-doc="00_Rust_Master_Roadmap" class="doc-internal-link">📄 00_Rust_Master_Roadmap</a></p><p>Bộ <code class="inline-code">01</code> → <code class="inline-code">08</code> trong <code class="inline-code">docs/</code> dùng chung hoàn toàn cho giai đoạn nền tảng (Week 1–4). Các chuyên đề <code class="inline-code">09</code> → <code class="inline-code">15</code> (Bare-metal <code class="inline-code">#![no_std]</code>, MCU, Linux syscalls) <strong>tạm gác lại</strong>, thay bằng nhánh <strong>Tokio Async + Hexagonal Architecture + Cap&#x27;n Proto RPC</strong> của lộ trình này.</p></div></div>
+<hr>
+<h2 id="sec-2-kiến-trúc-đích-của-dự-án-xuyên-suốt-week-2-week-8-3">2. Kiến trúc Đích của Dự án Xuyên suốt (Week 2 → Week 8)</h2>
+<p>Toàn bộ các bài <strong>Mock/Verify (#2 → #8)</strong> đều bồi đắp trên <strong>cùng một codebase</strong> (ví dụ <code class="inline-code">order-service</code>). Thiết kế cây thư mục chuẩn ngay từ Week 2 để tránh refactor lớn ở Week 5–7:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-1">order-service/
+├── Cargo.toml
+├── build.rs                      # Week 5+: Compile .capnp schemas bằng capnpc
+├── schema/
+│   ├── order.capnp               # Week 5+: Inbound RPC contract
+│   └── payment.capnp             # Week 7+: Outbound C++ service contract
+├── docs/
+│   └── cpp-contract.md           # Week 7: Tài liệu hóa hợp đồng Rust &lt;-&gt; C++
+└── src/
+    ├── main.rs                   # Thin Composition Root (init config, tracing, DI, LocalSet/Tokio)
+    ├── config.rs                 # Week 3+: Config struct + defaults
+    ├── domain/                   # PURE RUST: Zero external IO, KHÔNG import capnp/tokio
+    │   ├── mod.rs
+    │   ├── order.rs              # Entities, Value Objects, Business Invariants
+    │   └── error.rs              # DomainError (thiserror)
+    ├── app/                      # USE CASES &amp; PORTS: Chỉ phụ thuộc domain/
+    │   ├── mod.rs
+    │   ├── ports.rs              # Traits: OrderRepository, PaymentClient
+    │   ├── create_order.rs       # Use case CreateOrder (+ các use cases khác)
+    │   └── error.rs              # AppError
+    └── adapters/                 # INFRASTRUCTURE: Thực thi các traits từ app/
+        ├── mod.rs
+        ├── persistence/
+        │   └── in_memory.rs      # Week 2+: Arc&lt;Mutex&lt;HashMap&lt;...&gt;&gt;&gt; / MockOrderRepository
+        ├── inbound/
+        │   └── capnp_server.rs   # Week 5-6+: Cap'n Proto RPC Server + ACL Mapping (DTO &lt;-&gt; Domain)
+        └── outbound/
+            ├── capnp_payment.rs  # Week 7+: Cap'n Proto RPC Client gọi C++ service
+            └── mock_payment.rs   # Week 7+: MockPaymentClient cho test</code></pre></div>
+<p><strong>Quy tắc bất biến (Architectural Boundaries):</strong></p>
+<ol class="md-ol">
+<li><code class="inline-code">domain/</code> không phụ thuộc bất kỳ tầng nào (<code class="inline-code">app/</code>, <code class="inline-code">adapters/</code>, <code class="inline-code">capnp</code>, <code class="inline-code">tokio</code>).</li>
+<li><code class="inline-code">app/</code> chỉ phụ thuộc <code class="inline-code">domain/</code>, giao tiếp với bên ngoài thông qua <strong>Traits (Ports)</strong>.</li>
+<li><code class="inline-code">adapters/</code> phụ thuộc <code class="inline-code">app/</code> và <code class="inline-code">domain/</code>, chứa toàn bộ <code class="inline-code">capnp</code>, network, storage, và <strong>Anti-Corruption Layer (ACL)</strong> chuyển đổi <code class="inline-code">Cap&#x27;n Proto DTO ↔ Domain types</code>.</li>
+</ol>
+<hr>
+<h2 id="sec-3-lộ-trình-chi-tiết-8-tuần-4">3. Lộ trình Chi tiết 8 Tuần</h2>
+<h3 id="sec-giai-đoạn-tăng-tốc-hoàn-tất-week-1-week-2-còn-125h-5">Giai đoạn Tăng tốc: Hoàn tất Week 1 &amp; Week 2 (Còn ~12.5h)</h3>
+<p><em>Mục tiêu: Đóng các lỗ hổng Rustlings còn lại của Week 1, nắm vững Module/Error Handling/Traits, dựng xong khung <code class="inline-code">domain/</code> + <code class="inline-code">app/</code>.</em></p>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Ngày</th><th>Nội dung Syllabus</th><th>Tài liệu &amp; Bài tập Thực hành</th><th>Ghi chú Trọng tâm (Góc nhìn C++)</th></tr></thead><tbody><tr><td><strong>Bù Day 5 &amp; 7</strong></td><td>Slices, <code class="inline-code">String</code> vs <code class="inline-code">&amp;str</code>, Ownership Verification</td><td>• Rustlings: <code class="inline-code">09_strings</code>&lt;br&gt;• Đọc: [[02_Ownership_Borrowing_Slices]]&lt;br&gt;• <strong>Mock/Verify #1:</strong> Viết hàm parse/validate chuỗi không cấp phát heap thừa (<code class="inline-code">&amp;str</code>), kiểm chứng borrow checker.</td><td><code class="inline-code">&amp;str</code> là fat pointer <code class="inline-code">(const char* ptr, size_t len)</code> không null-terminated, tương đương <code class="inline-code">std::string_view</code> nhưng có lifetime kiểm tra lúc compile.</td></tr><tr><td><strong>Day 9</strong></td><td>Error Handling (<code class="inline-code">Result</code>, <code class="inline-code">?</code>, custom error)</td><td>• Rustlings: <code class="inline-code">12_options</code>, <code class="inline-code">13_error_handling</code>&lt;br&gt;• Đọc: [[05_Collections_Error_Handling]]</td><td>Không có C++ Exceptions hay stack unwinding; lỗi là giá trị trả về tường minh (<code class="inline-code">Result&lt;T, E&gt;</code>).</td></tr><tr><td><strong>Day 10</strong></td><td>Packages, Crates, Modules</td><td>• Rustlings: <code class="inline-code">10_modules</code>&lt;br&gt;• Đọc: [[04_Project_Architecture_Modules]]</td><td>Module tree tách biệt với file system hơn C++ <code class="inline-code">#include</code>; kiểm soát đóng gói bằng <code class="inline-code">pub</code>, <code class="inline-code">pub(crate)</code>.</td></tr><tr><td><strong>Day 11</strong></td><td>Collections (<code class="inline-code">Vec</code>, <code class="inline-code">HashMap</code>, Iterators)</td><td>• Rustlings: <code class="inline-code">11_hashmaps</code>, <code class="inline-code">18_iterators</code> (phần đầu)</td><td>Chú ý <code class="inline-code">entry()</code> API của <code class="inline-code">HashMap</code> để tránh double-lookup.</td></tr><tr><td><strong>Day 12</strong></td><td>Traits Intro (Port cho Repository)</td><td>• Rustlings: <code class="inline-code">15_traits</code> (phần cơ bản)&lt;br&gt;• Đọc: [[06_Generics_Traits_Lifetimes]] (mục Trait)</td><td>Trait tương đương C++ Pure Virtual Interface / Concepts nhưng tách rời khỏi định nghĩa struct.</td></tr><tr><td><strong>Day 13</strong></td><td><code class="inline-code">thiserror</code> crate</td><td>• Định nghĩa <code class="inline-code">DomainError</code> và <code class="inline-code">AppError</code> bằng <code class="inline-code">#[derive(Error, Debug)]</code> và <code class="inline-code">#[from]</code>.</td><td>Thay thế boilerplate <code class="inline-code">std::fmt::Display</code> + <code class="inline-code">std::error::Error</code> khi viết custom error enum.</td></tr><tr><td><strong>Day 14</strong></td><td><strong>Mock/Verify #2</strong></td><td>• Khởi tạo repo <code class="inline-code">order-service</code> theo cây thư mục Mục 2.&lt;br&gt;• Cài đặt <code class="inline-code">CreateOrder</code> trong <code class="inline-code">app/</code>, <code class="inline-code">InMemoryOrderRepository</code> trong <code class="inline-code">adapters/</code>.&lt;br&gt;• Viết unit test không cần network; viết phần Architecture trong <code class="inline-code">README.md</code>.</td><td>Kiểm tra <code class="inline-code">Cargo.toml</code> / imports: <code class="inline-code">domain/</code> tuyệt đối không <code class="inline-code">use</code> từ <code class="inline-code">app/</code> hoặc <code class="inline-code">adapters/</code>.</td></tr></tbody></table></div>
+<hr>
+<h3 id="sec-week-3-generics-testing-practical-lifetimes-115h-6">Week 3: Generics, Testing, Practical Lifetimes (11.5h)</h3>
+<p><em>Mục tiêu: Làm chủ Generics/Traits/Testing và xử lý Lifetimes thực dụng (tránh sa lầy lifetime phức tạp ở tầng nghiệp vụ).</em></p>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Ngày</th><th>Nội dung Syllabus</th><th>Tài liệu &amp; Bài tập Thực hành</th><th>Ghi chú Trọng tâm</th></tr></thead><tbody><tr><td><strong>Day 15</strong></td><td>Generics &amp; Trait Bounds</td><td>• Rustlings: <code class="inline-code">14_generics</code>, <code class="inline-code">15_traits</code>&lt;br&gt;• Đọc: [[06_Generics_Traits_Lifetimes]]</td><td>Phân biệt Static Dispatch (<code class="inline-code">&lt;T: OrderRepo&gt;</code>) với Dynamic Dispatch (<code class="inline-code">Arc&lt;dyn OrderRepo&gt;</code>).</td></tr><tr><td><strong>Day 16</strong></td><td>Practical Lifetimes</td><td>• Rustlings: <code class="inline-code">16_lifetimes</code>&lt;br&gt;• Quy tắc thực dụng: <strong>Own data at boundaries</strong> (<code class="inline-code">String</code>, <code class="inline-code">Vec</code> trong struct của <code class="inline-code">domain/</code>/<code class="inline-code">app/</code>), chỉ dùng <code class="inline-code">&amp;str</code>/<code class="inline-code">&amp;[T]</code> ở tham số hàm xử lý ngắn.</td><td>Không cố nhét <code class="inline-code">&#x27;a</code> vào entity lâu dài trừ khi tối ưu zero-copy thực sự cần thiết.</td></tr><tr><td><strong>Day 17</strong></td><td>Unit vs Integration Tests</td><td>• Rustlings: <code class="inline-code">17_tests</code>&lt;br&gt;• Tách <code class="inline-code">#[cfg(test)] mod tests</code> (test private/internal) và thư mục <code class="inline-code">tests/</code> (test public API).</td><td>—</td></tr><tr><td><strong>Day 18</strong></td><td>Derive Macros</td><td>• Thực hành <code class="inline-code">#[derive(Debug, Clone, PartialEq, Eq, Hash)]</code> cho ID, Value Objects.</td><td>Tạo Newtype pattern (<code class="inline-code">struct OrderId(String);</code>) để chống nhầm lẫn kiểu lúc compile.</td></tr><tr><td><strong>Day 19</strong></td><td>Error Taxonomy</td><td>• Phân tách rõ: <code class="inline-code">DomainError</code> (vi phạm nghiệp vụ) vs <code class="inline-code">AppError</code> (lỗi repo/orchestration) vs <code class="inline-code">TransportError</code> (lỗi mạng/RPC).</td><td>—</td></tr><tr><td><strong>Day 20</strong></td><td><code class="inline-code">std::time</code> &amp; Config Patterns</td><td>• Tạo <code class="inline-code">Config</code> struct implement <code class="inline-code">Default</code>, đọc từ env/defaults.</td><td>Dùng <code class="inline-code">std::time::Duration</code> và <code class="inline-code">SystemTime</code> / timestamp chuẩn (tránh raw integer không đơn vị).</td></tr><tr><td><strong>Day 21</strong></td><td><strong>Mock/Verify #3</strong></td><td>• Tạo <code class="inline-code">MockOrderRepository</code> (manual fake, hỗ trợ giả lập lỗi DB/timeout).&lt;br&gt;• Test các nhánh lỗi của <code class="inline-code">CreateOrder</code>.&lt;br&gt;• Rà soát toàn bộ <code class="inline-code">domain/</code> và <code class="inline-code">app/</code>: <strong>0 <code class="inline-code">unwrap()</code> / <code class="inline-code">expect()</code></strong> (chỉ cho phép trong <code class="inline-code">#[cfg(test)]</code>).</td><td>—</td></tr></tbody></table></div>
+<hr>
+<h3 id="sec-week-4-concurrency-async-fundamentals-11h-7">Week 4: Concurrency + Async Fundamentals (11h)</h3>
+<p><em>Mục tiêu: Nắm vững Shared-State Concurrency, Tokio runtime, Structured Logging và cấu trúc Service Shell.</em></p>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Ngày</th><th>Nội dung Syllabus</th><th>Tài liệu &amp; Bài tập Thực hành</th><th>Ghi chú Trọng tâm</th></tr></thead><tbody><tr><td><strong>Day 22</strong></td><td><code class="inline-code">Arc</code>, <code class="inline-code">Mutex</code>, Shared Ownership</td><td>• Rustlings: <code class="inline-code">19_smart_pointers</code>, <code class="inline-code">20_threads</code>&lt;br&gt;• Đọc: [[08_Smart_Pointers_Fearless_Concurrency]]</td><td>Trong Rust, <code class="inline-code">Mutex&lt;T&gt;</code> bọc lấy dữ liệu (<code class="inline-code">T</code>), ép phải lock mới truy cập được — compiler chặn data race.</td></tr><tr><td><strong>Day 23</strong></td><td>Tokio Basics</td><td>• <code class="inline-code">#[tokio::main]</code>, <code class="inline-code">Future</code> lazy execution, <code class="inline-code">tokio::spawn</code>, lưu ý không giữ <code class="inline-code">std::sync::MutexGuard</code> qua điểm <code class="inline-code">.await</code>.</td><td>Khi async task có <code class="inline-code">.await</code> trong lúc giữ lock, dùng <code class="inline-code">tokio::sync::Mutex</code> hoặc giới hạn scope lock trước <code class="inline-code">.await</code>.</td></tr><tr><td><strong>Day 24</strong></td><td><code class="inline-code">tracing</code> (Structured Logging)</td><td>• Tích hợp <code class="inline-code">tracing</code> + <code class="inline-code">tracing-subscriber</code>. Dùng <code class="inline-code">#[tracing::instrument]</code>, <code class="inline-code">info!</code>, <code class="inline-code">error!</code>, spans theo request.</td><td>Thay thế <code class="inline-code">println!</code>/<code class="inline-code">log</code> truyền thống bằng structured fields (<code class="inline-code">order_id = %id</code>).</td></tr><tr><td><strong>Day 25</strong></td><td>Tokio Tasks &amp; Cancellation</td><td>• <code class="inline-code">tokio::time::timeout</code>, <code class="inline-code">tokio::select!</code>, <code class="inline-code">tokio_util::sync::CancellationToken</code>.</td><td>Cancellation trong Rust là <strong>cooperative</strong> (drop <code class="inline-code">Future</code> tại điểm <code class="inline-code">.await</code>).</td></tr><tr><td><strong>Day 26</strong></td><td>Organize Binaries (Ch. 12)</td><td>• Giữ <code class="inline-code">main.rs</code> mỏng: chỉ load config, init tracing, dựng dependencies (DI), và start service.</td><td>—</td></tr><tr><td><strong>Day 27</strong></td><td>Review &amp; Prep</td><td>• Chuẩn bị trait bounds cho async repository (nếu cần <code class="inline-code">async_trait</code> hoặc RPITIT trong Rust 1.75+).</td><td>—</td></tr><tr><td><strong>Day 28</strong></td><td><strong>Mock/Verify #4</strong></td><td>• Chạy service shell khởi tạo config, repo, use cases.&lt;br&gt;• Viết test spawn <strong>10 concurrent tasks</strong> gọi <code class="inline-code">CreateOrder</code> đồng thời, xác minh thread-safety.&lt;br&gt;• Log hiển thị rõ luồng xử lý từng request.</td><td>—</td></tr></tbody></table></div>
+<hr>
+<h3 id="sec-week-5-capn-proto-schema-rust-codegen-mapping-layer-13h-8">Week 5: Cap&#x27;n Proto Schema + Rust Codegen + Mapping Layer (13h)</h3>
+<p><em>Mục tiêu: Thiết lập pipeline sinh code Cap&#x27;n Proto tự động khi <code class="inline-code">cargo build</code> và xây dựng Anti-Corruption Layer.</em></p>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Ngày</th><th>Nội dung Syllabus</th><th>Tài liệu &amp; Bài tập Thực hành</th><th>Ghi chú Trọng tâm</th></tr></thead><tbody><tr><td><strong>Day 29</strong></td><td>Cap&#x27;n Proto Overview</td><td>• Cấu trúc <code class="inline-code">.capnp</code>: <code class="inline-code">@0x...</code> file ID, <code class="inline-code">struct</code>, <code class="inline-code">enum</code>, <code class="inline-code">interface</code>, đánh số field <code class="inline-code">@0</code>, <code class="inline-code">@1</code>...</td><td>Cap&#x27;n Proto không có bước parse/unpack như Protobuf; wire format là memory layout trực tiếp (zero-copy).</td></tr><tr><td><strong>Day 30</strong></td><td><code class="inline-code">capnp</code> crate &amp; Codegen</td><td>• Cài đặt <code class="inline-code">capnpc</code> compiler CLI trên OS.&lt;br&gt;• Viết <code class="inline-code">build.rs</code> dùng <code class="inline-code">capnpc::CompilerCommand</code> biên dịch <code class="inline-code">schema/*.capnp</code>.</td><td>Kết nối code sinh ra trong <code class="inline-code">adapters/inbound/</code> bằng <code class="inline-code">include!(concat!(env!(&quot;OUT_DIR&quot;), &quot;/...&quot;))</code>.</td></tr><tr><td><strong>Day 31</strong></td><td>Anti-Corruption Layer (ACL)</td><td>• Viết mapper chuyển đổi từ Cap&#x27;n Proto <code class="inline-code">Reader</code>/<code class="inline-code">Builder</code> sang <code class="inline-code">domain/</code>/<code class="inline-code">app/</code> structs và ngược lại.</td><td>Tuyệt đối không truyền kiểu sinh ra từ <code class="inline-code">capnp</code> vào <code class="inline-code">domain/</code> hay <code class="inline-code">app/</code>.</td></tr><tr><td><strong>Day 32</strong></td><td>Error Mapping Patterns</td><td>• Ánh xạ <code class="inline-code">DomainError</code> / <code class="inline-code">AppError</code> → mã lỗi ổn định (<code class="inline-code">ErrorCode</code> enum trong <code class="inline-code">.capnp</code>) trả về client.</td><td>Không leak internal error message/stack trace ra ngoài transport layer.</td></tr><tr><td><strong>Day 33</strong></td><td>Schema Evolution</td><td>• Quy tắc tương thích ngược: chỉ thêm field mới với số thứ tự tăng dần, không đổi số <code class="inline-code">@N</code>, không đổi type field cũ.</td><td>—</td></tr><tr><td><strong>Day 34</strong></td><td><code class="inline-code">capnp-rpc</code> Overview</td><td>• Tìm hiểu mô hình <code class="inline-code">VatNetwork</code>, <code class="inline-code">RpcSystem</code>, <code class="inline-code">Client</code>/<code class="inline-code">Server</code> capability-based của <code class="inline-code">capnp-rpc</code>.</td><td><strong>Cảnh báo kỹ thuật:</strong> <code class="inline-code">capnp-rpc</code> dùng <code class="inline-code">Rc</code>/<code class="inline-code">RefCell</code> (<code class="inline-code">!Send</code>), nên chạy trên <code class="inline-code">tokio::task::LocalSet</code> (single-threaded async executor cho RPC loop).</td></tr><tr><td><strong>Day 35</strong></td><td><strong>Mock/Verify #5</strong></td><td>• <code class="inline-code">cargo clean &amp;&amp; cargo build</code> chạy codegen thành công.&lt;br&gt;• Unit test đầy đủ cho các hàm mapping DTO ↔ Domain.&lt;br&gt;• Schema compile sạch và có ghi chú version/compatibility.</td><td>—</td></tr></tbody></table></div>
+<hr>
+<h3 id="sec-week-6-implement-capn-proto-rpc-server-15h-9">Week 6: Implement Cap&#x27;n Proto RPC Server (15h)</h3>
+<p><em>Mục tiêu: Expose 4 RPC methods của Order Service qua Cap&#x27;n Proto RPC, có correlation ID và integration tests.</em></p>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Ngày</th><th>Nội dung Syllabus</th><th>Tài liệu &amp; Bài tập Thực hành</th><th>Ghi chú Trọng tâm</th></tr></thead><tbody><tr><td><strong>Day 36</strong></td><td><code class="inline-code">capnp-rpc</code> Server</td><td>• Implement trait <code class="inline-code">Server</code> sinh từ <code class="inline-code">.capnp</code> interface.&lt;br&gt;• Giữ handler mỏng: đọc request → map sang command → gọi <code class="inline-code">app/</code> use case → map response.</td><td>—</td></tr><tr><td><strong>Day 37</strong></td><td>Request/Response Handling</td><td>• Xử lý <code class="inline-code">Promise::ok</code> / <code class="inline-code">pry!</code> macro của <code class="inline-code">capnp-rpc</code>, chuyển <code class="inline-code">async</code> Rust <code class="inline-code">Future</code> vào <code class="inline-code">Promise::from_future</code>.</td><td>—</td></tr><tr><td><strong>Day 38</strong></td><td>Collections &amp; Pagination</td><td>• Đọc/ghi <code class="inline-code">List</code> trong Cap&#x27;n Proto (<code class="inline-code">init_items(len)</code>), thiết kế <code class="inline-code">limit</code>/<code class="inline-code">offset</code> hoặc cursor pagination.</td><td>—</td></tr><tr><td><strong>Day 39</strong></td><td>Domain Invariants</td><td>• Đảm bảo mọi ràng buộc nghiệp vụ (ví dụ: tổng tiền &gt; 0, trạng thái hợp lệ) nằm trong <code class="inline-code">domain/</code>, không nằm ở RPC handler.</td><td>—</td></tr><tr><td><strong>Day 40</strong></td><td>Correlation / Request IDs</td><td>• Trích xuất hoặc sinh <code class="inline-code">request_id</code> ở tầng RPC inbound, gắn vào <code class="inline-code">tracing::info_span!(&quot;rpc_request&quot;, %request_id)</code>.</td><td>—</td></tr><tr><td><strong>Day 41</strong></td><td>Integration Testing RPC</td><td>• Trong <code class="inline-code">tests/</code>, bind TCP listener <code class="inline-code">127.0.0.1:0</code> (ephemeral port), chạy <code class="inline-code">RpcSystem</code> server trong <code class="inline-code">LocalSet</code> và gọi bằng client thật.</td><td>—</td></tr><tr><td><strong>Day 42</strong></td><td><strong>Mock/Verify #6</strong></td><td>• Cả 4 RPC methods hoạt động qua automated integration test.&lt;br&gt;• Kiểm tra <code class="inline-code">domain/</code> và <code class="inline-code">app/</code> không có <code class="inline-code">capnp</code> imports.&lt;br&gt;• <code class="inline-code">README.md</code> có hướng dẫn chạy server và test client.</td><td>—</td></tr></tbody></table></div>
+<hr>
+<h3 id="sec-week-7-outbound-c-service-adapter-mocking-135h-10">Week 7: Outbound C++ Service Adapter &amp; Mocking (13.5h)</h3>
+<p><em>Mục tiêu: Giao tiếp với C++ Payment Service qua Cap&#x27;n Proto RPC Client, đảm bảo độ tin cậy ở biên adapter.</em></p>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Ngày</th><th>Nội dung Syllabus</th><th>Tài liệu &amp; Bài tập Thực hành</th><th>Ghi chú Trọng tâm</th></tr></thead><tbody><tr><td><strong>Day 43</strong></td><td>Dependency Inversion</td><td>• Định nghĩa <code class="inline-code">PaymentClient</code> trait ở <code class="inline-code">app/ports.rs</code>. <code class="inline-code">app/</code> chỉ gọi trait này.</td><td>—</td></tr><tr><td><strong>Day 44</strong></td><td>Mocking Downstream</td><td>• Tạo <code class="inline-code">MockPaymentClient</code> để test kịch bản C++ service chậm, lỗi mạng, hoặc từ chối thanh toán.</td><td>—</td></tr><tr><td><strong>Day 45</strong></td><td><code class="inline-code">capnp-rpc</code> Client Adapter</td><td>• Tạo <code class="inline-code">CapnpPaymentAdapter</code> trong <code class="inline-code">adapters/outbound/</code> dùng client stub sinh từ <code class="inline-code">payment.capnp</code>.</td><td>—</td></tr><tr><td><strong>Day 46</strong></td><td>Timeout &amp; Retry Policy</td><td>• Bọc lời gọi outbound bằng <code class="inline-code">tokio::time::timeout</code> và cơ chế retry (chỉ retry lỗi transient như timeout/connection reset, không retry lỗi nghiệp vụ).</td><td>—</td></tr><tr><td><strong>Day 47</strong></td><td>Idempotency</td><td>• Truyền <code class="inline-code">idempotency_key</code> (ví dụ <code class="inline-code">order_id</code> hoặc UUID) trong request tạo thanh toán để retry phía C++ không gây trừ tiền 2 lần.</td><td>—</td></tr><tr><td><strong>Day 48</strong></td><td>Downstream Config</td><td>• Đọc <code class="inline-code">PAYMENT_ENDPOINT</code>, <code class="inline-code">PAYMENT_TIMEOUT_MS</code>, <code class="inline-code">MAX_RETRIES</code> từ <code class="inline-code">Config</code>.</td><td>—</td></tr><tr><td><strong>Day 49</strong></td><td><strong>Mock/Verify #7</strong></td><td>• Test thành công với <code class="inline-code">MockPaymentClient</code>.&lt;br&gt;• Viết <code class="inline-code">docs/cpp-contract.md</code> mô tả schema Cap&#x27;n Proto, error codes, idempotency contract giữa Rust và C++.&lt;br&gt;• Xác nhận schema không dùng tính năng đặc thù riêng ngôn ngữ; chạy thử với C++ service thực tế (nếu sẵn sàng).</td><td>—</td></tr></tbody></table></div>
+<hr>
+<h3 id="sec-week-8-hardening-final-capstone-145h-11">Week 8: Hardening &amp; Final Capstone (14.5h)</h3>
+<p><em>Mục tiêu: Tối ưu hóa, bảo vệ biên đầu vào, tắt dịch vụ an toàn và hoàn thiện sản phẩm.</em></p>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Ngày</th><th>Nội dung Syllabus</th><th>Tài liệu &amp; Bài tập Thực hành</th><th>Ghi chú Trọng tâm</th></tr></thead><tbody><tr><td><strong>Day 50</strong></td><td>Rust API Guidelines</td><td>• Rà soát naming (<code class="inline-code">as_</code>, <code class="inline-code">to_</code>, <code class="inline-code">into_</code>), visibility (<code class="inline-code">pub(crate)</code>), module exports.</td><td>—</td></tr><tr><td><strong>Day 51</strong></td><td>Error Mapping Audit</td><td>• Kiểm tra toàn bộ bảng mã lỗi giữa <code class="inline-code">DomainError</code> ↔ <code class="inline-code">Cap&#x27;n Proto ErrorCode</code> ↔ <code class="inline-code">C++ Downstream Error</code>.</td><td>—</td></tr><tr><td><strong>Day 52</strong></td><td>Integration Test Coverage</td><td>• Bổ sung test cho edge cases: payload rỗng, downstream timeout, concurrent requests.</td><td>—</td></tr><tr><td><strong>Day 53</strong></td><td>Performance Basics</td><td>• Rà soát các chỗ <code class="inline-code">.clone()</code> không cần thiết ở tầng ACL / vòng lặp; ưu tiên truyền <code class="inline-code">&amp;str</code> / slice ở hàm nội bộ.</td><td>—</td></tr><tr><td><strong>Day 54</strong></td><td>Input Validation &amp; Limits</td><td>• Giới hạn kích thước string, độ dài list tối đa (tránh cấp phát bộ nhớ khổng lồ khi client gửi request độc hại) trước khi đưa vào <code class="inline-code">domain/</code>.</td><td>—</td></tr><tr><td><strong>Day 55</strong></td><td>Graceful Shutdown</td><td>• Lắng nghe <code class="inline-code">tokio::signal::ctrl_c()</code> (và SIGTERM trên Linux), ngừng nhận kết nối mới, đợi các request đang chạy hoàn tất trong ngưỡng timeout trước khi thoát.</td><td>—</td></tr><tr><td><strong>Day 56</strong></td><td><strong>Final Mock/Verify #8</strong></td><td>• Demo toàn bộ RPC methods.&lt;br&gt;• <code class="inline-code">cargo test</code> pass 100%.&lt;br&gt;• <code class="inline-code">cargo fmt --check</code> &amp; <code class="inline-code">cargo clippy -- -D warnings</code> pass.&lt;br&gt;• <code class="inline-code">README.md</code> hoàn chỉnh (Architecture, Codegen, Run steps, Schema evolution).&lt;br&gt;• Tạo git tag <code class="inline-code">v0.1-capstone</code>.</td><td>—</td></tr></tbody></table></div>
+<hr>
+<h2 id="sec-4-lưu-ý-chuyển-đổi-tư-duy-cho-kỹ-sư-c-android-12">4. Lưu ý Chuyển đổi Tư duy cho Kỹ sư C++ / Android</h2>
+<ol class="md-ol">
+<li><strong><code class="inline-code">capnp-rpc</code> và <code class="inline-code">LocalSet</code>:</strong> Khác với gRPC (<code class="inline-code">tonic</code>) vốn <code class="inline-code">Send + Sync</code>, <code class="inline-code">capnp-rpc</code> trên Rust dùng <code class="inline-code">Rc</code> nội bộ nên các client/server handle là <code class="inline-code">!Send</code>. Khi kết hợp với <code class="inline-code">tokio</code>, cần chạy RPC loop bên trong <code class="inline-code">tokio::task::LocalSet</code> và giao tiếp với các <code class="inline-code">Send</code> worker tasks (nếu có) qua <code class="inline-code">tokio::sync::mpsc</code> hoặc <code class="inline-code">oneshot</code> channels.</li>
+<li><strong>Không dùng <code class="inline-code">unwrap()</code> ở Production Code:</strong> Mọi <code class="inline-code">Option</code>/<code class="inline-code">Result</code> ở <code class="inline-code">domain/</code> và <code class="inline-code">app/</code> phải được xử lý qua <code class="inline-code">?</code>, <code class="inline-code">ok_or(...)</code>, hoặc <code class="inline-code">match</code>. Bật <code class="inline-code">#![deny(clippy::unwrap_used)]</code> ở cấp crate (trừ test) để ép kỷ luật ngay từ Week 2.</li>
+<li><strong>Lifetimes qua Async Boundary:</strong> Trong các hàm <code class="inline-code">async</code>, trình biên dịch giữ toàn bộ tham số tham chiếu trong state machine của <code class="inline-code">Future</code>. Do đó ở tầng <code class="inline-code">app/</code> và <code class="inline-code">adapters/</code>, ưu tiên truyền owned types (<code class="inline-code">OrderId</code>, <code class="inline-code">CreateOrderCmd</code>) thay vì <code class="inline-code">&amp;&#x27;a str</code> để tránh lỗi lifetime phức tạp khi <code class="inline-code">tokio::spawn</code>.</li>
+</ol>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

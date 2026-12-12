@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BÀI HỌC 8: NẠP CHỒNG TRONG C++ (OVERLOADING)</title>
+    <meta name="doc-title" content="BÀI HỌC 8: NẠP CHỒNG TRONG C++ (OVERLOADING)">
+    <meta name="doc-tag" content="C++ Slide">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">C++ Slide</span>
+                <span class="doc-read-time">⏱️ ~11 phút đọc (1,843 từ)</span>
+            </div>
+            <h1 class="doc-main-title">BÀI HỌC 8: NẠP CHỒNG TRONG C++ (OVERLOADING)</h1>
+        </header>
+        <article class="doc-body">
+<p>Dưới đây là nội dung bài giảng đã được chuyển đổi sang định dạng Markdown chuẩn, chuẩn xác về mặt kỹ thuật, rõ ràng và mang tính sư phạm cao.</p>
+<hr>
+<h1 id="sec-bài-học-8-nạp-chồng-trong-c-overloading-1">BÀI HỌC 8: NẠP CHỒNG TRONG C++ (OVERLOADING)</h1>
+<hr>
+<h2 id="sec-1-nạp-chồng-tổng-quan-overloading-general-2">1. Nạp chồng: Tổng quan (Overloading: General)</h2>
+<ul class="md-list">
+<li><strong>Khái niệm:</strong> Trong C++, nếu một lớp có nhiều hàm trùng tên, hoặc chúng ta có nhiều hàm toàn cục (global function) cùng tên nhưng khác nhau về <strong>tham số</strong> (số lượng hoặc kiểu dữ liệu), thì các hàm đó được gọi là <strong>nạp chồng (overloaded)</strong>.</li>
+</ul>
+<ul class="md-list">
+<li><strong>Các cách để Nạp chồng một Hàm:</strong></li>
+<li>Thay đổi <strong>số lượng</strong> tham số truyền vào.</li>
+<li>Thay đổi <strong>kiểu dữ liệu</strong> của các tham số.</li>
+</ul>
+<blockquote class="md-quote"><strong>Lưu ý quan trọng:</strong> Việc <em>chỉ thay đổi kiểu trả về</em> (return type) của hàm mà giữ nguyên danh sách tham số <strong>không được tính</strong> là nạp chồng hàm và sẽ gây ra lỗi biên dịch.</blockquote>
+<hr>
+<h2 id="sec-2-mục-đích-của-nạp-chồng-purpose-of-overloading-3">2. Mục đích của Nạp chồng (Purpose of Overloading)</h2>
+<ul class="md-list">
+<li><strong>Tăng tính đọc hiểu của chương trình:</strong> Giúp mã nguồn rõ ràng, tự nhiên và dễ duy trì hơn.</li>
+<li><strong>Hỗ trợ trình biên dịch tự động phân tích:</strong> Trình biên dịch sẽ dựa vào các tham số truyền vào tại thời điểm gọi hàm để quyết định hàm nào sẽ được thực thi.</li>
+<li><strong>Tối ưu trải nghiệm lập trình:</strong> Lập trình viên không cần phải ghi nhớ quá nhiều tên hàm có chức năng tương tự nhau (ví dụ: thay vì tạo <code class="inline-code">addInt()</code>, <code class="inline-code">addFloat()</code>, <code class="inline-code">addDouble()</code>, ta chỉ cần dùng chung tên <code class="inline-code">add()</code>).</li>
+</ul>
+<hr>
+<h2 id="sec-3-phân-loại-nạp-chồng-classify-4">3. Phân loại Nạp chồng (Classify)</h2>
+<p>Trong ngôn ngữ lập trình C++, Nạp chồng được chia làm <strong>2 loại chính</strong>:</p>
+<ol class="md-ol">
+<li><strong>Nạp chồng Hàm (Function Overloading):</strong> Cung cấp nhiều định nghĩa cho cùng một tên hàm với các danh sách tham số khác nhau.</li>
+<li><strong>Nạp chồng Toán tử (Operator Overloading):</strong> Định nghĩa lại cách thức hoạt động của các toán tử có sẵn (như <code class="inline-code">+</code>, <code class="inline-code">-</code>, <code class="inline-code">*</code>, <code class="inline-code">/</code>, <code class="inline-code">&lt;&lt;</code>, <code class="inline-code">&gt;&gt;</code>,...) khi áp dụng trên các kiểu dữ liệu do người dùng tự định nghĩa (Class/Struct).</li>
+</ol>
+<hr>
+<h2 id="sec-4-nạp-chồng-toán-tử-operator-overloading-5">4. Nạp chồng Toán tử (Operator Overloading)</h2>
+<ul class="md-list">
+<li><strong>Nạp chồng toán tử là gì?</strong></li>
+<li>Là một khái niệm rất quan trọng và mạnh mẽ trong C++.</li>
+<li>Cho phép các toán tử chuẩn (như <code class="inline-code">+</code>, <code class="inline-code">-</code>, <code class="inline-code">*</code>, <code class="inline-code">/</code>,...) thực hiện các phép toán trên kiểu dữ liệu do người dùng tự định nghĩa (User-defined data types).</li>
+</ul>
+<ul class="md-list">
+<li><strong>Các toán tử CÓ THỂ nạp chồng:</strong></li>
+<li>Hầu hết các toán tử trong C++: <code class="inline-code">+</code>, <code class="inline-code">-</code>, <code class="inline-code">*</code>, <code class="inline-code">/</code>, <code class="inline-code">%</code>, <code class="inline-code">==</code>, <code class="inline-code">!=</code>, <code class="inline-code">&lt;</code>, <code class="inline-code">&gt;</code>, <code class="inline-code">+=</code>, <code class="inline-code">=</code>, <code class="inline-code">[]</code>, <code class="inline-code">()</code>, <code class="inline-code">&lt;&lt;</code>, <code class="inline-code">&gt;&gt;</code>, v.v.</li>
+</ul>
+<ul class="md-list">
+<li><strong>Các toán tử KHÔNG THỂ nạp chồng:</strong></li>
+<li>Toán tử phạm vi: <code class="inline-code">::</code></li>
+<li>Toán tử điều kiện (3 ngôi): <code class="inline-code">? :</code></li>
+<li>Toán tử xác định kích thước: <code class="inline-code">sizeof</code></li>
+<li>Toán tử truy cập thành viên: <code class="inline-code">.</code></li>
+<li>Toán tử con trỏ đến thành viên: <code class="inline-code">.*</code></li>
+</ul>
+<hr>
+<h2 id="sec-5-mục-đích-của-nạp-chồng-toán-tử-6">5. Mục đích của Nạp chồng Toán tử</h2>
+<ul class="md-list">
+<li>Giúp cú pháp biểu thức khi thao tác với các đối tượng tự định nghĩa trở nên ngắn gọn, tự nhiên và trực quan.</li>
+</ul>
+<ul class="md-list">
+<li><strong>Ví dụ minh họa:</strong></li>
+<li>Toán tử <code class="inline-code">+</code> mặc định chỉ hoạt động trên các kiểu dữ liệu cơ bản như <code class="inline-code">char</code>, <code class="inline-code">int</code>, <code class="inline-code">float</code>, <code class="inline-code">double</code>.</li>
+<li>Giả sử <code class="inline-code">s1</code>, <code class="inline-code">s2</code>, <code class="inline-code">s3</code> là các đối tượng thuộc một lớp do người dùng định nghĩa (ví dụ: lớp <code class="inline-code">PhanSo</code> hoặc <code class="inline-code">String</code>). Câu lệnh <code class="inline-code">s3 = s1 + s2;</code> sẽ <strong>bị lỗi biên dịch</strong> nếu chưa nạp chồng toán tử <code class="inline-code">+</code>.</li>
+<li>Sau khi chúng ta nạp chồng <code class="inline-code">operator+</code> cho lớp đó, chương trình sẽ biên dịch thành công và chạy đúng logic mong muốn.</li>
+</ul>
+<hr>
+<h2 id="sec-6-các-phương-pháp-cài-đặt-nạp-chồng-toán-tử-7">6. Các phương pháp Cài đặt Nạp chồng Toán tử</h2>
+<p>Có hai cách chính để cài đặt:</p>
+<h3 id="sec-cách-1-sử-dụng-hàm-thành-viên-member-function-8">Cách 1: Sử dụng Hàm thành viên (Member function)</h3>
+<ul class="md-list">
+<li><strong>Quy tắc:</strong> Toán tử nạp chồng có thể là một hàm thành viên nếu <strong>toán hạng bên trái (Left operand)</strong> là một đối tượng của chính lớp đó.</li>
+</ul>
+<h3 id="sec-cách-2-sử-dụng-hàm-độc-lập-hàm-không-phải-thành-viên-non-member-stand-alone-function-9">Cách 2: Sử dụng Hàm độc lập / Hàm không phải thành viên (Non-member &quot;stand-alone&quot; function)</h3>
+<ul class="md-list">
+<li>Bắt buộc sử dụng cách này khi toán hạng bên trái <strong>không phải</strong> là đối tượng của lớp (Ví dụ: Toán tử nhập/xất <code class="inline-code">&gt;&gt;</code>, <code class="inline-code">&lt;&lt;</code> có toán hạng bên trái là <code class="inline-code">std::istream</code> hoặc <code class="inline-code">std::ostream</code>).</li>
+<li><strong>Hàm Bạn (Friend function):</strong> Thường kết hợp khai báo hàm này là hàm <code class="inline-code">friend</code> của lớp nếu cần truy cập trực tiếp vào các thành viên có phạm vi <code class="inline-code">private</code> hoặc <code class="inline-code">protected</code>.</li>
+</ul>
+<blockquote class="md-quote"><strong>Lưu ý đặc biệt:</strong> Một số toán tử <strong>bắt buộc phải là Hàm thành viên</strong>, không được làm hàm độc lập:</blockquote>
+<blockquote class="md-quote">* Toán tử gán: <code class="inline-code">=</code></blockquote>
+<blockquote class="md-quote">* Toán tử gọi hàm: <code class="inline-code">()</code></blockquote>
+<blockquote class="md-quote">* Toán tử chỉ số mảng: <code class="inline-code">[]</code></blockquote>
+<blockquote class="md-quote">* Toán tử truy cập thành viên con trỏ: <code class="inline-code"> ➔ </code></blockquote>
+<hr>
+<h2 id="sec-7-cú-pháp-nạp-chồng-toán-tử-operator-overloading-syntax-10">7. Cú pháp Nạp chồng Toán tử (Operator Overloading Syntax)</h2>
+<h3 id="sec-cú-pháp-chung-11">Cú pháp chung:</h3>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-1">KieuTraVe <span class="tok-kw">operator</span> @ (Danh_sach_tham_so)
+{
+    <span class="tok-comment">// Thân hàm xử lý logic</span>
+}</code></pre></div>
+<p><em>(Trong đó <code class="inline-code">@</code> đại diện cho ký hiệu toán tử cần nạp chồng)</em></p>
+<h3 id="sec-ví-dụ-minh-họa-12">Ví dụ minh họa:</h3>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-2"><span class="tok-kw">class</span> Vector2D {
+<span class="tok-kw">private</span>:
+    <span class="tok-kw">float</span> x, y;
+<span class="tok-kw">public</span>:
+    Vector2D(<span class="tok-kw">float</span> x = <span class="tok-num">0</span>, <span class="tok-kw">float</span> y = <span class="tok-num">0</span>) : x(x), y(y) {}
+
+    <span class="tok-comment">// 1. Nạp chồng dạng Hàm thành viên (Member function)</span>
+    Vector2D <span class="tok-kw">operator</span> + (<span class="tok-kw">const</span> Vector2D&amp; other) <span class="tok-kw">const</span> {
+        <span class="tok-kw">return</span> Vector2D(<span class="tok-kw">this</span>-&gt;x + other.x, <span class="tok-kw">this</span>-&gt;y + other.y);
+    }
+
+    <span class="tok-comment">// Khai báo hàm bạn cho toán tử xuất</span>
+    <span class="tok-kw">friend</span> <span class="tok-type">std::ostream</span>&amp; <span class="tok-kw">operator</span> &lt;&lt; (<span class="tok-type">std::ostream</span>&amp; os, <span class="tok-kw">const</span> Vector2D&amp; v);
+};
+
+<span class="tok-comment">// 2. Nạp chồng dạng Hàm không phải thành viên (Non-member function)</span>
+<span class="tok-type">std::ostream</span>&amp; <span class="tok-kw">operator</span> &lt;&lt; (<span class="tok-type">std::ostream</span>&amp; os, <span class="tok-kw">const</span> Vector2D&amp; v) {
+    os &lt;&lt; "(" &lt;&lt; v.x &lt;&lt; ", " &lt;&lt; v.y &lt;&lt; ")";
+    <span class="tok-kw">return</span> os;
+}</code></pre></div>
+<hr>
+<h2 id="sec-8-các-giới-hạn-và-quy-tắc-restrictions-13">8. Các giới hạn và Quy tắc (Restrictions)</h2>
+<ol class="md-ol">
+<li><strong>Không thay đổi Độ ưu tiên và Tính kết hợp:</strong> Độ ưu tiên (Precedence) và Tính kết hợp (Associativity) của toán tử nguyên bản không thể bị thay đổi.</li>
+<li><strong>Không thay đổi Số lượng Toán hạng:</strong> Toán tử 1 ngôi (unary) vẫn phải là 1 ngôi, toán tử 2 ngôi (binary) vẫn phải giữ nguyên là 2 ngôi.</li>
+<li><strong>Không tạo toán tử mới:</strong> Bạn chỉ có thể nạp chồng các toán tử đã tồn tại trong C++, không thể tự tạo ra ký hiệu toán tử mới (như <code class="inline-code">**</code> hoặc <code class="inline-code">%%</code>).</li>
+<li><strong>Không thay đổi ngữ nghĩa của các kiểu dữ liệu cơ bản:</strong> Bạn không thể định nghĩa lại cách thực hiện phép cộng giữa hai số nguyên <code class="inline-code">int</code>.</li>
+</ol>
+<hr>
+<h2 id="sec-9-nạp-chồng-toán-tử-nhập-xuất-io-operators-14">9. Nạp chồng Toán tử Nhập / Xuất (I/O Operators)</h2>
+<ul class="md-list">
+<li><strong>Toán tử xuất <code class="inline-code">&lt;&lt;</code>:</strong> Dùng để in dữ liệu của đối tượng do người dùng tự định nghĩa ra luồng xuất (<code class="inline-code">std::ostream</code>).</li>
+<li><strong>Toán tử nhập <code class="inline-code">&gt;&gt;</code>:</strong> Dùng để nhận dữ liệu từ luồng nhập (<code class="inline-code">std::istream</code>) lưu vào đối tượng.</li>
+<li><strong>Cơ chế:</strong></li>
+<li>Toán hạng bên trái là luồng <code class="inline-code">std::ostream&amp;</code> hoặc <code class="inline-code">std::istream&amp;</code>.</li>
+<li>Vì toán hạng bên trái không phải là đối tượng của lớp chúng ta định nghĩa, nên hàm nạp chồng I/O <strong>bắt buộc phải là Hàm độc lập (Non-Member function)</strong>.</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-3"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+
+<span class="tok-kw">class</span> Diem {
+<span class="tok-kw">private</span>:
+    <span class="tok-kw">int</span> x, y;
+<span class="tok-kw">public</span>:
+    Diem(<span class="tok-kw">int</span> x = <span class="tok-num">0</span>, <span class="tok-kw">int</span> y = <span class="tok-num">0</span>) : x(x), y(y) {}
+
+    <span class="tok-comment">// Nạp chồng toán tử Xuất &lt;&lt;</span>
+    <span class="tok-kw">friend</span> <span class="tok-type">std::ostream</span>&amp; <span class="tok-kw">operator</span> &lt;&lt; (<span class="tok-type">std::ostream</span>&amp; out, <span class="tok-kw">const</span> Diem&amp; d) {
+        out &lt;&lt; "Diem(" &lt;&lt; d.x &lt;&lt; ", " &lt;&lt; d.y &lt;&lt; ")";
+        <span class="tok-kw">return</span> out;
+    }
+
+    <span class="tok-comment">// Nạp chồng toán tử Nhập &gt;&gt;</span>
+    <span class="tok-kw">friend</span> <span class="tok-type">std::istream</span>&amp; <span class="tok-kw">operator</span> &gt;&gt; (<span class="tok-type">std::istream</span>&amp; in, Diem&amp; d) {
+        in &gt;&gt; d.x &gt;&gt; d.y;
+        <span class="tok-kw">return</span> in;
+    }
+};</code></pre></div>
+<hr>
+<h2 id="sec-10-nạp-chồng-toán-tử-hai-ngôi-binary-operators-15">10. Nạp chồng Toán tử Hai ngôi (Binary Operators)</h2>
+<p>Đối với phép toán hai ngôi dạng <code class="inline-code">objectA @ objectB</code>:</p>
+<ul class="md-list">
+<li><strong>Nếu cài đặt bằng Hàm không phải thành viên:</strong></li>
+<li>Cú pháp gọi xử lý tương đương: <code class="inline-code">operator @ (objectA, objectB)</code></li>
+<li><strong>Nếu cài đặt bằng Hàm thành viên:</strong></li>
+<li>Cú pháp gọi xử lý tương đương: <code class="inline-code">objectA.operator @ (objectB)</code></li>
+<li>Lúc này, <code class="inline-code">objectA</code> đóng vai trò là đối tượng gọi hàm (con trỏ <code class="inline-code">this</code>), và <code class="inline-code">objectB</code> được truyền vào dưới dạng tham số.</li>
+</ul>
+<hr>
+<h2 id="sec-11-nạp-chồng-toán-tử-gán-assignment-operator-16">11. Nạp chồng Toán tử Gán (Assignment Operator)</h2>
+<ul class="md-list">
+<li><strong>Chức năng:</strong> Toán tử gán (<code class="inline-code">=</code>) được sử dụng để sao chép giá trị từ một đối tượng đã tồn tại sang một đối tượng khác <strong>đã tồn tại</strong>.</li>
+<li><strong>Yêu cầu:</strong> <strong>Bắt buộc phải cài đặt bằng Hàm thành viên (Member function)</strong>.</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-4', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-4"><span class="tok-kw">class</span> Array {
+<span class="tok-kw">private</span>:
+    <span class="tok-kw">int</span>* data;
+    <span class="tok-kw">int</span> size;
+<span class="tok-kw">public</span>:
+    <span class="tok-comment">// ... Constructors &amp; Destructor ...</span>
+
+    <span class="tok-comment">// Nạp chồng toán tử gán =</span>
+    Array&amp; <span class="tok-kw">operator</span> = (<span class="tok-kw">const</span> Array&amp; other) {
+        <span class="tok-comment">// 1. Kiểm tra tự gán (self-assignment)</span>
+        <span class="tok-kw">if</span> (<span class="tok-kw">this</span> == &amp;other) <span class="tok-kw">return</span> *<span class="tok-kw">this</span>;
+
+        <span class="tok-comment">// 2. Giải phóng bộ nhớ cũ</span>
+        <span class="tok-kw">delete</span>[] data;
+
+        <span class="tok-comment">// 3. Cấp phát bộ nhớ mới &amp; sao chép dữ liệu (Deep Copy)</span>
+        size = other.size;
+        data = <span class="tok-kw">new</span> <span class="tok-kw">int</span>[size];
+        <span class="tok-kw">for</span> (<span class="tok-kw">int</span> i = <span class="tok-num">0</span>; i &lt; size; ++i) {
+            data[i] = other.data[i];
+        }
+
+        <span class="tok-comment">// 4. Trả về đối tượng hiện tại</span>
+        <span class="tok-kw">return</span> *<span class="tok-kw">this</span>;
+    }
+};</code></pre></div>
+<hr>
+<h2 id="sec-12-sao-chép-nông-shallow-copy-17">12. Sao chép Nông (Shallow Copy)</h2>
+<ul class="md-list">
+<li><strong>Khái niệm:</strong> Sao chép nông là việc sao chép từng bit (bit-wise copy) dữ liệu của đối tượng. Một đối tượng mới được tạo ra có bản sao chính xác giá trị các biến của đối tượng cũ.</li>
+<li><strong>Vấn đề nguy hiểm:</strong> Nếu đối tượng có thành viên là con trỏ (trỏ đến vùng nhớ cấp phát động), sao chép nông <strong>chỉ sao chép địa chỉ con trỏ</strong>, chứ không cấp phát vùng nhớ mới.</li>
+<li><strong>Hậu quả:</strong> Hai đối tượng sẽ cùng trỏ vào một vùng nhớ. Khi một đối tượng bị giải phóng (gọi Destructor), con trỏ của đối tượng còn lại sẽ trở thành con trỏ treo (Dangling Pointer), dẫn tới lỗi Crash chương trình.</li>
+</ul>
+<hr>
+<h2 id="sec-13-sao-chép-sâu-deep-copy-18">13. Sao chép Sâu (Deep Copy)</h2>
+<ul class="md-list">
+<li><strong>Khái niệm:</strong> Sao chép sâu sẽ sao chép toàn bộ các giá trị dữ liệu <strong>đồng thời cấp phát một vùng nhớ động hoàn toàn mới</strong> cho đối tượng mới và sao chép nội dung dữ liệu từ vùng nhớ cũ sang.</li>
+<li><strong>Ứng dụng:</strong> Sao chép sâu thường được cài đặt trong <strong>Copy Constructor</strong> và <strong>Toán tử gán <code class="inline-code">=</code></strong> khi lớp có chứa các thành viên quản lý bộ nhớ động (con trỏ).</li>
+<li><strong>Kết quả:</strong> Hai đối tượng hoàn toàn độc lập với nhau về bộ nhớ. Việc thay đổi hay giải phóng dữ liệu ở đối tượng này sẽ không gây ảnh hưởng đến đối tượng kia.</li>
+</ul>
+<hr>
+<h3 id="sec-tổng-kết-bài-học-19">TỔNG KẾT BÀI HỌC</h3>
+<ul class="md-list">
+<li>Nạp chồng hàm giúp chương trình linh hoạt hơn với cùng một tên gọi.</li>
+<li>Nạp chồng toán tử giúp đối tượng tự định nghĩa thao tác tự nhiên như kiểu dữ liệu nguyên thủy.</li>
+<li>Luôn chú ý quản lý bộ nhớ (phân biệt <strong>Shallow Copy</strong> và <strong>Deep Copy</strong>) khi nạp chồng toán tử gán <code class="inline-code">=</code> cho các lớp có sử dụng con trỏ và bộ nhớ động.</li>
+</ul>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chương 18: Nhúng Linux (Embedding Linux)</title>
+    <meta name="doc-title" content="Chương 18: Nhúng Linux (Embedding Linux)">
+    <meta name="doc-tag" content="ELDD">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">ELDD</span>
+                <span class="doc-read-time">⏱️ ~7 phút đọc (1,204 từ)</span>
+            </div>
+            <h1 class="doc-main-title">Chương 18: Nhúng Linux (Embedding Linux)</h1>
+        </header>
+        <article class="doc-body">
+<h1 id="sec-chương-18-nhúng-linux-embedding-linux-1">Chương 18: Nhúng Linux (Embedding Linux)</h1>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Trong Chương Này</th><th>Trang</th><th></th></tr></thead><tbody><tr><td>Thách thức</td><td>528</td><td></td></tr><tr><td>Lựa chọn linh kiện</td><td>530</td><td></td></tr><tr><td>Chuỗi công cụ (Toolchains)</td><td>531</td><td></td></tr><tr><td>Embedded Bootloader</td><td>531</td><td></td></tr><tr><td>Bố cục bộ nhớ (Memory Layout)</td><td>535</td><td></td></tr><tr><td>Porting Kernel</td><td>537</td><td></td></tr><tr><td>Driver nhúng (Embedded Drivers)</td><td>538</td><td></td></tr><tr><td>Hệ thống tập tin gốc (Root Filesystem)</td><td>544</td><td></td></tr><tr><td>Hạ tầng kiểm thử (Test Infrastructure)</td><td>548</td><td></td></tr><tr><td>Gỡ lỗi (Debugging)</td><td>548</td><td></td></tr></tbody></table></div>
+<p>Linux đang thâm nhập mạnh mẽ vào nhiều lĩnh vực công nghiệp như điện tử tiêu dùng, viễn thông, mạng, quốc phòng và y tế. Với sự phổ biến bùng nổ trong không gian nhúng (embedded space), nhiều khả năng bạn sẽ áp dụng các kỹ năng viết Linux device driver của mình để vận hành các thiết bị nhúng thay vì các hệ thống truyền thống (legacy systems). Trong chương này, chúng ta hãy bước vào thế giới Linux nhúng dưới góc nhìn của một nhà phát triển device driver. Hãy cùng điểm qua các thành phần phần mềm trong một giải pháp Linux nhúng điển hình và tìm hiểu cách các lớp thiết bị (device classes) đã học ở các chương trước kết hợp với phần cứng nhúng phổ biến như thế nào.</p>
+<h2 id="sec-thách-thức-2">Thách thức</h2>
+<p>Các hệ thống nhúng (Embedded Systems) đặt ra một số thách thức đáng kể về mặt phần mềm:</p>
+<ul class="md-list">
+<li>Phần mềm nhúng phải được biên dịch chéo (cross-compiled), sau đó tải xuống thiết bị đích (target device) để kiểm thử và xác thực.</li>
+<li>Không giống như máy tính cá nhân (PC), các hệ thống nhúng không sở hữu bộ vi xử lý tốc độ cao, bộ nhớ cache dung lượng lớn hay không gian lưu trữ dồi dào.</li>
+<li>Thường rất khó để có được miễn phí các công cụ phát triển và gỡ lỗi (debug) hoàn thiện dành riêng cho phần cứng nhúng.</li>
+<li>Cộng đồng Linux có nhiều kinh nghiệm hơn trên nền tảng x86, do đó bạn ít có cơ hội nhận được sự hỗ trợ trực tuyến tức thì từ các chuyên gia nếu làm việc trên các máy tính nhúng.</li>
+<li>Phần cứng tiến hóa theo từng giai đoạn. Bạn có thể phải bắt đầu phát triển phần mềm trên một nguyên mẫu chứng minh tính khả thi (proof-of-concept prototype) hoặc bo mạch tham chiếu (reference board), sau đó dần chuyển sang phần cứng gỡ lỗi cấp độ kỹ thuật (engineering-level debug hardware) và trải qua một vài thế hệ thiết bị thương mại (production-level units).</li>
+</ul>
+<p>Tất cả những yếu tố này dẫn đến một chu kỳ phát triển sản phẩm bị kéo dài.</p>
+<p>Dưới góc độ lập trình device driver, các nhà phát triển phần mềm nhúng thường phải đối mặt với những giao diện hiếm khi xuất hiện trên máy tính thông thường. <strong>Hình 18.1</strong> (phiên bản mở rộng của Hình 4.2 trong Chương 4, &quot;Đặt nền móng&quot;) minh họa một thiết bị nhúng giả định — có thể là thiết bị cầm tay, điện thoại thông minh, máy chấp nhận thanh toán (<em>point-of-sale</em> - POS), trạm tra cứu (kiosk), hệ thống định vị, máy chơi game, thiết bị đo đạc từ xa trên bảng điều khiển ô tô, điện thoại IP, máy nghe nhạc, hộp giải mã truyền hình (digital set-top box), hoặc thậm chí là bộ lập trình máy tạo nhịp tim. Thiết bị này được xây dựng xung quanh một System-on-Chip (SoC) và tích hợp kết hợp nhiều thành phần như bộ nhớ flash, SDRAM, màn hình LCD, màn hình cảm ứng, USB OTG, cổng nối tiếp, audio codec, mô-đun kết nối, bộ điều khiển SD/MMC, Compact Flash, các thiết bị I²C, thiết bị SPI, JTAG, sinh trắc học, giao diện thẻ thông minh (smart card), bàn phím, đèn LED, công tắc và các linh kiện điện tử đặc thù của từng ngành. Việc chỉnh sửa và gỡ lỗi driver cho một số thiết bị này có thể phức tạp hơn bình thường: driver flash NAND phải xử lý các vấn đề như khối hỏng (bad block) và lỗi bit (failed bit), không giống như các driver lưu trữ IDE tiêu chuẩn. Các hệ thống tập tin dựa trên flash như JFFS2 phức tạp hơn khi gỡ lỗi so với hệ thống tập tin EXT2 hoặc EXT3. Driver USB OTG đòi hỏi xử lý nhiều logic hơn driver USB OHCI. Hệ thống con SPI trong kernel chưa thực sự hoàn thiện bằng lớp nối tiếp (serial layer). Hơn nữa, từng lĩnh vực ứng dụng thiết bị nhúng còn có thể đưa ra các yêu cầu đặc thù như thời gian phản hồi tức thì hoặc tốc độ khởi động nhanh (fast boot).</p>
+<p><strong>Hình 18.1. Sơ đồ khối của một thiết bị nhúng giả định.</strong></p>
+<div class="mermaid-card" id="card-code-snip-1"><div class="mermaid-card-header"><div class="mermaid-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="mermaid-lang-badge">📊 MERMAID</span></div><div class="mermaid-header-actions"><button class="btn-mermaid-toggle" onclick="toggleMermaidSource('code-snip-1', this)">Mã nguồn</button><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div></div><div class="mermaid-body"><div class="mermaid-viewport" id="viewport-code-snip-1"><div class="mermaid-render-target" id="render-code-snip-1" data-snippet-id="code-snip-1"><div class="mermaid-loading"><span class="mermaid-spinner"></span><span>Đang dựng sơ đồ...</span></div></div></div><div class="mermaid-source-wrapper" id="source-code-snip-1" style="display: none;"><pre class="ascii-art"><code id="code-snip-1">graph TB
+
+    %% CPU Core at center
+    CPU["Lõi CPU (CPU Core)"]
+
+    %% Internal Local Bus
+    BUS["Bus nội bộ Local Bus&lt;br&gt;(ADDR/Data/Chipselect)"]
+
+    %% External Bus interfaces on SoC
+    LCD_CTRL["Bộ điều khiển LCD"]
+    NAND_CTRL["Bộ điều khiển NAND/UART"]
+    GPIO["Các cổng GPIO"]
+
+    %% Bus Peripherals
+    I2C_BUS["I²C"]
+    I2S_BUS["I²S"]
+    SPI_BUS["SPI"]
+    USB_OTG["USB OTG"]
+    SD_BUS["SD"]
+    PCMCIA_BUS["PCMCIA"]
+
+    %% External Memory &amp; Storage
+    NAND["NAND Flash"]
+    NOR["NOR Flash"]
+    SDRAM["SDRAM"]
+
+    %% Debug &amp; Programming
+    JTAG["JTAG"]
+    DEBUG_SERIAL["Cổng Serial Debug"]
+
+    %% Connectivity
+    CPLD_FPGA["CPLD/FPGA"]
+    CONNECTIVITY["Kết nối"]
+    DOMAIN["Linh kiện chuyên ngành /&lt;br&gt;Bluetooth / Infrared / GSM / GPRS /&lt;br&gt;GPS / 3G / Biometrics / SmartCard / Encryption"]
+
+    %% I2C peripherals
+    RTC["RTC"]
+    CODEC["CODEC"]
+    AMPLIFIER["Mạch khuếch đại"]
+    SMART_BATTERY["Smart Battery"]
+
+    %% I2S peripherals
+    %% (shared with CODEC)
+
+    %% SPI peripherals
+    LCD_PANEL["Màn hình LCD&lt;br&gt;Màn hình cảm ứng"]
+    TOUCH_CTRL["Bộ điều khiển cảm ứng"]
+    SPI_OUT["SPI/USB/&lt;br&gt;Serial/ADC"]
+
+    %% USB OTG peripherals
+    USB_HOST["Cổng USB Host"]
+    EEPROM["EEPROM"]
+    USB_DEVICE["Cổng USB Device"]
+
+    %% SD peripherals
+    SD_SLOT["Khe cắm SD"]
+
+    %% PCMCIA peripherals
+    CF_SLOT["Khe cắm CF"]
+
+    %% GPIO peripherals
+    KEYS["Phím bấm,&lt;br&gt;Nút nhấn,&lt;br&gt;Đèn LED"]
+
+    %% UART/USB/I2C/SPI/CAN bus
+    UART_BUS["UART/USB/I2C/SPI/CAN"]
+
+    %% CPU to Bus
+    CPU &lt;--&gt; BUS
+    CPU &lt;--&gt; UART_BUS
+
+    %% Bus to controllers
+    BUS --&gt; LCD_CTRL
+    BUS --&gt; NAND_CTRL
+    BUS --&gt; GPIO
+    BUS --&gt; I2C_BUS
+    BUS --&gt; I2S_BUS
+    BUS --&gt; SPI_BUS
+    BUS --&gt; USB_OTG
+    BUS --&gt; SD_BUS
+    BUS --&gt; PCMCIA_BUS
+
+    %% External memory
+    NAND_CTRL --&gt; NAND
+    BUS --&gt; NOR
+    BUS --&gt; SDRAM
+
+    %% Debug
+    BUS --&gt; JTAG
+    UART_BUS --&gt; DEBUG_SERIAL
+
+    %% Connectivity path
+    UART_BUS --&gt; CONNECTIVITY
+    CONNECTIVITY --&gt; CPLD_FPGA
+    CONNECTIVITY --&gt; DOMAIN
+
+    %% LCD Controller
+    LCD_CTRL --&gt; LCD_PANEL
+
+    %% I2C peripherals
+    I2C_BUS --&gt; RTC
+    I2C_BUS --&gt; CODEC
+    CODEC --&gt; AMPLIFIER
+    I2C_BUS --&gt; SMART_BATTERY
+
+    %% SPI peripherals
+    SPI_BUS --&gt; TOUCH_CTRL
+    TOUCH_CTRL --&gt; SPI_OUT
+    TOUCH_CTRL --&gt; LCD_PANEL
+
+    %% USB OTG
+    USB_OTG --&gt; USB_HOST
+    USB_OTG --&gt; EEPROM
+    USB_OTG --&gt; USB_DEVICE
+
+    %% SD
+    SD_BUS --&gt; SD_SLOT
+
+    %% PCMCIA
+    PCMCIA_BUS --&gt; CF_SLOT
+
+    %% GPIO
+    GPIO --&gt; KEYS
+
+    %% Subgraphs
+    subgraph EmbeddedSoC["SoC Nhúng (Embedded SoC)"]
+        CPU
+        BUS
+        UART_BUS
+        LCD_CTRL
+        NAND_CTRL
+        GPIO
+        I2C_BUS
+        I2S_BUS
+        SPI_BUS
+        USB_OTG
+        SD_BUS
+        PCMCIA_BUS
+    end
+
+    subgraph ExternalMemory["Bộ nhớ ngoài"]
+        NAND
+        NOR
+        SDRAM
+    end
+
+    subgraph DebugPorts["Gỡ lỗi / Nạp phần mềm"]
+        JTAG
+        DEBUG_SERIAL
+    end
+
+    subgraph ConnectivityBlock["Kết nối (Connectivity)"]
+        CPLD_FPGA
+        CONNECTIVITY
+        DOMAIN
+    end
+
+    subgraph I2CPeripherals["Ngoại vi I²C"]
+        RTC
+        CODEC
+        AMPLIFIER
+        SMART_BATTERY
+    end
+
+    subgraph SPIPeripherals["Ngoại vi SPI"]
+        LCD_PANEL
+        TOUCH_CTRL
+        SPI_OUT
+    end
+
+    subgraph USBPeripherals["Ngoại vi USB"]
+        USB_HOST
+        EEPROM
+        USB_DEVICE
+    end
+
+    subgraph SDPeripherals["SD / PCMCIA"]
+        SD_SLOT
+        CF_SLOT
+    end
+
+    subgraph GPIOPeripherals["Ngoại vi GPIO"]
+        KEYS
+    end</code></pre></div></div></div>
+        </article>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+let mermaidRenderCounter = 0;
+function waitForMermaid(maxWaitMs = 5000, intervalMs = 60)
+{
+    return new Promise(resolve =>
+    {
+        if (typeof mermaid !== 'undefined') { resolve(true); return; }
+        const start = Date.now();
+        const timer = setInterval(() =>
+        {
+            if (typeof mermaid !== 'undefined') { clearInterval(timer); resolve(true); }
+            else if (Date.now() - start >= maxWaitMs) { clearInterval(timer); resolve(false); }
+        }, intervalMs);
+    });
+}
+async function renderAllMermaidDiagrams()
+{
+    const targets = document.querySelectorAll('.mermaid-render-target');
+    if (!targets.length) { return; }
+    if (typeof mermaid === 'undefined')
+    {
+        const ok = await waitForMermaid();
+        if (!ok) { return; }
+    }
+    const theme = document.documentElement.getAttribute('data-theme') || 'dark';
+    const isDark = theme === 'dark';
+    try
+    {
+        mermaid.initialize({
+            startOnLoad: false,
+            securityLevel: 'loose',
+            theme: isDark ? 'dark' : 'default',
+            themeVariables: isDark ? {
+                darkMode: true, background: '#18191e', primaryColor: '#202228',
+                primaryTextColor: '#f9fafb', primaryBorderColor: '#454955', lineColor: '#38bdf8',
+                secondaryColor: '#1f2127', tertiaryColor: '#121316',
+                fontFamily: 'JetBrains Mono, Plus Jakarta Sans, monospace', fontSize: '13px'
+            } : {
+                darkMode: false, background: '#f0ece1', primaryColor: '#e2ddd0',
+                primaryTextColor: '#111827', primaryBorderColor: '#b5ac99', lineColor: '#0369a1',
+                secondaryColor: '#faf7f0', tertiaryColor: '#f4f0e6',
+                fontFamily: 'JetBrains Mono, Plus Jakarta Sans, monospace', fontSize: '13px'
+            }
+        });
+    }
+    catch (e) {}
+    for (const target of targets)
+    {
+        const sid = target.getAttribute('data-snippet-id');
+        const codeEl = document.getElementById(sid);
+        if (!codeEl) { continue; }
+        const raw = codeEl.textContent.trim();
+        if (!raw) { continue; }
+        mermaidRenderCounter++;
+        const rid = 'm_' + sid + '_' + mermaidRenderCounter;
+        try
+        {
+            const { svg } = await mermaid.render(rid, raw);
+            target.innerHTML = svg;
+        }
+        catch (err)
+        {
+            const stray = document.getElementById(rid) || document.getElementById('d' + rid);
+            if (stray && stray.parentNode) { stray.parentNode.removeChild(stray); }
+            target.innerHTML = '<div class="mermaid-render-error"><div class="mermaid-err-title">⚠️ Không thể dựng sơ đồ tự động</div><div class="mermaid-err-desc">Nhấn "Mã nguồn" để xem cấu trúc gốc.</div></div>';
+        }
+    }
+}
+function toggleMermaidSource(snippetId, btn)
+{
+    const vp = document.getElementById('viewport-' + snippetId);
+    const src = document.getElementById('source-' + snippetId);
+    if (!vp || !src) { return; }
+    const showing = src.style.display !== 'none';
+    src.style.display = showing ? 'none' : 'block';
+    vp.style.display = showing ? 'flex' : 'none';
+    if (btn)
+    {
+        btn.textContent = showing ? 'Mã nguồn' : 'Xem sơ đồ';
+        btn.classList.toggle('active', !showing);
+    }
+}
+window.addEventListener('DOMContentLoaded', renderAllMermaidDiagrams);
+
+    </script>
+</body>
+</html>

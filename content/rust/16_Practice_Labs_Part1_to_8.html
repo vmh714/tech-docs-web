@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>16 Practice Labs Part1 To 8</title>
+    <meta name="doc-title" content="16 Practice Labs Part1 To 8">
+    <meta name="doc-tag" content="Rust">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">Rust</span>
+                <span class="doc-read-time">⏱️ ~9 phút đọc (1,605 từ)</span>
+            </div>
+            <h1 class="doc-main-title">16 Practice Labs Part1 To 8</h1>
+        </header>
+        <article class="doc-body">
+<hr>
+<p>tags:</p>
+<ul class="md-list">
+<li>rust</li>
+<li>exercises</li>
+<li>practice</li>
+<li>systems-programming</li>
+</ul>
+<p>aliases:</p>
+<ul class="md-list">
+<li>Bài tập Luyện tập Phần 1 - 8</li>
+</ul>
+<hr>
+<h1 id="sec-bài-tập-luyện-tập-core-rust-phần-1-8-1">🧪 BÀI TẬP LUYỆN TẬP CORE RUST (PHẦN 1 – 8)</h1>
+<blockquote class="md-quote">[!INFO] Liên kết Lộ trình</blockquote>
+<blockquote class="md-quote">Mục lục: [[00_Rust_Master_Roadmap]] | Đồ án tổng hợp: [[17_Mock_Project_CLI_App]]</blockquote>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Phương pháp Thực hành</p><p>Mỗi phần gồm <strong>2 bài tập cốt lõi</strong> (1 bài xây dựng logic an toàn bộ nhớ + 1 bài <strong>Compile-Fail Lab</strong> cố ý viết sai để quan sát trực tiếp cách <code class="inline-code">rustc</code> / Borrow Checker chặn lỗi tại compile-time). Khuyến nghị tạo một Cargo workspace <code class="inline-code">d:\rust_program\labs</code> hoặc từng package riêng bằng <code class="inline-code">cargo new</code> và kiểm chứng bằng <code class="inline-code">cargo test</code>.</p></div></div>
+<hr>
+<h2 id="sec-phần-1-cú-pháp-cargo-kiểu-dữ-liệu-01_core_syntax_cargo_memory_model-2">Phần 1: Cú pháp, Cargo &amp; Kiểu Dữ liệu ([[01_Core_Syntax_Cargo_Memory_Model]])</h2>
+<h3 id="sec-lab-11-bộ-chuyển-đổi-bảo-hòa-tín-hiệu-adc-adc_math-3">Lab 1.1 — Bộ Chuyển đổi &amp; Bảo hòa Tín hiệu ADC (<code class="inline-code">adc_math</code>)</h3>
+<ul class="md-list">
+<li><strong>Mục tiêu:</strong> Thành thạo <code class="inline-code">cargo new</code>, <code class="inline-code">let</code> / <code class="inline-code">let mut</code>, shadowing, ép kiểu tường minh (<code class="inline-code">as</code>), số học bảo hòa (<code class="inline-code">saturating_*</code>) và expression-oriented control flow.</li>
+<li><strong>Yêu cầu kỹ thuật:</strong></li>
+</ul>
+<ol class="md-ol">
+<li>Tạo crate bằng <code class="inline-code">cargo new lab01_adc</code>.</li>
+<li>Viết hàm <code class="inline-code">adc_to_millivolts(raw: u16, vref_mv: u16) ➔ u32</code> giả lập ADC 12-bit (<code class="inline-code">0..=4095</code>). Nếu <code class="inline-code">raw &gt; 4095</code>, kẹp giá trị bằng <code class="inline-code">4095</code> (clamping qua biểu thức <code class="inline-code">if/else</code> gán trực tiếp vào <code class="inline-code">let</code>).</li>
+<li>Viết hàm <code class="inline-code">apply_offset_saturating(mv: u16, offset: i16) ➔ u16</code> cộng bù trôi cảm biến mà <strong>không được phép panic ở debug mode hay wrap-around ở release mode</strong> (gợi ý: dùng <code class="inline-code">saturating_add_signed</code>).</li>
+<li>Cấu hình <code class="inline-code">[profile.release]</code> trong <code class="inline-code">Cargo.toml</code> với <code class="inline-code">opt-level = &quot;z&quot;</code>, <code class="inline-code">lto = true</code>, <code class="inline-code">panic = &quot;abort&quot;</code>.</li>
+</ol>
+<ul class="md-list">
+<li><strong>Tiêu chí kiểm chứng (<code class="inline-code">cargo test</code>):</strong></li>
+<li><code class="inline-code">adc_to_millivolts(4095, 3300) == 3300</code></li>
+<li><code class="inline-code">adc_to_millivolts(5000, 3300) == 3300</code></li>
+<li><code class="inline-code">apply_offset_saturating(100, -200) == 0</code></li>
+<li><code class="inline-code">apply_offset_saturating(65500, 100) == 65535</code></li>
+</ul>
+<h3 id="sec-lab-12-phân-biệt-const-static-shadowing-4">Lab 1.2 — Phân biệt <code class="inline-code">const</code>, <code class="inline-code">static</code> &amp; Shadowing</h3>
+<ul class="md-list">
+<li><strong>Yêu cầu:</strong> Khai báo <code class="inline-code">const FRAME_SIZE: usize = 16;</code>, khởi tạo mảng <code class="inline-code">[u8; FRAME_SIZE]</code>, dùng shadowing để đọc chuỗi <code class="inline-code">&quot; 115200 &quot;</code> → <code class="inline-code">.trim()</code> → <code class="inline-code">.parse::&lt;u32&gt;()</code>. Thử bỏ <code class="inline-code">mut</code> khi sửa phần tử mảng để quan sát thông báo lỗi immutability mặc định của <code class="inline-code">rustc</code>.</li>
+</ul>
+<hr>
+<h2 id="sec-phần-2-ownership-borrowing-slices-02_ownership_borrowing_slices-5">Phần 2: Ownership, Borrowing &amp; Slices ([[02_Ownership_Borrowing_Slices]])</h2>
+<h3 id="sec-lab-21-zero-copy-uart-frame-extractor-frame_slice-6">Lab 2.1 — Zero-Copy UART Frame Extractor (<code class="inline-code">frame_slice</code>)</h3>
+<ul class="md-list">
+<li><strong>Mục tiêu:</strong> Thao tác <code class="inline-code">&amp;[u8]</code>, <code class="inline-code">&amp;mut [u8]</code>, <code class="inline-code">split_at_mut</code>, không cấp phát <code class="inline-code">Vec</code> trung gian.</li>
+<li><strong>Định dạng Frame đầu vào:</strong> <code class="inline-code">[0xAA, LEN, PAYLOAD..., CHECKSUM]</code></li>
+<li>Byte <code class="inline-code">0</code>: Start of Frame (<code class="inline-code">0xAA</code>)</li>
+<li>Byte <code class="inline-code">1</code>: <code class="inline-code">LEN</code> (độ dài payload)</li>
+<li><code class="inline-code">LEN</code> bytes tiếp theo: Payload</li>
+<li>Byte cuối: <code class="inline-code">CHECKSUM</code> = XOR toàn bộ các byte payload.</li>
+<li><strong>Yêu cầu hàm:</strong></li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-1">  <span class="tok-kw">fn</span> extract_payload(buf: &amp;[<span class="tok-type">u8</span>]) -&gt; <span class="tok-type">Option</span>&lt;&amp;[<span class="tok-type">u8</span>]&gt;</code></pre></div>
+<ul class="md-list">
+<li>Trả về <code class="inline-code">None</code> nếu buffer quá ngắn, sai <code class="inline-code">0xAA</code>, độ dài không khớp <code class="inline-code">2 + LEN + 1</code>, hoặc sai checksum.</li>
+<li>Trả về <code class="inline-code">Some(&amp;buf[2..2 + len])</code> (zero-copy slice trỏ thẳng vào <code class="inline-code">buf</code>).</li>
+<li><strong>Mở rộng <code class="inline-code">&amp;mut [u8]</code>:</strong> Viết hàm <code class="inline-code">xor_mask_in_place(buf: &amp;mut [u8], split_idx: usize, key_left: u8, key_right: u8)</code> sử dụng <code class="inline-code">buf.split_at_mut(split_idx)</code> để xử lý 2 nửa buffer độc lập.</li>
+</ul>
+<h3 id="sec-lab-22-compile-fail-lab-chặn-aliased-mutability-dangling-slice-7">Lab 2.2 — Compile-Fail Lab: Chặn Aliased Mutability &amp; Dangling Slice</h3>
+<ul class="md-list">
+<li><strong>Thực nghiệm bắt buộc:</strong></li>
+</ul>
+<ol class="md-ol">
+<li>Tạo một <code class="inline-code">Vec&lt;u8&gt;</code>, lấy <code class="inline-code">let first: &amp;u8 = &amp;v[0];</code>, ngay sau đó gọi <code class="inline-code">v.push(99);</code>, rồi in <code class="inline-code">first</code>. Quan sát lỗi <code class="inline-code">cannot borrow v as mutable because it is also borrowed as immutable</code> (ngăn Iterator Invalidation).</li>
+<li>Viết hàm trả về <code class="inline-code">&amp;[u8]</code> trỏ vào mảng cục bộ <code class="inline-code">[0u8; 8]</code> tạo bên trong hàm. Quan sát compiler từ chối Dangling Reference.</li>
+</ol>
+<hr>
+<h2 id="sec-phần-3-structs-enums-pattern-matching-03_structs_enums_pattern_matching-8">Phần 3: Structs, Enums &amp; Pattern Matching ([[03_Structs_Enums_Pattern_Matching]])</h2>
+<h3 id="sec-lab-31-bộ-giải-mã-lệnh-at-can-state-machine-protocol_adt-9">Lab 3.1 — Bộ Giải mã Lệnh AT / CAN State Machine (<code class="inline-code">protocol_adt</code>)</h3>
+<ul class="md-list">
+<li><strong>Mục tiêu:</strong> Kết hợp Newtype pattern, Tagged Union <code class="inline-code">enum</code>, <code class="inline-code">Option&lt;T&gt;</code>, <code class="inline-code">match</code> exhaustiveness và <code class="inline-code">let ... else</code>.</li>
+<li><strong>Yêu cầu kỹ thuật:</strong></li>
+</ul>
+<ol class="md-ol">
+<li>Định nghĩa Newtype <code class="inline-code">struct NodeId(u16);</code> và <code class="inline-code">struct Milliseconds(u32);</code>.</li>
+<li>Định nghĩa <code class="inline-code">enum DeviceCommand</code>:</li>
+</ol>
+<ul class="md-list">
+<li><code class="inline-code">SetBaud(u32)</code></li>
+<li><code class="inline-code">WriteRegister { addr: u8, value: u8 }</code></li>
+<li><code class="inline-code">ReadSensor { id: NodeId, timeout: Milliseconds }</code></li>
+<li><code class="inline-code">Reset</code></li>
+</ul>
+<ol class="md-ol">
+<li>Viết method <code class="inline-code">impl DeviceCommand</code> với <code class="inline-code">fn describe(&amp;self) ➔ &amp;&#x27;static str</code> và <code class="inline-code">fn validate(&amp;self) ➔ Option&lt;u8&gt;</code> dùng <code class="inline-code">match</code> (có match guard kiểm tra <code class="inline-code">baud</code> nằm trong <code class="inline-code">[9600, 115200, 921600]</code>).</li>
+<li>Viết hàm <code class="inline-code">parse_header(bytes: &amp;[u8]) ➔ Option&lt;DeviceCommand&gt;</code> sử dụng <code class="inline-code">let ... else</code> để early-return <code class="inline-code">None</code> khi thiếu byte.</li>
+</ol>
+<h3 id="sec-lab-32-kiểm-chứng-null-pointer-optimization-npo-10">Lab 3.2 — Kiểm chứng Null Pointer Optimization (NPO)</h3>
+<ul class="md-list">
+<li><strong>Yêu cầu:</strong> Viết unit test kiểm chứng bằng <code class="inline-code">std::mem::size_of</code>:</li>
+<li><code class="inline-code">size_of::&lt;Option&lt;&amp;u64&gt;&gt;() == size_of::&lt;&amp;u64&gt;()</code></li>
+<li><code class="inline-code">size_of::&lt;Option&lt;u64&gt;&gt;() &gt; size_of::&lt;u64&gt;()</code> (vì <code class="inline-code">u64</code> không có niche bit pattern nên tốn thêm tag + padding).</li>
+</ul>
+<hr>
+<h2 id="sec-phần-4-kiến-trúc-dự-án-modules-buildrs-04_project_architecture_modules-11">Phần 4: Kiến trúc Dự án, Modules &amp; <code class="inline-code">build.rs</code> ([[04_Project_Architecture_Modules]])</h2>
+<h3 id="sec-lab-41-đóng-gói-thư-viện-driver-mô-phỏng-sensor_arch-12">Lab 4.1 — Đóng gói Thư viện Driver Mô phỏng (<code class="inline-code">sensor_arch</code>)</h3>
+<ul class="md-list">
+<li><strong>Mục tiêu:</strong> Tổ chức cây module hiện đại (<code class="inline-code">lib.rs</code>, <code class="inline-code">hal.rs</code>, <code class="inline-code">hal/spi.rs</code>, <code class="inline-code">hal/gpio.rs</code>), kiểm soát <code class="inline-code">pub</code> / <code class="inline-code">pub(crate)</code> và <code class="inline-code">pub use</code>.</li>
+<li><strong>Yêu cầu kỹ thuật:</strong></li>
+</ul>
+<ol class="md-ol">
+<li>Tạo <code class="inline-code">src/hal/spi.rs</code> chứa <code class="inline-code">pub struct SpiBus { base_addr: usize, clock_hz: u32 }</code> với <strong><code class="inline-code">base_addr</code> là private</strong> (bên ngoài không thể tự gán địa chỉ tùy tiện).</li>
+<li>Cung cấp <code class="inline-code">pub fn new(clock_hz: u32) ➔ Option&lt;Self&gt;</code> kiểm tra <code class="inline-code">clock_hz &gt; 0</code>, và hàm <code class="inline-code">pub(crate) fn raw_addr(&amp;self) ➔ usize</code> chỉ nội bộ crate đọc được.</li>
+<li>Dùng <code class="inline-code">pub use crate::hal::spi::SpiBus;</code> trong <code class="inline-code">src/lib.rs</code> để người dùng gọi thẳng <code class="inline-code">sensor_arch::SpiBus</code>.</li>
+<li>Tạo integration test tại <code class="inline-code">tests/api_test.rs</code> gọi <code class="inline-code">SpiBus::new(...)</code> và xác nhận <code class="inline-code">tests/</code> <strong>không</strong> truy cập được <code class="inline-code">base_addr</code> hay <code class="inline-code">raw_addr()</code>.</li>
+</ol>
+<h3 id="sec-lab-42-build-script-buildrs-ghi-metadata-biên-dịch-13">Lab 4.2 — Build Script (<code class="inline-code">build.rs</code>) Ghi Metadata Biên dịch</h3>
+<ul class="md-list">
+<li><strong>Yêu cầu:</strong> Thêm file <code class="inline-code">build.rs</code> tại gốc crate để xuất biến môi trường compile-time qua <code class="inline-code">println!(&quot;cargo:rustc-env=BUILD_TARGET=...&quot;)</code> hoặc sinh một file hằng số <code class="inline-code">const MAX_CHANNELS: usize = 8;</code> vào <code class="inline-code">OUT_DIR</code> rồi nạp vào <code class="inline-code">src/lib.rs</code> bằng <code class="inline-code">include!(concat!(env!(&quot;OUT_DIR&quot;), &quot;/config.rs&quot;))</code>. Thêm <code class="inline-code">cargo:rerun-if-changed=build.rs</code>.</li>
+</ul>
+<hr>
+<h2 id="sec-phần-5-collections-xử-lý-lỗi-không-exceptions-05_collections_error_handling-14">Phần 5: Collections &amp; Xử lý Lỗi Không Exceptions ([[05_Collections_Error_Handling]])</h2>
+<h3 id="sec-lab-51-phân-tích-thống-kê-log-lỗi-phần-cứng-err_stats-15">Lab 5.1 — Phân tích Thống kê Log Lỗi Phần cứng (<code class="inline-code">err_stats</code>)</h3>
+<ul class="md-list">
+<li><strong>Mục tiêu:</strong> Dùng <code class="inline-code">Vec&lt;T&gt;</code>, <code class="inline-code">String</code>/<code class="inline-code">&amp;str</code>, <code class="inline-code">HashMap</code> Entry API, custom <code class="inline-code">enum Error</code>, <code class="inline-code">From</code> trait và toán tử <code class="inline-code">?</code>.</li>
+<li><strong>Yêu cầu kỹ thuật:</strong></li>
+</ul>
+<ol class="md-ol">
+<li>Định nghĩa 2 tầng lỗi:</li>
+</ol>
+<ul class="md-list">
+<li><code class="inline-code">enum ParseError { EmptyLine, MissingColon, InvalidCode(std::num::ParseIntError) }</code></li>
+<li><code class="inline-code">enum AppError { Parse(ParseError), EmptyInput }</code></li>
+<li>Implement <code class="inline-code">From&lt;ParseError&gt; for AppError</code> và <code class="inline-code">From&lt;std::num::ParseIntError&gt; for ParseError</code>.</li>
+</ul>
+<ol class="md-ol">
+<li>Nhận đầu vào chuỗi nhiều dòng dạng <code class="inline-code">&quot;UART:101\nSPI:204\nUART:101\nI2C:300&quot;</code>.</li>
+<li>Viết hàm <code class="inline-code">aggregate_errors(raw: &amp;str) ➔ Result&lt;HashMap&lt;String, Vec&lt;u16&gt;&gt;, AppError&gt;</code> dùng <code class="inline-code">.lines()</code>, <code class="inline-code">.split_once(&#x27;:&#x27;)</code>, toán tử <code class="inline-code">?</code>, và <code class="inline-code">map.entry(module).or_default().push(code)</code>.</li>
+</ol>
+<ul class="md-list">
+<li><strong>Ràng buộc:</strong> Không dùng <code class="inline-code">.unwrap()</code> hay <code class="inline-code">.expect()</code> trong toàn bộ code chính (chỉ dùng trong <code class="inline-code">#[cfg(test)]</code>).</li>
+</ul>
+<h3 id="sec-lab-52-kiểm-tra-utf-8-invariant-trên-string-16">Lab 5.2 — Kiểm tra UTF-8 Invariant trên <code class="inline-code">String</code></h3>
+<ul class="md-list">
+<li><strong>Yêu cầu:</strong> Thử <code class="inline-code">String::from_utf8(vec![0xFF, 0xFE])</code> để nhận <code class="inline-code">Err(FromUtf8Error)</code> và viết hàm chuyển đổi lossy vs strict (<code class="inline-code">str::from_utf8(&amp;bytes) ➔ Result&lt;&amp;str, Utf8Error&gt;</code>).</li>
+</ul>
+<hr>
+<h2 id="sec-phần-6-generics-traits-lifetimes-06_generics_traits_lifetimes-17">Phần 6: Generics, Traits &amp; Lifetimes ([[06_Generics_Traits_Lifetimes]])</h2>
+<h3 id="sec-lab-61-trừu-tượng-hóa-driver-cảm-biến-với-static-dynamic-dispatch-sensor_trait-18">Lab 6.1 — Trừu tượng hóa Driver Cảm biến với Static &amp; Dynamic Dispatch (<code class="inline-code">sensor_trait</code>)</h3>
+<ul class="md-list">
+<li><strong>Mục tiêu:</strong> Thiết kế Trait dùng chung, phân biệt <code class="inline-code">impl Trait</code> / <code class="inline-code">&lt;T: Sensor&gt;</code> vs <code class="inline-code">Box&lt;dyn Sensor&gt;</code>, và struct mang lifetime <code class="inline-code">&#x27;a</code>.</li>
+<li><strong>Yêu cầu kỹ thuật:</strong></li>
+</ul>
+<ol class="md-ol">
+<li>Định nghĩa <code class="inline-code">trait Sensor { fn name(&amp;self) ➔ &amp;str; fn read_raw(&amp;mut self) ➔ Result&lt;i32, &amp;&#x27;static str&gt;; }</code>.</li>
+<li>Tạo 2 struct: <code class="inline-code">TempSensor</code> và <code class="inline-code">PressureSensor</code> đều implement <code class="inline-code">Sensor</code>.</li>
+<li>Viết hàm generic <strong>Static Dispatch</strong>: <code class="inline-code">fn sample_twice&lt;S: Sensor&gt;(sensor: &amp;mut S) ➔ Result&lt;(i32, i32), &amp;&#x27;static str&gt;</code>.</li>
+<li>Lưu cả 2 cảm biến vào cùng một <code class="inline-code">Vec&lt;Box&lt;dyn Sensor&gt;&gt;</code> (<strong>Dynamic Dispatch</strong>) và viết hàm duyệt đọc toàn bộ mảng cảm biến.</li>
+</ol>
+<h3 id="sec-lab-62-zero-copy-line-tokenizer-với-lifetime-a-19">Lab 6.2 — Zero-Copy Line Tokenizer với Lifetime <code class="inline-code">&#x27;a</code></h3>
+<ul class="md-list">
+<li><strong>Yêu cầu:</strong> Viết struct <code class="inline-code">struct KeyValue&lt;&#x27;a&gt; { key: &amp;&#x27;a str, value: &amp;&#x27;a str }</code> và hàm <code class="inline-code">fn parse_kv&lt;&#x27;a&gt;(line: &amp;&#x27;a str) ➔ Option&lt;KeyValue&lt;&#x27;a&gt;&gt;</code>. Chứng minh bằng test rằng <code class="inline-code">KeyValue</code> vẫn sống hợp lệ miễn là buffer gốc chưa bị drop, và bị compiler chặn nếu buffer gốc bị drop trước.</li>
+</ul>
+<hr>
+<h2 id="sec-phần-7-functional-features-closures-iterators-07_functional_closures_iterators-20">Phần 7: Functional Features — Closures &amp; Iterators ([[07_Functional_Closures_Iterators]])</h2>
+<h3 id="sec-lab-71-bộ-lọc-tín-hiệu-dsp-pipeline-không-vòng-lặp-for-dsp_iter-21">Lab 7.1 — Bộ lọc Tín hiệu DSP Pipeline Không Vòng lặp <code class="inline-code">for</code> (<code class="inline-code">dsp_iter</code>)</h3>
+<ul class="md-list">
+<li><strong>Mục tiêu:</strong> Thành thạo <code class="inline-code">Fn</code> / <code class="inline-code">FnMut</code> / <code class="inline-code">FnOnce</code>, lazy iterator adaptors (<code class="inline-code">.windows()</code>, <code class="inline-code">.filter()</code>, <code class="inline-code">.map()</code>, <code class="inline-code">.fold()</code>).</li>
+<li><strong>Yêu cầu kỹ thuật:</strong></li>
+</ul>
+<ol class="md-ol">
+<li>Cho mảng mẫu ADC <code class="inline-code">&amp;[i32]</code>. Viết hàm tính trung bình trượt (Moving Average cửa sổ kích thước 3) bằng <code class="inline-code">samples.windows(3).map(...)</code> trả về <code class="inline-code">Vec&lt;i32&gt;</code> (không dùng index <code class="inline-code">[i]</code> thủ công).</li>
+<li>Viết hàm <code class="inline-code">filter_and_transform&lt;F&gt;(samples: &amp;[i32], predicate: F) ➔ Vec&lt;i32&gt;</code> với ràng buộc <code class="inline-code">F: Fn(i32) ➔ bool</code>.</li>
+<li>Viết hàm đếm số lần vượt ngưỡng dùng <code class="inline-code">FnMut</code> closure đếm trạng thái cục bộ (<code class="inline-code">let mut spike_count = 0;</code>) truyền vào <code class="inline-code">.inspect()</code> hoặc <code class="inline-code">.for_each()</code>.</li>
+</ol>
+<h3 id="sec-lab-72-tạo-custom-iterator-cho-fibonacci-hoặc-ring-buffer-22">Lab 7.2 — Tạo Custom <code class="inline-code">Iterator</code> cho Fibonacci hoặc Ring Buffer</h3>
+<ul class="md-list">
+<li><strong>Yêu cầu:</strong> Tạo <code class="inline-code">struct RingIter&lt;&#x27;a, T&gt;</code> và <code class="inline-code">impl&lt;&#x27;a, T&gt; Iterator for RingIter&lt;&#x27;a, T&gt;</code> duyệt qua các phần tử hợp lệ từ <code class="inline-code">tail</code> đến <code class="inline-code">head</code> của một circular buffer cố định trên stack.</li>
+</ul>
+<hr>
+<h2 id="sec-phần-8-smart-pointers-fearless-concurrency-08_smart_pointers_fearless_concurrency-23">Phần 8: Smart Pointers &amp; Fearless Concurrency ([[08_Smart_Pointers_Fearless_Concurrency]])</h2>
+<h3 id="sec-lab-81-pipeline-producer-consumer-đa-luồng-mpsc-arcmutext-24">Lab 8.1 — Pipeline Producer-Consumer Đa luồng (<code class="inline-code">mpsc</code> + <code class="inline-code">Arc&lt;Mutex&lt;T&gt;&gt;</code>)</h3>
+<ul class="md-list">
+<li><strong>Mục tiêu:</strong> Kết hợp <code class="inline-code">std::thread</code>, <code class="inline-code">mpsc::channel</code>, <code class="inline-code">Arc&lt;Mutex&lt;T&gt;&gt;</code> và <code class="inline-code">Drop</code> RAII.</li>
+<li><strong>Yêu cầu kỹ thuật:</strong></li>
+</ul>
+<ol class="md-ol">
+<li>Khởi tạo <code class="inline-code">let shared_stats = Arc::new(Mutex::new(Stats::default()));</code>.</li>
+<li>Spawn 3 <strong>Producer threads</strong>: mỗi thread tạo 100 gói tin <code class="inline-code">Packet { sensor_id: u8, value: i32 }</code>, gửi qua <code class="inline-code">mpsc::Sender&lt;Packet&gt;</code> tới 1 <strong>Consumer thread</strong>.</li>
+<li>Consumer thread nhận gói tin từ <code class="inline-code">rx.recv()</code> (vòng lặp <code class="inline-code">for pkt in rx</code>), cập nhật min/max/sum vào <code class="inline-code">shared_stats</code> (lưu ý <strong>nhả <code class="inline-code">MutexGuard</code> ngay sau khi cập nhật</strong>).</li>
+<li>Join tất cả thread ở <code class="inline-code">main</code> và kiểm chứng tổng số gói tin nhận được đúng bằng <code class="inline-code">300</code>.</li>
+</ol>
+<h3 id="sec-lab-82-compile-fail-lab-rct-vs-arct-refcellt-panic-25">Lab 8.2 — Compile-Fail Lab: <code class="inline-code">Rc&lt;T&gt;</code> vs <code class="inline-code">Arc&lt;T&gt;</code> &amp; <code class="inline-code">RefCell&lt;T&gt;</code> Panic</h3>
+<ul class="md-list">
+<li><strong>Thực nghiệm bắt buộc:</strong></li>
+</ul>
+<ol class="md-ol">
+<li>Thử move một <code class="inline-code">Rc&lt;u32&gt;</code> vào <code class="inline-code">std::thread::spawn(move || ...)</code>. Quan sát compiler báo lỗi `<code class="inline-code"> </code>Rc&lt;u32&gt;<code class="inline-code"> cannot be sent between threads safely </code><code class="inline-code"> (trait </code>Send` không được cài đặt).</li>
+<li>Tạo <code class="inline-code">RefCell::new(10)</code>, giữ <code class="inline-code">let r1 = cell.borrow();</code> đồng thời gọi <code class="inline-code">let r2 = cell.borrow_mut();</code> trên cùng thread để quan sát runtime panic <code class="inline-code">already borrowed: BorrowMutError</code>.</li>
+</ol>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

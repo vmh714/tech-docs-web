@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>09 Sys Nostd Baremetal Mcu</title>
+    <meta name="doc-title" content="09 Sys Nostd Baremetal Mcu">
+    <meta name="doc-tag" content="Rust">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">Rust</span>
+                <span class="doc-read-time">⏱️ ~6 phút đọc (1,017 từ)</span>
+            </div>
+            <h1 class="doc-main-title">09 Sys Nostd Baremetal Mcu</h1>
+        </header>
+        <article class="doc-body">
+<hr>
+<p>tags:</p>
+<ul class="md-list">
+<li>rust</li>
+<li>no_std</li>
+<li>embedded</li>
+<li>stm32</li>
+<li>esp32</li>
+<li>bare-metal</li>
+</ul>
+<p>aliases:</p>
+<ul class="md-list">
+<li>Mở rộng 1 - no_std &amp; Bare-Metal MCU</li>
+</ul>
+<hr>
+<h1 id="sec-mở-rộng-1-no_std-bare-metal-development-stm32-esp32-1">MỞ RỘNG 1: <code class="inline-code">#![no_std]</code> &amp; BARE-METAL DEVELOPMENT (STM32 / ESP32)</h1>
+<blockquote class="md-quote">[!INFO] Liên kết Lộ trình</blockquote>
+<blockquote class="md-quote">Trước: [[08_Smart_Pointers_Fearless_Concurrency]] | Mục lục: [[00_Rust_Master_Roadmap]] | Tiếp theo: [[10_Sys_Unsafe_Safe_Abstractions]]</blockquote>
+<hr>
+<h2 id="sec-1-phân-tầng-thư-viện-rust-core-vs-alloc-vs-std-2">1. Phân tầng Thư viện Rust: <code class="inline-code">core</code> vs <code class="inline-code">alloc</code> vs <code class="inline-code">std</code></h2>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-1">┌────────────────────────────────────────────────────────┐
+│ std (OS-dependent: Threads, Filesystem, TCP, Allocator)│
+├────────────────────────────────────────────────────────┤
+│ alloc (Cần Heap Allocator: Vec, String, Box, Arc)      │
+├────────────────────────────────────────────────────────┤
+│ core (Thuần túy ngôn ngữ: Option, Result, Iterators,   │
+│       Atomics, Slices, Primitives — 0 OS, 0 Heap!)     │
+└────────────────────────────────────────────────────────┘</code></pre></div>
+<ul class="md-list">
+<li>Khi khai báo <code class="inline-code">#![no_std]</code> ở đầu crate, compiler cắt hoàn toàn <code class="inline-code">std</code>, chỉ giữ <strong><code class="inline-code">core</code></strong>.</li>
+<li>Có thể chạy trên MCU 8KB RAM không có Heap; nếu cần container cố định kích thước trên Stack/Static, dùng crate <strong><code class="inline-code">heapless</code></strong> (<code class="inline-code">heapless::Vec&lt;u8, 64&gt;</code>, <code class="inline-code">heapless::spsc::Queue</code>).</li>
+<li>Nếu MCU có RAM dồi dào (STM32H7, ESP32) và muốn dùng <code class="inline-code">Vec</code>/<code class="inline-code">String</code>, gắn thêm <code class="inline-code">extern crate alloc;</code> và triển khai một <code class="inline-code">#[global_allocator]</code> (ví dụ <code class="inline-code">embedded-alloc</code> TLSF hoặc <code class="inline-code">esp-alloc</code>).</li>
+</ul>
+<hr>
+<h2 id="sec-2-cấu-trúc-chương-trình-bare-metal-no_std-no_main-3">2. Cấu trúc Chương trình Bare-Metal (<code class="inline-code">#![no_std]</code> + <code class="inline-code">#![no_main]</code>)</h2>
+<p>Không có OS loader hay <code class="inline-code">crt0</code> chuẩn của desktop, firmware bare-metal phải tự định nghĩa entry point, bảng vector ngắt, linker script (<code class="inline-code">memory.x</code>) và panic handler:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-2">#![no_std]
+#![no_main]
+
+<span class="tok-kw">use</span> core::panic::PanicInfo;
+<span class="tok-kw">use</span> cortex_m_rt::entry;
+
+<span class="tok-preproc">#[entry]</span>
+<span class="tok-kw">fn</span> main() -&gt; !
+{
+    <span class="tok-comment">// Khởi tạo clock, GPIO, ngoại vi...</span>
+    <span class="tok-kw">loop</span>
+    {
+        <span class="tok-comment">// Superloop hoặc WFI (Wait For Interrupt)</span>
+        cortex_m::asm::wfi();
+    }
+}
+
+<span class="tok-preproc">#[panic_handler]</span>
+<span class="tok-kw">fn</span> panic(_info: &amp;PanicInfo) -&gt; !
+{
+    <span class="tok-comment">// Không thể unwind: tắt ngắt, ghi log RTT/UART hoặc reset hệ thống</span>
+    cortex_m::interrupt::disable();
+    <span class="tok-kw">loop</span> {}
+}</code></pre></div>
+<h3 id="sec-quy-trình-startup-trước-khi-vào-main-cortex-m-qua-cortex-m-rt-4">Quy trình Startup trước khi vào <code class="inline-code">main()</code> (Cortex-M qua <code class="inline-code">cortex-m-rt</code>)</h3>
+<ol class="md-ol">
+<li>MCU nạp Stack Pointer (<code class="inline-code">SP</code>) từ địa chỉ <code class="inline-code">0x0800_0000</code> và nhảy tới <code class="inline-code">Reset_Handler</code> tại <code class="inline-code">0x0800_0004</code>.</li>
+<li><code class="inline-code">Reset_Handler</code> copy vùng <code class="inline-code">.data</code> (biến <code class="inline-code">static mut</code> có giá trị khởi tạo khác 0) từ <strong>Flash → RAM</strong>.</li>
+<li>Điền <code class="inline-code">0</code> toàn bộ vùng <code class="inline-code">.bss</code> trên <strong>RAM</strong>.</li>
+<li>Kích hoạt FPU (nếu target <code class="inline-code">thumbv7em-none-eabihf</code>).</li>
+<li>Nhảy vào hàm <code class="inline-code">#[entry] fn main() ➔ !</code>.</li>
+</ol>
+<h3 id="sec-linker-script-memoryx-ví-dụ-stm32f411-5">Linker Script <code class="inline-code">memory.x</code> (Ví dụ STM32F411)</h3>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-3">MEMORY
+{
+  FLASH : ORIGIN = 0x08000000, LENGTH = 512K
+  RAM   : ORIGIN = 0x20000000, LENGTH = 128K
+}</code></pre></div>
+<hr>
+<h2 id="sec-3-kiến-trúc-4-tầng-embedded-rust-pac-hal-boarddriver-6">3. Kiến trúc 4 Tầng Embedded Rust (PAC → HAL → Board/Driver)</h2>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-4', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-4">┌───────────────────────────────────────────────────────────┐
+│ Application / RTOS / Async Framework (RTIC hoặc Embassy)  │
+├───────────────────────────────────────────────────────────┤
+│ Portable Drivers (ví dụ: bme280, ssd1306 dùng traits)     │
+├───────────────────────────────────────────────────────────┤
+│ HAL (embedded-hal traits + stm32f4xx-hal / esp-hal)       │
+├───────────────────────────────────────────────────────────┤
+│ PAC (Peripheral Access Crate sinh tự động từ SVD: svd2rust)│
+├───────────────────────────────────────────────────────────┤
+│ Micro-Architecture Crate (cortex-m / riscv / xtensa-lx)   │
+└───────────────────────────────────────────────────────────┘</code></pre></div>
+<h3 id="sec-31-pac-peripheral-access-crate-type-safe-register-access-7">3.1 PAC (Peripheral Access Crate) &amp; Type-Safe Register Access</h3>
+<p>File CMSIS-SVD của hãng chip được công cụ <code class="inline-code">svd2rust</code> chuyển thành Rust API với MMIO volatile reads/writes và bitfield an toàn:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-5', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-5"><span class="tok-comment">// Đọc/ghi thanh ghi mức PAC (tương đương RCC-&gt;AHB1ENR |= RCC_AHB1ENR_GPIOAEN trong C)</span>
+dp.RCC.ahb1enr().modify(|_, w| w.gpioaen().set_bit());</code></pre></div>
+<h3 id="sec-32-hal-type-state-pattern-bắt-lỗi-cấu-hình-phần-cứng-tại-compile-time-8">3.2 HAL &amp; Type-State Pattern (Bắt lỗi Cấu hình Phần cứng tại Compile-Time)</h3>
+<p>Thay vì để runtime lỗi khi quên bật mode Output trước khi xuất xung như <code class="inline-code">HAL_GPIO_WritePin()</code> trong C, Rust HAL dùng <strong>Zero-sized Type-State</strong>:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-6', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-6"><span class="tok-comment">// gpioa.pa5 ban đầu có kiểu Pin&lt;'A', 5, Input&gt; (không có hàm .set_high()!)</span>
+<span class="tok-kw">let</span> <span class="tok-kw">mut</span> led = gpioa.pa5.into_push_pull_output(); <span class="tok-comment">// Move &amp; đổi type -&gt; Pin&lt;'A', 5, Output&lt;PushPull&gt;&gt;</span>
+led.set_high(); <span class="tok-comment">// Hợp lệ! Chi phí kiểm tra = 0 bytes Flash, 0 chu kỳ CPU</span></code></pre></div>
+<h3 id="sec-33-hệ-sinh-thái-stm32-esp32-9">3.3 Hệ sinh thái STM32 &amp; ESP32</h3>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Nền tảng</th><th>Bare-Metal (<code class="inline-code">#![no_std]</code>)</th><th>RTOS / OS-Backed (<code class="inline-code">std</code> hoặc Hybrid)</th></tr></thead><tbody><tr><td><strong>STM32 (F4, H7, U5)</strong></td><td><code class="inline-code">stm32f4xx-hal</code>, <code class="inline-code">stm32h7xx-hal</code>, <strong><code class="inline-code">embassy-stm32</code></strong> (Async DMA/Interrupt zero-cost), <strong><code class="inline-code">rtic</code></strong> (Hard Real-time SRP)</td><td>Chạy trên FreeRTOS qua FFI hoặc dùng thuần RTIC/Embassy (không cần RTOS C)</td></tr><tr><td><strong>ESP32 (Xtensa / RISC-V)</strong></td><td><strong><code class="inline-code">esp-hal</code></strong> (thuần Rust không dính ESP-IDF C)</td><td><strong><code class="inline-code">esp-idf-hal</code> + <code class="inline-code">esp-idf-svc</code></strong> (bọc ESP-IDF + FreeRTOS, hỗ trợ đầy đủ <code class="inline-code">std</code>, Wi-Fi/BLE, LwIP)</td></tr></tbody></table></div>
+<hr>
+<h2 id="sec-4-logging-debugging-trên-mcu-defmt-segger-rtt-probe-rs-10">4. Logging &amp; Debugging trên MCU (<code class="inline-code">defmt</code>, Segger RTT &amp; <code class="inline-code">probe-rs</code>)</h2>
+<p>Macro <code class="inline-code">println!</code> của thư viện chuẩn phụ thuộc vào hệ điều hành (<code class="inline-code">stdout</code> syscall) và các hàm định dạng chuỗi (<code class="inline-code">core::fmt</code>) tốn rất nhiều Flash lẫn chu kỳ CPU (đặc biệt khi format số thực hoặc chuỗi dài). Trong môi trường <code class="inline-code">#![no_std]</code> thời gian thực, hệ sinh thái Rust sử dụng kiến trúc <strong>Deferred Formatting (<code class="inline-code">defmt</code>)</strong> kết hợp <strong>RTT (Real-Time Transfer)</strong>.</p>
+<h3 id="sec-41-cơ-chế-defmt-deferred-formatting-11">4.1 Cơ chế <code class="inline-code">defmt</code> (Deferred Formatting)</h3>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-7', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-7">[MCU Target]                                  [Host PC qua probe-rs / SWD]
+defmt::info!("IMU ax={=i16}", ax);            Đọc symbol table từ file ELF (.defmt)
+       │                                                     ▲
+       ▼                                                     │
+Chỉ gửi: [Log ID: 2 bytes] + [ax: 2 bytes] ──► RTT RAM Buffer ──► Giải mã &amp; in màu ra Terminal
+(0 chuỗi text trong Flash, 0 CPU format!)</code></pre></div>
+<ul class="md-list">
+<li><strong>Tiết kiệm Flash &amp; CPU cực đại</strong>: Toàn bộ chuỗi format <code class="inline-code">&quot;IMU ax={=i16}&quot;</code> không được nhúng vào phần <code class="inline-code">.rodata</code> nạp xuống Flash chip mà nằm trong section <code class="inline-code">.defmt</code> của file ELF trên máy tính host.</li>
+<li>Vi điều khiển chỉ ghi vài byte nhị phân (string index + giá trị thô của tham số) vào ring buffer trên RAM qua giao thức <strong>Segger RTT</strong> (<code class="inline-code">defmt-rtt</code>).</li>
+<li>Tốc độ truyền qua <strong>SWD/JTAG</strong> đạt hàng trăm KB/s mà không cần đấu dây UART TX hay làm chậm ngắt thời gian thực.</li>
+</ul>
+<h3 id="sec-42-tích-hợp-defmt-probe-rs-trong-quy-trình-build-12">4.2 Tích hợp <code class="inline-code">defmt</code> + <code class="inline-code">probe-rs</code> trong Quy trình Build</h3>
+<ol class="md-ol">
+<li>Khai báo linker script <code class="inline-code">-Tdefmt.x</code> trong <code class="inline-code">build.rs</code> (xem [[04_Project_Architecture_Modules]]).</li>
+<li>Chọn transport <code class="inline-code">use defmt_rtt as _;</code>.</li>
+<li>Định nghĩa runner trong <code class="inline-code">.cargo/config.toml</code>:</li>
+</ol>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-8', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-8">   [target.thumbv7em-none-eabihf]
+   runner = "probe-rs run --chip STM32F411CEUx"</code></pre></div>
+<ol class="md-ol">
+<li>Khi chạy <code class="inline-code">cargo run --release</code>, <code class="inline-code">probe-rs</code> tự động nạp Flash qua ST-Link/J-Link/DAPLink, mở kênh RTT giải mã log <code class="inline-code">defmt</code> trực tiếp ra terminal và tự động in stack backtrace nếu MCU rơi vào <code class="inline-code">#[panic_handler]</code> (<code class="inline-code">panic-probe</code>).</li>
+</ol>
+<div class="callout-box callout-tip"><div class="callout-header">💡 MẸO THỰC CHIẾN / TIP</div><div class="callout-content"><p>Thay thế Thuần Text (<code class="inline-code">rtt-target</code>)</p><p>Khi cần in chuỗi trực tiếp tương thích công cụ Segger RTT Viewer truyền thống mà không phụ thuộc <code class="inline-code">probe-rs</code>, sử dụng crate <code class="inline-code">rtt-target</code> (<code class="inline-code">rprintln!</code>) — vẫn không cần UART nhưng sẽ tốn Flash cho chuỗi định dạng trên chip.</p></div></div>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

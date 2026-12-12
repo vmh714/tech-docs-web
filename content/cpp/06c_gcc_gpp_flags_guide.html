@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cẩm Nang Toàn Diện Về Các Cờ (Flags) Biên Dịch GCC / G++</title>
+    <meta name="doc-title" content="Cẩm Nang Toàn Diện Về Các Cờ (Flags) Biên Dịch GCC / G++">
+    <meta name="doc-tag" content="C++ Core">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">C++ Core</span>
+                <span class="doc-read-time">⏱️ ~14 phút đọc (2,485 từ)</span>
+            </div>
+            <h1 class="doc-main-title">Cẩm Nang Toàn Diện Về Các Cờ (Flags) Biên Dịch GCC / G++</h1>
+        </header>
+        <article class="doc-body">
+<h1 id="sec-cẩm-nang-toàn-diện-về-các-cờ-flags-biên-dịch-gcc-g-1">Cẩm Nang Toàn Diện Về Các Cờ (Flags) Biên Dịch GCC / G++</h1>
+<div class="callout-box callout-important"><div class="callout-header">⭐ ĐIỂM NEO TƯ DUY / IMPORTANT</div><div class="callout-content"><p><strong>Mục tiêu</strong>:</p><p>Tài liệu tổng hợp toàn bộ các cờ biên dịch chuẩn của <code class="inline-code">gcc</code> và <code class="inline-code">g++</code>, phân loại theo các giai đoạn xây dựng phần mềm (Build Process), chiến lược tối ưu hiệu năng (Performance Optimization) và kỹ thuật liên kết thư viện tĩnh/động (Static &amp; Dynamic Linking).</p></div></div>
+<hr>
+<h3 id="sec-các-cờ-cơ-bản-chuẩn-hóa-mã-nguồn-fundamental-flags-2">Các Cờ Cơ Bản &amp; Chuẩn Hóa Mã Nguồn (Fundamental Flags)</h3>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Cờ (Flag)</th><th>Ý Nghĩa &amp; Tác Dụng</th></tr></thead><tbody><tr><td><code class="inline-code">-std=c++14</code></td><td>Chỉ định phiên bản chuẩn C++ (ví dụ: <code class="inline-code">c++11</code>, <code class="inline-code">c++14</code>, <code class="inline-code">c++17</code>, <code class="inline-code">c++20</code>).</td></tr><tr><td><code class="inline-code">-Wall</code></td><td>Bật hầu hết các cảnh báo cú pháp nguy hiểm thông thường (All Warnings).</td></tr><tr><td><code class="inline-code">-Wextra</code></td><td>Bật thêm các cảnh báo bổ sung nâng cao (Bật các cảnh báo mà <code class="inline-code">-Wall</code> bỏ qua).</td></tr><tr><td><code class="inline-code">-Wpedantic</code></td><td>Bắt mọi vi phạm chuẩn ISO C/C++ nghiêm ngặt. Đặc biệt quan trọng khi cross-compile cho ARM (compiler ARM strict hơn GCC x86).</td></tr><tr><td><code class="inline-code">-Werror</code></td><td>Biến tất cả Cảnh báo (Warnings) thành Lỗi (Errors), ép phải sửa sạch cảnh báo mới cho build.</td></tr><tr><td><code class="inline-code">-Wshadow</code></td><td>Cảnh báo khi biến cục bộ trùng tên biến ở scope ngoài (variable shadowing) — nguồn bug ẩn rất phổ biến.</td></tr><tr><td><code class="inline-code">-Wconversion</code></td><td>Cảnh báo khi chuyển đổi kiểu ngầm có thể mất dữ liệu (ví dụ: <code class="inline-code">double</code> → <code class="inline-code">int</code>, <code class="inline-code">int</code> → <code class="inline-code">unsigned</code>).</td></tr><tr><td><code class="inline-code">-g</code> / <code class="inline-code">-g3</code></td><td>Sinh thông tin hỗ trợ gỡ lỗi (Debug Symbols) cho <code class="inline-code">gdb</code>. <code class="inline-code">-g3</code> bổ sung cả các macro <code class="inline-code">#define</code>.</td></tr><tr><td><code class="inline-code">-I&lt;dir&gt;</code></td><td>Thêm thư mục chứa file tiêu chuẩn (<code class="inline-code">.h</code>, <code class="inline-code">.hpp</code>) vào danh sách tìm kiếm include (<code class="inline-code">Include Path</code>).</td></tr><tr><td><code class="inline-code">-D&lt;macro&gt;=&lt;val&gt;</code></td><td>Định nghĩa macro từ dòng lệnh (tương đương <code class="inline-code">#define</code> trong code). Ví dụ: <code class="inline-code">-DDEBUG=1</code>, <code class="inline-code">-DPLATFORM_ARM</code>.</td></tr><tr><td><code class="inline-code">-o &lt;file&gt;</code></td><td>Chỉ định tên tệp đầu ra (Output File).</td></tr></tbody></table></div>
+<hr>
+<h3 id="sec-các-cờ-kiểm-soát-theo-pha-biên-dịch-build-phase-flags-3">Các Cờ Kiểm Soát Theo Pha Biên Dịch (Build Phase Flags)</h3>
+<p>Chuỗi biên dịch C/C++ trải qua các giai đoạn chính. Sử dụng các cờ sau để dừng lại ở từng pha cụ thể:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-1">    Source (.cpp/.c) ── -E ──▶ Preprocessed (.i) ── -S ──▶ Assembly (.s) ── -c ──▶ Object (.o) ── ld ──▶ Executable / .so</code></pre></div>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>- <strong>Cờ <code class="inline-code">-E</code> (Stop after Preprocessing)</strong>:</p><p>- Tác dụng: Đã xử lý xong các chỉ thị tiền xử lý (<code class="inline-code">#include</code>, <code class="inline-code">#define</code>, <code class="inline-code">#ifdef</code>), mở rộng toàn bộ macro và chèn nội dung file header.</p><p>- Đầu ra: Mã nguồn tiền xử lý dạng text (stdout hoặc tệp <code class="inline-code">.i</code>).</p><p></p><p>- <strong>Cờ <code class="inline-code">-S</code> (Stop after Compilation)</strong>:</p><p>- Tác dụng: Dừng lại sau khi biên dịch mã C++ thành mã hợp ngữ (Assembly).</p><p>- Đầu ra: File chứa mã Assembly nhân vi xử lý (tệp <code class="inline-code">.s</code>).</p><p></p><p>- <strong>Cờ <code class="inline-code">-c</code> (Stop after Assembly / Compile-only)</strong>:</p><p>- Tác dụng: Dừng lại sau khi biên dịch thành tệp đối tượng nhị phân (Object file), <strong>loại bỏ hoàn toàn bước Linking</strong>.</p><p>- Đầu ra: Tệp đối tượng tái định vị (Relocatable Object File <code class="inline-code">.o</code>).</p><p></p><p>- <strong>Mặc định (Không dùng cờ dừng)</strong>:</p><p>- Tác dụng: Thực hiện đầy đủ các giai đoạn và gọi Trình liên kết <code class="inline-code">ld</code> để sinh ra file thực thi nhị phân hoặc thư viện hoàn chỉnh.</p></div></div>
+<hr>
+<h3 id="sec-các-cờ-tối-ưu-hiệu-năng-optimization-flags-4">Các Cờ Tối Ưu Hiệu Năng (Optimization Flags)</h3>
+<p>Đặc biệt quan trọng đối với hệ thống Nhúng (Embedded Systems), Xử lý ảnh (Computer Vision) và AI:</p>
+<div class="callout-box callout-tip"><div class="callout-header">💡 MẸO THỰC CHIẾN / TIP</div><div class="callout-content"><p><strong>Các mức tối ưu hóa chính (<code class="inline-code">-O</code>)</strong>:</p><p>- <strong><code class="inline-code">-O0</code> (No Optimization)</strong>: Mặc định. Biên dịch nhanh nhất, không tối ưu mã máy. Thích hợp nhất để Debug bằng <code class="inline-code">gdb</code>.</p><p>- <strong><code class="inline-code">-O1</code> (Basic Optimization)</strong>: Tối ưu nhẹ, giảm kích thước file và thời gian thực thi mà không làm tăng thời gian biên dịch đáng kể.</p><p>- <strong><code class="inline-code">-O2</code> (Recommended Production)</strong>: Mức tối ưu hóa tiêu chuẩn phát hành sản phẩm. Kích hoạt hầu hết các kỹ thuật tối ưu mã máy không đánh đổi kích thước file.</p><p>- <strong><code class="inline-code">-O3</code> (High Performance)</strong>: Mức tối ưu hóa tối đa. Kích hoạt Vector hóa tự động (Auto-vectorization), unroll vòng lặp (Loop Unrolling) và inline hàm mạnh mẽ.</p><p>- <strong><code class="inline-code">-Os</code> (Optimize for Size)</strong>: Tối ưu hóa kích thước file nhị phân nhỏ nhất (vô cùng hữu ích cho vi điều khiển/thiết bị nhúng bộ nhớ hạn chế).</p><p>- <strong><code class="inline-code">-Ofast</code> (Aggressive Fast Math — CỰC KỲ NGUY HIỂM)</strong>: Kích hoạt toàn bộ <code class="inline-code">-O3</code> kết hợp <code class="inline-code">-ffast-math</code>. Bỏ qua chuẩn IEEE 754 số thực.</p><p>- ⚠️ <strong>Hiểm họa ngầm:</strong> Compiler tự động <strong>XÓA BỎ</strong> câu lệnh kiểm tra NaN (<code class="inline-code">if (x != x)</code>), giả định không có số vô cùng (<code class="inline-code">isinf</code>), và bật chế độ Flush Denormals to Zero.</p><p>- ❌ <strong>Cấm dùng:</strong> Trong các pipeline Computer Vision, Ma trận chiếu Camera 3D, hoặc Inference AI có bước kiểm tra tính hợp lệ của số thực (Numeric Validation). Sai số sẽ bị sai lệch âm thầm mà không có bất kỳ Exception nào!</p></div></div>
+<div class="callout-box callout-tip"><div class="callout-header">💡 MẸO THỰC CHIẾN / TIP</div><div class="callout-content"><p><strong>Các cờ tối ưu hóa phần cứng &amp; SIMD</strong>:</p><p>- <strong><code class="inline-code">-march=native</code></strong>: Tự động phát hiện và tối ưu hóa mã máy cho đúng tập lệnh của CPU máy đang biên dịch (AVX2, AVX512, FMA,...). <strong>Lưu ý: KHÔNG dùng khi cross-compile</strong> — vì <code class="inline-code">-march=native</code> detect CPU máy host, không phải target.</p><p>- <strong><code class="inline-code">-mtune=&lt;cpu&gt;</code></strong>: Tối ưu scheduling cho CPU cụ thể nhưng giữ tương thích với tập lệnh cơ bản (dùng kết hợp <code class="inline-code">-march</code>).</p><p>- <strong><code class="inline-code">-mfpu=neon</code> / <code class="inline-code">-march=armv8-a</code></strong>: Bật tập lệnh SIMD NEON trên vi xử lý ARM (Raspberry Pi, Jetson Nano,...).</p></div></div>
+<div class="callout-box callout-tip"><div class="callout-header">💡 MẸO THỰC CHIẾN / TIP</div><div class="callout-content"><p><strong>Các cờ tối ưu hóa Linker nâng cao</strong>:</p><p>- <strong><code class="inline-code">-flto</code></strong> (Link-Time Optimization): Cho phép trình biên dịch tối ưu <strong>xuyên suốt các file <code class="inline-code">.o</code></strong> trong giai đoạn linking — inline function cross-module, loại bỏ dead code toàn cục. Giảm 10-20% kích thước binary cho embedded firmware.</p><p>- <strong><code class="inline-code">-ffunction-sections</code> + <code class="inline-code">-fdata-sections</code></strong>: Đặt mỗi hàm/biến vào section riêng trong file <code class="inline-code">.o</code>.</p><p>- <strong><code class="inline-code">-Wl,--gc-sections</code></strong>: Kết hợp với 2 cờ trên — Linker loại bỏ section không dùng. Cực kỳ hiệu quả giảm binary size cho vi điều khiển.</p><p>- <strong><code class="inline-code">-fno-exceptions</code> + <code class="inline-code">-fno-rtti</code></strong>: Tắt exception handling và Run-Time Type Information — giảm binary size đáng kể. Thường dùng cho bare-metal embedded (không có OS hỗ trợ exception).</p></div></div>
+<hr>
+<h3 id="sec-các-cờ-phân-tích-phát-hiện-lỗi-runtime-sanitizer-flags-5">Các Cờ Phân Tích &amp; Phát Hiện Lỗi Runtime (Sanitizer Flags)</h3>
+<p>Đặc biệt quan trọng trong quy trình CI/CD của mọi dự án ADAS/Embedded. Các sanitizer chèn mã kiểm tra lúc biên dịch, phát hiện lỗi lúc runtime với overhead thấp hơn Valgrind (2-5x vs 10-50x):</p>
+<div class="callout-box callout-caution"><div class="callout-header">⚠️ CẢNH BÁO BẪY / CAUTION</div><div class="callout-content"><p><strong>AddressSanitizer (ASan) — Phát hiện Memory Bugs</strong>:</p><p>- <strong><code class="inline-code">-fsanitize=address</code></strong>: Phát hiện buffer overflow (stack/heap/global), use-after-free, use-after-return, double-free, memory leaks.</p><p>- Kết hợp <strong><code class="inline-code">-fno-omit-frame-pointer</code></strong> để ASan report hiển thị backtrace đầy đủ.</p><p>- Overhead: ~2x chậm hơn, ~3x bộ nhớ hơn. Dùng cho Dev/CI build, <strong>KHÔNG dùng production</strong>.</p><p>- Ví dụ: <code class="inline-code">g++ -fsanitize=address -fno-omit-frame-pointer -g main.cpp -o main</code></p></div></div>
+<div class="callout-box callout-caution"><div class="callout-header">⚠️ CẢNH BÁO BẪY / CAUTION</div><div class="callout-content"><p><strong>UndefinedBehaviorSanitizer (UBSan) — Phát hiện Undefined Behavior</strong>:</p><p>- <strong><code class="inline-code">-fsanitize=undefined</code></strong>: Phát hiện signed integer overflow, null pointer dereference, misaligned access, division by zero, shift overflow.</p><p>- Có thể dùng <strong>chung với ASan</strong>: <code class="inline-code">-fsanitize=address,undefined</code>.</p><p>- Overhead rất thấp (~1.1x) — có thể bật cả trong build nội bộ thường xuyên.</p></div></div>
+<div class="callout-box callout-caution"><div class="callout-header">⚠️ CẢNH BÁO BẪY / CAUTION</div><div class="callout-content"><p><strong>ThreadSanitizer (TSan) — Phát hiện Data Race</strong>:</p><p>- <strong><code class="inline-code">-fsanitize=thread</code></strong>: Phát hiện data race giữa các thread (đọc/ghi cùng biến không đồng bộ).</p><p>- <strong>KHÔNG dùng chung với ASan</strong> (xung đột instrumentation). Chọn 1 trong 2.</p><p>- Overhead: ~5-15x chậm hơn, ~5-10x bộ nhớ hơn.</p></div></div>
+<div class="callout-box callout-caution"><div class="callout-header">⚠️ CẢNH BÁO BẪY / CAUTION</div><div class="callout-content"><p><strong>LeakSanitizer (LSan) — Phát hiện Memory Leak</strong>:</p><p>- <strong><code class="inline-code">-fsanitize=leak</code></strong>: Chỉ phát hiện memory leak (nhẹ hơn ASan). ASan đã bao gồm LSan mặc định.</p><p>- Dùng độc lập khi chỉ cần kiểm tra leak mà không cần overhead của ASan.</p></div></div>
+<hr>
+<h3 id="sec-các-cờ-kiểm-soát-symbol-visibility-symbol-control-flags-6">Các Cờ Kiểm Soát Symbol Visibility (Symbol Control Flags)</h3>
+<p>Đặc biệt quan trọng khi phát triển thư viện <code class="inline-code">.so</code> (plugin architecture, Qt plugins, OpenCV custom modules):</p>
+<div class="callout-box callout-warning"><div class="callout-header">🚨 CẢNH BÁO / WARNING</div><div class="callout-content"><p><strong>Kiểm soát Symbol Export trong Shared Library</strong>:</p><p>- <strong><code class="inline-code">-fvisibility=hidden</code></strong>: Ẩn toàn bộ symbol mặc định — chỉ export symbol được đánh dấu tường minh. Ưu điểm:</p><p>- Giảm kích thước bảng <code class="inline-code">.dynsym</code> → tăng tốc loading.</p><p>- Tránh symbol clash khi load nhiều <code class="inline-code">.so</code> cùng lúc.</p><p>- Giảm kích thước binary.</p><p>- <strong><code class="inline-code"><strong>attribute</strong>((visibility(&quot;default&quot;)))</code></strong>: Đánh dấu symbol cụ thể cần export ra ngoài. Thường wrap thành macro:</p><p>```cpp</p><p>#define API_EXPORT <strong>attribute</strong>((visibility(&quot;default&quot;)))</p><p>API_EXPORT int myPublicFunction(int x);</p><p>```</p><p>- <strong><code class="inline-code">-fvisibility-inlines-hidden</code></strong>: Ẩn inline functions — giảm thêm symbol table size, hầu như không có side-effect.</p></div></div>
+<hr>
+<h3 id="sec-các-cờ-cross-compilation-cross-compile-flags-7">Các Cờ Cross-Compilation (Cross-Compile Flags)</h3>
+<p>Sử dụng khi biên dịch code trên máy host (x86) để chạy trên target board (ARM/AArch64):</p>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p><strong>Cross-compile cơ bản</strong>:</p><p>- <strong><code class="inline-code">--target=&lt;triple&gt;</code></strong> (Clang): Chỉ định target architecture. Ví dụ: <code class="inline-code">--target=aarch64-linux-gnu</code>.</p><p>- <strong><code class="inline-code">--sysroot=&lt;dir&gt;</code></strong>: Chỉ định root filesystem của target — nơi tìm headers và libraries cho cross-compile.</p><p>- <strong>Dùng cross-compiler</strong>: Thay <code class="inline-code">g++</code> bằng cross-compiler. Ví dụ: <code class="inline-code">aarch64-linux-gnu-g++</code> cho ARM 64-bit.</p><p>- Trên thực tế, cross-compilation thường quản lý qua <strong>CMake toolchain file</strong> thay vì truyền cờ thủ công.</p><p></p><p><strong>Ví dụ cross-compile cho Raspberry Pi / Jetson:</strong></p><p>```bash</p><p>aarch64-linux-gnu-g++ -std=c++17 -O2 -march=armv8-a main.cpp -o main_arm</p><p>```</p></div></div>
+<hr>
+<h3 id="sec-các-cờ-sinh-thông-tin-hỗ-trợ-công-cụ-tooling-support-flags-8">Các Cờ Sinh Thông Tin Hỗ Trợ Công Cụ (Tooling Support Flags)</h3>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p><strong>Cờ hỗ trợ IDE &amp; Công cụ phân tích</strong>:</p><p>- <strong><code class="inline-code">-MJ &lt;file&gt;.json</code></strong>: Sinh compile command entry dạng JSON cho 1 file (dùng tổng hợp thành <code class="inline-code">compile_commands.json</code> cho <code class="inline-code">clangd</code>). Trên thực tế, CMake tự sinh bằng <code class="inline-code">-DCMAKE_EXPORT_COMPILE_COMMANDS=ON</code>.</p><p>- <strong><code class="inline-code">-fdiagnostics-color=always</code></strong>: Ép output lỗi/cảnh báo có màu ngay cả khi redirect stdout — hữu ích khi dùng với build system (Make, Ninja).</p><p>- <strong><code class="inline-code">-ftime-report</code></strong>: In báo cáo thời gian từng pha biên dịch — tìm bottleneck trong build time.</p><p>- <strong><code class="inline-code">-save-temps</code></strong>: Giữ lại tất cả file trung gian (<code class="inline-code">.i</code>, <code class="inline-code">.s</code>, <code class="inline-code">.o</code>) — debug pipeline biên dịch.</p></div></div>
+<hr>
+<h3 id="sec-các-cờ-tạo-liên-kết-thư-viện-động-tĩnh-linking-flags-9">Các Cờ Tạo &amp; Liên Kết Thư Viện Động / Tĩnh (Linking Flags)</h3>
+<div class="callout-box callout-warning"><div class="callout-header">🚨 CẢNH BÁO / WARNING</div><div class="callout-content"><p><strong>Cờ dành cho biên dịch &amp; đóng gói Thư viện Động (Shared Library <code class="inline-code">.so</code>)</strong>:</p><p>- <strong><code class="inline-code">-fPIC</code> (Position Independent Code)</strong>: Bắt buộc khi biên dịch code cho thư viện động. Giúp mã máy có thể nạp vào bất kỳ địa chỉ bộ nhớ nào lúc runtime.</p><p>- <strong><code class="inline-code">-shared</code></strong>: Chỉ thị cho Trình liên kết <code class="inline-code">ld</code> đóng gói các tệp đối tượng thành tệp Shared Object ELF (<code class="inline-code">.so</code>). <strong>Lưu ý: Không dùng chung cờ này với cờ <code class="inline-code">-c</code></strong>.</p></div></div>
+<div class="callout-box callout-warning"><div class="callout-header">🚨 CẢNH BÁO / WARNING</div><div class="callout-content"><p><strong>Cờ chỉ định liên kết khi biên dịch Ứng dụng</strong>:</p><p>- <strong><code class="inline-code">-L&lt;dir&gt;</code></strong>: Thêm thư mục chứa file thư viện (<code class="inline-code">.so</code>, <code class="inline-code">.a</code>) vào danh sách tìm kiếm của Trình liên kết (<code class="inline-code">Library Path</code>).</p><p>- <strong><code class="inline-code">-l&lt;name&gt;</code></strong>: Liên kết với thư viện chỉ định (ví dụ: <code class="inline-code">-lmath</code> sẽ tìm <code class="inline-code">libmath.so</code> hoặc <code class="inline-code">libmath.a</code>).</p><p>- <strong><code class="inline-code">-l:&lt;filename&gt;</code></strong>: Liên kết chính xác với tệp thư viện chỉ định tên đầy đủ (ví dụ: <code class="inline-code">-l:libinterger.so</code>).</p><p>- <strong><code class="inline-code">-static</code></strong>: Ép buộc Trình liên kết thực hiện Liên kết Tĩnh (Static Linking) toàn bộ thư viện thành một file nhị phân độc lập duy nhất.</p><p>- <strong><code class="inline-code">-Wl,-rpath,&lt;dir&gt;</code></strong>: Truyền tham số <code class="inline-code">-rpath</code> trực tiếp cho Linker <code class="inline-code">ld</code> để ghi nhận đường dẫn tìm kiếm file <code class="inline-code">.so</code> lúc runtime vào chính tệp thực thi.</p></div></div>
+<hr>
+<h2 id="sec-case-study-asan-bắt-buffer-overflow-trong-bài-tập-array-10">Case Study: ASan Bắt Buffer Overflow Trong Bài Tập Array</h2>
+<div class="callout-box callout-caution"><div class="callout-header">⚠️ CẢNH BÁO BẪY / CAUTION</div><div class="callout-content"><p><strong>Bối cảnh:</strong> Bài tập xử lý mảng — hàm <code class="inline-code">fillPlaylist()</code> ghi 11 phần tử vào mảng cố định 10 phần tử. Compile bình thường, chạy bình thường trên x86 (vì ghi đè padding/alignment bytes → &quot;tình cờ không crash&quot;).</p><p><strong>Triệu chứng:</strong> Không crash trên host. Nhưng trên ARM embedded, ghi đè return address → jump to garbage → Hard Fault. ASan phát hiện ngay trên host.</p></div></div>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">BASH</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-2"></code></pre></div>
+<h1 id="sec-compile-với-asan-11">Compile với ASan:</h1>
+<p>g++ -std=c++17 -g -O0 -fsanitize=address -fno-omit-frame-pointer main.cpp -o app</p>
+<h1 id="sec-chạy-12">Chạy:</h1>
+<p>./app</p>
+<h1 id="sec-section-13">=================================================================</h1>
+<h1 id="sec-12345error-addresssanitizer-stack-buffer-overflow-on-address-0x7ffc12345678-14">==12345==ERROR: AddressSanitizer: stack-buffer-overflow on address 0x7ffc12345678</h1>
+<h1 id="sec-write-of-size-4-at-0x7ffc12345678-thread-t0-15">WRITE of size 4 at 0x7ffc12345678 thread T0</h1>
+<h1 id="sec-0-0x401234-in-fillplaylist-maincpp15-chính-xác-dòng-gây-lỗi-16">#0 0x401234 in fillPlaylist() main.cpp:15    ← CHÍNH XÁC dòng gây lỗi</h1>
+<h1 id="sec-1-0x401567-in-main-maincpp28-17">#1 0x401567 in main main.cpp:28</h1>
+<h1 id="sec-address-0x7ffc12345678-is-located-in-stack-of-thread-t0-at-offset-44-in-frame-18">Address 0x7ffc12345678 is located in stack of thread T0 at offset 44 in frame</h1>
+<h1 id="sec-0-0x401200-in-fillplaylist-maincpp10-19">#0 0x401200 in fillPlaylist() main.cpp:10</h1>
+<h1 id="sec-this-frame-has-1-objects-20">This frame has 1 object(s):</h1>
+<h1 id="sec-32-72-playlist-line-11-memory-access-at-offset-72-overflows-this-variable-21">[32, 72) &#x27;playlist&#x27; (line 11) &lt;== Memory access at offset 72 overflows this variable</h1>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-3"></code></pre></div>
+<p>// ❌ Code gây lỗi:</p>
+<p>void fillPlaylist()</p>
+<p>{</p>
+<p>int playlist[10];</p>
+<p>for (int i = 0; i &lt;= 10; i++) // ← off-by-one: i=10 ghi ngoài mảng</p>
+<p>playlist[i] = i;</p>
+<p>}</p>
+<p>// ✅ Fix:</p>
+<p>void fillPlaylist()</p>
+<p>{</p>
+<p>std::array&lt;int, 10&gt; playlist;</p>
+<p>for (int i = 0; i &lt; static_cast&lt;int&gt;(playlist.size()); i++)</p>
+<p>playlist[i] = i; // std::array::operator[] + ASan = double protection</p>
+<p>}</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-4', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-4"></code></pre></div>
+<div class="callout-box callout-tip"><div class="callout-header">💡 MẸO THỰC CHIẾN / TIP</div><div class="callout-content"><p>- ASan thêm <strong>shadow memory</strong> (1 byte shadow cho 8 bytes app memory) để detect mọi out-of-bounds access. Overhead: ~2x chậm, ~3x RAM → <strong>chỉ dùng cho dev/CI, KHÔNG production</strong>.</p><p>- Kết hợp <code class="inline-code">-fsanitize=undefined</code> (UBSan) để bắt thêm signed overflow, null deref, alignment violations.</p></div></div>
+<hr>
+<h2 id="sec-tài-liệu-tham-khảo-22">Tài Liệu Tham Khảo</h2>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Nguồn</th><th>Nội dung tham chiếu</th></tr></thead><tbody><tr><td><a href="https://gcc.gnu.org/onlinedocs/gcc/C_002b_002b-Dialect-Options.html" target="_blank" rel="noopener noreferrer">GCC Online Documentation: Options Controlling C++ Dialect</a></td><td><code class="inline-code">-std=c++14/17/20</code>, standard conformance</td></tr><tr><td><a href="https://gcc.gnu.org/onlinedocs/gcc/Warning-Options.html" target="_blank" rel="noopener noreferrer">GCC Online Documentation: Options to Request or Suppress Warnings</a></td><td><code class="inline-code">-Wall</code>, <code class="inline-code">-Wextra</code>, <code class="inline-code">-Wpedantic</code>, <code class="inline-code">-Wshadow</code>, <code class="inline-code">-Wconversion</code>, <code class="inline-code">-Werror</code></td></tr><tr><td><a href="https://gcc.gnu.org/onlinedocs/gcc/Code-Gen-Options.html" target="_blank" rel="noopener noreferrer">GCC Online Documentation: Options for Code Generation Conventions</a></td><td><code class="inline-code">-fPIC</code>, <code class="inline-code">-fvisibility</code>, <code class="inline-code">-ffunction-sections</code>, <code class="inline-code">-fdata-sections</code></td></tr><tr><td><a href="https://gcc.gnu.org/onlinedocs/gcc/Directory-Options.html" target="_blank" rel="noopener noreferrer">GCC Online Documentation: Options for Directory Search</a></td><td><code class="inline-code">-I&lt;dir&gt;</code>, <code class="inline-code">-L&lt;dir&gt;</code>, <code class="inline-code">-B&lt;prefix&gt;</code></td></tr><tr><td><a href="https://gcc.gnu.org/onlinedocs/gcc/Link-Options.html" target="_blank" rel="noopener noreferrer">GCC Online Documentation: Options for Linking</a></td><td><code class="inline-code">-shared</code>, <code class="inline-code">-static</code>, <code class="inline-code">-Wl,option</code>, <code class="inline-code">--gc-sections</code></td></tr><tr><td><a href="https://man7.org/linux/man-pages/man1/ld.1.html" target="_blank" rel="noopener noreferrer">man7.org: ld(1)</a></td><td>GNU Linker flags, <code class="inline-code">-rpath</code>, <code class="inline-code">--out-implib</code></td></tr></tbody></table></div>
+<hr>
+<h3 id="sec-bảng-tóm-tắt-tra-cứu-nhanh-cheatsheet-23">Bảng Tóm Tắt Tra Cứu Nhanh (Cheatsheet)</h3>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Nhu Cầu</th><th>Lệnh / Cờ Khuyên Dùng</th></tr></thead><tbody><tr><td>Biên dịch Debug an toàn (khuyên dùng)</td><td><code class="inline-code">g++ -std=c++17 -g3 -Wall -Wextra -Wpedantic -Wshadow -O0 main.cpp -o main</code></td></tr><tr><td>Debug + ASan (phát hiện memory bug)</td><td><code class="inline-code">g++ -std=c++17 -g -fsanitize=address,undefined -fno-omit-frame-pointer -O1 main.cpp -o main</code></td></tr><tr><td>Debug + TSan (phát hiện data race)</td><td><code class="inline-code">g++ -std=c++17 -g -fsanitize=thread -O1 main.cpp -o main</code></td></tr><tr><td>Biên dịch Sản phẩm (Release)</td><td><code class="inline-code">g++ -std=c++17 -O2 -Wall -DNDEBUG main.cpp -o main</code></td></tr><tr><td>Release tối ưu size (Embedded)</td><td><code class="inline-code">g++ -std=c++17 -Os -flto -ffunction-sections -fdata-sections -Wl,--gc-sections main.cpp -o main</code></td></tr><tr><td>Biên dịch CV/Embedded AI tốc độ cao</td><td><code class="inline-code">g++ -std=c++17 -O3 -march=native -flto main.cpp -o main</code></td></tr><tr><td>Tạo Shared Object (.so)</td><td><code class="inline-code">g++ -std=c++17 -fPIC -fvisibility=hidden -shared interger.cpp -o libinterger.so</code></td></tr><tr><td>Link Shared Object có Rpath</td><td><code class="inline-code">g++ main.cpp -L. -l:libinterger.so -Wl,-rpath,. -o main_app</code></td></tr><tr><td>Cross-compile cho ARM64</td><td><code class="inline-code">aarch64-linux-gnu-g++ -std=c++17 -O2 -march=armv8-a main.cpp -o main_arm</code></td></tr><tr><td>Giữ file trung gian debug pipeline</td><td><code class="inline-code">g++ -save-temps -std=c++17 main.cpp -o main</code></td></tr></tbody></table></div>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

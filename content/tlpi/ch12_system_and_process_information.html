@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chương 12: Thông tin hệ thống và Tiến trình (System and Process Information)</title>
+    <meta name="doc-title" content="Chương 12: Thông tin hệ thống và Tiến trình (System and Process Information)">
+    <meta name="doc-tag" content="TLPI">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">TLPI</span>
+                <span class="doc-read-time">⏱️ ~23 phút đọc (4,130 từ)</span>
+            </div>
+            <h1 class="doc-main-title">Chương 12: Thông tin hệ thống và Tiến trình (System and Process Information)</h1>
+        </header>
+        <article class="doc-body">
+<h1 id="sec-chương-12-thông-tin-hệ-thống-và-tiến-trình-system-and-process-information-1">Chương 12: Thông tin hệ thống và Tiến trình (System and Process Information)</h1>
+<p>Trong chương này, chúng ta sẽ tìm hiểu các phương pháp để truy xuất nhiều loại thông tin khác nhau về hệ thống và tiến trình (process). Trọng tâm chính của chương là thảo luận về hệ thống tập tin /proc. Chúng ta cũng sẽ mô tả System Call <code class="inline-code">uname()</code>, được sử dụng để lấy các định danh khác nhau của hệ thống.</p>
+<h2 id="sec-121-hệ-thống-tập-tin-proc-2">12.1 Hệ thống tập tin /proc</h2>
+<p>Trong các hệ thống UNIX cũ, thường không có cách nào dễ dàng để phân tích nội tại (introspective) hoặc thay đổi các thuộc tính của kernel nhằm trả lời những câu hỏi như sau:</p>
+<ul class="md-list">
+<li>Có bao nhiêu tiến trình đang chạy trên hệ thống và ai là chủ sở hữu của chúng?</li>
+<li>Tiến trình đang mở những tập tin nào?</li>
+<li>Những tập tin nào hiện đang bị khóa (locked) và tiến trình nào đang nắm giữ các khóa đó?</li>
+<li>Những socket nào đang được sử dụng trên hệ thống?</li>
+</ul>
+<p>Một số hệ thống UNIX cũ đã giải quyết vấn đề này bằng cách cho phép các chương trình có đặc quyền (privileged program) đào sâu vào các cấu trúc dữ liệu trong bộ nhớ của kernel (kernel memory). Tuy nhiên, phương pháp này gặp phải nhiều vấn đề. Cụ thể, nó đòi hỏi kiến thức chuyên môn về các cấu trúc dữ liệu của kernel, và các cấu trúc này có thể thay đổi từ phiên bản kernel này sang phiên bản kernel tiếp theo, buộc các chương trình phụ thuộc vào chúng phải được viết lại.</p>
+<p>Để cung cấp quyền truy cập dễ dàng hơn vào thông tin của kernel, nhiều hệ thống UNIX hiện đại cung cấp một hệ thống tập tin ảo (virtual file system) /proc. Hệ thống tập tin này nằm dưới thư mục <code class="inline-code">/proc</code> và chứa nhiều tập tin khác nhau thể hiện thông tin của kernel, cho phép các tiến trình đọc thông tin đó một cách thuận tiện, và trong một số trường hợp có thể thay đổi thông tin đó, bằng cách sử dụng các System Call I/O tập tin thông thường. Hệ thống tập tin /proc được gọi là ảo vì các tập tin và thư mục con mà nó chứa không nằm trên đĩa (disk). Thay vào đó, kernel tạo ra chúng &quot;khi có yêu cầu&quot; (on the fly) khi các tiến trình truy cập đến chúng.</p>
+<p>Trong phần này, chúng ta sẽ trình bày tổng quan về hệ thống tập tin /proc. Trong các chương sau, chúng ta sẽ mô tả chi tiết các tập tin /proc cụ thể khi chúng liên quan đến các chủ đề của từng chương. Mặc dù nhiều hệ thống UNIX cung cấp hệ thống tập tin /proc, chuẩn SUSv3 không quy định hệ thống tập tin này; các chi tiết được mô tả trong cuốn sách này là đặc trưng cho Linux (Linux-specific).</p>
+<h3 id="sec-1211-lấy-thông-tin-về-một-tiến-trình-procpid-3">12.1.1 Lấy thông tin về một tiến trình: /proc/PID</h3>
+<p>Đối với mỗi tiến trình trên hệ thống, kernel cung cấp một thư mục tương ứng có tên là <code class="inline-code">/proc/PID</code>, trong đó <code class="inline-code">PID</code> là ID của tiến trình (Process ID). Bên trong thư mục này là các tập tin và thư mục con khác nhau chứa thông tin về tiến trình đó. Ví dụ, chúng ta có thể lấy thông tin về tiến trình <code class="inline-code">init</code>, tiến trình luôn có Process ID là 1, bằng cách xem các tập tin nằm dưới thư mục <code class="inline-code">/proc/1</code>.</p>
+<p>Trong số các tập tin nằm trong mỗi thư mục <code class="inline-code">/proc/PID</code> có một tập tin tên là <code class="inline-code">status</code>, cung cấp một loạt thông tin về tiến trình đó:</p>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Tên lệnh do tiến trình này thực thi&lt;br&gt;Name:&lt;br&gt;init&lt;br&gt;Trạng thái của tiến trình này&lt;br&gt;State: S (sleeping)&lt;br&gt;ID nhóm luồng (Thread Group ID - PID truyền thống, getpid())&lt;br&gt;Tgid:&lt;br&gt;1&lt;br&gt;Thực tế là ID luồng (Thread ID, gettid())&lt;br&gt;Pid:&lt;br&gt;1&lt;br&gt;ID tiến trình cha (Parent Process ID)&lt;br&gt;PPid:&lt;br&gt;0&lt;br&gt;PID của tiến trình đang gỡ lỗi/theo dõi (0 nếu không bị theo dõi)&lt;br&gt;TracerPid:&lt;br&gt;0&lt;br&gt;UID thực, hiệu dụng, đã lưu, và FS UID&lt;br&gt;Uid:&lt;br&gt;0&lt;br&gt;0&lt;br&gt;0&lt;br&gt;0&lt;br&gt;GID thực, hiệu dụng, đã lưu, và FS GID&lt;br&gt;Gid:&lt;br&gt;0&lt;br&gt;0&lt;br&gt;0&lt;br&gt;0&lt;br&gt;Số lượng khe cắm File Descriptor hiện được cấp phát&lt;br&gt;FDSize: 256&lt;br&gt;ID nhóm bổ sung (Supplementary Group IDs)&lt;br&gt;Groups:&lt;br&gt;Kích thước bộ nhớ ảo đỉnh điểm&lt;br&gt;VmPeak:&lt;br&gt;852 kB&lt;br&gt;Kích thước bộ nhớ ảo hiện tại&lt;br&gt;VmSize:&lt;br&gt;724 kB&lt;br&gt;Bộ nhớ bị khóa (Locked memory)&lt;br&gt;VmLck:&lt;br&gt;0 kB&lt;br&gt;Kích thước tập hợp thường trú đỉnh điểm (Peak resident set size)&lt;br&gt;VmHWM:&lt;br&gt;288 kB&lt;br&gt;Kích thước tập hợp thường trú hiện tại&lt;br&gt;VmRSS:&lt;br&gt;288 kB&lt;br&gt;Kích thước phân đoạn dữ liệu&lt;br&gt;VmData:&lt;br&gt;148 kB&lt;br&gt;Kích thước Stack&lt;br&gt;VmStk:&lt;br&gt;88 kB&lt;br&gt;Kích thước đoạn Text (mã thực thi)&lt;br&gt;VmExe:&lt;br&gt;484 kB&lt;br&gt;Kích thước mã thư viện chia sẻ&lt;br&gt;VmLib:&lt;br&gt;0 kB&lt;br&gt;Kích thước bảng trang (từ phiên bản 2.6.10)&lt;br&gt;VmPTE:&lt;br&gt;12 kB&lt;br&gt;Số lượng luồng trong nhóm luồng của tiến trình này&lt;br&gt;Threads:&lt;br&gt;1&lt;br&gt;Tín hiệu hiện tại/tối đa trong hàng đợi (từ phiên bản 2.6.12)&lt;br&gt;SigQ:&lt;br&gt;0/3067&lt;br&gt;Các tín hiệu đang chờ xử lý cho luồng&lt;br&gt;SigPnd: 0000000000000000&lt;br&gt;Các tín hiệu đang chờ xử lý cho tiến trình (từ phiên bản 2.6)&lt;br&gt;ShdPnd: 0000000000000000&lt;br&gt;Các tín hiệu bị chặn (Blocked signals)&lt;br&gt;SigBlk: 0000000000000000&lt;br&gt;Các tín hiệu bị bỏ qua (Ignored signals)&lt;br&gt;SigIgn: fffffffe5770d8fc&lt;br&gt;Các tín hiệu đã bắt (Caught signals)&lt;br&gt;SigCgt: 00000000280b2603&lt;br&gt;Khả năng có thể kế thừa (Inheritable capabilities)&lt;br&gt;CapInh: 0000000000000000&lt;br&gt;CapPrm: 00000000ffffffff</th><th>\$ cat /proc/1/status</th><th></th><th></th><th></th><th></th></tr></thead><tbody></tbody></table></div>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th></th><th></th><th></th><th></th><th></th></tr></thead><tbody></tbody></table></div>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th></th><th></th><th></th><th></th><th></th></tr></thead><tbody></tbody></table></div>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th></th><th></th><th></th><th></th><th></th></tr></thead><tbody></tbody></table></div>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th></th><th></th><th></th><th></th><th></th></tr></thead><tbody></tbody></table></div>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th></th><th></th><th></th><th></th><th></th></tr></thead><tbody></tbody></table></div>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th></th><th></th><th></th><th></th><th></th></tr></thead><tbody></tbody></table></div>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th></th><th></th><th></th><th></th><th></th><th></th></tr></thead><tbody><tr><td></td><td></td><td></td><td></td><td></td><td>Các capability (Capability) được phép</td></tr></tbody></table></div>
+<p>CapEff: 00000000fffffeff Các capability có hiệu lực (Effective capabilities) CapBnd: 00000000ffffffff Tập giới hạn capability (Capability bounding set) (từ phiên bản 2.6.26) Cpus\_allowed: 1 Các CPU được phép, dạng mặt nạ (mask) (từ phiên bản 2.6.24) Cpus\_allowed\_list: 0 Giống như trên, định dạng danh sách (từ phiên bản 2.6.26) Mems\_allowed: 1 Các nút bộ nhớ (Memory node) được phép, dạng mặt nạ (từ phiên bản 2.6.24) Mems\_allowed\_list: 0 Giống như trên, định dạng danh sách (từ phiên bản 2.6.26) voluntary\_ctxt\_switches: 6998 Số lần chuyển ngữ cảnh tự nguyện (Voluntary context switches) (từ phiên bản 2.6.23) nonvoluntary\_ctxt\_switches: 107 Số lần chuyển ngữ cảnh không tự nguyện (Involuntary context switches) (từ phiên bản 2.6.23) Stack usage: 8 kB Mức sử dụng stack cao nhất (Stack usage high-water mark) (từ phiên bản 2.6.32)</p>
+<p>Kết quả đầu ra trên được lấy từ Linux Kernel 2.6.32. Như đã chỉ ra bởi các chú thích &quot;since&quot; đi kèm với kết quả xuất của tệp, định dạng của tệp này đã tiến hóa theo thời gian, với các trường mới được bổ sung (và trong một vài trường hợp bị loại bỏ) ở các phiên bản kernel khác nhau. (Ngoài các thay đổi của Linux 2.6 được lưu ý ở trên, Linux 2.4 đã bổ sung các trường <code class="inline-code">Tgid</code>, <code class="inline-code">TracerPid</code>, <code class="inline-code">FDSize</code>, và <code class="inline-code">Threads</code>.)</p>
+<p>Việc nội dung của tệp này thay đổi theo thời gian đặt ra một điểm chung về việc sử dụng các tệp trong <code class="inline-code">/proc</code>: khi các tệp này bao gồm nhiều mục (entry), chúng ta nên phân tích cú pháp (parse) một cách cẩn trọng và phòng ngừa — trong trường hợp này, hãy tìm kiếm sự trùng khớp trên một dòng chứa một chuỗi cụ thể (ví dụ: <code class="inline-code">PPid:</code>), thay vì xử lý tệp theo số hiệu dòng (logic).</p>
+<p><a href="#page-72-0" class="doc-anchor-link">Bảng 12-1</a> liệt kê một số tệp khác được tìm thấy trong mỗi thư mục <code class="inline-code">/proc/PID</code>.</p>
+<p><strong>Bảng 12-1:</strong> Các tệp được chọn trong mỗi thư mục <code class="inline-code">/proc/PID</code></p>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Tệp</th><th>Mô tả (thuộc tính tiến trình - process attribute)</th></tr></thead><tbody><tr><td>cmdline</td><td>Các tham số dòng lệnh được phân tách bằng ký tự <code class="inline-code">\0</code></td></tr><tr><td>cwd</td><td>Liên kết tượng trưng (symbolic link) trỏ đến thư mục làm việc hiện tại (current working directory)</td></tr><tr><td>environ</td><td>Danh sách biến môi trường theo cặp <code class="inline-code">NAME=value</code>, phân tách bằng <code class="inline-code">\0</code></td></tr><tr><td>exe</td><td>Liên kết tượng trưng trỏ đến tệp đang được thực thi</td></tr><tr><td>fd</td><td>Thư mục chứa các liên kết tượng trưng trỏ đến các tệp được mở bởi tiến trình này</td></tr><tr><td>maps</td><td>Các vùng ánh xạ bộ nhớ (Memory mappings)</td></tr><tr><td>mem</td><td>Bộ nhớ ảo của tiến trình (phải gọi <code class="inline-code">lseek()</code> đến một offset hợp lệ trước khi thực hiện I/O)</td></tr><tr><td>mounts</td><td>Các điểm gắn kết (Mount points) cho tiến trình này</td></tr><tr><td>root</td><td>Liên kết tượng trưng trỏ đến thư mục gốc (root directory)</td></tr><tr><td>status</td><td>Các thông tin khác nhau (ví dụ: ID tiến trình, thông tin định danh - credentials, mức sử dụng bộ nhớ, tín hiệu - signal)</td></tr><tr><td>task</td><td>Chứa một thư mục con cho mỗi luồng (thread) trong tiến trình (Linux 2.6)</td></tr></tbody></table></div>
+<h3 id="sec-thư-mục-procpidfd-4">Thư mục /proc/PID/fd</h3>
+<p>Thư mục <code class="inline-code">/proc/PID/fd</code> chứa một liên kết tượng trưng cho mỗi mô tả tệp (File Descriptor - fd) mà tiến trình đang mở. Mỗi liên kết tượng trưng này có tên trùng với số hiệu mô tả (descriptor number); ví dụ, <code class="inline-code">/proc/1968/1</code> là một liên kết tượng trưng trỏ đến đầu ra tiêu chuẩn (standard output) của tiến trình 1968. Tham khảo Mục 5.11 để biết thêm thông tin chi tiết.</p>
+<p>Để thuận tiện, bất kỳ tiến trình nào cũng có thể truy cập vào thư mục <code class="inline-code">/proc/PID</code> của chính nó bằng cách sử dụng liên kết tượng trưng <code class="inline-code">/proc/self</code>.</p>
+<h3 id="sec-luồng-threads-thư-mục-procpidtask-5">Luồng (Threads): thư mục /proc/PID/task</h3>
+<p>Linux 2.4 đã bổ sung khái niệm nhóm luồng (thread group) để hỗ trợ đầy đủ mô hình luồng POSIX. Vì một số thuộc tính là riêng biệt đối với các luồng trong một nhóm luồng, Linux 2.4 đã bổ sung một thư mục con <code class="inline-code">task</code> bên dưới thư mục <code class="inline-code">/proc/PID</code>. Đối với mỗi luồng trong tiến trình này, kernel cung cấp một thư mục con có tên là <code class="inline-code">/proc/PID/task/TID</code>, trong đó <code class="inline-code">TID</code> là ID của luồng đó (Thread ID). (Đây chính là con số sẽ được trả về bởi lời gọi hàm <code class="inline-code">gettid()</code> trong luồng đó).</p>
+<p>Dưới mỗi thư mục con <code class="inline-code">/proc/PID/task/TID</code> là một tập hợp các tệp và thư mục hoàn toàn giống với những gì được tìm thấy bên dưới <code class="inline-code">/proc/PID</code>. Vì các luồng (Thread) chia sẻ nhiều thuộc tính, phần lớn thông tin trong các tệp này là giống nhau đối với mỗi luồng trong tiến trình (Process). Tuy nhiên, trong những trường hợp hợp lý, các tệp này hiển thị thông tin riêng biệt cho từng luồng. Ví dụ, trong các tệp <code class="inline-code">/proc/PID/task/TID/status</code> của một nhóm luồng (Thread Group), <code class="inline-code">State</code>, <code class="inline-code">Pid</code>, <code class="inline-code">SigPnd</code>, <code class="inline-code">SigBlk</code>, <code class="inline-code">CapInh</code>, <code class="inline-code">CapPrm</code>, <code class="inline-code">CapEff</code>, và <code class="inline-code">CapBnd</code> là một số trường có thể khác nhau đối với từng luồng.</p>
+<h3 id="sec-1212-thông-tin-hệ-thống-bên-dưới-proc-6">12.1.2 Thông tin hệ thống bên dưới /proc</h3>
+<p>Nhiều tệp và thư mục con bên dưới <code class="inline-code">/proc</code> cung cấp quyền truy cập vào thông tin toàn hệ thống (system-wide information). Một số trong số này được thể hiện trong <a href="#page-74-0" class="doc-anchor-link">Hình 12-1</a>.</p>
+<p>Nhiều tệp được hiển thị trong <a href="#page-74-0" class="doc-anchor-link">Hình 12-1</a> được mô tả ở các phần khác trong cuốn sách này. <a href="#page-73-0" class="doc-anchor-link">Bảng 12-2</a> tóm tắt mục đích chung của các thư mục con <code class="inline-code">/proc</code> được hiển thị trong <a href="#page-74-0" class="doc-anchor-link">Hình 12-1</a>.</p>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Thư mục</th><th>Thông tin được cung cấp bởi các tệp trong thư mục này</th></tr></thead><tbody><tr><td>/proc</td><td>Thông tin hệ thống khác nhau</td></tr><tr><td>/proc/net</td><td>Thông tin trạng thái về mạng và socket (<code class="inline-code">socket</code>)</td></tr><tr><td>/proc/sys/fs</td><td>Các thiết lập liên quan đến hệ thống tệp</td></tr><tr><td>/proc/sys/kernel</td><td>Các thiết lập chung khác nhau của kernel</td></tr><tr><td>/proc/sys/net</td><td>Các thiết lập về mạng và socket</td></tr><tr><td>/proc/sys/vm</td><td>Các thiết lập quản lý bộ nhớ (memory-management)</td></tr><tr><td>/proc/sysvipc</td><td>Thông tin về các đối tượng System V IPC</td></tr></tbody></table></div>
+<p><strong>Bảng 12-2:</strong> Mục đích của một số thư mục con <code class="inline-code">/proc</code> được lựa chọn</p>
+<h3 id="sec-1213-truy-cập-các-tệp-proc-7">12.1.3 Truy cập các tệp /proc</h3>
+<p>Các tệp bên dưới <code class="inline-code">/proc</code> thường được truy cập bằng cách sử dụng các script shell (hầu hết các tệp <code class="inline-code">/proc</code> chứa nhiều giá trị có thể dễ dàng phân tích cú pháp bằng ngôn ngữ kịch bản như Python hoặc Perl). Ví dụ, chúng ta có thể sửa đổi và xem nội dung của một tệp <code class="inline-code">/proc</code> bằng các lệnh shell như sau:</p>
+<h2 id="sec-echo-100000-procsyskernelpid_max-8">echo 100000 &gt; /proc/sys/kernel/pid_max</h2>
+<h2 id="sec-cat-procsyskernelpid_max-9">cat /proc/sys/kernel/pid_max</h2>
+<p>100000</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-1">
+Các tệp `/proc` cũng có thể được truy cập từ một chương trình bằng cách sử dụng các System Call I/O tệp thông thường. Một số hạn chế được áp dụng khi truy cập các tệp này:
+
+- Một số tệp `/proc` là chỉ đọc (read-only); nghĩa là, chúng chỉ tồn tại để hiển thị thông tin kernel và không thể được sử dụng để sửa đổi thông tin đó. Điều này áp dụng cho hầu hết các tệp bên dưới thư mục `/proc/PID`.
+- Một số tệp `/proc` chỉ có thể được đọc bởi chủ sở hữu tệp (hoặc bởi một tiến trình có đặc quyền - privileged process). Ví dụ, tất cả các tệp bên dưới `/proc/PID` đều thuộc sở hữu của người dùng sở hữu tiến trình tương ứng, và trên một số tệp này (ví dụ: `/proc/PID/environ`), quyền đọc chỉ được cấp cho chủ sở hữu tệp.
+
+Ngoài các tệp trong thư mục con `/proc/PID`, hầu hết các tệp bên dưới `/proc` đều thuộc sở hữu của root, và các tệp có thể sửa đổi chỉ có thể được chỉnh sửa bởi root.
+</code></pre></div>
+<p>flowchart LR</p>
+<p>proc[&quot;proc&quot;]</p>
+<p>proc_files([&quot;filesystems, kallsyms, loadavg, locks, meminfo,&lt;br&gt;partitions, stat, swaps, uptime, version, vmstat&quot;])</p>
+<p>proc ➔ proc_files</p>
+<p>net[&quot;net&quot;]</p>
+<p>net_files([&quot;sockstat, sockstat6,&lt;br&gt;tcp, tcp6, udp, udp6&quot;])</p>
+<p>proc ➔ net ➔ net_files</p>
+<p>sys[&quot;sys&quot;]</p>
+<p>proc ➔ sys</p>
+<p>fs[&quot;fs&quot;]</p>
+<p>sys ➔ fs</p>
+<p>fs ➔ filemax[&quot;file-max&quot;]</p>
+<p>fs ➔ inotify[&quot;inotify&quot;]</p>
+<p>fs ➔ mqueue[&quot;mqueue&quot;]</p>
+<p>kernel[&quot;kernel&quot;]</p>
+<p>kernel_files([&quot;acct, core_pattern, hostname,&lt;br&gt;msgmax, msgmnb, msgmni, pid_max,&lt;br&gt;sem, shmall, shmmax, shmmni&quot;])</p>
+<p>sys ➔ kernel ➔ kernel_files</p>
+<p>sysnet[&quot;net&quot;]</p>
+<p>sys ➔ sysnet</p>
+<p>core[&quot;core&quot;]</p>
+<p>sysnet ➔ core</p>
+<p>core ➔ somaxconn([&quot;somaxconn&quot;])</p>
+<p>ipv4[&quot;ipv4&quot;]</p>
+<p>sysnet ➔ ipv4</p>
+<p>ipv4 ➔ ip_local_port_range([&quot;ip_local_port_range&quot;])</p>
+<p>sysnet ➔ ipv6[&quot;ipv6&quot;]</p>
+<p>sysnet ➔ unix[&quot;unix&quot;]</p>
+<p>vm[&quot;vm&quot;]</p>
+<p>vm_files([&quot;overcommit_memory,&lt;br&gt;overcommit_ratio&quot;])</p>
+<p>sys ➔ vm ➔ vm_files</p>
+<p>sysvipc[&quot;sysvipc&quot;]</p>
+<p>sysvipc_files([&quot;msg, sem, shm&quot;])</p>
+<p>proc ➔ sysvipc ➔ sysvipc_files</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-2">
+**Hình 12-1:** Các tệp và thư mục con được chọn bên dưới `/proc`
+</code></pre></div>
+<h3 id="sec-truy-cập-các-tệp-trong-procpid-10">Truy cập các tệp trong /proc/PID</h3>
+<p>Các thư mục <code class="inline-code">/proc/PID</code> có tính tạm thời (volatile). Mỗi thư mục trong số này được hình thành khi một tiến trình (process) với ID tương ứng được tạo ra và biến mất khi tiến trình đó kết thúc. Điều này có nghĩa là nếu chúng ta xác định rằng một thư mục <code class="inline-code">/proc/PID</code> cụ thể nào đó tồn tại, chúng ta cần phải xử lý một cách sạch sẽ trường hợp tiến trình đó đã kết thúc và thư mục <code class="inline-code">/proc/PID</code> tương ứng đã bị xóa vào thời điểm chúng ta cố gắng mở một tệp bên trong thư mục đó.</p>
+<h3 id="sec-chương-trình-ví-dụ-11">Chương trình ví dụ</h3>
+<p><a href="#page-75-0" class="doc-anchor-link">Listing 12-1</a> minh họa cách đọc và sửa đổi một tệp <code class="inline-code">/proc</code>. Chương trình này đọc và hiển thị nội dung của <code class="inline-code">/proc/sys/kernel/pid_max</code>. Nếu một tham số dòng lệnh (command-line argument) được cung cấp, chương trình sẽ cập nhật tệp bằng giá trị đó. Tệp này (mới có từ Linux 2.6) quy định giới hạn trên cho các ID tiến trình (process ID) (Mục 6.2). Dưới đây là một ví dụ về cách sử dụng chương trình này:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-3">
+$ su                            # Yêu cầu quyền đặc quyền để cập nhật file pid_max
+Password:
+
+## ./procfs_pidmax 10000
+
+Old value: 32768
+/proc/sys/kernel/pid_max now contains 10000
+</code></pre></div>
+<p><strong>Listing 12-1:</strong> Truy cập <code class="inline-code">/proc/sys/kernel/pid_max</code></p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-4', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-4">
+<span class="tok-comment">/* sysinfo/procfs_pidmax.c */</span>
+
+<span class="tok-preproc">## include &lt;fcntl.h&gt;</span>
+
+<span class="tok-preproc">## include "tlpi_hdr.h"</span>
+
+<span class="tok-preproc">## define MAX_LINE 100</span>
+
+<span class="tok-kw">int</span>
+main(<span class="tok-kw">int</span> argc, char *argv[])
+{
+<span class="tok-kw">int</span> fd;
+char line[MAX_LINE];
+<span class="tok-type">ssize_t</span> n;
+
+fd = open("/proc/sys/kernel/pid_max", (argc &gt; <span class="tok-num">1</span>) ? O_RDWR : O_RDONLY);
+<span class="tok-kw">if</span> (fd == -<span class="tok-num">1</span>)
+errExit("open");
+
+n = read(fd, line, MAX_LINE);
+<span class="tok-kw">if</span> (n == -<span class="tok-num">1</span>)
+errExit("read");
+
+<span class="tok-kw">if</span> (argc &gt; <span class="tok-num">1</span>)
+printf("Old value: ");
+printf("%.*s", (<span class="tok-kw">int</span>) n, line);
+
+<span class="tok-kw">if</span> (argc &gt; <span class="tok-num">1</span>) {
+<span class="tok-kw">if</span> (write(fd, argv[<span class="tok-num">1</span>], strlen(argv[<span class="tok-num">1</span>])) != strlen(argv[<span class="tok-num">1</span>]))
+fatal("write() failed");
+system("echo /proc/sys/kernel/pid_max now contains "
+"`cat /proc/sys/kernel/pid_max`");
+}
+
+exit(EXIT_SUCCESS);
+}
+</code></pre></div>
+<h2 id="sec-122-định-danh-hệ-thống-uname-12">12.2 Định danh Hệ thống: uname()</h2>
+<p>System call <code class="inline-code">uname()</code> trả về một loạt thông tin định danh về hệ thống máy chủ (host system) nơi ứng dụng đang chạy, được lưu trong cấu trúc (structure) trỏ bởi <code class="inline-code">utsbuf</code>.</p>
+<h2 id="sec-include-sysutsnameh-13">include &lt;sys/utsname.h&gt;</h2>
+<p>int uname(struct utsname *utsbuf);</p>
+<p>Trả về 0 khi thành công, hoặc –1 khi lỗi</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-5', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-5">
+Tham số `utsbuf` là một con trỏ (pointer) trỏ đến cấu trúc `utsname`, được định nghĩa như sau:
+</code></pre></div>
+<h2 id="sec-define-_utsname_length-65-14">define _UTSNAME_LENGTH 65</h2>
+<p>struct utsname {</p>
+<p>char sysname[_UTSNAME_LENGTH];    /<em> Tên của bản cài đặt OS </em>/</p>
+<p>char nodename[_UTSNAME_LENGTH];   /<em> Tên node trên mạng </em>/</p>
+<p>char release[_UTSNAME_LENGTH];    /<em> Mức phát hành (release) OS </em>/</p>
+<p>char version[_UTSNAME_LENGTH];    /<em> Phiên bản (version) kernel </em>/</p>
+<p>char machine[_UTSNAME_LENGTH];    /<em> Kiến trúc phần cứng </em>/</p>
+<h2 id="sec-ifdef-_gnu_source-trường-mở-rộng-dành-riêng-cho-linux-15">ifdef _GNU_SOURCE                    / Trường mở rộng dành riêng cho Linux /</h2>
+<p>char domainname[_UTSNAME_LENGTH]; /<em> Tên miền NIS của host </em>/</p>
+<h2 id="sec-endif-16">endif</h2>
+<p>};</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-6', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-6">
+SUSv3 quy định `uname()`, nhưng để trống độ dài của các trường khác nhau trong cấu trúc `utsname`, chỉ yêu cầu các chuỗi phải được kết thúc bằng một byte null (null byte). Trên Linux, mỗi trường này dài 65 byte, bao gồm cả không gian cho byte null kết thúc. Trên một số triển khai UNIX khác, các trường này ngắn hơn; trên các hệ thống khác (ví dụ: Solaris), chúng có thể lên tới 257 byte.
+
+Các trường `sysname`, `release`, `version`, và `machine` của cấu trúc `utsname` được thiết lập tự động bởi kernel.
+</code></pre></div>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Trên Linux, ba tệp trong thư mục <code class="inline-code">/proc/sys/kernel</code> cung cấp quyền truy cập vào cùng thông tin được trả về trong các trường <code class="inline-code">sysname</code>, <code class="inline-code">release</code>, và <code class="inline-code">version</code> của cấu trúc <code class="inline-code">utsname</code>. Các tệp chỉ đọc này lần lượt là <code class="inline-code">ostype</code>, <code class="inline-code">osrelease</code>, và <code class="inline-code">version</code>. Một tệp khác, <code class="inline-code">/proc/version</code>, bao gồm cùng thông tin như trong các tệp này, đồng thời bao gồm cả thông tin về bước biên dịch kernel (tức là tên của người dùng đã thực hiện biên dịch, tên của máy chủ nơi quá trình biên dịch được thực hiện, và phiên bản <code class="inline-code">gcc</code> được sử dụng).</p></div></div>
+<p>Trường <code class="inline-code">nodename</code> trả về giá trị đã được thiết lập bằng system call <code class="inline-code">sethostname()</code> (xem trang tài liệu hướng dẫn - manual page để biết chi tiết về system call này). Thường thì tên này giống như tiền tố tên máy chủ (hostname prefix) từ tên miền DNS của hệ thống.</p>
+<p>Trường <code class="inline-code">domainname</code> trả về giá trị đã được thiết lập bằng system call <code class="inline-code">setdomainname()</code> (xem trang tài liệu hướng dẫn để biết chi tiết về system call này). Đây là tên miền Dịch vụ Thông tin Mạng - Network Information Services (NIS) của máy chủ (không giống với tên miền DNS của máy chủ).</p>
+<p>System call <code class="inline-code">gethostname()</code>, là hàm ngược lại của <code class="inline-code">sethostname()</code>, dùng để truy xuất tên máy chủ hệ thống (system hostname). Tên máy chủ hệ thống cũng có thể được xem và thiết lập bằng lệnh <code class="inline-code">hostname(1)</code> và tệp chuyên biệt trên Linux <code class="inline-code">/proc/hostname</code>.</p>
+<p>System call <code class="inline-code">getdomainname()</code>, là hàm ngược lại của <code class="inline-code">setdomainname()</code>, dùng để truy xuất tên miền NIS. Tên miền NIS cũng có thể được xem và thiết lập bằng lệnh <code class="inline-code">domainname(1)</code> và tệp chuyên biệt trên Linux <code class="inline-code">/proc/domainname</code>.</p>
+<p>Các System Call (Lời gọi hệ thống) <code class="inline-code">sethostname()</code> và <code class="inline-code">setdomainname()</code> rất ít khi được sử dụng trong các chương trình ứng dụng. Thông thường, tên hostname và tên miền NIS được thiết lập vào thời điểm khởi động hệ thống bởi các startup script.</p>
+<p>Chương trình trong Liệt kê 12-2 hiển thị thông tin trả về bởi <code class="inline-code">uname()</code>. Dưới đây là một ví dụ về đầu ra chúng ta có thể thấy khi chạy chương trình này:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-7', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-7">$ ./t_uname
+   Node name: tekapo
+   System name: Linux
+   Release: 2.6.30-default
+   Version: #3 SMP Fri Jul 17 10:25:00 CEST 2009
+   Machine: i686
+   Domain name:
+Liệt kê 12-2: Sử dụng uname()
+–––––––––––––––––––––––––––––––––––––––––––––––––––––––– sysinfo/t_uname.c
+## define _GNU_SOURCE
+## include &lt;sys/utsname.h&gt;
+## include "tlpi_hdr.h"
+int
+main(int argc, char *argv[])
+{
+ struct utsname uts;
+ if (uname(&amp;uts) == -1)
+ errExit("uname");
+ printf("Node name: %s\n", uts.nodename);
+ printf("System name: %s\n", uts.sysname);
+ printf("Release: %s\n", uts.release);
+ printf("Version: %s\n", uts.version);
+ printf("Machine: %s\n", uts.machine);
+## ifdef _GNU_SOURCE
+ printf("Domain name: %s\n", uts.domainname);
+## endif
+ exit(EXIT_SUCCESS);
+}
+–––––––––––––––––––––––––––––––––––––––––––––––––––––––– sysinfo/t_uname.c</code></pre></div>
+<h2 id="sec-123-tổng-kết-17">12.3 Tổng kết</h2>
+<p>Hệ thống tập tin (file system) <code class="inline-code">/proc</code> cung cấp một loạt thông tin kernel (Kernel space) cho các chương trình ứng dụng (User space). Mỗi thư mục con <code class="inline-code">/proc/PID</code> chứa các tập tin và thư mục con cung cấp thông tin về tiến trình (Process) có ID khớp với <code class="inline-code">PID</code>. Các tập tin và thư mục khác nhau bên dưới <code class="inline-code">/proc</code> cung cấp thông tin toàn hệ thống (system-wide) mà các chương trình có thể đọc và trong một số trường hợp, có thể sửa đổi.</p>
+<p>Lời gọi hệ thống <code class="inline-code">uname()</code> cho phép chúng ta khám phá thông tin cài đặt UNIX và loại máy (Machine type) mà ứng dụng đang chạy trên đó.</p>
+<h3 id="sec-thông-tin-thêm-18">Thông tin thêm</h3>
+<p>Thông tin thêm về hệ thống tập tin <code class="inline-code">/proc</code> có thể được tìm thấy trong trang sổ tay (manual page) <code class="inline-code">proc(5)</code>, trong tập tin mã nguồn kernel <code class="inline-code">Documentation/filesystems/proc.txt</code>, và trong các tập tin khác nhau tại thư mục <code class="inline-code">Documentation/sysctl</code>.</p>
+<h2 id="sec-124-bài-tập-19">12.4 Bài tập</h2>
+<ul class="md-list">
+<li><strong>12-1.</strong> Viết một chương trình liệt kê ID tiến trình (Process ID) và tên lệnh (Command name) cho tất cả các tiến trình đang được chạy bởi người dùng có tên được truyền vào qua đối dòng lệnh (command-line argument) của chương trình. (Bạn có thể thấy hàm <code class="inline-code">userIdFromName()</code> từ <a href="#page-6-1" class="doc-anchor-link">Liệt kê 8-1</a>, ở trang <a href="#page-6-1" class="doc-anchor-link">159,</a> là hữu ích.) Điều này có thể được thực hiện bằng cách kiểm tra các dòng <code class="inline-code">Name:</code> và <code class="inline-code">Uid:</code> của tất cả các tập tin <code class="inline-code">/proc/PID/status</code> trên hệ thống. Việc duyệt qua tất cả các thư mục <code class="inline-code">/proc/PID</code> trên hệ thống yêu cầu sử dụng hàm <code class="inline-code">readdir(3)</code>, được mô tả trong Mục 18.8. Hãy đảm bảo chương trình của bạn xử lý chính xác khả năng một thư mục <code class="inline-code">/proc/PID</code> biến mất giữa thời điểm chương trình xác định rằng thư mục đó tồn tại và thời điểm nó cố gắng mở tập tin <code class="inline-code">/proc/PID/status</code> tương ứng.</li>
+<li><strong>12-2.</strong> Viết một chương trình vẽ một cây (tree) hiển thị mối quan hệ cha-con phân cấp của tất cả các tiến trình trên hệ thống, đi ngược lại tận gốc <code class="inline-code">init</code>. Đối với mỗi tiến trình, chương trình phải hiển thị ID tiến trình và lệnh đang được thực thi. Đầu ra của chương trình phải tương tự như đầu ra được tạo bởi lệnh <code class="inline-code">pstree(1)</code>, mặc dù không cần phải quá tinh vi. Tiến trình cha của mỗi tiến trình trên hệ thống có thể được tìm thấy bằng cách kiểm tra dòng <code class="inline-code">PPid:</code> của tất cả các tập tin <code class="inline-code">/proc/PID/status</code> trên hệ thống. Hãy cẩn thận xử lý trường hợp tiến trình cha của một tiến trình (và do đó là thư mục <code class="inline-code">/proc/PID</code> của nó) biến mất trong quá trình quét tất cả các thư mục <code class="inline-code">/proc/PID</code>.</li>
+<li><strong>12-3.</strong> Viết một chương trình liệt kê tất cả các tiến trình đang mở một đường dẫn tập tin (file pathname) cụ thể. Điều này có thể đạt được bằng cách kiểm tra nội dung của tất cả các liên kết tượng trưng (symbolic link) <code class="inline-code">/proc/PID/fd/\*</code>. Việc này sẽ yêu cầu các vòng lồng nhau sử dụng <code class="inline-code">readdir(3)</code> để quét tất cả các thư mục <code class="inline-code">/proc/PID</code>, và sau đó quét nội dung của tất cả các mục nhập <code class="inline-code">/proc/PID/fd</code> bên trong mỗi thư mục <code class="inline-code">/proc/PID</code>. Để đọc nội dung của một liên kết tượng trưng <code class="inline-code">/proc/PID/fd/n</code>, cần phải sử dụng hàm <code class="inline-code">readlink()</code>, được mô tả trong Mục 18.5.</li>
+</ul>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

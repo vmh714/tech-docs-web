@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>C++ Basic: Căn Bản Về Lập Trình Hướng Đối Tượng (OOP)</title>
+    <meta name="doc-title" content="C++ Basic: Căn Bản Về Lập Trình Hướng Đối Tượng (OOP)">
+    <meta name="doc-tag" content="C++ Slide">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">C++ Slide</span>
+                <span class="doc-read-time">⏱️ ~10 phút đọc (1,682 từ)</span>
+            </div>
+            <h1 class="doc-main-title">C++ Basic: Căn Bản Về Lập Trình Hướng Đối Tượng (OOP)</h1>
+        </header>
+        <article class="doc-body">
+<p>Dưới đây là nội dung bài giảng C++ đã được chuyển đổi sang định dạng Markdown chuẩn xác, sư phạm và trình bày đẹp mắt.</p>
+<hr>
+<h1 id="sec-c-basic-căn-bản-về-lập-trình-hướng-đối-tượng-oop-1">C++ Basic: Căn Bản Về Lập Trình Hướng Đối Tượng (OOP)</h1>
+<h2 id="sec-mục-tiêu-bài-học-2">Mục Tiêu Bài Học</h2>
+<p>Sau khi hoàn thành bài học này, bạn sẽ:</p>
+<ul class="md-list">
+<li><strong>Hiểu</strong> được các đặc tính cốt lõi của Lập trình Hướng đối tượng (OOP).</li>
+<li><strong>Hiểu</strong> về khái niệm Lớp (Class) và Đối tượng (Object).</li>
+<li><strong>Hiểu</strong> về Tính đóng gói dữ liệu (Data Encapsulation).</li>
+<li><strong>Hiểu</strong> và sử dụng được các Từ khóa chỉ định quyền truy cập (Access Modifiers).</li>
+<li><strong>Hiểu</strong> và vận dụng được Hàm khởi tạo (Constructor), Hàm khởi tạo sao chép (Copy Constructor) và Hàm hủy (Destructor).</li>
+</ul>
+<hr>
+<h2 id="sec-phần-1-các-đặc-tính-của-lập-trình-hướng-đối-tượng-oop-3">Phần 1: Các Đặc Tính Của Lập Trình Hướng Đối Tượng (OOP)</h2>
+<p>Lập trình hướng đối tượng dựa trên 4 trụ cột chính:</p>
+<ol class="md-ol">
+<li><strong>Tính đóng gói (Encapsulation)</strong></li>
+</ol>
+<p>Lưu trữ dữ liệu và bảo vệ dữ liệu đó một cách an toàn, tránh bị truy cập trái phép từ các giao diện bên ngoài.</p>
+<ol class="md-ol">
+<li><strong>Tính kế thừa (Inheritance)</strong></li>
+</ol>
+<p>Quá trình một lớp mới (lớp con/dẫn xuất) có thể được tạo ra từ một lớp đã có (lớp cơ sở/lớp cha), kế thừa toàn bộ thuộc tính, phương thức của lớp cha và có thể bổ sung các tính năng riêng. Điều này giúp tăng khả năng tái sử dụng mã nguồn (<em>code reusability</em>).</p>
+<ol class="md-ol">
+<li><strong>Tính đa hình (Polymorphism)</strong></li>
+</ol>
+<p>Khả năng một đối tượng hoặc phương thức có thể tồn tại dưới nhiều hình thái khác nhau.</p>
+<p><em>Ví dụ:</em> Nạp chồng toán tử (<em>operator overloading</em>) cho phép dùng dấu <code class="inline-code">+</code> để cộng hai số nguyên hoặc cộng hai số thực.</p>
+<ol class="md-ol">
+<li><strong>Tính trừu tượng (Abstraction)</strong></li>
+</ol>
+<p>Khả năng biểu diễn dữ liệu ở mức khái niệm trừu tượng mà không cần quan tâm đến các chi tiết cài đặt phức tạp bên dưới.</p>
+<hr>
+<h2 id="sec-phần-2-khái-niệm-về-lớp-class-và-đối-tượng-object-4">Phần 2: Khái Niệm Về Lớp (Class) Và Đối Tượng (Object)</h2>
+<h3 id="sec-nội-dung-chính-agenda-5">Nội Dung Chính (Agenda)</h3>
+<ol class="md-ol">
+<li>Lớp (Class) là gì?</li>
+<li>Đối tượng (Object) là gì?</li>
+<li>Cách khai báo một Lớp.</li>
+<li>Cách cài đặt (Implement) một Lớp.</li>
+</ol>
+<hr>
+<h3 id="sec-lớp-class-là-gì-6">Lớp (Class) Là Gì?</h3>
+<p><strong>Lớp (Class)</strong> là sự mở rộng của khái niệm cấu trúc dữ liệu (<code class="inline-code">struct</code>):</p>
+<ul class="md-list">
+<li>Giống như <code class="inline-code">struct</code>, Lớp có thể chứa các thành viên dữ liệu (được gọi là <strong>Thuộc tính</strong> / <em>Properties</em> hoặc <em>Attributes</em>).</li>
+<li>Điểm khác biệt là Lớp còn có thể chứa các hàm thành viên (được gọi là <strong>Phương thức</strong> / <em>Methods</em> hoặc <em>Activities</em>).</li>
+</ul>
+<p>$$\text{Class} = \text{Dữ liệu (Thuộc tính)} + \text{Hàm (Phương thức)}$$</p>
+<hr>
+<h3 id="sec-ví-dụ-trực-quan-về-lớp-7">Ví Dụ Trực Quan Về Lớp</h3>
+<p>Hãy xem xét đối tượng thế giới thực: <strong>Con chó (Dog)</strong></p>
+<ul class="md-list">
+<li><strong>Thuộc tính (Properties):</strong></li>
+<li>Tên (<code class="inline-code">Name</code>)</li>
+<li>Tuổi (<code class="inline-code">Age</code>)</li>
+<li>Màu sắc (<code class="inline-code">Color</code>)</li>
+<li>Cân nặng (<code class="inline-code">Weight</code>)</li>
+<li><strong>Hành vi / Phương thức (Activities):</strong></li>
+<li>Ăn (<code class="inline-code">eat()</code>)</li>
+<li>Ngủ (<code class="inline-code">sleep()</code>)</li>
+<li>Chạy (<code class="inline-code">run()</code>)</li>
+<li>Sủa (<code class="inline-code">bark()</code>)</li>
+</ul>
+<h4 id="sec-khai-báo-lớp-dog-trong-c-8">Khai báo Lớp <code class="inline-code">Dog</code> trong C++:</h4>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-1"><span class="tok-preproc">#include &lt;string&gt;</span>
+<span class="tok-kw">using</span> <span class="tok-kw">namespace</span> std;
+
+<span class="tok-kw">class</span> Dog {
+<span class="tok-kw">public</span>:
+    <span class="tok-kw">void</span> eat();
+    <span class="tok-kw">void</span> sleep();
+    <span class="tok-kw">void</span> run();
+    <span class="tok-kw">void</span> bark();
+
+<span class="tok-kw">private</span>:
+    string mName;
+    <span class="tok-kw">int</span> mAge;
+    string mColor;
+    <span class="tok-kw">int</span> mWeight;
+};</code></pre></div>
+<hr>
+<h3 id="sec-đối-tượng-object-là-gì-9">Đối Tượng (Object) Là Gì?</h3>
+<p><strong>Đối tượng (Object)</strong> là một thể hiện cụ thể (<em>instantiation</em>) của một Lớp.</p>
+<ul class="md-list">
+<li><strong>Lớp (Class)</strong> đóng vai trò là một <strong>Kiểu dữ liệu</strong> (<em>Data type</em>).</li>
+<li><strong>Đối tượng (Object)</strong> đóng vai trò là một <strong>Biến</strong> (<em>Variable</em>) thuộc kiểu dữ liệu đó.</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-2">Dog dog; <span class="tok-comment">// 'dog' là một đối tượng thuộc lớp Dog</span></code></pre></div>
+<hr>
+<h3 id="sec-khai-báo-và-cài-đặt-lớp-class-declaration-implementation-10">Khai Báo Và Cài Đặt Lớp (Class Declaration &amp; Implementation)</h3>
+<p>Một cấu trúc chương trình C++ chuẩn thường phân tách thành các tệp <code class="inline-code">.h</code> (khai báo) và <code class="inline-code">.cpp</code> (cài đặt):</p>
+<h4 id="sec-1-tệp-header-rectangleh-11">1. Tệp Header: <code class="inline-code">Rectangle.h</code></h4>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-3"><span class="tok-preproc">#ifndef RECTANGLE_H</span>
+<span class="tok-preproc">#define RECTANGLE_H</span>
+
+<span class="tok-kw">class</span> Rectangle {
+<span class="tok-kw">private</span>:
+    <span class="tok-kw">int</span> mWidth;
+    <span class="tok-kw">int</span> mHeight;
+
+<span class="tok-kw">public</span>:
+    <span class="tok-kw">void</span> setValues(<span class="tok-kw">int</span> x, <span class="tok-kw">int</span> y);
+    <span class="tok-kw">int</span> getArea(<span class="tok-kw">void</span>);
+};
+
+<span class="tok-preproc">#endif</span></code></pre></div>
+<h4 id="sec-2-tệp-cài-đặt-rectanglecpp-12">2. Tệp Cài Đặt: <code class="inline-code">Rectangle.cpp</code></h4>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-4', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-4"><span class="tok-preproc">#include "Rectangle.h"</span>
+
+<span class="tok-kw">void</span> Rectangle::setValues(<span class="tok-kw">int</span> x, <span class="tok-kw">int</span> y) {
+    mWidth = x;
+    mHeight = y;
+}
+
+<span class="tok-kw">int</span> Rectangle::getArea() {
+    <span class="tok-kw">return</span> mWidth * mHeight;
+}</code></pre></div>
+<h4 id="sec-3-tệp-chương-trình-chính-maincpp-13">3. Tệp Chương Trình Chính: <code class="inline-code">main.cpp</code></h4>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-5', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-5"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-preproc">#include "Rectangle.h"</span>
+<span class="tok-kw">using</span> <span class="tok-kw">namespace</span> std;
+
+<span class="tok-kw">int</span> main() {
+    Rectangle rect;
+    rect.setValues(<span class="tok-num">3</span>, <span class="tok-num">4</span>);
+    cout &lt;&lt; "Area = " &lt;&lt; rect.getArea() &lt;&lt; endl;
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<hr>
+<h2 id="sec-phần-3-tính-đóng-gói-dữ-liệu-data-encapsulation-14">Phần 3: Tính Đóng Gói Dữ Liệu (Data Encapsulation)</h2>
+<h3 id="sec-khái-niệm-đóng-gói-15">Khái Niệm Đóng Gói</h3>
+<ul class="md-list">
+<li><strong>Tính đóng gói</strong> (hay còn gọi là <em>Che giấu thông tin - Information Hiding</em>) là quá trình ẩn đi toàn bộ chi tiết cài đặt bên trong của một đối tượng đối với người dùng bên ngoài.</li>
+<li>Người dùng tương tác với đối tượng thông qua một <strong>Giao diện công khai (Public Interface)</strong>. Nhờ đó, người dùng có thể sử dụng đối tượng mà không cần quan tâm nó được cài đặt chi tiết như thế nào.</li>
+<li><strong>Quy tắc thực hành:</strong></li>
+<li>Tất cả các <strong>biến thành viên</strong> đều chuyển thành <code class="inline-code">private</code> (che giấu chi tiết cài đặt).</li>
+<li>Hầu hết các <strong>hàm thành viên</strong> tương tác được chuyển thành <code class="inline-code">public</code> (bộc lộ giao diện cho người dùng).</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-6', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-6"><span class="tok-kw">class</span> Rectangle {
+<span class="tok-kw">private</span>:
+    <span class="tok-kw">int</span> mWidth;   <span class="tok-comment">// Chi tiết cài đặt được ẩn đi</span>
+    <span class="tok-kw">int</span> mHeight;
+
+<span class="tok-kw">public</span>:
+    <span class="tok-kw">void</span> setValues(<span class="tok-kw">int</span>, <span class="tok-kw">int</span>); <span class="tok-comment">// Giao diện công khai</span>
+    <span class="tok-kw">int</span> getArea(<span class="tok-kw">void</span>);
+};</code></pre></div>
+<h3 id="sec-lợi-ích-của-tính-đóng-gói-16">Lợi Ích Của Tính Đóng Gói</h3>
+<ol class="md-ol">
+<li><strong>Giảm độ phức tạp:</strong> Lớp đóng gói dễ sử dụng hơn cho người phát triển khác.</li>
+<li><strong>Bảo vệ dữ liệu:</strong> Tránh việc dữ liệu bị can thiệp và thay đổi sai quy cách từ bên ngoài.</li>
+<li><strong>Dễ bảo trì:</strong> Dễ dàng thay đổi chi tiết cài đặt bên trong mà không làm ảnh hưởng đến mã nguồn sử dụng bên ngoài.</li>
+<li><strong>Dễ kiểm thử:</strong> Dễ tìm vết và sửa lỗi (<em>debug</em>) hơn.</li>
+</ol>
+<hr>
+<h2 id="sec-phần-4-quy-định-quyền-truy-cập-access-modifiers-17">Phần 4: Quy Định Quyền Truy Cập (Access Modifiers)</h2>
+<p>C++ cung cấp 3 từ khóa kiểm soát quyền truy cập:</p>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Phạm vi truy cập</th><th>Mô tả</th></tr></thead><tbody><tr><td><strong><code class="inline-code">public</code></strong></td><td>Các thành viên (dữ liệu &amp; hàm) có thể được <strong>truy cập từ bất kỳ đâu</strong> trong chương trình.</td></tr><tr><td><strong><code class="inline-code">private</code></strong></td><td>Các thành viên chỉ có thể được <strong>truy cập bên trong chính lớp đó</strong>. <em>(Ngoại lệ: Lớp bạn <code class="inline-code">friend class</code> hoặc Hàm bạn <code class="inline-code">friend function</code> có thể truy cập).</em></td></tr><tr><td><strong><code class="inline-code">protected</code></strong></td><td>Các thành viên có thể được truy cập <strong>bên trong chính lớp đó</strong> và <strong>bởi các lớp con (lớp dẫn xuất)</strong> kế thừa từ nó.</td></tr></tbody></table></div>
+<hr>
+<h2 id="sec-phần-5-hàm-khởi-tạo-constructor-hàm-khởi-tạo-sao-chép-copy-constructor-và-hàm-hủy-destructor-18">Phần 5: Hàm Khởi Tạo (Constructor), Hàm Khởi Tạo Sao Chép (Copy Constructor) Và Hàm Hủy (Destructor)</h2>
+<h3 id="sec-1-hàm-khởi-tạo-constructor-19">1. Hàm Khởi Tạo (Constructor)</h3>
+<ul class="md-list">
+<li>Là một hàm thành viên đặc biệt, tự động được gọi ngay khi một đối tượng của lớp được tạo ra (<em>instantiated</em>).</li>
+<li>Thường dùng để khởi tạo giá trị cho các biến thành viên hoặc thực hiện các bước chuẩn bị (như mở tệp, kết nối CSDL,...).</li>
+<li><strong>Quy tắc đặt tên:</strong></li>
+<li>Bắt buộc phải <strong>trùng tên với Lớp</strong> (phân biệt cả chữ hoa/thường).</li>
+<li><strong>Không có kiểu trả về</strong> (kể cả kiểu <code class="inline-code">void</code>).</li>
+</ul>
+<h4 id="sec-a-hàm-khởi-tạo-mặc-định-default-constructor-20">A. Hàm Khởi Tạo Mặc Định (Default Constructor)</h4>
+<p>Là hàm khởi tạo <strong>không nhận bất kỳ tham số nào</strong>.</p>
+<h4 id="sec-b-hàm-khởi-tạo-có-tham-số-parameterized-constructor-21">B. Hàm Khởi Tạo Có Tham Số (Parameterized Constructor)</h4>
+<p>Cho phép truyền tham số vào khi khởi tạo đối tượng để gán giá trị ban đầu cho các thuộc tính.</p>
+<hr>
+<h3 id="sec-2-hàm-khởi-tạo-sao-chép-copy-constructor-22">2. Hàm Khởi Tạo Sao Chép (Copy Constructor)</h3>
+<ul class="md-list">
+<li>Là hàm khởi tạo đặc biệt dùng để tạo ra một đối tượng mới bằng cách <strong>sao chép nội dung từ một đối tượng đã tồn tại</strong>.</li>
+<li>Nếu chúng ta không định nghĩa Copy Constructor, trình biên dịch C++ sẽ <strong>tự động tạo ra một Copy Constructor mặc định</strong> ở dạng <code class="inline-code">public</code>.</li>
+</ul>
+<hr>
+<h3 id="sec-3-hàm-hủy-destructor-23">3. Hàm Hủy (Destructor)</h3>
+<ul class="md-list">
+<li>Là hàm thành viên đặc biệt tự động được thi hành khi một đối tượng bị <strong>tiêu hủy</strong> (ví dụ: đối tượng đi ra khỏi phạm vi biến hoặc bị dọn dẹp bộ nhớ).</li>
+<li><strong>Quy tắc đặt tên:</strong></li>
+<li>Trùng tên với Lớp nhưng có dấu ngã (<code class="inline-code">~</code>) ở phía trước.</li>
+<li>Không nhận tham số đầu vào.</li>
+<li>Không có kiểu trả về.</li>
+</ul>
+<h4 id="sec-ví-dụ-tổng-hợp-24">Ví Dụ Tổng Hợp:</h4>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-7', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-7"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-kw">using</span> <span class="tok-kw">namespace</span> std;
+
+<span class="tok-kw">class</span> Rectangle {
+<span class="tok-kw">private</span>:
+    <span class="tok-kw">int</span> mWidth;
+    <span class="tok-kw">int</span> mHeight;
+
+<span class="tok-kw">public</span>:
+    <span class="tok-comment">// 1. Hàm khởi tạo mặc định</span>
+    Rectangle() {
+        mWidth = <span class="tok-num">0</span>;
+        mHeight = <span class="tok-num">0</span>;
+        cout &lt;&lt; "Default Constructor được gọi!" &lt;&lt; endl;
+    }
+
+    <span class="tok-comment">// 2. Hàm khởi tạo có tham số (Sử dụng Member Initializer List)</span>
+    Rectangle(<span class="tok-kw">int</span> w, <span class="tok-kw">int</span> h) : mWidth(w), mHeight(h) {
+        cout &lt;&lt; "Parameterized Constructor được gọi!" &lt;&lt; endl;
+    }
+
+    <span class="tok-comment">// 3. Hàm hủy</span>
+    ~Rectangle() {
+        cout &lt;&lt; "Destructor: Đối tượng đang bị xóa!" &lt;&lt; endl;
+    }
+
+    <span class="tok-kw">void</span> setValues(<span class="tok-kw">int</span> x, <span class="tok-kw">int</span> y) {
+        mWidth = x;
+        mHeight = y;
+    }
+
+    <span class="tok-kw">int</span> getArea() {
+        <span class="tok-kw">return</span> mWidth * mHeight;
+    }
+};</code></pre></div>
+<hr>
+<h3 id="sec-danh-sách-khởi-tạo-thành-viên-member-initializer-list-25">Danh Sách Khởi Tạo Thành Viên (Member Initializer List)</h3>
+<p>Thay vì gán giá trị bên trong thân của Constructor:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-8', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-8">Rectangle::Rectangle(<span class="tok-kw">int</span> w, <span class="tok-kw">int</span> h) {
+    mWidth = w;
+    mHeight = h;
+}</code></pre></div>
+<p>Ta nên dùng <strong>Member Initializer List</strong> để tăng hiệu năng tối ưu:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-9', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-9">Rectangle::Rectangle(<span class="tok-kw">int</span> w, <span class="tok-kw">int</span> h) : mWidth(w), mHeight(h) {
+    <span class="tok-comment">// Thân hàm có thể để trống</span>
+}</code></pre></div>
+<hr>
+<h2 id="sec-tài-liệu-tham-khảo-references-26">Tài Liệu Tham Khảo (References)</h2>
+<ol class="md-ol">
+<li><a href="https://www.tutorialspoint.com" target="_blank" rel="noopener noreferrer">TutorialsPoint - C++ OOP Concepts</a></li>
+<li><a href="https://www.learncpp.com/" target="_blank" rel="noopener noreferrer">Learn C++ - Object-oriented programming</a></li>
+</ol>
+<hr>
+<h2 id="sec-tóm-tắt-bài-học-summary-27">Tóm Tắt Bài Học (Summary)</h2>
+<p>Qua bài học này, chúng ta đã nắm vững các kiến thức cốt lõi:</p>
+<ol class="md-ol">
+<li><strong>4 đặc tính chính của OOP:</strong> Tính đóng gói, Kế thừa, Đa hình và Trừu tượng.</li>
+<li><strong>Khái niệm Lớp (Class) và Đối tượng (Object):</strong> Class là kiểu dữ liệu, Object là biến thực thể.</li>
+<li><strong>Đóng gói dữ liệu (Data Encapsulation):</strong> Ẩn dữ liệu <code class="inline-code">private</code>, bộc lộ giao diện <code class="inline-code">public</code>.</li>
+<li><strong>Từ khóa quyền truy cập:</strong> <code class="inline-code">public</code>, <code class="inline-code">private</code>, <code class="inline-code">protected</code>.</li>
+<li><strong>Các hàm quản lý vòng đời đối tượng:</strong> Constructor, Copy Constructor và Destructor.</li>
+</ol>
+<hr>
+<blockquote class="md-quote"><strong>Cảm ơn các bạn đã theo dõi bài học!</strong></blockquote>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Khóa Học Lập Trình C++: Con Trỏ, Mảng, Chuỗi Và Cấu Trúc</title>
+    <meta name="doc-title" content="Khóa Học Lập Trình C++: Con Trỏ, Mảng, Chuỗi Và Cấu Trúc">
+    <meta name="doc-tag" content="C++ Slide">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">C++ Slide</span>
+                <span class="doc-read-time">⏱️ ~17 phút đọc (2,942 từ)</span>
+            </div>
+            <h1 class="doc-main-title">Khóa Học Lập Trình C++: Con Trỏ, Mảng, Chuỗi Và Cấu Trúc</h1>
+        </header>
+        <article class="doc-body">
+<p>Dưới đây là toàn bộ nội dung slide bài giảng đã được chuyển đổi sang định dạng <strong>Markdown</strong> chuẩn, trình bày đẹp mắt và dịch sang tiếng Việt một cách chuẩn xác, sư phạm.</p>
+<hr>
+<h1 id="sec-khóa-học-lập-trình-c-con-trỏ-mảng-chuỗi-và-cấu-trúc-1">Khóa Học Lập Trình C++: Con Trỏ, Mảng, Chuỗi Và Cấu Trúc</h1>
+<h2 id="sec-mục-tiêu-bài-học-2">Mục Tiêu Bài Học</h2>
+<ul class="md-list">
+<li><strong>Con trỏ (Pointer):</strong> Hiểu được khái niệm con trỏ và cách sử dụng trong C++.</li>
+<li><strong>Mảng (Array):</strong> Nắm vững bản chất của mảng và thao tác với mảng.</li>
+<li><strong>Chuỗi ký tự (String):</strong> Hiểu cách quản lý chuỗi ký tự dạng C-style và lớp <code class="inline-code">std::string</code>.</li>
+<li><strong>Cấu trúc (Structure):</strong> Nắm được cách định nghĩa và sử dụng kiểu dữ liệu do người dùng tự định nghĩa (<code class="inline-code">struct</code>).</li>
+</ul>
+<hr>
+<h1 id="sec-phần-1-con-trỏ-pointer-3">Phần 1: Con Trỏ (Pointer)</h1>
+<h2 id="sec-con-trỏ-nội-dung-chính-4">Con Trỏ - Nội Dung Chính</h2>
+<ul class="md-list">
+<li>Con trỏ là gì? (<em>What is pointer</em>)</li>
+<li>Cách sử dụng con trỏ (<em>How to use pointer</em>)</li>
+<li>Con trỏ Null và Con trỏ không hợp lệ (<em>Null pointer vs Invalid pointer</em>)</li>
+<li>Phép toán trên con trỏ (<em>Pointer arithmetic</em>)</li>
+<li>Ép kiểu con trỏ (<em>How to cast pointer</em>)</li>
+<li>Con trỏ và Tham chiếu (<em>Pointer vs Reference</em>)</li>
+<li>Sơ đồ bộ nhớ trong C++ (<em>Memory layout in C++</em>)</li>
+<li>Bộ nhớ động (<em>Dynamic memory</em>)</li>
+</ul>
+<hr>
+<h2 id="sec-con-trỏ-khái-niệm-5">Con Trỏ - Khái Niệm</h2>
+<ul class="md-list">
+<li><strong>Con trỏ (Pointer)</strong> là một biến mà giá trị của nó là <strong>địa chỉ ô nhớ</strong> của một biến khác.</li>
+<li><strong>Kích thước của con trỏ</strong> là cố định đối với mọi kiểu dữ liệu (thường là 4 bytes trên hệ điều hành 32-bit hoặc 8 bytes trên hệ điều hành 64-bit).</li>
+<li>Cú pháp khai báo:</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-1">kieu_du_lieu *ten_bien_con_tro;
+
+<span class="tok-kw">int</span> *ip;    <span class="tok-comment">// Con trỏ trỏ đến biến kiểu số nguyên (int)</span>
+<span class="tok-kw">double</span> *dp; <span class="tok-comment">// Con trỏ trỏ đến biến kiểu số thực (double)</span>
+<span class="tok-kw">float</span> *fp;  <span class="tok-comment">// Con trỏ trỏ đến biến kiểu số thực (float)</span>
+char *cp;   <span class="tok-comment">// Con trỏ trỏ đến biến kiểu ký tự (char)</span></code></pre></div>
+<hr>
+<h2 id="sec-con-trỏ-cách-sử-dụng-6">Con Trỏ - Cách Sử Dụng</h2>
+<ol class="md-ol">
+<li><strong>Lưu địa chỉ</strong> của biến vào con trỏ (sử dụng toán tử lấy địa chỉ <code class="inline-code">&amp;</code>).</li>
+<li><strong>Truy xuất giá trị</strong> tại địa chỉ mà con trỏ đang trỏ tới (sử dụng toán tử giải tham chiếu <code class="inline-code">*</code>).</li>
+<li><strong>Thay đổi giá trị</strong> tại địa chỉ đó thông qua con trỏ.</li>
+</ol>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-2"><span class="tok-kw">int</span> ivar = <span class="tok-num">20</span>;     <span class="tok-comment">// Khai báo biến thông thường</span>
+<span class="tok-kw">int</span> *ip = &amp;ivar;   <span class="tok-comment">// Lưu địa chỉ của ivar vào biến con trỏ ip</span>
+
+cout &lt;&lt; "Địa chỉ được lưu trong ip: " &lt;&lt; ip &lt;&lt; endl;
+cout &lt;&lt; "Giá trị tại địa chỉ *ip: " &lt;&lt; *ip &lt;&lt; endl;
+
+*ip = <span class="tok-num">30</span>;          <span class="tok-comment">// Thay đổi giá trị tại địa chỉ mà ip trỏ tới</span>
+                   <span class="tok-comment">// Lúc này, giá trị của ivar cũng đổi thành 30</span></code></pre></div>
+<hr>
+<h2 id="sec-con-trỏ-con-trỏ-null-và-con-trỏ-không-hợp-lệ-7">Con Trỏ - Con Trỏ Null Và Con Trỏ Không Hợp Lệ</h2>
+<ul class="md-list">
+<li><strong>Con trỏ Null (Null Pointer):</strong></li>
+<li>Là một hằng số có giá trị bằng <code class="inline-code">0</code> (hoặc <code class="inline-code">nullptr</code> trong C++11 trở đi).</li>
+<li>Nếu con trỏ mang giá trị Null, nó được hiểu là <strong>đang không trỏ tới ô nhớ nào cả</strong>.</li>
+</ul>
+<ul class="md-list">
+<li><strong>Con trỏ không hợp lệ (Invalid Pointer / Wild Pointer / Dangling Pointer):</strong></li>
+<li>Là con trỏ trỏ đến một vị trí bộ nhớ <strong>không hợp lệ</strong> hoặc <strong>không được phép truy cập</strong>.</li>
+<li><strong>Nguyên nhân:</strong> Do chưa được khởi tạo sau khi khai báo, hoặc không được gán về <code class="inline-code">NULL</code>/<code class="inline-code">nullptr</code> sau khi đã giải phóng bộ nhớ (<code class="inline-code">delete</code>).</li>
+</ul>
+<hr>
+<h2 id="sec-con-trỏ-phép-toán-trên-con-trỏ-8">Con Trỏ - Phép Toán Trên Con Trỏ</h2>
+<ul class="md-list">
+<li><strong>Phép toán tăng / giảm:</strong> (<code class="inline-code">++</code>, <code class="inline-code">--</code>, <code class="inline-code">+</code>, <code class="inline-code">-</code>, <code class="inline-code">+=</code>, <code class="inline-code">-=</code>,...)</li>
+<li><strong>Phép toán so sánh:</strong> (<code class="inline-code">==</code>, <code class="inline-code">!=</code>, <code class="inline-code">&lt;</code>, <code class="inline-code">&gt;</code>, <code class="inline-code">&lt;=</code>, <code class="inline-code">&gt;=</code>)</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-3"><span class="tok-kw">int</span> arr[<span class="tok-num">3</span>] = {<span class="tok-num">1</span>, <span class="tok-num">20</span>, <span class="tok-num">300</span>};
+<span class="tok-kw">int</span> *ptr = arr;   <span class="tok-comment">// ptr trỏ tới phần tử đầu tiên (giá trị *ptr là 1)</span>
+
+ptr++;            <span class="tok-comment">// Dịch con trỏ sang phần tử tiếp theo (*ptr là 20)</span>
+ptr += <span class="tok-num">1</span>;         <span class="tok-comment">// Dịch tiếp 1 phần tử nữa (*ptr là 300)</span>
+ptr = ptr - <span class="tok-num">2</span>;    <span class="tok-comment">// Lùi con trỏ về 2 vị trí (*ptr trở lại là 1)</span>
+
+<span class="tok-kw">if</span> (ptr == NULL) {
+    cout &lt;&lt; "Con trỏ null" &lt;&lt; endl;
+}
+
+<span class="tok-kw">while</span> (ptr &lt;= &amp;arr[<span class="tok-num">2</span>]) {
+    <span class="tok-comment">// Thực hiện công việc</span>
+}</code></pre></div>
+<hr>
+<h2 id="sec-con-trỏ-ép-kiểu-con-trỏ-9">Con Trỏ - Ép Kiểu Con Trỏ</h2>
+<p>Một con trỏ thuộc kiểu dữ liệu này có thể được ép kiểu sang kiểu con trỏ khác để đọc/ghi dữ liệu dưới dạng kích thước khác.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-4', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-4">char arr[<span class="tok-num">8</span>] = {<span class="tok-num">1</span>, <span class="tok-num">2</span>, <span class="tok-num">3</span>, <span class="tok-num">4</span>, <span class="tok-num">5</span>, <span class="tok-num">6</span>, <span class="tok-num">7</span>, <span class="tok-num">8</span>};
+char *cp = arr;
+
+cout &lt;&lt; "Giá trị của *cp: " &lt;&lt; (<span class="tok-kw">int</span>)*cp &lt;&lt; endl;         <span class="tok-comment">// In ra: 1</span>
+cout &lt;&lt; "Giá trị của *(cp + <span class="tok-num">1</span>): " &lt;&lt; (<span class="tok-kw">int</span>)*(cp + <span class="tok-num">1</span>) &lt;&lt; endl; <span class="tok-comment">// In ra: 2</span>
+
+<span class="tok-comment">// Ép kiểu con trỏ char* thành int*</span>
+<span class="tok-comment">// Khi giải tham chiếu *ip, nó sẽ đọc 4 bytes liên tiếp thay vì 1 byte</span>
+<span class="tok-kw">int</span> *ip = (<span class="tok-kw">int</span>*)cp;
+cout &lt;&lt; "Giá trị của *ip: " &lt;&lt; *ip &lt;&lt; endl;            <span class="tok-comment">// In ra giá trị tương ứng 4 bytes đầu (vd: 0x04030201)</span>
+cout &lt;&lt; "Giá trị của *(ip + <span class="tok-num">1</span>): " &lt;&lt; *(ip + <span class="tok-num">1</span>) &lt;&lt; endl;  <span class="tok-comment">// In ra 4 bytes tiếp theo (vd: 0x08070605)</span></code></pre></div>
+<hr>
+<h2 id="sec-con-trỏ-so-sánh-con-trỏ-và-tham-chiếu-10">Con Trỏ - So Sánh Con Trỏ Và Tham Chiếu</h2>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Tiêu chí</th><th>Con trỏ (Pointer)</th><th>Tham chiếu (Reference)</th></tr></thead><tbody><tr><td><strong>Giá trị Null</strong></td><td>Có thể mang giá trị <code class="inline-code">NULL</code> hoặc <code class="inline-code">nullptr</code>.</td><td><strong>Không thể</strong> có tham chiếu null.</td></tr><tr><td><strong>Thời điểm khởi tạo</strong></td><td>Có thể khai báo trước và gán giá trị bất kỳ lúc nào.</td><td><strong>Bắt buộc</strong> phải khởi tạo ngay khi vừa khai báo.</td></tr><tr><td><strong>Khả năng tái gán</strong></td><td>Có thể đổi để trỏ sang đối tượng khác bất kỳ lúc nào.</td><td><strong>Không thể</strong> thay đổi để tham chiếu sang đối tượng khác sau khi đã khởi tạo.</td></tr></tbody></table></div>
+<hr>
+<h2 id="sec-con-trỏ-sơ-đồ-bộ-nhớ-trong-c-11">Con Trỏ - Sơ Đồ Bộ Nhớ Trong C++</h2>
+<p>Bộ nhớ dành cho chương trình C++ khi thực thi được chia làm các vùng chính:</p>
+<ol class="md-ol">
+<li><strong>Text/Code Segment:</strong> Chứa mã máy (instructions) của chương trình.</li>
+<li><strong>Data Segment (Initialized):</strong> Chứa các biến toàn cục hoặc <code class="inline-code">static</code> đã khởi tạo giá trị.</li>
+<li><strong>BSS Segment (Uninitialized):</strong> Chứa các biến toàn cục hoặc <code class="inline-code">static</code> chưa khởi tạo.</li>
+<li><strong>Heap Segment:</strong> Vùng nhớ cấp phát động (thông qua <code class="inline-code">new</code> / <code class="inline-code">malloc</code>), phát triển từ địa chỉ thấp đến địa chỉ cao.</li>
+<li><strong>Stack Segment:</strong> Chứa các biến cục bộ, tham số của hàm, phát triển từ địa chỉ cao xuống địa chỉ thấp.</li>
+</ol>
+<hr>
+<h2 id="sec-con-trỏ-bộ-nhớ-động-dynamic-memory-12">Con Trỏ - Bộ Nhớ Động (Dynamic Memory)</h2>
+<ul class="md-list">
+<li><strong>Toán tử <code class="inline-code">new</code>:</strong></li>
+<li>Cấp phát bộ nhớ động trên vùng nhớ <strong>Heap</strong> cho bất kỳ kiểu dữ liệu nào.</li>
+<li><strong>Toán tử <code class="inline-code">delete</code>:</strong></li>
+<li>Giải phóng bộ nhớ mà biến động đó đang chiếm giữ để trả lại bộ nhớ cho hệ thống.</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-5', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-5"><span class="tok-comment">// Cấp phát bộ nhớ động cho một biến kiểu double</span>
+<span class="tok-kw">double</span>* pvalue = <span class="tok-kw">new</span> <span class="tok-kw">double</span>; 
+
+<span class="tok-comment">// Giải phóng bộ nhớ sau khi sử dụng xong</span>
+<span class="tok-kw">delete</span> pvalue; </code></pre></div>
+<hr>
+<h2 id="sec-con-trỏ-tóm-tắt-13">Con Trỏ - Tóm Tắt</h2>
+<ul class="md-list">
+<li>Con trỏ là một biến dùng để lưu trữ địa chỉ ô nhớ của biến khác.</li>
+<li>Con trỏ Null là hằng số có giá trị <code class="inline-code">0</code>, biểu thị con trỏ không trỏ vào đâu.</li>
+<li>Con trỏ không hợp lệ trỏ tới vùng nhớ không xác định hoặc không có quyền truy cập.</li>
+<li>Tham chiếu (Reference) không thể null, phải được khởi tạo ngay và không thể thay đổi đối tượng tham chiếu.</li>
+<li>Bộ nhớ động được cấp phát bằng <code class="inline-code">new</code> trên vùng nhớ <strong>Heap</strong> và cần được quản lý cẩn thận (giải phóng bằng <code class="inline-code">delete</code>) để tránh hiện tượng <strong>rò rỉ bộ nhớ (memory leak)</strong>.</li>
+</ul>
+<hr>
+<h1 id="sec-phần-2-mảng-array-14">Phần 2: Mảng (Array)</h1>
+<h2 id="sec-mảng-nội-dung-chính-15">Mảng - Nội Dung Chính</h2>
+<ul class="md-list">
+<li>Mảng là gì? (<em>What is array</em>)</li>
+<li>Cách sử dụng mảng (<em>How to use array</em>)</li>
+<li>So sánh Mảng và Con trỏ (<em>Array vs pointer</em>)</li>
+<li>Mảng nhiều chiều (<em>Multi-dimensional array</em>)</li>
+</ul>
+<hr>
+<h2 id="sec-mảng-khái-niệm-16">Mảng - Khái Niệm</h2>
+<ul class="md-list">
+<li><strong>Mảng (Array)</strong> là một cấu trúc dữ liệu dùng để lưu trữ một tập hợp <strong>cố định</strong> các phần tử có <strong>cùng kiểu dữ liệu</strong> sắp xếp <strong>liên tiếp</strong> nhau.</li>
+<li>Mảng gồm các ô nhớ nằm <strong>liên tiếp nhau</strong> trong bộ nhớ:</li>
+<li><strong>Địa chỉ thấp nhất:</strong> Tương ứng với phần tử đầu tiên (<code class="inline-code">index = 0</code>).</li>
+<li><strong>Địa chỉ cao nhất:</strong> Tương ứng với phần tử cuối cùng.</li>
+</ul>
+<hr>
+<h2 id="sec-mảng-cách-sử-dụng-17">Mảng - Cách Sử Dụng</h2>
+<ol class="md-ol">
+<li><strong>Khai báo mảng</strong></li>
+<li><strong>Khởi tạo mảng</strong></li>
+<li><strong>Truy xuất các phần tử của mảng</strong></li>
+</ol>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-6', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-6"><span class="tok-kw">double</span> balance[<span class="tok-num">10</span>]; <span class="tok-comment">// Khai báo mảng gồm 10 phần tử kiểu double</span>
+
+<span class="tok-comment">// Khởi tạo mảng có kích thước xác định</span>
+<span class="tok-kw">double</span> balance[<span class="tok-num">5</span>] = {<span class="tok-num">1000.0</span>, <span class="tok-num">2.0</span>, <span class="tok-num">3.4</span>, <span class="tok-num">17.0</span>, <span class="tok-num">50.0</span>};
+
+<span class="tok-comment">// Tự động xác định kích thước dựa vào số lượng phần tử khởi tạo</span>
+<span class="tok-kw">double</span> balance[] = {<span class="tok-num">1000.0</span>, <span class="tok-num">2.0</span>, <span class="tok-num">3.4</span>, <span class="tok-num">17.0</span>, <span class="tok-num">50.0</span>};
+
+<span class="tok-comment">// Truy xuất và gán giá trị</span>
+<span class="tok-kw">double</span> salary = balance[<span class="tok-num">9</span>]; <span class="tok-comment">// Lấy giá trị ở chỉ số 9</span>
+balance[<span class="tok-num">4</span>] = <span class="tok-num">50.0</span>;          <span class="tok-comment">// Gán giá trị mới cho phần tử ở chỉ số 4</span></code></pre></div>
+<hr>
+<h2 id="sec-mảng-so-sánh-mảng-và-con-trỏ-18">Mảng - So Sánh Mảng Và Con Trỏ</h2>
+<ul class="md-list">
+<li>Trong nhiều trường hợp, con trỏ và mảng có thể <strong>thay thế cho nhau</strong>. Một con trỏ trỏ đến phần tử đầu tiên của mảng có thể truy cập mảng bằng cách dùng <strong>phép toán con trỏ</strong> hoặc <strong>chỉ số mảng <code class="inline-code">[]</code></strong>.</li>
+<li>Tuy nhiên, mảng và con trỏ <strong>không hoàn toàn giống nhau</strong>: Tên mảng đóng vai trò như một <strong>hằng con trỏ (constant pointer)</strong> trỏ vào vị trí bắt đầu của mảng, do đó địa chỉ này <strong>không thể thay đổi</strong>.</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-7', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-7"><span class="tok-kw">int</span> arr[<span class="tok-num">3</span>] = {<span class="tok-num">10</span>, <span class="tok-num">100</span>, <span class="tok-num">200</span>};
+<span class="tok-kw">int</span> *ptr = arr;
+
+cout &lt;&lt; *(ptr + <span class="tok-num">1</span>) &lt;&lt; endl; <span class="tok-comment">// Giá trị phần tử tại chỉ số 1 (In ra 100)</span>
+cout &lt;&lt; ptr[<span class="tok-num">1</span>] &lt;&lt; endl;      <span class="tok-comment">// Giá trị phần tử tại chỉ số 1 (In ra 100)</span>
+
+*arr = <span class="tok-num">1</span>;          <span class="tok-comment">// Cú pháp CÓ HỢP LỆ (thay đổi giá trị arr[0])</span>
+*(arr + <span class="tok-num">1</span>) = <span class="tok-num">2</span>;    <span class="tok-comment">// Cú pháp CÓ HỢP LỆ (thay đổi giá trị arr[1])</span>
+arr++;             <span class="tok-comment">// Cú pháp KHÔNG HỢP LỆ (không thể thay đổi địa chỉ của tên mảng)</span></code></pre></div>
+<hr>
+<h2 id="sec-mảng-mảng-nhiều-chiều-19">Mảng - Mảng Nhiều Chiều</h2>
+<ul class="md-list">
+<li><strong>Khai báo mảng 2 chiều:</strong></li>
+<li><strong>Khởi tạo mảng 2 chiều:</strong></li>
+<li><strong>Truy xuất phần tử:</strong></li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-8', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-8"><span class="tok-kw">int</span> arr[<span class="tok-num">3</span>][<span class="tok-num">4</span>]; <span class="tok-comment">// Mảng 2 chiều gồm 3 hàng và 4 cột</span>
+
+<span class="tok-comment">// Khởi tạo theo từng hàng</span>
+<span class="tok-kw">int</span> a[<span class="tok-num">3</span>][<span class="tok-num">4</span>] = {  
+    {<span class="tok-num">0</span>, <span class="tok-num">1</span>, <span class="tok-num">2</span>, <span class="tok-num">3</span>},     <span class="tok-comment">/* Khởi tạo hàng chỉ số 0 */</span>
+    {<span class="tok-num">4</span>, <span class="tok-num">5</span>, <span class="tok-num">6</span>, <span class="tok-num">7</span>},     <span class="tok-comment">/* Khởi tạo hàng chỉ số 1 */</span>
+    {<span class="tok-num">8</span>, <span class="tok-num">9</span>, <span class="tok-num">10</span>, <span class="tok-num">11</span>}    <span class="tok-comment">/* Khởi tạo hàng chỉ số 2 */</span>
+};
+
+<span class="tok-comment">// Khởi tạo phẳng</span>
+<span class="tok-kw">int</span> a[<span class="tok-num">3</span>][<span class="tok-num">4</span>] = {<span class="tok-num">0</span>, <span class="tok-num">1</span>, <span class="tok-num">2</span>, <span class="tok-num">3</span>, <span class="tok-num">4</span>, <span class="tok-num">5</span>, <span class="tok-num">6</span>, <span class="tok-num">7</span>, <span class="tok-num">8</span>, <span class="tok-num">9</span>, <span class="tok-num">10</span>, <span class="tok-num">11</span>};
+
+<span class="tok-comment">// Truy xuất phần tử ở hàng 2, cột 3</span>
+<span class="tok-kw">int</span> val = a[<span class="tok-num">2</span>][<span class="tok-num">3</span>];
+a[<span class="tok-num">2</span>][<span class="tok-num">3</span>] = <span class="tok-num">100</span>;</code></pre></div>
+<hr>
+<h2 id="sec-mảng-tóm-tắt-20">Mảng - Tóm Tắt</h2>
+<ul class="md-list">
+<li>Mảng là cấu trúc dữ liệu lưu trữ một chuỗi các phần tử cùng kiểu với kích thước cố định và nằm liên tiếp trong bộ nhớ.</li>
+<li>Con trỏ và mảng có thể dùng thay thế linh hoạt cho nhau trong hầu hết trường hợp, ngoại trừ việc tên mảng là một hằng con trỏ và không thể thay đổi vị trí trỏ.</li>
+</ul>
+<hr>
+<h1 id="sec-phần-3-chuỗi-ký-tự-string-21">Phần 3: Chuỗi Ký Tự (String)</h1>
+<h2 id="sec-chuỗi-nội-dung-chính-22">Chuỗi - Nội Dung Chính</h2>
+<ul class="md-list">
+<li>Chuỗi ký tự là gì? (<em>What is string</em>)</li>
+<li>Các hàm xử lý chuỗi C-style (<em>How to use string functions</em>)</li>
+<li>Sử dụng lớp <code class="inline-code">std::string</code> trong C++ (<em>How to use string class</em>)</li>
+</ul>
+<hr>
+<h2 id="sec-chuỗi-khái-niệm-23">Chuỗi - Khái Niệm</h2>
+<ul class="md-list">
+<li>Trong C, <strong>Chuỗi (String)</strong> bản chất là một <strong>mảng ký tự một chiều</strong> và được kết thúc bằng ký tự null <code class="inline-code">&#x27;\0&#x27;</code>.</li>
+<li>Ví dụ khai báo chuỗi <code class="inline-code">&quot;Hello&quot;</code>:</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-9', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-9"><span class="tok-comment">// Khai báo thủ công từng ký tự bao gồm ký tự '\0'</span>
+char greeting[<span class="tok-num">6</span>] = {<span class="tok-string">'H'</span>, <span class="tok-string">'e'</span>, <span class="tok-string">'l'</span>, <span class="tok-string">'l'</span>, <span class="tok-string">'o'</span>, <span class="tok-string">'\0'</span>};
+
+<span class="tok-comment">// Khai báo bằng chuỗi hằng (tự động thêm '\0' ở cuối)</span>
+char greeting[] = "Hello";</code></pre></div>
+<hr>
+<h2 id="sec-chuỗi-các-hàm-xử-lý-chuỗi-c-style-24">Chuỗi - Các Hàm Xử Lý Chuỗi C-Style</h2>
+<p>Thư viện <code class="inline-code">&lt;cstring&gt;</code> cung cấp các hàm thao tác trên chuỗi ký tự kết thúc bằng <code class="inline-code">&#x27;\0&#x27;</code>:</p>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Hàm</th><th>Mục đích / Chức năng</th></tr></thead><tbody><tr><td><code class="inline-code">strcpy(s1, s2);</code></td><td>Sao chép chuỗi <code class="inline-code">s2</code> vào chuỗi <code class="inline-code">s1</code>.</td></tr><tr><td><code class="inline-code">strcat(s1, s2);</code></td><td>Nối chuỗi <code class="inline-code">s2</code> vào sau đuôi chuỗi <code class="inline-code">s1</code>.</td></tr><tr><td><code class="inline-code">strlen(s1);</code></td><td>Trả về độ dài của chuỗi <code class="inline-code">s1</code> (không tính ký tự <code class="inline-code">&#x27;\0&#x27;</code>).</td></tr><tr><td><code class="inline-code">strcmp(s1, s2);</code></td><td>So sánh hai chuỗi. Trả về <code class="inline-code">0</code> nếu <code class="inline-code">s1 == s2</code>; nhỏ hơn <code class="inline-code">0</code> nếu <code class="inline-code">s1 &lt; s2</code>; lớn hơn <code class="inline-code">0</code> nếu <code class="inline-code">s1 &gt; s2</code>.</td></tr><tr><td><code class="inline-code">strchr(s1, ch);</code></td><td>Trả về con trỏ tới vị trí xuất hiện đầu tiên của ký tự <code class="inline-code">ch</code> trong chuỗi <code class="inline-code">s1</code>.</td></tr><tr><td><code class="inline-code">strstr(s1, s2);</code></td><td>Trả về con trỏ tới vị trí xuất hiện đầu tiên của chuỗi con <code class="inline-code">s2</code> trong chuỗi <code class="inline-code">s1</code>.</td></tr></tbody></table></div>
+<hr>
+<h2 id="sec-chuỗi-sử-dụng-lớp-stdstring-25">Chuỗi - Sử Dụng Lớp <code class="inline-code">std::string</code></h2>
+<p>Thư viện chuẩn của C++ cung cấp kiểu dữ liệu <code class="inline-code">std::string</code> hỗ trợ tất cả các thao tác trên, đồng thời cung cấp thêm nhiều tính năng an toàn và tiện lợi hơn.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-10', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-10"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-preproc">#include &lt;string&gt;</span>
+<span class="tok-kw">using</span> <span class="tok-kw">namespace</span> std;
+
+string str1 = "Hello";
+string str2 = "World";
+string str3 = str1;              <span class="tok-comment">// Sao chép str1 sang str3</span>
+string str4 = str1 + str2;       <span class="tok-comment">// Nối chuỗi str1 và str2</span>
+<span class="tok-kw">int</span> len = str4.size();           <span class="tok-comment">// Lấy độ dài của chuỗi str4 (hoặc str4.length())</span></code></pre></div>
+<hr>
+<h2 id="sec-chuỗi-tóm-tắt-26">Chuỗi - Tóm Tắt</h2>
+<ul class="md-list">
+<li>Chuỗi C-style là mảng các ký tự được kết thúc bằng ký tự <code class="inline-code">&#x27;\0&#x27;</code>.</li>
+<li>C++ hỗ trợ các hàm C-style truyền thống để xử lý loại chuỗi này.</li>
+<li>Thư viện chuẩn C++ mang đến lớp <code class="inline-code">std::string</code> giúp thao tác với chuỗi linh hoạt, an toàn và mạnh mẽ hơn rất nhiều.</li>
+</ul>
+<hr>
+<h1 id="sec-phần-4-kiểu-cấu-trúc-structure-27">Phần 4: Kiểu Cấu Trúc (Structure)</h1>
+<h2 id="sec-cấu-trúc-nội-dung-chính-28">Cấu Trúc - Nội Dung Chính</h2>
+<ul class="md-list">
+<li>Cấu trúc là gì? (<em>What is structure</em>)</li>
+<li>Cách sử dụng cấu trúc (<em>How to use structure</em>)</li>
+<li>Con trỏ trỏ tới cấu trúc (<em>How to use pointer to structure</em>)</li>
+<li>Từ khóa <code class="inline-code">typedef</code> trong C++ (<em>The keyword typedef in C++</em>)</li>
+</ul>
+<hr>
+<h2 id="sec-cấu-trúc-khái-niệm-29">Cấu Trúc - Khái Niệm</h2>
+<ul class="md-list">
+<li><strong>Cấu trúc (Structure)</strong> là một kiểu dữ liệu do người dùng tự định nghĩa, cho phép kết hợp các phần tử dữ liệu có <strong>kiểu dữ liệu khác nhau</strong> lại thành một khối.</li>
+<li>Cấu trúc dùng để biểu diễn một bản ghi (record) chứa nhiều thuộc tính thông tin khác nhau.</li>
+<li><strong>Ví dụ:</strong> Bạn muốn quản lý sách trong thư viện, mỗi cuốn sách gồm có các thông tin:</li>
+<li>Tên sách (<em>Title</em>)</li>
+<li>Tác giả (<em>Author</em>)</li>
+<li>Chủ đề (<em>Subject</em>)</li>
+<li>Mã số sách (<em>Book ID</em>)</li>
+</ul>
+<hr>
+<h2 id="sec-cấu-trúc-cách-sử-dụng-30">Cấu Trúc - Cách Sử Dụng</h2>
+<ol class="md-ol">
+<li><strong>Định nghĩa một cấu trúc</strong></li>
+<li><strong>Truy xuất các thành viên của cấu trúc</strong> (dùng toán tử dấu chấm <code class="inline-code">.</code>)</li>
+</ol>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-11', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-11"><span class="tok-preproc">#include &lt;cstring&gt;</span>
+
+<span class="tok-comment">// Định nghĩa struct Books</span>
+<span class="tok-kw">struct</span> Books {
+    <span class="tok-kw">int</span> book_id;
+    char title[<span class="tok-num">50</span>];
+    char author[<span class="tok-num">50</span>];
+};
+
+<span class="tok-comment">// Khai báo biến thuộc kiểu cấu trúc</span>
+<span class="tok-kw">struct</span> Books book1;
+
+<span class="tok-comment">// Truy xuất và gán giá trị cho thành viên</span>
+book1.book_id = <span class="tok-num">1</span>;
+strcpy(book1.title, "Learn C++ Programming");
+strcpy(book1.author, "Chand Miyan");</code></pre></div>
+<hr>
+<h2 id="sec-cấu-trúc-con-trỏ-trỏ-tới-cấu-trúc-31">Cấu Trúc - Con Trỏ Trỏ Tới Cấu Trúc</h2>
+<ul class="md-list">
+<li>Khai báo con trỏ trỏ tới cấu trúc.</li>
+<li>Truy xuất các thành viên thông qua con trỏ bằng toán tử mũi tên <code class="inline-code"> ➔ </code>.</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-12', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-12"><span class="tok-comment">// Khai báo con trỏ pbook trỏ tới địa chỉ của book1</span>
+<span class="tok-kw">struct</span> Books *pbook = &amp;book1;
+
+<span class="tok-comment">// Truy xuất thành viên thông qua con trỏ bằng toán tử '-&gt;'</span>
+cout &lt;&lt; "Tên sách: " &lt;&lt; pbook-&gt;title &lt;&lt; endl;</code></pre></div>
+<hr>
+<h2 id="sec-cấu-trúc-từ-khóa-typedef-trong-c-32">Cấu Trúc - Từ Khóa <code class="inline-code">typedef</code> Trong C++</h2>
+<ul class="md-list">
+<li>Từ khóa <code class="inline-code">typedef</code> giúp tạo một <strong>tên thay thế (alias)</strong> cho kiểu dữ liệu, giúp khai báo gọn gàng hơn mà không bắt buộc phải viết lại từ khóa <code class="inline-code">struct</code>.</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-13', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-13"><span class="tok-comment">// Định nghĩa struct kết hợp với typedef</span>
+<span class="tok-kw">typedef</span> <span class="tok-kw">struct</span> {
+    <span class="tok-kw">int</span> book_id;
+    char title[<span class="tok-num">50</span>];
+    char author[<span class="tok-num">50</span>];
+} Books;
+
+<span class="tok-comment">// Lúc này có thể khai báo trực tiếp mà không cần dùng từ khóa 'struct'</span>
+Books book2;
+book2.book_id = <span class="tok-num">2</span>;</code></pre></div>
+<hr>
+<h2 id="sec-cấu-trúc-tóm-tắt-33">Cấu Trúc - Tóm Tắt</h2>
+<ul class="md-list">
+<li>Cấu trúc (<code class="inline-code">struct</code>) là kiểu dữ liệu do người dùng tự định nghĩa, gom nhóm các dữ liệu thuộc nhiều kiểu khác nhau.</li>
+<li>Sử dụng toán tử dấu chấm <code class="inline-code">.</code> để truy cập thành viên của một biến cấu trúc thông thường.</li>
+<li>Sử dụng toán tử mũi tên <code class="inline-code"> ➔ </code> để truy cập thành viên thông qua con trỏ cấu trúc.</li>
+</ul>
+<hr>
+<h2 id="sec-tài-liệu-tham-khảo-references-34">Tài Liệu Tham Khảo (References)</h2>
+<ul class="md-list">
+<li><a href="https://www.tutorialspoint.com/cplusplus/cpp_pointers.htm" target="_blank" rel="noopener noreferrer">TutorialsPoint - C++ Pointers</a></li>
+<li><a href="https://www.tutorialspoint.com/cplusplus/cpp_dynamic_memory.htm" target="_blank" rel="noopener noreferrer">TutorialsPoint - C++ Dynamic Memory</a></li>
+<li><a href="https://www.tutorialspoint.com/cplusplus/cpp_references.htm" target="_blank" rel="noopener noreferrer">TutorialsPoint - C++ References</a></li>
+<li><a href="https://www.tutorialspoint.com/cplusplus/cpp_arrays.htm" target="_blank" rel="noopener noreferrer">TutorialsPoint - C++ Arrays</a></li>
+<li><a href="https://www.tutorialspoint.com/cplusplus/cpp_strings.htm" target="_blank" rel="noopener noreferrer">TutorialsPoint - C++ Strings</a></li>
+<li><a href="https://www.tutorialspoint.com/cplusplus/cpp_data_structures.htm" target="_blank" rel="noopener noreferrer">TutorialsPoint - C++ Data Structures</a></li>
+</ul>
+<hr>
+<h2 id="sec-tổng-kết-bài-học-35">Tổng Kết Bài Học</h2>
+<p>Trong bài học này, chúng ta đã tìm hiểu 4 chủ đề cốt lõi của ngôn ngữ C++:</p>
+<ol class="md-ol">
+<li><strong>Con trỏ (Pointer):</strong> Bản chất bộ nhớ, phép toán con trỏ, cấp phát động.</li>
+<li><strong>Mảng (Array):</strong> Mảng 1 chiều, mảng nhiều chiều và mối liên hệ với con trỏ.</li>
+<li><strong>Chuỗi (String):</strong> Chuỗi C-style và lớp <code class="inline-code">std::string</code> hiện đại.</li>
+<li><strong>Cấu trúc (Structure):</strong> Tạo và thao tác với kiểu dữ liệu tùy chỉnh.</li>
+</ol>
+<p><strong>Cảm ơn bạn đã theo dõi bài học!</strong></p>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

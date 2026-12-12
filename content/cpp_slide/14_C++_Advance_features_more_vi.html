@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Khóa Học Lập Trình C++: Các Tính Năng Nâng Cao (Files, Streams &amp; Exception Handling)</title>
+    <meta name="doc-title" content="Khóa Học Lập Trình C++: Các Tính Năng Nâng Cao (Files, Streams &amp; Exception Handling)">
+    <meta name="doc-tag" content="C++ Slide">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">C++ Slide</span>
+                <span class="doc-read-time">⏱️ ~17 phút đọc (2,923 từ)</span>
+            </div>
+            <h1 class="doc-main-title">Khóa Học Lập Trình C++: Các Tính Năng Nâng Cao (Files, Streams &amp; Exception Handling)</h1>
+        </header>
+        <article class="doc-body">
+<p>Dưới đây là toàn bộ nội dung slide bài giảng đã được chuyển đổi sang định dạng Markdown chuẩn đẹp, kèm theo lời dịch và diễn giải theo ngôn ngữ sư phạm chuyên ngành C/C++.</p>
+<hr>
+<h1 id="sec-khóa-học-lập-trình-c-các-tính-năng-nâng-cao-files-streams-exception-handling-1">Khóa Học Lập Trình C++: Các Tính Năng Nâng Cao (Files, Streams &amp; Exception Handling)</h1>
+<h2 id="sec-nội-dung-chính-agenda-2">Nội Dung Chính (Agenda)</h2>
+<ol class="md-ol">
+<li><strong>Tệp Tin &amp; Luồng Dữ Liệu (Files &amp; Streams)</strong></li>
+<li><strong>Xử Lý Ngoại Lệ (Exception Handling)</strong></li>
+</ol>
+<hr>
+<h2 id="sec-mục-tiêu-bài-học-3">Mục Tiêu Bài Học</h2>
+<ul class="md-list">
+<li><strong>Mục tiêu phần Tệp tin và Luồng dữ liệu (Files and Streams):</strong></li>
+<li><strong>Hiểu:</strong> Khái niệm <code class="inline-code">cin</code>/<code class="inline-code">cout</code>, cơ chế đọc/ghi tệp.</li>
+<li><strong>Giải thích:</strong> Lợi ích của luồng dữ liệu vào (input stream) và luồng dữ liệu ra (output stream).</li>
+<li><strong>Phân biệt:</strong> Các phương pháp thao tác với <code class="inline-code">cin</code>/<code class="inline-code">cout</code>, các chế độ đọc và ghi tệp.</li>
+<li><strong>Vận dụng:</strong> Làm việc trên màn hình điều khiển (console), thực hiện đọc/ghi tệp.</li>
+</ul>
+<ul class="md-list">
+<li><strong>Mục tiêu phần Xử lý ngoại lệ (Exception Handling):</strong></li>
+<li><strong>Hiểu:</strong> Khái niệm ngoại lệ (exception).</li>
+<li><strong>Giải thích:</strong> Lợi ích của việc xử lý ngoại lệ.</li>
+<li><strong>Phân biệt:</strong> Các trường hợp sử dụng ngoại lệ trong thực tế.</li>
+</ul>
+<hr>
+<h2 id="sec-từ-khóa-chính-key-terms-4">Từ Khóa Chính (Key Terms)</h2>
+<ul class="md-list">
+<li><strong>Stream (Luồng dữ liệu):</strong> Input stream, Output stream, Standard input stream, Standard output stream.</li>
+<li><strong>File (Tệp tin):</strong> Text file (Tệp văn bản), Binary file (Tệp nhị phân).</li>
+</ul>
+<hr>
+<h1 id="sec-phần-1-tệp-tin-và-luồng-dữ-liệu-files-and-streams-5">Phần 1: Tệp Tin Và Luồng Dữ Liệu (Files and Streams)</h1>
+<h2 id="sec-11-giới-thiệu-về-luồng-dữ-liệu-streams-6">1.1. Giới Thiệu Về Luồng Dữ Liệu (Streams)</h2>
+<ul class="md-list">
+<li><strong>Stream (Luồng)</strong> là một dòng chảy liên tục của các ký tự hoặc các loại dữ liệu khác.</li>
+<li>Luồng dùng để đưa dữ liệu vào chương trình gọi là <strong>Input Stream (Luồng đầu vào)</strong>.</li>
+<li>Luồng dùng để xuất dữ liệu ra ngoài gọi là <strong>Output Stream (Luồng đầu ra)</strong>.</li>
+<li>Luồng đầu vào chuẩn <code class="inline-code">std::cin</code>: Là luồng đầu vào được kết nối mặc định với <strong>bàn phím</strong>.</li>
+<li>Luồng đầu ra chuẩn <code class="inline-code">std::cout</code>: Là luồng đầu ra được kết nối mặc định với <strong>màn hình</strong>.</li>
+<li><code class="inline-code">std::cin</code> và <code class="inline-code">std::cout</code> được định nghĩa trong thư viện <code class="inline-code">&lt;iostream&gt;</code>.</li>
+</ul>
+<h3 id="sec-ví-dụ-về-luồng-dữ-liệu-7">Ví dụ về Luồng Dữ Liệu:</h3>
+<ul class="md-list">
+<li><code class="inline-code">cin</code> và <code class="inline-code">cout</code> tự động khả dụng trong chương trình khi bạn khai báo thư viện <code class="inline-code">#include &lt;iostream&gt;</code> và sử dụng không gian tên <code class="inline-code">using namespace std;</code>.</li>
+<li>Bạn có thể định nghĩa các luồng khác kết nối tới tệp tin. Một khi đã định nghĩa, bạn có thể sử dụng chúng tương tự như <code class="inline-code">cin</code> và <code class="inline-code">cout</code>.</li>
+</ul>
+<p><strong>Ví dụ:</strong></p>
+<p>Nếu chương trình định nghĩa một luồng đầu vào tên là <code class="inline-code">inStream</code> kết nối với một tệp tin, bạn có thể đọc một số nguyên vào biến <code class="inline-code">theNumber</code> như sau:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-1">inStream &gt;&gt; theNumber;</code></pre></div>
+<p>Tương tự, nếu định nghĩa luồng đầu ra tên là <code class="inline-code">outStream</code> kết nối tới tệp khác, bạn có thể ghi dữ liệu ra tệp đó:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-2">outStream &lt;&lt; "theNumber is " &lt;&lt; theNumber;</code></pre></div>
+<hr>
+<h2 id="sec-12-phân-loại-luồng-dữ-liệu-trong-c-8">1.2. Phân Loại Luồng Dữ Liệu Trong C++</h2>
+<p>Thư viện Input/Output của C++ Standard Template Library (STL) cung cấp 3 loại luồng chính:</p>
+<ol class="md-ol">
+<li><strong>Luồng Console/Terminal:</strong> Dùng cho nhập/xuất cơ bản (nhận lệnh từ bàn phím và hiển thị lên màn hình) - <code class="inline-code">std::cin</code>, <code class="inline-code">std::cout</code>.</li>
+<li><strong>Luồng Tệp (File streams):</strong> Đọc và ghi dữ liệu lên các tệp tin lưu trên đĩa cứng.</li>
+<li><strong>Luồng Chuỗi (String streams):</strong> Coi các chuỗi ký tự (string) là nguồn dữ liệu hoặc đích đến của dữ liệu.</li>
+</ol>
+<hr>
+<h2 id="sec-13-luồng-thao-tác-với-màn-hình-điều-khiển-consoleterminal-streams-9">1.3. Luồng Thao Tác Với Màn Hình Điều Khiển (Console/Terminal Streams)</h2>
+<p>Thao tác console bao gồm:</p>
+<ul class="md-list">
+<li><strong>Thao tác xuất (Output):</strong> Sử dụng toán tử chèn <code class="inline-code">&lt;&lt;</code>, hàm <code class="inline-code">put()</code>.</li>
+<li><strong>Thao tác nhập (Input):</strong> Sử dụng toán tử trích xuất <code class="inline-code">&gt;&gt;</code>, hàm <code class="inline-code">get()</code>, <code class="inline-code">getline()</code>.</li>
+<li><strong>Định dạng đầu ra:</strong> Sử dụng thư viện <code class="inline-code">&lt;iomanip&gt;</code>.</li>
+</ul>
+<h3 id="sec-131-định-dạng-đầu-ra-cơ-bản-10">1.3.1. Định Dạng Đầu Ra Cơ Bản</h3>
+<p>Sử dụng các phương thức của <code class="inline-code">&lt;iostream&gt;</code>:</p>
+<ul class="md-list">
+<li><code class="inline-code">width()</code>: Thiết lập hoặc lấy độ rộng của trường hiển thị.</li>
+<li><code class="inline-code">fill()</code>: Thiết lập hoặc lấy ký tự lấp đầy khi độ rộng trường lớn hơn kích thước thực tế của dữ liệu.</li>
+<li><code class="inline-code">precision()</code>: Xác định số chữ số hiển thị sau dấu phẩy thập phân (đối với số thực).</li>
+</ul>
+<hr>
+<h3 id="sec-132-các-cờ-định-dạng-flags-trong-cincout-11">1.3.2. Các Cờ Định Dạng (Flags) Trong cin/cout</h3>
+<p>C++ cung cấp các cờ (Flags) để điều khiển định dạng dữ liệu đầu ra:</p>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Tên Cờ (Flag Name)</th><th>Nhóm Cờ (Flag Group)</th><th>Chức Năng (Function Explanation)</th></tr></thead><tbody><tr><td><code class="inline-code">std::ios::dec</code></td><td>Basefield</td><td>Hiển thị số nguyên ở hệ cơ số 10 (mặc định).</td></tr><tr><td><code class="inline-code">std::ios::oct</code></td><td>Basefield</td><td>Hiển thị số nguyên ở hệ cơ số 8 (Octal).</td></tr><tr><td><code class="inline-code">std::ios::hex</code></td><td>Basefield</td><td>Hiển thị số nguyên ở hệ cơ số 16 (Hexadecimal).</td></tr><tr><td><code class="inline-code">std::ios::left</code></td><td>Adjustfield</td><td>Căn trái dữ liệu trong khoảng độ rộng được thiết lập.</td></tr><tr><td><code class="inline-code">std::ios::right</code></td><td>Adjustfield</td><td>Căn phải dữ liệu (mặc định).</td></tr><tr><td><code class="inline-code">std::ios::internal</code></td><td>Adjustfield</td><td>Căn chỉnh khoảng trống nằm giữa dấu/tiền tố và giá trị.</td></tr><tr><td><code class="inline-code">std::ios::scientific</code></td><td>Floatfield</td><td>Định dạng số thực theo dạng ký hiệu khoa học (e-notation).</td></tr><tr><td><code class="inline-code">std::ios::fixed</code></td><td>Floatfield</td><td>Định dạng số thực theo dạng điểm tĩnh (thập phân cố định).</td></tr><tr><td><code class="inline-code">std::ios::boolalpha</code></td><td>-</td><td>Xuất giá trị <code class="inline-code">bool</code> dưới dạng <code class="inline-code">true</code>/<code class="inline-code">false</code> thay vì <code class="inline-code">1</code>/<code class="inline-code">0</code>.</td></tr><tr><td><code class="inline-code">std::ios::showbase</code></td><td>-</td><td>Hiển thị tiền tố cơ số (ví dụ: <code class="inline-code">0</code> cho octal, <code class="inline-code">0x</code> cho hex).</td></tr><tr><td><code class="inline-code">std::ios::showpoint</code></td><td>-</td><td>Luôn hiển thị dấu chấm thập phân và các số 0 thừa phía sau.</td></tr><tr><td><code class="inline-code">std::ios::showpos</code></td><td>-</td><td>Hiển thị dấu cộng <code class="inline-code">+</code> trước các số dương.</td></tr><tr><td><code class="inline-code">std::ios::uppercase</code></td><td>-</td><td>In hoa các chữ số Hex (A-F) và ký tự khoa học <code class="inline-code">E</code>.</td></tr><tr><td><code class="inline-code">std::ios::unitbuf</code></td><td>-</td><td>Xả bộ nhớ đệm (flush buffer) ngay sau mỗi thao tác xuất.</td></tr><tr><td><code class="inline-code">std::ios::stdio</code></td><td>-</td><td>Đồng bộ hóa luồng C++ với các hàm stdio dạng C.</td></tr></tbody></table></div>
+<h4 id="sec-bật-tắt-cờ-định-dạng-12">Bật / Tắt Cờ Định Dạng:</h4>
+<ul class="md-list">
+<li>Sử dụng hàm <code class="inline-code">setf()</code> của đối tượng <code class="inline-code">std::cout</code>:</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-3"><span class="tok-comment">// Bật một cờ đơn lẻ</span>
+<span class="tok-type">std::cout</span>.setf(<span class="tok-type">std::ios::boolalpha</span>);
+<span class="tok-type">std::cout</span>.setf(<span class="tok-type">std::ios::showpos</span>);
+
+<span class="tok-comment">// Kết hợp nhiều cờ</span>
+<span class="tok-type">std::cout</span>.setf(<span class="tok-type">std::ios::showpos</span> | <span class="tok-type">std::ios::showbase</span>);
+
+<span class="tok-comment">// Sử dụng nhóm cờ (Xóa cờ cũ trong nhóm và thiết lập cờ mới)</span>
+<span class="tok-type">std::cout</span>.setf(<span class="tok-type">std::ios::hex</span>, <span class="tok-type">std::ios::basefield</span>); <span class="tok-comment">// Chuyển sang hệ Hex</span>
+<span class="tok-type">std::cout</span>.setf(<span class="tok-type">std::ios::left</span>, <span class="tok-type">std::ios::adjustfield</span>); <span class="tok-comment">// Căn trái</span></code></pre></div>
+<ul class="md-list">
+<li>Tắt cờ bằng hàm <code class="inline-code">unsetf()</code>:</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-4', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-4"><span class="tok-type">std::cout</span>.unsetf(<span class="tok-type">std::ios::showpos</span>); <span class="tok-comment">// Tắt hiển thị dấu '+'</span></code></pre></div>
+<hr>
+<h3 id="sec-133-bộ-điều-khiển-định-dạng-manipulators-trong-iomanip-13">1.3.3. Bộ Điều Khiển Định Dạng (Manipulators) Trong <code class="inline-code">&lt;iomanip&gt;</code></h3>
+<p>Thư viện <code class="inline-code">&lt;iomanip&gt;</code> cung cấp các bộ điều khiển dạng toán tử (manipulators) dễ viết trực tiếp trên chuỗi luồng:</p>
+<ul class="md-list">
+<li><code class="inline-code">setw(int n)</code>: Thiết lập độ rộng trường hiển thị là <code class="inline-code">n</code>.</li>
+<li><code class="inline-code">setfill(char c)</code>: Thiết lập ký tự lấp đầy là <code class="inline-code">c</code>.</li>
+<li><code class="inline-code">setprecision(int n)</code>: Thiết lập độ chính xác của số thực là <code class="inline-code">n</code> chữ số.</li>
+<li><code class="inline-code">setbase(int base)</code>: Thiết lập cơ số hiển thị (<code class="inline-code">8</code>, <code class="inline-code">10</code>, <code class="inline-code">16</code>).</li>
+<li><code class="inline-code">setiosflags(std::ios_base::fmtflags mask)</code>: Bật các cờ định dạng tương ứng.</li>
+<li><code class="inline-code">resetiosflags(std::ios_base::fmtflags mask)</code>: Tắt các cờ định dạng.</li>
+</ul>
+<p><strong>Ví dụ:</strong></p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-5', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-5"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-preproc">#include &lt;iomanip&gt;</span>
+
+<span class="tok-kw">int</span> main() {
+    <span class="tok-kw">double</span> pi = <span class="tok-num">3.1415926535</span>;
+    <span class="tok-type">std::cout</span> &lt;&lt; <span class="tok-type">std::setw</span>(<span class="tok-num">10</span>) &lt;&lt; <span class="tok-type">std::setfill</span>(<span class="tok-string">'*'</span>) &lt;&lt; <span class="tok-type">std::setprecision</span>(<span class="tok-num">4</span>) &lt;&lt; pi &lt;&lt; <span class="tok-type">std::endl</span>;
+    <span class="tok-comment">// Kết quả: ****3.142</span>
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<hr>
+<h3 id="sec-134-đọc-dữ-liệu-đầu-vào-với-stdcin-14">1.3.4. Đọc Dữ Liệu Đầu Vào Với <code class="inline-code">std::cin</code></h3>
+<ol class="md-ol">
+<li><strong>Khai báo thư viện:</strong> Thêm <code class="inline-code">#include &lt;iostream&gt;</code>.</li>
+<li><strong>Đọc dữ liệu:</strong> Sử dụng toán tử trích xuất <code class="inline-code">&gt;&gt;</code>.</li>
+<li><strong>Xử lý đa dạng kiểu dữ liệu:</strong> <code class="inline-code">cin</code> tự động nhận biết các kiểu <code class="inline-code">int</code>, <code class="inline-code">double</code>, <code class="inline-code">char</code>, <code class="inline-code">std::string</code> dựa trên kiểu biến truyền vào.</li>
+<li><strong>Kiểm tra tính hợp lệ:</strong> Cần kiểm tra trạng thái của <code class="inline-code">cin</code> để tránh lỗi khi người dùng nhập sai kiểu dữ liệu.</li>
+<li><strong>Nhập dữ liệu trong vòng lặp:</strong></li>
+</ol>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-6', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-6"><span class="tok-kw">int</span> number;
+<span class="tok-kw">int</span> sum = <span class="tok-num">0</span>;
+<span class="tok-kw">while</span> (<span class="tok-type">std::cin</span> &gt;&gt; number &amp;&amp; number != <span class="tok-num">0</span>) {
+    sum += number;
+}</code></pre></div>
+<ol class="md-ol">
+<li><strong>Sử dụng <code class="inline-code">getline()</code> để đọc cả dòng:</strong></li>
+</ol>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-7', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-7"><span class="tok-type">std::string</span> fullName;
+<span class="tok-type">std::getline</span>(<span class="tok-type">std::cin</span>, fullName); <span class="tok-comment">// Đọc toàn bộ dòng bao gồm cả khoảng trắng cho đến khi gặp '\n'</span></code></pre></div>
+<hr>
+<h2 id="sec-14-luồng-tệp-tin-file-streams-15">1.4. Luồng Tệp Tin (File Streams)</h2>
+<p>Tệp tin (File) là tập hợp dữ liệu được lưu trữ trên bộ nhớ ngoài (như ổ cứng).</p>
+<ul class="md-list">
+<li><strong>Tệp văn bản (Text file):</strong> Dữ liệu được lưu trữ dưới dạng ký tự văn bản có thể đọc trực tiếp (ví dụ: <code class="inline-code">.txt</code>, <code class="inline-code">.csv</code>).</li>
+<li><strong>Tệp nhị phân (Binary file):</strong> Dữ liệu lưu dưới dạng mã nhị phân <code class="inline-code">0</code> và <code class="inline-code">1</code>, tối ưu dung lượng nhưng cần chương trình chuyên dụng để đọc.</li>
+</ul>
+<p>Thư viện <code class="inline-code">&lt;fstream&gt;</code> cung cấp 3 lớp chính:</p>
+<ul class="md-list">
+<li><code class="inline-code">std::ifstream</code> (Input File Stream): Dùng để <strong>đọc</strong> dữ liệu từ tệp.</li>
+<li><code class="inline-code">std::ofstream</code> (Output File Stream): Dùng để <strong>ghi</strong> dữ liệu vào tệp.</li>
+<li><code class="inline-code">std::fstream</code> (File Stream): Dùng cho <strong>cả đọc và ghi</strong> tệp.</li>
+</ul>
+<h3 id="sec-các-bước-cơ-bản-khi-thao-tác-với-tệp-tin-16">Các Bước Cơ Bản Khi Thao Tác Với Tệp Tin:</h3>
+<ol class="md-ol">
+<li><strong>Include thư viện <code class="inline-code">&lt;fstream&gt;</code>.</strong></li>
+<li><strong>Mở tệp:</strong> Dùng phương thức <code class="inline-code">.open()</code> hoặc khởi tạo trực tiếp qua Constructor.</li>
+<li><strong>Kiểm tra mở tệp thành công:</strong> Kiểm tra trạng thái của stream.</li>
+<li><strong>Thực hiện thao tác:</strong> Đọc hoặc Ghi dữ liệu.</li>
+<li><strong>Đóng tệp:</strong> Dùng phương thức <code class="inline-code">.close()</code> để giải phóng tài nguyên hệ thống.</li>
+</ol>
+<hr>
+<h3 id="sec-các-ví-dụ-thao-tác-với-tệp-tin-17">Các Ví Dụ Thao Tác Với Tệp Tin</h3>
+<h4 id="sec-1-ghi-tệp-văn-bản-ofstream-18">1. Ghi tệp văn bản (<code class="inline-code">ofstream</code>)</h4>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-8', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-8"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-preproc">#include &lt;fstream&gt;</span>
+<span class="tok-preproc">#include &lt;string&gt;</span>
+
+<span class="tok-kw">int</span> main() {
+    <span class="tok-type">std::ofstream</span> outfile("example.txt"); <span class="tok-comment">// Mở tệp để ghi</span>
+    <span class="tok-kw">if</span> (!outfile) {
+        <span class="tok-type">std::cerr</span> &lt;&lt; "Lỗi: Không thể mở tệp để ghi!" &lt;&lt; <span class="tok-type">std::endl</span>;
+        <span class="tok-kw">return</span> <span class="tok-num">1</span>;
+    }
+    outfile &lt;&lt; "Hello, World!" &lt;&lt; <span class="tok-type">std::endl</span>;
+    outfile &lt;&lt; "Ghi dữ liệu vào tệp sử dụng <span class="tok-type">std::ofstream</span>." &lt;&lt; <span class="tok-type">std::endl</span>;
+    outfile.close(); <span class="tok-comment">// Đóng tệp</span>
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<h4 id="sec-2-đọc-tệp-văn-bản-ifstream-19">2. Đọc tệp văn bản (<code class="inline-code">ifstream</code>)</h4>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-9', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-9"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-preproc">#include &lt;fstream&gt;</span>
+<span class="tok-preproc">#include &lt;string&gt;</span>
+
+<span class="tok-kw">int</span> main() {
+    <span class="tok-type">std::ifstream</span> infile("example.txt"); <span class="tok-comment">// Mở tệp để đọc</span>
+    <span class="tok-kw">if</span> (!infile) {
+        <span class="tok-type">std::cerr</span> &lt;&lt; "Lỗi: Không thể mở tệp để đọc!" &lt;&lt; <span class="tok-type">std::endl</span>;
+        <span class="tok-kw">return</span> <span class="tok-num">1</span>;
+    }
+    <span class="tok-type">std::string</span> line;
+    <span class="tok-kw">while</span> (<span class="tok-type">std::getline</span>(infile, line)) { <span class="tok-comment">// Đọc từng dòng</span>
+        <span class="tok-type">std::cout</span> &lt;&lt; line &lt;&lt; <span class="tok-type">std::endl</span>;
+    }
+    infile.close(); <span class="tok-comment">// Đóng tệp</span>
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<h4 id="sec-3-cả-đọc-và-ghi-tệp-văn-bản-fstream-20">3. Cả Đọc và Ghi tệp văn bản (<code class="inline-code">fstream</code>)</h4>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-10', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-10"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-preproc">#include &lt;fstream&gt;</span>
+<span class="tok-preproc">#include &lt;string&gt;</span>
+
+<span class="tok-kw">int</span> main() {
+    <span class="tok-type">std::fstream</span> file("example.txt", <span class="tok-type">std::ios::in</span> | <span class="tok-type">std::ios::out</span> | <span class="tok-type">std::ios::app</span>);
+    <span class="tok-kw">if</span> (!file) {
+        <span class="tok-type">std::cerr</span> &lt;&lt; "Lỗi: Không thể mở tệp!" &lt;&lt; <span class="tok-type">std::endl</span>;
+        <span class="tok-kw">return</span> <span class="tok-num">1</span>;
+    }
+    file &lt;&lt; "Ghi thêm một dòng dữ liệu mới." &lt;&lt; <span class="tok-type">std::endl</span>; <span class="tok-comment">// Ghi vào cuối tệp</span>
+    
+    file.seekg(<span class="tok-num">0</span>); <span class="tok-comment">// Đưa con trỏ đọc về đầu tệp</span>
+    <span class="tok-type">std::string</span> line;
+    <span class="tok-kw">while</span> (<span class="tok-type">std::getline</span>(file, line)) {
+        <span class="tok-type">std::cout</span> &lt;&lt; line &lt;&lt; <span class="tok-type">std::endl</span>;
+    }
+    file.close();
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<hr>
+<h3 id="sec-các-chế-độ-mở-tệp-file-opening-modes-21">Các Chế Độ Mở Tệp (File Opening Modes)</h3>
+<ul class="md-list">
+<li><code class="inline-code">std::ios::in</code>: Mở tệp để <strong>đọc</strong>.</li>
+<li><code class="inline-code">std::ios::out</code>: Mở tệp để <strong>ghi</strong>. Nếu tệp đã tồn tại, nội dung cũ sẽ bị xóa trắng (truncated).</li>
+<li><code class="inline-code">std::ios::app</code>: Mở tệp để <strong>ghi tiếp vào cuối tệp</strong> (Append) mà không xóa nội dung cũ.</li>
+<li><code class="inline-code">std::ios::trunc</code>: Nếu tệp đã tồn tại, nội dung tệp sẽ bị xóa sạch trước khi ghi.</li>
+<li><code class="inline-code">std::ios::binary</code>: Mở tệp dưới chế độ <strong>nhị phân</strong>.</li>
+</ul>
+<hr>
+<h3 id="sec-thao-tác-với-tệp-nhị-phân-binary-files-22">Thao Tác Với Tệp Nhị Phân (Binary Files)</h3>
+<h4 id="sec-ghi-tệp-nhị-phân-23">Ghi Tệp Nhị Phân:</h4>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-11', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-11"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-preproc">#include &lt;fstream&gt;</span>
+
+<span class="tok-kw">struct</span> Data {
+    <span class="tok-kw">int</span> id;
+    <span class="tok-kw">double</span> value;
+};
+
+<span class="tok-kw">int</span> main() {
+    Data d = {<span class="tok-num">1</span>, <span class="tok-num">99.5</span>};
+    <span class="tok-type">std::ofstream</span> outfile("data.bin", <span class="tok-type">std::ios::binary</span>);
+    outfile.write(<span class="tok-kw">reinterpret_cast</span>&lt;char*&gt;(&amp;d), <span class="tok-kw">sizeof</span>(d));
+    outfile.close();
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<h4 id="sec-đọc-tệp-nhị-phân-24">Đọc Tệp Nhị Phân:</h4>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-12', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-12"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-preproc">#include &lt;fstream&gt;</span>
+
+<span class="tok-kw">struct</span> Data {
+    <span class="tok-kw">int</span> id;
+    <span class="tok-kw">double</span> value;
+};
+
+<span class="tok-kw">int</span> main() {
+    Data d;
+    <span class="tok-type">std::ifstream</span> infile("data.bin", <span class="tok-type">std::ios::binary</span>);
+    infile.read(<span class="tok-kw">reinterpret_cast</span>&lt;char*&gt;(&amp;d), <span class="tok-kw">sizeof</span>(d));
+    <span class="tok-type">std::cout</span> &lt;&lt; "ID: " &lt;&lt; d.id &lt;&lt; ", Value: " &lt;&lt; d.value &lt;&lt; <span class="tok-type">std::endl</span>;
+    infile.close();
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<hr>
+<h2 id="sec-15-luồng-chuỗi-string-streams-25">1.5. Luồng Chuỗi (String Streams)</h2>
+<p>Luồng chuỗi thuộc thư viện <code class="inline-code">&lt;sstream&gt;</code> cho phép chúng ta đối xử với các chuỗi ký tự (<code class="inline-code">std::string</code>) như một stream, giúp chuyển đổi kiểu dữ liệu và định dạng chuỗi rất tiện lợi.</p>
+<p>Thư viện <code class="inline-code">&lt;sstream&gt;</code> gồm 3 lớp chính:</p>
+<ul class="md-list">
+<li><code class="inline-code">std::istringstream</code>: Luồng chuỗi đầu vào (dùng để đọc/ép kiểu từ chuỗi ra các kiểu khác).</li>
+<li><code class="inline-code">std::ostringstream</code>: Luồng chuỗi đầu ra (dùng để ghép/định dạng dữ liệu thành chuỗi).</li>
+<li><code class="inline-code">std::stringstream</code>: Luồng chuỗi 2 chiều (hỗ trợ cả đọc và ghi).</li>
+</ul>
+<h3 id="sec-ví-dụ-1-sử-dụng-stdostringstream-để-dựng-chuỗi-26">Ví dụ 1: Sử dụng <code class="inline-code">std::ostringstream</code> để dựng chuỗi</h3>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-13', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-13"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-preproc">#include &lt;sstream&gt;</span>
+<span class="tok-preproc">#include &lt;string&gt;</span>
+
+<span class="tok-kw">int</span> main() {
+    <span class="tok-kw">int</span> num = <span class="tok-num">100</span>;
+    <span class="tok-kw">double</span> pi = <span class="tok-num">3.14159</span>;
+    <span class="tok-type">std::string</span> name = "C++";
+
+    <span class="tok-type">std::ostringstream</span> oss;
+    oss &lt;&lt; "Integer: " &lt;&lt; num &lt;&lt; ", Pi: " &lt;&lt; pi &lt;&lt; ", Name: " &lt;&lt; name;
+
+    <span class="tok-type">std::string</span> result = oss.str(); <span class="tok-comment">// Chuyển đổi nội dung stream thành std::string</span>
+    <span class="tok-type">std::cout</span> &lt;&lt; result &lt;&lt; <span class="tok-type">std::endl</span>;
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<h3 id="sec-ví-dụ-2-sử-dụng-stdistringstream-để-phân-tích-parse-chuỗi-27">Ví dụ 2: Sử dụng <code class="inline-code">std::istringstream</code> để phân tích (parse) chuỗi</h3>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-14', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-14"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-preproc">#include &lt;sstream&gt;</span>
+<span class="tok-preproc">#include &lt;string&gt;</span>
+
+<span class="tok-kw">int</span> main() {
+    <span class="tok-type">std::string</span> input = "<span class="tok-num">10</span> <span class="tok-num">20</span> <span class="tok-num">30</span>";
+    <span class="tok-type">std::istringstream</span> iss(input);
+
+    <span class="tok-kw">int</span> num1, num2, num3;
+    iss &gt;&gt; num1 &gt;&gt; num2 &gt;&gt; num3; <span class="tok-comment">// Đọc các số nguyên từ chuỗi</span>
+
+    <span class="tok-type">std::cout</span> &lt;&lt; "Tổng: " &lt;&lt; (num1 + num2 + num3) &lt;&lt; <span class="tok-type">std::endl</span>;
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<hr>
+<h1 id="sec-phần-2-xử-lý-ngoại-lệ-exception-handling-28">Phần 2: Xử Lý Ngoại Lệ (Exception Handling)</h1>
+<h2 id="sec-21-khái-niệm-và-mục-đích-29">2.1. Khái Niệm Và Mục Đích</h2>
+<p><strong>Ngoại lệ (Exception):</strong> Là một điều kiện bất thường hoặc sự cố xảy ra trong quá trình thực thi chương trình làm gián đoạn luồng thực thi bình thường (ví dụ: Chia cho 0, truy cập mảng vượt quá giới hạn, không thể mở tệp, tràn bộ nhớ...).</p>
+<h3 id="sec-mục-đích-của-xử-lý-ngoại-lệ-30">Mục Đích Của Xử Lý Ngoại Lệ:</h3>
+<ol class="md-ol">
+<li><strong>Quản lý lỗi chủ động:</strong> Giúp kiểm soát các lỗi phát sinh mà không làm chương trình bị dừng đột ngột (crash).</li>
+<li><strong>Tách biệt logic xử lý:</strong> Tách logic chính của chương trình khỏi logic xử lý lỗi, giúp mã nguồn sạch sẽ, rõ ràng hơn.</li>
+<li><strong>Khôi phục trạng thái:</strong> Cho phép chương trình khôi phục lại trạng thái an toàn và tiếp tục vận hành.</li>
+</ol>
+<h3 id="sec-các-khối-lệnh-chính-31">Các Khối Lệnh Chính:</h3>
+<ul class="md-list">
+<li><code class="inline-code">try</code>: Chứa đoạn mã nguồn có nguy cơ phát sinh ngoại lệ.</li>
+<li><code class="inline-code">catch</code>: Bắt và xử lý ngoại lệ cụ thể.</li>
+<li><code class="inline-code">catch(...)</code>: Bắt <strong>mọi</strong> loại ngoại lệ không được liệt kê cụ thể trước đó.</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-15', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-15"><span class="tok-kw">try</span> {
+    <span class="tok-comment">// Đoạn mã có thể quăng ra (throw) ngoại lệ</span>
+    <span class="tok-kw">if</span> (denominator == <span class="tok-num">0</span>) {
+        <span class="tok-kw">throw</span> <span class="tok-type">std::runtime_error</span>("Lỗi: Không thể chia cho <span class="tok-num">0</span>!");
+    }
+} 
+<span class="tok-kw">catch</span> (<span class="tok-kw">const</span> <span class="tok-type">std::runtime_error</span>&amp; e) {
+    <span class="tok-comment">// Bắt ngoại lệ kiểu std::runtime_error</span>
+    <span class="tok-type">std::cerr</span> &lt;&lt; e.what() &lt;&lt; <span class="tok-type">std::endl</span>;
+} 
+<span class="tok-kw">catch</span> (...) {
+    <span class="tok-comment">// Bắt tất cả các loại ngoại lệ khác</span>
+    <span class="tok-type">std::cerr</span> &lt;&lt; "Đã xảy ra ngoại lệ không xác định!" &lt;&lt; <span class="tok-type">std::endl</span>;
+}</code></pre></div>
+<blockquote class="md-quote"><strong>Lưu ý:</strong> Bạn có thể <code class="inline-code">throw</code> bất kỳ kiểu dữ liệu nào (ví dụ: <code class="inline-code">throw 404;</code> hoặc <code class="inline-code">throw &quot;Error&quot;;</code>), tuy nhiên khuyến nghị nên throw các đối tượng kế thừa từ lớp <code class="inline-code">std::exception</code> để quản lý chuyên nghiệp hơn.</blockquote>
+<hr>
+<h2 id="sec-22-cây-phân-cấp-ngoại-lệ-chuẩn-trong-c-exception-hierarchy-32">2.2. Cây Phân Cấp Ngoại Lệ Chuẩn Trong C++ (Exception Hierarchy)</h2>
+<p>Tất cả ngoại lệ chuẩn trong C++ đều kế thừa từ lớp cơ sở <code class="inline-code">std::exception</code>:</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-16', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-16">std::exception
+ ├── std::logic_error (Lỗi logic lập trình)
+ │    ├── std::invalid_argument (Đối số không hợp lệ)
+ │    ├── std::length_error (Kích thước quá lớn)
+ │    └── std::out_of_range (Truy cập ngoài phạm vi)
+ ├── std::runtime_error (Lỗi trong quá trình thực thi)
+ │    ├── std::overflow_error (Tràn số dương)
+ │    └── std::underflow_error (Tràn số âm)
+ ├── std::bad_alloc (Lỗi không cấp phát được bộ nhớ)
+ ├── std::bad_cast (Lỗi ép kiểu không hợp lệ)
+ └── std::bad_typeid (Lỗi typeid không hợp lệ)</code></pre></div>
+<hr>
+<h2 id="sec-23-chỉ-định-ngoại-lệ-exception-specifications-và-noexcept-33">2.3. Chỉ Định Ngoại Lệ (Exception Specifications) Và <code class="inline-code">noexcept</code></h2>
+<h3 id="sec-1-chỉ-định-ngoại-lệ-cũ-c03-hiện-đã-bị-gỡ-bỏ-từ-c11c17-34">1. Chỉ định ngoại lệ cũ (C++03 - Hiện đã bị gỡ bỏ từ C++11/C++17):</h3>
+<ul class="md-list">
+<li>Syntax: <code class="inline-code">void func() throw(int, std::runtime_error);</code></li>
+<li>Khai báo các kiểu ngoại lệ mà hàm có thể ném ra. Nếu ném ra loại khác, chương trình sẽ gọi <code class="inline-code">std::unexpected()</code>.</li>
+</ul>
+<h3 id="sec-2-từ-khóa-noexcept-chuẩn-c11-trở-về-sau-35">2. Từ khóa <code class="inline-code">noexcept</code> (Chuẩn C++11 trở về sau):</h3>
+<ul class="md-list">
+<li><code class="inline-code">noexcept</code> hoặc <code class="inline-code">noexcept(true)</code>: Cam kết hàm <strong>không bao giờ</strong> quăng ra bất kỳ ngoại lệ nào. Giúp trình biên dịch tối ưu hóa hiệu năng tốt hơn.</li>
+<li><code class="inline-code">noexcept(false)</code>: Khai báo rõ ràng rằng hàm <strong>có thể</strong> quăng ra ngoại lệ trong quá trình thực thi.</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-17', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-17"><span class="tok-kw">void</span> safeFunction() <span class="tok-kw">noexcept</span> {
+    <span class="tok-comment">// Hàm này cam kết không bắn ra Exception</span>
+}
+
+<span class="tok-kw">void</span> riskyFunction() <span class="tok-kw">noexcept</span>(<span class="tok-kw">false</span>) {
+    <span class="tok-comment">// Hàm này có thể quăng ra Exception</span>
+}</code></pre></div>
+<hr>
+<h1 id="sec-tóm-tắt-bài-học-36">Tóm Tắt Bài Học</h1>
+<h2 id="sec-1-về-tệp-tin-và-luồng-dữ-liệu-files-and-streams-37">1. Về Tệp Tin và Luồng Dữ Liệu (Files and Streams)</h2>
+<ol class="md-ol">
+<li><strong>Quản lý dữ liệu hiệu quả:</strong> Giúp lưu trữ lâu dài và truy xuất dữ liệu từ ổ đĩa.</li>
+<li><strong>Xử lý tập dữ liệu lớn:</strong> Cho phép đọc từng phần dữ liệu mà không cần nạp toàn bộ vào RAM, tiết kiệm tài nguyên.</li>
+<li><strong>Lưu cấu hình và trạng thái:</strong> Ghi lại cấu hình ứng dụng, trạng thái các đối tượng.</li>
+<li><strong>Tương tác liên hệ thống:</strong> Đọc/ghi các định dạng chuẩn như CSV, JSON, XML,...</li>
+<li><strong>Ghi Log (Logging):</strong> Hỗ trợ ghi vết hoạt động ứng dụng, thuận tiện cho việc Debug và bảo trì.</li>
+</ol>
+<h2 id="sec-2-về-xử-lý-ngoại-lệ-exception-handling-38">2. Về Xử Lý Ngoại Lệ (Exception Handling)</h2>
+<ol class="md-ol">
+<li><strong>Quản lý lỗi hệ thống:</strong> Phát hiện và xử lý lỗi một cách rõ ràng, bài bản.</li>
+<li><strong>Nâng cao tính ổn định:</strong> Giúp ứng dụng hoạt động liên tục mà không bị dừng đột ngột.</li>
+<li><strong>Dễ bảo trì và mở rộng:</strong> Mã nguồn rõ ràng hơn do phân tách logic chính và logic xử lý lỗi.</li>
+<li><strong>Tối ưu trải nghiệm người dùng:</strong> Hiển thị thông báo lỗi thân thiện thay vì crash ứng dụng.</li>
+<li><strong>Giảm thiểu rủi ro bảo mật:</strong> Tránh các lỗ hổng do lỗi không được kiểm soát gây ra.</li>
+</ol>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>10 Sys Unsafe Safe Abstractions</title>
+    <meta name="doc-title" content="10 Sys Unsafe Safe Abstractions">
+    <meta name="doc-tag" content="Rust">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">Rust</span>
+                <span class="doc-read-time">⏱️ ~5 phút đọc (773 từ)</span>
+            </div>
+            <h1 class="doc-main-title">10 Sys Unsafe Safe Abstractions</h1>
+        </header>
+        <article class="doc-body">
+<hr>
+<p>tags:</p>
+<ul class="md-list">
+<li>rust</li>
+<li>unsafe</li>
+<li>raw-pointers</li>
+<li>soundness</li>
+<li>systems-programming</li>
+</ul>
+<p>aliases:</p>
+<ul class="md-list">
+<li>Mở rộng 2 - Unsafe Rust &amp; Safe Abstractions</li>
+</ul>
+<hr>
+<h1 id="sec-mở-rộng-2-unsafe-rust-thiết-kế-safe-abstractions-chương-19-1">MỞ RỘNG 2: UNSAFE RUST &amp; THIẾT KẾ SAFE ABSTRACTIONS (CHƯƠNG 19)</h1>
+<blockquote class="md-quote">[!INFO] Liên kết Lộ trình</blockquote>
+<blockquote class="md-quote">Trước: [[09_Sys_NoStd_BareMetal_MCU]] | Mục lục: [[00_Rust_Master_Roadmap]] | Tiếp theo: [[11_Sys_FFI_C_Integration]]</blockquote>
+<hr>
+<h2 id="sec-1-bản-chất-của-unsafe-trong-rust-2">1. Bản chất của <code class="inline-code">unsafe</code> trong Rust</h2>
+<p>Từ khóa <code class="inline-code">unsafe</code> <strong>không tắt Borrow Checker</strong> và <strong>không cho phép phá vỡ quy tắc lifetime</strong> trên các tham chiếu <code class="inline-code">&amp;T</code>/<code class="inline-code">&amp;mut T</code>. <code class="inline-code">unsafe</code> chỉ cấp <strong>5 quyền năng bổ sung</strong> mà tại đó compiler không thể tự chứng minh tính đúng đắn về mặt toán học — trách nhiệm bảo toàn bất biến bộ nhớ chuyển từ compiler sang lập trình viên:</p>
+<ol class="md-ol">
+<li><strong>Dereference Raw Pointers</strong> (<code class="inline-code"><em>const T</code>, <code class="inline-code"></em>mut T</code>).</li>
+<li><strong>Gọi <code class="inline-code">unsafe fn</code> hoặc hàm FFI</strong> (<code class="inline-code">extern &quot;C&quot;</code>).</li>
+<li><strong>Đọc hoặc ghi <code class="inline-code">static mut</code> variables</strong> (nguy cơ Data Race toàn cục).</li>
+<li><strong>Implement <code class="inline-code">unsafe trait</code></strong> (ví dụ <code class="inline-code">Send</code>, <code class="inline-code">Sync</code>, <code class="inline-code">GlobalAlloc</code>).</li>
+<li><strong>Truy cập field của <code class="inline-code">union</code></strong> (giống C <code class="inline-code">union</code>, không lưu tag phân biệt biến thể).</li>
+</ol>
+<hr>
+<h2 id="sec-2-raw-pointers-const-t-mut-t-mmio-volatile-3">2. Raw Pointers (<code class="inline-code">const T</code> / <code class="inline-code">mut T</code>) &amp; MMIO Volatile</h2>
+<p>Khác với <code class="inline-code">&amp;T</code>/<code class="inline-code">&amp;mut T</code>, raw pointers:</p>
+<ul class="md-list">
+<li>Có thể bị <code class="inline-code">null</code> hoặc dangling.</li>
+<li>Được phép alias tự do (nhiều <code class="inline-code">*mut T</code> cùng trỏ vào một địa chỉ).</li>
+<li>Không tự động chạy <code class="inline-code">Drop</code>.</li>
+</ul>
+<h3 id="sec-bẫy-tối-ưu-hóa-với-thanh-ghi-phần-cứng-mmio-4">Bẫy Tối ưu Hóa với Thanh ghi Phần cứng (MMIO)</h3>
+<p>Trong Rust (tương tự C), <strong>không bao giờ được dùng tham chiếu thông thường (<code class="inline-code">&amp;mut u32</code>) để trỏ vào thanh ghi phần cứng</strong> vì:</p>
+<ol class="md-ol">
+<li>Compiler có thể gộp/xóa lệnh đọc ghi lặp lại (dead store / loop invariant code motion).</li>
+<li>Địa chỉ MMIO ngoài vùng RAM quản lý bởi Rust allocator có thể gây Undefined Behavior khi tạo <code class="inline-code">&amp;mut</code>.</li>
+</ol>
+<p>Phải dùng <code class="inline-code">core::ptr::read_volatile</code> và <code class="inline-code">core::ptr::write_volatile</code> trực tiếp trên <code class="inline-code">*mut u32</code>:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-1"><span class="tok-kw">const</span> GPIOA_ODR_ADDR: <span class="tok-type">usize</span> = <span class="tok-num">0x4002_0014</span>;
+
+<span class="tok-kw">unsafe</span> <span class="tok-kw">fn</span> set_gpioa_pin0_raw()
+{
+    <span class="tok-kw">let</span> reg = GPIOA_ODR_ADDR <span class="tok-kw">as</span> *<span class="tok-kw">mut</span> <span class="tok-type">u32</span>;
+    <span class="tok-kw">let</span> val = core::ptr::read_volatile(reg);
+    core::ptr::write_volatile(reg, val | <span class="tok-num">1</span>);
+}</code></pre></div>
+<hr>
+<h2 id="sec-3-aliasing-rules-undefined-behavior-ub-5">3. Aliasing Rules &amp; Undefined Behavior (UB)</h2>
+<p>Ngay cả bên trong khối <code class="inline-code">unsafe</code>, vi phạm các quy tắc sau vẫn là <strong>Undefined Behavior</strong> (LLVM có quyền sinh mã máy sai lệch):</p>
+<ul class="md-list">
+<li>Tạo hai <code class="inline-code">&amp;mut T</code> trỏ vào cùng một vùng nhớ tại cùng một thời điểm.</li>
+<li>Tạo <code class="inline-code">&amp;T</code> / <code class="inline-code">&amp;mut T</code> từ raw pointer null, chưa khởi tạo, hoặc <strong>unaligned</strong> (<code class="inline-code">align_of::&lt;T&gt;()</code>).</li>
+<li>Tạo <code class="inline-code">bool</code> có giá trị bit khác <code class="inline-code">0</code>/<code class="inline-code">1</code>, hoặc <code class="inline-code">enum</code> có discriminant không hợp lệ.</li>
+<li>Vi phạm mô hình <strong>Stacked Borrows / Tree Borrows</strong> (sửa dữ liệu thông qua một pointer nguồn khi một <code class="inline-code">&amp;mut</code> con trỏ phái sinh vẫn đang active).</li>
+</ul>
+<div class="callout-box callout-tip"><div class="callout-header">💡 MẸO THỰC CHIẾN / TIP</div><div class="callout-content"><p>Công cụ Kiểm chứng <code class="inline-code">unsafe</code>: <strong>Miri</strong></p><p>Chạy <code class="inline-code">cargo +nightly miri test</code> để thực thi code trên trình thông dịch ảo kiểm tra rò rỉ bộ nhớ, out-of-bounds, uninitialized read, và vi phạm Stacked/Tree Borrows ngay trên máy host.</p></div></div>
+<hr>
+<h2 id="sec-4-thiết-kế-safe-abstraction-bọc-quanh-unsafe-6">4. Thiết kế &quot;Safe Abstraction&quot; Bọc Quanh <code class="inline-code">unsafe</code></h2>
+<p>Nguyên tắc vàng của Rust System Programming: <strong>Khoanh vùng <code class="inline-code">unsafe</code> nhỏ nhất có thể bên trong module riêng tư và phơi bày Public API 100% Safe</strong>.</p>
+<p>Một hàm được đánh dấu là safe nếu <strong>không có bất kỳ cách gọi nào từ bên ngoài (với mọi đầu vào hợp lệ của hệ thống kiểu) có thể gây ra UB</strong> (<em>Soundness</em>).</p>
+<h3 id="sec-ví-dụ-mẫu-safe-split-buffer-abstraction-split_at_mut-7">Ví dụ Mẫu: Safe Split-Buffer Abstraction (<code class="inline-code">split_at_mut</code>)</h3>
+<p>Thư viện chuẩn tách một slice <code class="inline-code">&amp;mut [T]</code> thành hai phần không giao nhau để xử lý song song:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-2"><span class="tok-kw">pub</span> <span class="tok-kw">fn</span> split_slice_mut&lt;T&gt;(slice: &amp;<span class="tok-kw">mut</span> [T], mid: <span class="tok-type">usize</span>) -&gt; (&amp;<span class="tok-kw">mut</span> [T], &amp;<span class="tok-kw">mut</span> [T])
+{
+    <span class="tok-kw">let</span> len = slice.len();
+    assert!(mid &lt;= len, "mid out of bounds"); <span class="tok-comment">// Kiểm tra bất biến trước khi vào unsafe!</span>
+
+    <span class="tok-kw">let</span> ptr = slice.as_mut_ptr();
+    <span class="tok-comment">// SAFETY:</span>
+    <span class="tok-comment">// 1. `mid &lt;= len` đã được assert nên `0..mid` và `mid..len` đều hợp lệ trong cùng allocation.</span>
+    <span class="tok-comment">// 2. Hai slice mới hoàn toàn rời nhau (disjoint), không vi phạm aliasing `&amp;mut`.</span>
+    <span class="tok-comment">// 3. Lifetime của hai slice gắn với lifetime đầu vào `&amp;mut [T]`, ngăn dùng sau giải phóng.</span>
+    <span class="tok-kw">unsafe</span>
+    {
+        (
+            core::slice::from_raw_parts_mut(ptr, mid),
+            core::slice::from_raw_parts_mut(ptr.add(mid), len - mid),
+        )
+    }
+}</code></pre></div>
+<h3 id="sec-checklist-khi-viết-safe-abstraction-8">Checklist Khi Viết Safe Abstraction</h3>
+<ol class="md-ol">
+<li><strong>Private Fields</strong>: Giữ raw pointer / raw handle (<code class="inline-code">fd</code>, peripheral base address) ở trạng thái private trong struct để code bên ngoài không tự sửa được.</li>
+<li><strong>Pre-condition Validation</strong>: Kiểm tra bounds, alignment, non-null trước khi bước vào block <code class="inline-code">unsafe</code>.</li>
+<li><strong>RAII Cleanup (<code class="inline-code">Drop</code>)</strong>: Giải phóng tài nguyên/khóa phần cứng trong <code class="inline-code">impl Drop</code> để tránh leak khi early return (<code class="inline-code">?</code>).</li>
+<li><strong><code class="inline-code">// SAFETY:</code> Comment</strong>: Ghi rõ mọi điều kiện tiên quyết giải thích vì sao khối <code class="inline-code">unsafe</code> là sound.</li>
+</ol>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>File I/O &amp; Serialization — C-style, C++ Streams, Binary Format</title>
+    <meta name="doc-title" content="File I/O &amp; Serialization — C-style, C++ Streams, Binary Format">
+    <meta name="doc-tag" content="C++ Core">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">C++ Core</span>
+                <span class="doc-read-time">⏱️ ~13 phút đọc (2,300 từ)</span>
+            </div>
+            <h1 class="doc-main-title">File I/O &amp; Serialization — C-style, C++ Streams, Binary Format</h1>
+        </header>
+        <article class="doc-body">
+<h1 id="sec-file-io-serialization-c-style-c-streams-binary-format-1">File I/O &amp; Serialization — C-style, C++ Streams, Binary Format</h1>
+<div class="callout-box callout-important"><div class="callout-header">⭐ ĐIỂM NEO TƯ DUY / IMPORTANT</div><div class="callout-content"><p><strong>Mục tiêu</strong>:</p><p>Tổng hợp kiến thức đọc/ghi tập tin và tuần tự hóa dữ liệu trong C/C++ cho hệ thống nhúng và xử lý dữ liệu lớn: C-style FILE I/O, C++ fstream, định dạng nhị phân, bộ nhớ ánh xạ (<code class="inline-code">mmap</code> Zero-Copy), cơ chế lưu file an toàn chống sập nguồn (Atomic Save), và tiêu chuẩn AUTOSAR Persistency cho ECU.</p></div></div>
+<hr>
+<h2 id="sec-1-c-style-file-io-2">1. C-Style FILE I/O</h2>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p><strong>Chi tiết các API C-Style FILE I/O cơ bản:</strong></p><p></p><p>1. **<code class="inline-code">FILE <em>fopen(const char </em>filename, const char *mode);</code>**</p><p>- <code class="inline-code">mode</code>: <code class="inline-code">&quot;r&quot;</code> (đọc), <code class="inline-code">&quot;w&quot;</code> (ghi đè), <code class="inline-code">&quot;a&quot;</code> (ghi tiếp), <code class="inline-code">&quot;rb&quot;</code>, <code class="inline-code">&quot;wb&quot;</code> (chế độ nhị phân).</p><p>- Trả về <code class="inline-code">NULL</code> nếu mở thất bại (file không tồn tại hoặc thiếu quyền).</p><p></p><p>2. **<code class="inline-code">int fclose(FILE *stream);</code>**</p><p>- Đóng stream và flush bộ đệm tầng C runtime (<code class="inline-code">FILE*</code>). Trả về <code class="inline-code">0</code> nếu thành công, <code class="inline-code">EOF</code> nếu lỗi.</p><p></p><p>3. **<code class="inline-code">size_t fread(void <em>ptr, size_t size, size_t count, FILE </em>stream);</code><strong> / </strong><code class="inline-code">size_t fwrite(...)</code>**</p><p>- Đọc/Ghi dữ liệu nhị phân thô. Trả về số lượng phần tử (<code class="inline-code">count</code>) thực tế thao tác thành công.</p><p></p><p>4. **<code class="inline-code">int fseek(FILE *stream, long int offset, int whence);</code>**</p><p>- Định vị con trỏ file (<code class="inline-code">SEEK_SET</code>: đầu file, <code class="inline-code">SEEK_CUR</code>: vị trí hiện tại, <code class="inline-code">SEEK_END</code>: cuối file).</p><p></p><p>5. **<code class="inline-code">long int ftell(FILE *stream);</code>**</p><p>- Trả về vị trí byte hiện tại của con trỏ file.</p></div></div>
+<div class="callout-box callout-warning"><div class="callout-header">🚨 CẢNH BÁO / WARNING</div><div class="callout-content"><p><strong>Hiểm họa Text Mode vs Binary Mode:</strong></p><p>- Trong <strong>Text Mode (<code class="inline-code">&quot;r&quot;</code>, <code class="inline-code">&quot;w&quot;</code>)</strong>, hệ điều hành tự động can thiệp biến đổi ký tự xuống dòng (trên Windows: <code class="inline-code">\n</code> $\leftrightarrow$ <code class="inline-code">\r\n</code>). Khi đọc gặp byte <code class="inline-code">0x1A</code> (EOF), stream sẽ tự động ngắt.</p><p>- Trong <strong>Binary Mode (<code class="inline-code">&quot;rb&quot;</code>, <code class="inline-code">&quot;wb&quot;</code>)</strong>, luồng dữ liệu được giữ nguyên vẹn từng bit.</p><p><strong>LƯU Ý BẮT BUỘC:</strong> Khi thao tác với ảnh, âm thanh, mạng nơ-ron hoặc struct nhị phân, BẮT BUỘC phải dùng <code class="inline-code">&quot;rb&quot;</code>/<code class="inline-code">&quot;wb&quot;</code>. Nếu mở nhầm <code class="inline-code">&quot;w&quot;</code>, byte dữ liệu <code class="inline-code">0x0A</code> trong file nhị phân sẽ bị hệ điều hành chèn thêm byte <code class="inline-code">0x0D</code> làm hỏng toàn bộ cấu trúc file!</p></div></div>
+<hr>
+<h2 id="sec-2-c-streams-iostream-fstream-3">2. C++ Streams (<code class="inline-code">iostream</code>, <code class="inline-code">fstream</code>)</h2>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-1"><span class="tok-preproc">#include &lt;fstream&gt;</span>
+<span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-preproc">#include &lt;string&gt;</span>
+
+<span class="tok-comment">// Ghi file văn bản an toàn với RAII:</span>
+<span class="tok-kw">void</span> writeLog(<span class="tok-kw">const</span> <span class="tok-type">std::string</span>&amp; path, <span class="tok-kw">const</span> <span class="tok-type">std::string</span>&amp; msg)
+{
+    <span class="tok-type">std::ofstream</span> ofs(path, <span class="tok-type">std::ios::out</span> | <span class="tok-type">std::ios::app</span>);
+    <span class="tok-kw">if</span> (!ofs.is_open())
+    {
+        <span class="tok-type">std::cerr</span> &lt;&lt; "Không thể mở file ghi log: " &lt;&lt; path &lt;&lt; "\n";
+        <span class="tok-kw">return</span>;
+    }
+    ofs &lt;&lt; msg &lt;&lt; "\n";
+    <span class="tok-comment">// ofs tự động đóng và flush khi ra khỏi phạm vi hàm (RAII)</span>
+}</code></pre></div>
+<hr>
+<h2 id="sec-3-nhị-phân-bộ-nhớ-ánh-xạ-memory-mapped-io-4">3. Nhị Phân &amp; Bộ Nhớ Ánh Xạ (Memory-Mapped I/O)</h2>
+<h3 id="sec-31-serialization-cấu-trúc-nhị-phân-5">3.1 Serialization Cấu Trúc Nhị Phân</h3>
+<p>Việc ghi trực tiếp một struct ra đĩa bằng <code class="inline-code">fwrite(&amp;myStruct, sizeof(myStruct), 1, fp)</code> tiềm ẩn rủi ro lớn về tính tương thích:</p>
+<ul class="md-list">
+<li><strong>Struct Padding &amp; Alignment:</strong> Compiler trên các kiến trúc khác nhau chèn số byte đệm khác nhau.</li>
+<li><strong>Endianness (Đầu to/Đầu nhỏ):</strong> x86_64 sử dụng Little-Endian trong khi một số DSP hoặc Network Protocols sử dụng Big-Endian.</li>
+</ul>
+<h3 id="sec-32-cơ-chế-zero-copy-của-mmap-6">3.2 Cơ Chế Zero-Copy Của <code class="inline-code">mmap</code></h3>
+<p>Hàm hệ thống <code class="inline-code">mmap()</code> (POSIX) ánh xạ trực tiếp một file trên ổ cứng vào không gian địa chỉ bộ nhớ ảo (Virtual Address Space) của tiến trình. CPU đọc/ghi file như một mảng con trỏ trong RAM mà không cần gọi <code class="inline-code">read()</code> hay <code class="inline-code">memcpy()</code> qua Kernel buffer.</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-2">┌─────────────────────────────────────────────────────────────────────────────┐
+│ CƠ CHẾ ZERO-COPY: READ() KERNEL BUFFER COPY VS MMAP VIRTUAL ADDRESS SPACE   │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ 1. Truyền thống read():                                                     │
+│    Ổ đĩa / Flash ──▶ [ Page Cache Kernel ] ──(memcpy)──▶ [ User Space RAM ] │
+│                       (2 lần copy + Context Switch qua syscall tốn kém)     │
+│                                                                             │
+│ 2. Bộ nhớ ánh xạ mmap() (Zero-Copy):                                        │
+│    Ổ đĩa / Flash ──▶ [ Physical Page Frame ] &lt;─────────────────────────┐    │
+│                               ▲                                         │   │
+│                               └────── Ánh xạ Page Table ────────────────┘   │
+│                            [ Tiến trình User Space đọc trực tiếp ]          │
+└─────────────────────────────────────────────────────────────────────────────┘</code></pre></div>
+<h3 id="sec-33-case-study-đọc-dữ-liệu-pointcloud-lidar-500mb-qua-posix-mmap-zero-copy-7">3.3 Case Study: Đọc Dữ Liệu PointCloud LiDAR 500MB Qua POSIX mmap Zero-Copy</h3>
+<div class="callout-box callout-caution"><div class="callout-header">⚠️ CẢNH BÁO BẪY / CAUTION</div><div class="callout-content"><p><strong>Bối cảnh:</strong> Ứng dụng xử lý bản đồ đám mây điểm 3D (3D LiDAR Point Cloud Map) cho xe tự hành. Mỗi tệp bản đồ quét laser nhị phân có dung lượng khoảng 500MB (chứa hàng chục triệu điểm tọa độ XYZI).</p><p><strong>Triệu chứng:</strong> Sử dụng vòng lặp <code class="inline-code">fread</code> với bộ đệm nhỏ (buffer 4KB) mất tới 4.8 giây để tải xong bản đồ. Tiến trình liên tục bị treo do hàng trăm nghìn lần chuyển đổi ngữ cảnh (Context Switches) giữa User Mode và Kernel Mode, chiếm 68% CPU.</p></div></div>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-3"><span class="tok-comment">// TRƯỚC (Kém tối ưu): Đọc nhị phân bằng fread phân mảnh bộ đệm</span>
+<span class="tok-preproc">#include &lt;cstdio&gt;</span>
+<span class="tok-preproc">#include &lt;vector&gt;</span>
+
+<span class="tok-kw">struct</span> Point3D { <span class="tok-kw">float</span> x, y, z, intensity; };
+
+<span class="tok-type">std::vector</span>&lt;Point3D&gt; loadPointCloudLegacy(<span class="tok-kw">const</span> char* path)
+{
+    FILE* fp = fopen(path, "rb");
+    <span class="tok-kw">if</span> (!fp) <span class="tok-kw">return</span> {};
+
+    <span class="tok-type">std::vector</span>&lt;Point3D&gt; points;
+    Point3D chunk[<span class="tok-num">1024</span>]; <span class="tok-comment">// Bộ đệm 1024 điểm (16KB)</span>
+    <span class="tok-type">size_t</span> read_count = <span class="tok-num">0</span>;
+
+    <span class="tok-comment">// LỖI HIỆU NĂNG: Gọi fread hàng chục nghìn lần trong vòng lặp!</span>
+    <span class="tok-comment">// Mỗi lần gọi fread kích hoạt syscall, Kernel copy từ đĩa vào Kernel Page Cache,</span>
+    <span class="tok-comment">// rồi lại memcpy từ Kernel Buffer sang User Buffer -&gt; Nghẽn băng thông DRAM bus!</span>
+    <span class="tok-kw">while</span> ((read_count = fread(chunk, <span class="tok-kw">sizeof</span>(Point3D), <span class="tok-num">1024</span>, fp)) &gt; <span class="tok-num">0</span>)
+    {
+        points.insert(points.end(), chunk, chunk + read_count);
+    }
+    fclose(fp);
+    <span class="tok-kw">return</span> points;
+}</code></pre></div>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-4', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-4"><span class="tok-comment">// SAU (Khắc phục): Ánh xạ bộ nhớ ảo Zero-Copy với mmap chuẩn Allman</span>
+<span class="tok-preproc">#include &lt;sys/mman.h&gt;</span>
+<span class="tok-preproc">#include &lt;sys/stat.h&gt;</span>
+<span class="tok-preproc">#include &lt;fcntl.h&gt;</span>
+<span class="tok-preproc">#include &lt;unistd.h&gt;</span>
+<span class="tok-preproc">#include &lt;iostream&gt;</span>
+
+<span class="tok-kw">struct</span> Point3D { <span class="tok-kw">float</span> x, y, z, intensity; };
+
+<span class="tok-kw">class</span> MmapPointCloudReader
+{
+<span class="tok-kw">private</span>:
+    <span class="tok-kw">int</span> m_fd{-<span class="tok-num">1</span>};
+    <span class="tok-type">size_t</span> m_fileSize{<span class="tok-num">0</span>};
+    <span class="tok-kw">const</span> Point3D* m_dataPtr{<span class="tok-kw">nullptr</span>};
+
+<span class="tok-kw">public</span>:
+    <span class="tok-kw">explicit</span> MmapPointCloudReader(<span class="tok-kw">const</span> char* path)
+    {
+        m_fd = open(path, O_RDONLY);
+        <span class="tok-kw">if</span> (m_fd &lt; <span class="tok-num">0</span>) <span class="tok-kw">return</span>;
+
+        <span class="tok-kw">struct</span> stat sb;
+        <span class="tok-kw">if</span> (fstat(m_fd, &amp;sb) == -<span class="tok-num">1</span>)
+        {
+            close(m_fd);
+            <span class="tok-kw">return</span>;
+        }
+        m_fileSize = <span class="tok-kw">static_cast</span>&lt;<span class="tok-type">size_t</span>&gt;(sb.st_size);
+
+        <span class="tok-comment">// Ánh xạ toàn bộ file 500MB vào không gian địa chỉ ảo chỉ trong O(1)</span>
+        <span class="tok-kw">void</span>* addr = mmap(<span class="tok-kw">nullptr</span>, m_fileSize, PROT_READ, MAP_SHARED, m_fd, <span class="tok-num">0</span>);
+        <span class="tok-kw">if</span> (addr == MAP_FAILED)
+        {
+            close(m_fd);
+            m_fd = -<span class="tok-num">1</span>;
+            <span class="tok-kw">return</span>;
+        }
+
+        <span class="tok-comment">// Báo trước cho OS biết ta sẽ đọc tuần tự để kích hoạt Page Cache Prefetch</span>
+        madvise(addr, m_fileSize, MADV_SEQUENTIAL);
+        m_dataPtr = <span class="tok-kw">static_cast</span>&lt;<span class="tok-kw">const</span> Point3D*&gt;(addr);
+    }
+
+    <span class="tok-kw">const</span> Point3D* getData() <span class="tok-kw">const</span> { <span class="tok-kw">return</span> m_dataPtr; }
+    <span class="tok-type">size_t</span> getPointCount() <span class="tok-kw">const</span> { <span class="tok-kw">return</span> m_fileSize / <span class="tok-kw">sizeof</span>(Point3D); }
+
+    ~MmapPointCloudReader()
+    {
+        <span class="tok-kw">if</span> (m_dataPtr)
+        {
+            munmap(const_cast&lt;Point3D*&gt;(m_dataPtr), m_fileSize);
+        }
+        <span class="tok-kw">if</span> (m_fd &gt;= <span class="tok-num">0</span>)
+        {
+            close(m_fd);
+        }
+    }
+};
+<span class="tok-comment">// Kết quả: Thời gian nạp dữ liệu giảm từ 4.8s xuống còn 0.08s (Tăng tốc 60 lần)</span></code></pre></div>
+<div class="callout-box callout-tip"><div class="callout-header">💡 MẸO THỰC CHIẾN / TIP</div><div class="callout-content"><p><strong>Bài học rút ra &amp; Ranh giới ứng dụng:</strong></p><p>- <code class="inline-code">mmap</code> không nạp toàn bộ 500MB vào RAM cùng một lúc. Nó tạo ra các Virtual Memory Pages; khi thuật toán chạm tới trang nhớ nào, phần cứng MMU sẽ kích hoạt Page Fault để OS nạp đúng trang đó trực tiếp từ đĩa vào RAM (Zero-Copy).</p><p>- Cờ <code class="inline-code">MADV_SEQUENTIAL</code> thông báo cho nhân Linux biết luồng truy cập sẽ là tuần tự, kích hoạt cơ chế đọc đón đầu (Read-Ahead Prefetch) của Kernel.</p></div></div>
+<hr>
+<h2 id="sec-4-serialization-formats-trong-hệ-thống-hiện-đại-8">4. Serialization Formats Trong Hệ Thống Hiện Đại</h2>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Định dạng</th><th>Kiểu</th><th>Tốc độ</th><th>Kích thước</th><th>Đặc điểm kiến trúc</th></tr></thead><tbody><tr><td><strong>JSON</strong> (<code class="inline-code">nlohmann/json</code>)</td><td>Text</td><td>Chậm</td><td>Lớn</td><td>Dễ đọc, thích hợp cho cấu hình ban đầu (Configuration)</td></tr><tr><td><strong>Protocol Buffers</strong></td><td>Binary Schema</td><td>Rất nhanh</td><td>Rất nhỏ</td><td>Yêu cầu bước compile <code class="inline-code">.proto</code>, backward compatibility cực mạnh</td></tr><tr><td><strong>FlatBuffers</strong></td><td>Binary Zero-Copy</td><td>Tức thì</td><td>Nhỏ</td><td>Đọc dữ liệu trực tiếp từ buffer nhị phân mà không cần deserialize</td></tr></tbody></table></div>
+<hr>
+<h2 id="sec-5-đảm-bảo-an-toàn-dữ-liệu-khi-mất-điện-đột-ngột-atomic-save-9">5. Đảm Bảo An Toàn Dữ Liệu Khi Mất Điện Đột Ngột (Atomic Save)</h2>
+<h3 id="sec-51-rủi-ro-phổ-biến-trong-automotive-ecu-10">5.1 Rủi Ro Phổ Biến Trong Automotive ECU</h3>
+<p>Khi ECU đang ghi đè một tệp cấu hình quan trọng (chẳng hạn góc lái, dữ liệu căn chỉnh radar) trực tiếp bằng <code class="inline-code">fopen(..., &quot;w&quot;)</code>:</p>
+<ol class="md-ol">
+<li>File cũ ngay lập tức bị truncate về kích thước 0 byte.</li>
+<li>Nếu xe bị ngắt ắc-quy đột ngột lúc này: <strong>Toàn bộ cấu hình biến mất vĩnh viễn, ECU không thể khởi động lại</strong>.</li>
+</ol>
+<h3 id="sec-52-case-study-sập-nguồn-đột-ngột-làm-hỏng-file-cấu-hình-ecu-giải-pháp-atomic-file-save-11">5.2 Case Study: Sập Nguồn Đột Ngột Làm Hỏng File Cấu Hình ECU &amp; Giải Pháp Atomic File Save</h3>
+<div class="callout-box callout-caution"><div class="callout-header">⚠️ CẢNH BÁO BẪY / CAUTION</div><div class="callout-content"><p><strong>Bối cảnh:</strong> Bộ điều khiển phanh khẩn cấp tự động (AEB ECU) lưu thông số căn chỉnh khoảng cách an toàn vào file <code class="inline-code">calibration.json</code>. Hệ thống cập nhật dữ liệu này định kỳ khi xe vận hành.</p><p><strong>Triệu chứng:</strong> Khi tài xế tắt chìa khóa điện đúng lúc ECU đang ghi dữ liệu, sau khi bật lại xe, hệ thống báo lỗi hỏng file (Corrupted File - 0 Bytes), xe bị khóa không cho khởi động do lỗi an toàn ISO 26262.</p></div></div>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-5', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-5"><span class="tok-comment">// TRƯỚC (Lỗi): Mở ghi đè trực tiếp làm mất toàn bộ dữ liệu nếu mất điện giữa chừng</span>
+<span class="tok-kw">bool</span> saveCalibrationBad(<span class="tok-kw">const</span> char* path, <span class="tok-kw">const</span> <span class="tok-type">std::string</span>&amp; data)
+{
+    FILE* fp = fopen(path, "w"); <span class="tok-comment">// File lập tức bị cắt cụt (truncated) về 0 byte!</span>
+    <span class="tok-kw">if</span> (!fp) <span class="tok-kw">return</span> <span class="tok-kw">false</span>;
+
+    <span class="tok-comment">// NẾU MẤT ĐIỆN TẠI ĐÂY: File gốc đã biến thành 0 byte và dữ liệu mới chưa được ghi!</span>
+    fwrite(data.c_str(), <span class="tok-num">1</span>, data.size(), fp);
+    fclose(fp);
+    <span class="tok-kw">return</span> <span class="tok-kw">true</span>;
+}</code></pre></div>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-6', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-6">┌─────────────────────────────────────────────────────────────────────────────┐
+│ QUY TRÌNH LƯU FILE NGUYÊN TỬ (ATOMIC SAVE) CHỐNG MẤT ĐIỆN ĐỘT NGỘT          │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ 1. Ghi toàn bộ dữ liệu vào file tạm: config.json.tmp_123                    │
+│ 2. Ép flush từ Page Cache xuống phần cứng Flash: fsync(fd)                  │
+│ 3. Đổi tên nguyên tử ở tầng Filesystem: rename(tmp, config.json)            │
+│    (Thao tác atomic: Hoặc là giữ nguyên file cũ, hoặc là trỏ sang file mới) │
+│ 4. BẮT BUỘC: fsync(dir_fd) trên thư mục cha để flush Directory Inode Entry  │
+└─────────────────────────────────────────────────────────────────────────────┘</code></pre></div>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-7', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-7"><span class="tok-comment">// SAU (Khắc phục): Atomic File Save qua Temp Inode + fsync chuẩn Allman</span>
+<span class="tok-preproc">#include &lt;fcntl.h&gt;</span>
+<span class="tok-preproc">#include &lt;unistd.h&gt;</span>
+<span class="tok-preproc">#include &lt;cstdio&gt;</span>
+<span class="tok-preproc">#include &lt;string&gt;</span>
+
+<span class="tok-kw">bool</span> saveCalibrationAtomicSafe(<span class="tok-kw">const</span> char* dirPath, <span class="tok-kw">const</span> char* finalPath, <span class="tok-kw">const</span> <span class="tok-type">std::string</span>&amp; data)
+{
+    <span class="tok-type">std::string</span> tmpPath = <span class="tok-type">std::string</span>(finalPath) + ".tmp";
+
+    <span class="tok-comment">// 1. Mở file tạm với cờ tạo mới độc quyền</span>
+    <span class="tok-kw">int</span> fd = open(tmpPath.c_str(), O_WRONLY | O_CREAT | O_TRUNC, <span class="tok-num">0644</span>);
+    <span class="tok-kw">if</span> (fd &lt; <span class="tok-num">0</span>)
+    {
+        <span class="tok-kw">return</span> <span class="tok-kw">false</span>;
+    }
+
+    <span class="tok-comment">// 2. Ghi toàn bộ nội dung dữ liệu vào file tạm</span>
+    <span class="tok-type">ssize_t</span> bytesWritten = write(fd, data.data(), data.size());
+    <span class="tok-kw">if</span> (bytesWritten != <span class="tok-kw">static_cast</span>&lt;<span class="tok-type">ssize_t</span>&gt;(data.size()))
+    {
+        close(fd);
+        unlink(tmpPath.c_str());
+        <span class="tok-kw">return</span> <span class="tok-kw">false</span>;
+    }
+
+    <span class="tok-comment">// 3. ÉP FLUSH dữ liệu từ Kernel Page Cache xuống chip nhớ Flash vật lý</span>
+    <span class="tok-kw">if</span> (fsync(fd) &lt; <span class="tok-num">0</span>)
+    {
+        close(fd);
+        unlink(tmpPath.c_str());
+        <span class="tok-kw">return</span> <span class="tok-kw">false</span>;
+    }
+    close(fd);
+
+    <span class="tok-comment">// 4. HOÁN ĐỔI NGUYÊN TỬ (Atomic Inode Replacement)</span>
+    <span class="tok-comment">// Hệ điều hành POSIX đảm bảo rename() diễn ra nguyên tử:</span>
+    <span class="tok-comment">// Nếu sập nguồn xảy ra, file đích vẫn trỏ 100% nguyên vẹn về inode cũ!</span>
+    <span class="tok-kw">if</span> (rename(tmpPath.c_str(), finalPath) &lt; <span class="tok-num">0</span>)
+    {
+        unlink(tmpPath.c_str());
+        <span class="tok-kw">return</span> <span class="tok-kw">false</span>;
+    }
+
+    <span class="tok-comment">// 5. BẮT BUỘC TRONG HỆ THỐNG NHÚNG: Flush Directory Entry của thư mục cha</span>
+    <span class="tok-kw">int</span> dirFd = open(dirPath, O_DIRECTORY | O_RDONLY);
+    <span class="tok-kw">if</span> (dirFd &gt;= <span class="tok-num">0</span>)
+    {
+        fsync(dirFd); <span class="tok-comment">// Đảm bảo bảng danh mục thư mục được lưu cứng trên Flash ROM</span>
+        close(dirFd);
+    }
+    <span class="tok-kw">return</span> <span class="tok-kw">true</span>;
+}</code></pre></div>
+<div class="callout-box callout-tip"><div class="callout-header">💡 MẸO THỰC CHIẾN / TIP</div><div class="callout-content"><p><strong>Bài học rút ra &amp; Ranh giới ứng dụng:</strong></p><p>- Hàm <code class="inline-code">rename()</code> trong tiêu chuẩn POSIX là một thao tác nguyên tử (Atomic Operation). Tại bất kỳ thời điểm nào, file cấu hình luôn hợp lệ (hoặc là phiên bản cũ trọn vẹn, hoặc là phiên bản mới trọn vẹn).</p><p>- Bẫy chết người: Nếu quên gọi <code class="inline-code">fsync(dirFd)</code> trên thư mục chứa file, việc sập nguồn đột ngột có thể khiến bản ghi thư mục (Directory Entry) chưa kịp ghi xuống Flash, dẫn tới việc khởi động lại thấy file biến thành 0 byte dù dữ liệu khối đã nằm dưới đĩa!</p></div></div>
+<hr>
+<h2 id="sec-6-guideline-sử-dụng-file-io-trong-hệ-thống-nhúng-theo-autosar-12">6. Guideline Sử Dụng File I/O Trong Hệ Thống Nhúng (Theo AUTOSAR)</h2>
+<ol class="md-ol">
+<li><strong>Không sử dụng trực tiếp thư viện C chuẩn (<code class="inline-code">stdio.h</code>) trong lõi logic</strong>: Cần bọc qua lớp trừu tượng (Abstraction Layer / MCAL).</li>
+<li><strong>Không thực thi File I/O trong các tác vụ thời gian thực (Real-Time Tasks) hoặc hàm ngắt (ISR)</strong>: Thao tác truy xuất đĩa có độ trễ bất định lớn (Unbounded Latency). Bắt buộc phải đẩy dữ liệu vào Lock-free Queue và ủy quyền cho một worker thread nền ưu tiên thấp thực thi.</li>
+<li><strong>Tuân thủ quy chuẩn quản lý lỗi</strong>: Không bao giờ bỏ qua giá trị trả về của <code class="inline-code">write</code>, <code class="inline-code">fsync</code>, hay <code class="inline-code">rename</code>.</li>
+</ol>
+<hr>
+<h2 id="sec-tài-liệu-tham-khảo-13">Tài Liệu Tham Khảo</h2>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Nguồn</th><th>Nội dung tham chiếu</th></tr></thead><tbody><tr><td><a href="https://en.cppreference.com/w/c/io" target="_blank" rel="noopener noreferrer">cppreference: C file input/output</a></td><td>C-style <code class="inline-code">fopen</code>, <code class="inline-code">fread</code>, <code class="inline-code">fwrite</code>, <code class="inline-code">fseek</code>, Buffering modes</td></tr><tr><td><a href="https://en.cppreference.com/w/cpp/io/basic_fstream" target="_blank" rel="noopener noreferrer">cppreference: std::basic_fstream</a></td><td>C++ Stream I/O, RAII stream management, binary open modes</td></tr><tr><td><a href="https://man7.org/linux/man-pages/man2/mmap.2.html" target="_blank" rel="noopener noreferrer">man7.org: mmap(2)</a></td><td>POSIX Memory-mapped I/O, <code class="inline-code">munmap</code>, <code class="inline-code">msync</code>, <code class="inline-code">MAP_SHARED</code></td></tr><tr><td><a href="https://flatbuffers.dev/" target="_blank" rel="noopener noreferrer">Google FlatBuffers</a></td><td>Zero-copy deserialization cho Real-time &amp; Embedded systems</td></tr><tr><td><em>AUTOSAR Adaptive Platform</em> — Persistency Specification</td><td>Chuẩn an toàn cho việc ghi/đọc dữ liệu cấu hình ECU (Atomic Save)</td></tr><tr><td><em>Computer Systems: A Programmer&#x27;s Perspective (CS:APP)</em> — Chapter 9</td><td>Cơ chế ảo hóa bộ nhớ và Memory-Mapped I/O tầng OS</td></tr></tbody></table></div>
+<hr>
+<h2 id="sec-bảng-tóm-tắt-tra-cứu-nhanh-cheatsheet-14">Bảng Tóm Tắt Tra Cứu Nhanh (Cheatsheet)</h2>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Nhu Cầu</th><th>Giải Pháp Kỹ Thuật</th></tr></thead><tbody><tr><td>Đọc file văn bản từng dòng an toàn</td><td><code class="inline-code">std::ifstream</code> + <code class="inline-code">std::getline(ifs, line)</code></td></tr><tr><td>Đọc/Ghi dữ liệu nhị phân</td><td>Mở mode <code class="inline-code">&quot;rb&quot;</code>/<code class="inline-code">&quot;wb&quot;</code> (bắt buộc tránh chuyển đổi dòng ký tự)</td></tr><tr><td>Xử lý file dữ liệu khổng lồ (&gt;500MB)</td><td><code class="inline-code">mmap()</code> POSIX Zero-Copy + <code class="inline-code">madvise(MADV_SEQUENTIAL)</code></td></tr><tr><td>Tuần tự hóa thông điệp Zero-Copy</td><td>FlatBuffers (truy cập trường trực tiếp không cần parse)</td></tr><tr><td>Chống hỏng dữ liệu khi sập nguồn ECU</td><td>Atomic Save: Ghi file <code class="inline-code">.tmp</code> $\rightarrow$ <code class="inline-code">fsync(fd)</code> $\rightarrow$ <code class="inline-code">rename()</code> $\rightarrow$ <code class="inline-code">fsync(dir_fd)</code></td></tr></tbody></table></div>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

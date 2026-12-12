@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>14 Sys Lowlevel Atomics Lockfree</title>
+    <meta name="doc-title" content="14 Sys Lowlevel Atomics Lockfree">
+    <meta name="doc-tag" content="Rust">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">Rust</span>
+                <span class="doc-read-time">⏱️ ~5 phút đọc (859 từ)</span>
+            </div>
+            <h1 class="doc-main-title">14 Sys Lowlevel Atomics Lockfree</h1>
+        </header>
+        <article class="doc-body">
+<p>r---</p>
+<p>tags:</p>
+<ul class="md-list">
+<li>rust</li>
+<li>atomics</li>
+<li>memory-ordering</li>
+<li>lock-free</li>
+<li>isr</li>
+<li>concurrency</li>
+</ul>
+<p>aliases:</p>
+<ul class="md-list">
+<li>Mở rộng 6 - Concurrency Primitives mức thấp</li>
+</ul>
+<hr>
+<h1 id="sec-mở-rộng-6-concurrency-primitives-mức-thấp-atomics-lock-free-1">MỞ RỘNG 6: CONCURRENCY PRIMITIVES MỨC THẤP (ATOMICS &amp; LOCK-FREE)</h1>
+<blockquote class="md-quote">[!INFO] Liên kết Lộ trình</blockquote>
+<blockquote class="md-quote">Trước: [[13_Sys_Memory_Layout_ZeroCopy]] | Mục lục: [[00_Rust_Master_Roadmap]] | Tiếp theo: [[15_Sys_Async_Await_Embassy]]</blockquote>
+<hr>
+<h2 id="sec-1-tại-sao-không-thể-dùng-mutex-giữa-main-loop-và-isr-2">1. Tại sao Không thể Dùng <code class="inline-code">Mutex</code> Giữa Main Loop và ISR?</h2>
+<p>Trong môi trường Bare-Metal / RTOS, Interrupt Service Routine (ISR) có thể ngắt ngang Main loop bất kỳ lúc nào trên cùng 1 core:</p>
+<ul class="md-list">
+<li>Nếu Main loop đang giữ <code class="inline-code">Mutex</code> mà ISR cố gọi <code class="inline-code">.lock()</code> (spin hoặc block), hệ thống rơi vào <strong>Deadlock vĩnh viễn</strong> vì Main loop không bao giờ chạy tiếp được để nhả khóa!</li>
+<li>Giải pháp chuẩn trong hệ thống:</li>
+</ul>
+<ol class="md-ol">
+<li><strong>Critical Section</strong> (tạm tắt ngắt trong vài chu kỳ CPU khi truy cập dữ liệu phức hợp).</li>
+<li><strong>Atomics</strong> (<code class="inline-code">core::sync::atomic</code>) cho cờ trạng thái, bộ đếm, con trỏ ring buffer.</li>
+<li><strong>Lock-Free SPSC Ring Buffer</strong> (Single-Producer Single-Consumer) giữa ISR và Main task.</li>
+</ol>
+<hr>
+<h2 id="sec-2-coresyncatomic-5-mức-memory-ordering-3">2. <code class="inline-code">core::sync::atomic</code> &amp; 5 Mức Memory Ordering</h2>
+<p>Rust sử dụng chính mô hình bộ nhớ C++20/LLVM cho các kiểu nguyên tử (<code class="inline-code">AtomicBool</code>, <code class="inline-code">AtomicU8</code>, <code class="inline-code">AtomicU32</code>, <code class="inline-code">AtomicUsize</code>, <code class="inline-code">AtomicPtr</code>) — tất cả đều thực hiện <strong>Interior Mutability</strong> (<code class="inline-code">&amp;self</code>) và là <strong><code class="inline-code">Sync</code></strong>.</p>
+<h3 id="sec-21-ý-nghĩa-5-memory-orderings-ordering-4">2.1 Ý nghĩa 5 Memory Orderings (<code class="inline-code">Ordering</code>)</h3>
+<p>CPU hiện đại và compiler có thể đảo thứ tự lệnh đọc/ghi (Out-of-Order Execution / Reordering) để tối ưu pipeline. <code class="inline-code">Ordering</code> thiết lập hàng rào đồng bộ (<strong>Happens-Before relationship</strong>):</p>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Ordering</th><th>Ràng buộc Compiler &amp; CPU</th><th>Chi phí &amp; Ứng dụng Thực tế</th></tr></thead><tbody><tr><td><strong><code class="inline-code">Relaxed</code></strong></td><td>Chỉ đảm bảo tính nguyên tử (không xé bit) trên chính biến đó; <strong>không</strong> đảm bảo thứ tự với các biến khác</td><td>Nhanh nhất (không chèn memory barrier <code class="inline-code">DMB</code>/<code class="inline-code">MFENCE</code>). Dùng cho bộ đếm thống kê (<code class="inline-code">rx_packets.fetch_add(1, Relaxed)</code>)</td></tr><tr><td><strong><code class="inline-code">Release</code></strong> <em>(Store)</em></td><td>Mọi thao tác đọc/ghi trước lệnh Store này <strong>không được phép trôi xuống sau</strong> nó</td><td>Dùng bởi <strong>Producer</strong> sau khi ghi xong payload vào buffer, trước khi bật cờ <code class="inline-code">READY = true</code></td></tr><tr><td><strong><code class="inline-code">Acquire</code></strong> <em>(Load)</em></td><td>Mọi thao tác đọc/ghi sau lệnh Load này <strong>không được phép trôi lên trước</strong> nó</td><td>Dùng bởi <strong>Consumer</strong> khi đọc thấy <code class="inline-code">READY == true</code>, bảo đảm nhìn thấy toàn bộ payload mới nhất</td></tr><tr><td><strong><code class="inline-code">AcqRel</code></strong> <em>(RMW)</em></td><td>Kết hợp cả <code class="inline-code">Acquire</code> và <code class="inline-code">Release</code> cho thao tác Read-Modify-Write (<code class="inline-code">compare_exchange</code>, <code class="inline-code">fetch_add</code>)</td><td>Dùng cho spinlock hoặc cấu trúc lock-free nhiều bên</td></tr><tr><td><strong><code class="inline-code">SeqCst</code></strong> <em>(All)</em></td><td>Mạnh nhất: ngoài <code class="inline-code">AcqRel</code>, ép một thứ tự tổng thể duy nhất (total global order) trên mọi luồng</td><td>Dùng khi chưa chắc chắn về quan hệ giữa nhiều biến độc lập; tốn rào chắn bộ nhớ trên ARM/RISC-V</td></tr></tbody></table></div>
+<h3 id="sec-22-mẫu-đồng-bộ-kinh-điển-producer-isr-consumer-main-5">2.2 Mẫu Đồng bộ Kinh điển: Producer (ISR) → Consumer (Main)</h3>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-1"><span class="tok-kw">use</span> core::sync::atomic::{AtomicBool, Ordering};
+
+<span class="tok-kw">static</span> DATA_READY: AtomicBool = AtomicBool::new(<span class="tok-kw">false</span>);
+<span class="tok-kw">static</span> <span class="tok-kw">mut</span> SHARED_SAMPLE: <span class="tok-type">u16</span> = <span class="tok-num">0</span>;
+
+<span class="tok-comment">// Gọi trong Interrupt Handler (Producer)</span>
+<span class="tok-kw">fn</span> adc_isr(sample: <span class="tok-type">u16</span>)
+{
+    <span class="tok-comment">// SAFETY: Chỉ ISR ghi khi DATA_READY == false</span>
+    <span class="tok-kw">unsafe</span> { SHARED_SAMPLE = sample; }
+    <span class="tok-comment">// Release barrier: bảo đảm `SHARED_SAMPLE = sample` hoàn tất trước khi `DATA_READY` thành true</span>
+    DATA_READY.store(<span class="tok-kw">true</span>, Ordering::Release);
+}
+
+<span class="tok-comment">// Gọi trong Main Loop (Consumer)</span>
+<span class="tok-kw">fn</span> poll_adc() -&gt; <span class="tok-type">Option</span>&lt;<span class="tok-type">u16</span>&gt;
+{
+    <span class="tok-comment">// Acquire barrier: nếu thấy true, mọi ghi trước Release của ISR chắc chắn nhìn thấy được</span>
+    <span class="tok-kw">if</span> DATA_READY.load(Ordering::Acquire)
+    {
+        <span class="tok-kw">let</span> val = <span class="tok-kw">unsafe</span> { SHARED_SAMPLE };
+        DATA_READY.store(<span class="tok-kw">false</span>, Ordering::Release);
+        Some(val)
+    }
+    <span class="tok-kw">else</span>
+    {
+        None
+    }
+}</code></pre></div>
+<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Lưu ý phần cứng MCU không có Lệnh Atomic RMW</p><p>Trên ARM Cortex-M0/M0+ (ARMv6-M), phần cứng không có lệnh <code class="inline-code">LDREX</code>/<code class="inline-code">STREX</code> hay <code class="inline-code">CAS</code> (<code class="inline-code">compare_exchange</code>). Cần dùng crate <strong><code class="inline-code">portable-atomic</code></strong> (tự động giả lập bằng critical section tắt ngắt ngắn hạn) để code biên dịch xuyên suốt từ Cortex-M0 tới M4/M7/RISC-V.</p></div></div>
+<hr>
+<h2 id="sec-3-critical-section-chia-sẻ-tài-nguyên-phức-hợp-với-isr-6">3. Critical Section &amp; Chia sẻ Tài nguyên Phức hợp với ISR</h2>
+<p>Khi cần chia sẻ struct phức hợp (như peripheral <code class="inline-code">TIM2</code>, <code class="inline-code">I2C</code>) giữa Main và ISR mà không muốn viết <code class="inline-code">unsafe</code>:</p>
+<ul class="md-list">
+<li>Kết hợp <strong><code class="inline-code">critical_section::Mutex&lt;RefCell&lt;Option&lt;T&gt;&gt;&gt;</code></strong>:</li>
+<li><code class="inline-code">critical_section::Mutex</code> thực hiện tắt ngắt (hoặc nâng <code class="inline-code">BASEPRI</code> trong RTOS) trong phạm vi closure <code class="inline-code">critical_section::with(|cs| { ... })</code>, cung cấp token <code class="inline-code">cs: CriticalSection</code> chứng minh tại compile-time rằng không có ngắt nào có thể chen ngang.</li>
+<li><code class="inline-code">RefCell</code> cung cấp mutability an toàn bên trong vùng găng đó.</li>
+</ul>
+<hr>
+<h2 id="sec-4-lock-free-data-structures-false-sharing-7">4. Lock-Free Data Structures &amp; False Sharing</h2>
+<ol class="md-ol">
+<li><strong>SPSC Queue (<code class="inline-code">heapless::spsc::Queue&lt;T, N&gt;</code>)</strong>:</li>
+</ol>
+<ul class="md-list">
+<li>Cấu trúc hàng đợi vòng lock-free chuẩn cho DMA/UART RX ISR đẩy byte sang Main loop xử lý.</li>
+<li>Tách biến <code class="inline-code">head</code> (chỉ Producer ghi, Consumer đọc với <code class="inline-code">Acquire</code>) và <code class="inline-code">tail</code> (chỉ Consumer ghi, Producer đọc với <code class="inline-code">Acquire</code>), cho phép 2 bên hoạt động song song <strong>không cần tắt ngắt</strong>!</li>
+</ul>
+<ol class="md-ol">
+<li><strong>False Sharing trên Multi-Core (ESP32 dual-core, Embedded Linux ARM Cortex-A)</strong>:</li>
+</ol>
+<ul class="md-list">
+<li>Nếu <code class="inline-code">AtomicU32</code> của Core 0 và <code class="inline-code">AtomicU32</code> của Core 1 nằm cạnh nhau trong cùng 1 <strong>Cache Line (64 bytes)</strong>, mỗi lần Core 0 ghi sẽ làm mất hiệu lực cache line của Core 1 (cache-line bouncing), giảm hiệu năng nghiêm trọng.</li>
+<li>Khắc phục bằng wrapper căn lề:</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-2">     <span class="tok-preproc">#[repr(align(64))]</span>
+     <span class="tok-kw">struct</span> CachePadded&lt;T&gt;(T);</code></pre></div>
+<p>(Hoặc dùng sẵn <code class="inline-code">crossbeam_utils::CachePadded&lt;T&gt;</code> trên <code class="inline-code">std</code>).</p>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

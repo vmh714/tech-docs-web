@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>06 Generics Traits Lifetimes</title>
+    <meta name="doc-title" content="06 Generics Traits Lifetimes">
+    <meta name="doc-tag" content="Rust">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">Rust</span>
+                <span class="doc-read-time">⏱️ ~5 phút đọc (873 từ)</span>
+            </div>
+            <h1 class="doc-main-title">06 Generics Traits Lifetimes</h1>
+        </header>
+        <article class="doc-body">
+<hr>
+<p>tags:</p>
+<ul class="md-list">
+<li>rust</li>
+<li>generics</li>
+<li>traits</li>
+<li>lifetimes</li>
+<li>zero-cost-abstraction</li>
+</ul>
+<p>aliases:</p>
+<ul class="md-list">
+<li>Phần 6 - Generics, Traits &amp; Lifetimes</li>
+</ul>
+<hr>
+<h1 id="sec-phần-6-generics-traits-lifetimes-chương-10-1">PHẦN 6: GENERICS, TRAITS &amp; LIFETIMES (CHƯƠNG 10)</h1>
+<blockquote class="md-quote">[!INFO] Liên kết Lộ trình</blockquote>
+<blockquote class="md-quote">Trước: [[05_Collections_Error_Handling]] | Mục lục: [[00_Rust_Master_Roadmap]] | Tiếp theo: [[07_Functional_Closures_Iterators]]</blockquote>
+<hr>
+<h2 id="sec-1-generics-monomorphization-zero-cost-abstraction-2">1. Generics &amp; Monomorphization (Zero-Cost Abstraction)</h2>
+<p>Tương tự C++ Templates, Generics trong Rust không sử dụng boxing hay type-erasure mặc định như Java/C#. Tại compile-time, <code class="inline-code">rustc</code> thực hiện <strong>Monomorphization</strong>: sinh ra bản sao mã máy chuyên biệt cho từng kiểu cụ thể được sử dụng.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-1"><span class="tok-kw">fn</span> max_val&lt;T: PartialOrd&gt;(a: T, b: T) -&gt; T
+{
+    <span class="tok-kw">if</span> a &gt; b { a } <span class="tok-kw">else</span> { b }
+}
+<span class="tok-comment">// Nếu gọi với u16 và f32 -&gt; compiler sinh 2 hàm máy riêng: max_val_u16 và max_val_f32</span></code></pre></div>
+<h3 id="sec-khác-biệt-cốt-lõi-với-c-templates-3">Khác biệt Cốt lõi với C++ Templates</h3>
+<ol class="md-ol">
+<li><strong>Type-Check tại Định nghĩa (Definition-Site Checking)</strong>: Trong C++, lỗi gọi method không tồn tại trên kiểu <code class="inline-code">T</code> chỉ nổ ra lúc <em>instantiation</em> với thông báo lỗi dài hàng trăm dòng (trước C++20 Concepts). Trong Rust, mọi thao tác trên <code class="inline-code">T</code> bên trong hàm generic bắt buộc phải được khai báo trước qua <strong>Trait Bounds</strong> (<code class="inline-code">T: PartialOrd</code>); nếu thiếu bound, lỗi báo ngay tại định nghĩa hàm generic.</li>
+<li><strong>Đánh đổi Flash Bloat trên MCU</strong>: Monomorphization cho tốc độ tối đa (inlineable, không indirection), nhưng lạm dụng generic qua nhiều kiểu khác nhau sẽ nhân bản kích thước <code class="inline-code">.text</code> trên Flash. Trên MCU bộ nhớ nhỏ, kết hợp kỹ thuật <strong>Non-generic Inner Function</strong> (tách phần logic lõi xử lý trên <code class="inline-code">&amp;[u8]</code> ra hàm không generic).</li>
+</ol>
+<hr>
+<h2 id="sec-2-traits-interface-polymorphism-4">2. Traits: Interface &amp; Polymorphism</h2>
+<p>Trait định nghĩa tập hợp hành vi dùng chung (tương đương Interface trong OOP hoặc Typeclass trong Haskell).</p>
+<h3 id="sec-21-static-dispatch-impl-trait-t-trait-vs-dynamic-dispatch-dyn-trait-5">2.1 Static Dispatch (<code class="inline-code">impl Trait</code> / <code class="inline-code">&lt;T: Trait&gt;</code>) vs Dynamic Dispatch (<code class="inline-code">&amp;dyn Trait</code>)</h3>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Tiêu chí</th><th>Static Dispatch (<code class="inline-code">T: UartTx</code>)</th><th>Dynamic Dispatch (<code class="inline-code">&amp;dyn UartTx</code>)</th></tr></thead><tbody><tr><td><strong>Cơ chế Runtime</strong></td><td>Monomorphization — gọi thẳng hàm cụ thể, có thể <strong>inline</strong></td><td><strong>Trait Object</strong>: Fat pointer 2 words <code class="inline-code">(data_ptr, vtable_ptr)</code></td></tr><tr><td><strong>Kích thước Con trỏ</strong></td><td>1 word (<code class="inline-code">&amp;T</code>)</td><td><strong>2 words</strong> (<code class="inline-code">&amp;dyn Trait</code> = 16 bytes trên 64-bit, 8 bytes trên 32-bit)</td></tr><tr><td><strong>Hiệu năng</strong></td><td><code class="inline-code">0</code> overhead (Zero-cost)</td><td>1 lần pointer dereference qua <code class="inline-code">vtable</code> + khó inline</td></tr><tr><td><strong>Lưu trữ Dị kiểu</strong></td><td>Không (mỗi kiểu cụ thể là một type riêng)</td><td>Có (vd: <code class="inline-code">&amp;[&amp;dyn Sensor]</code> chứa cả BME280 lẫn MPU6050)</td></tr><tr><td><strong>No-std / MCU</strong></td><td>Rất ưu tiên cho HAL drivers (<code class="inline-code">embedded-hal</code>)</td><td>Chỉ dùng khi cần plugin runtime hoặc giảm code size</td></tr></tbody></table></div>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-2">Bố cục bộ nhớ của Trait Object (&amp;dyn Sensor)
+┌──────────────────────┐        ┌─────────────────────┐
+│ data_ptr  ───────────┼───────►│ Bme280 struct data  │
+│ vtable_ptr ──────────┼───┐    └─────────────────────┘
+└──────────────────────┘   │    ┌─────────────────────┐
+                           └───►│ vtable (trong .rodata)│
+                                │  • drop_in_place    │
+                                │  • size, align      │
+                                │  • read_temp() ptr  │
+                                └─────────────────────┘</code></pre></div>
+<h3 id="sec-22-orphan-rule-quy-tắc-coherence-6">2.2 Orphan Rule (Quy tắc Coherence)</h3>
+<p>Chỉ được phép <code class="inline-code">impl Trait for Type</code> nếu <strong>ít nhất một trong hai</strong> (<code class="inline-code">Trait</code> hoặc <code class="inline-code">Type</code>) được định nghĩa trong <strong>crate hiện tại</strong>. Quy tắc này ngăn chặn xung đột implementation toàn cục khi ghép nhiều crate bên thứ ba (giải quyết triệt để vấn đề ambiguity).</p>
+<h3 id="sec-23-các-standard-traits-cốt-lõi-7">2.3 Các Standard Traits Cốt lõi</h3>
+<ul class="md-list">
+<li><code class="inline-code">Copy</code>, <code class="inline-code">Clone</code>: Sao chép bit-wise vs sao chép sâu tường minh.</li>
+<li><code class="inline-code">Debug</code> (<code class="inline-code">{:?}</code>), <code class="inline-code">Display</code> (<code class="inline-code">{}</code>): Định dạng log/chuỗi.</li>
+<li><code class="inline-code">Drop</code>: Destructor chạy tự động khi ra khỏi scope (RAII).</li>
+<li><code class="inline-code">From&lt;T&gt;</code> / <code class="inline-code">Into&lt;T&gt;</code>: Chuyển đổi kiểu không lỗi (<code class="inline-code">?</code> dùng <code class="inline-code">From</code>).</li>
+<li><code class="inline-code">Default</code>: Giá trị khởi tạo mặc định.</li>
+<li><code class="inline-code">Send</code> / <code class="inline-code">Sync</code>: Marker traits cho Thread-Safety (Phần 8).</li>
+</ul>
+<hr>
+<h2 id="sec-3-lifetimes-a-ràng-buộc-vòng-đời-tham-chiếu-8">3. Lifetimes (<code class="inline-code">&#x27;a</code>): Ràng buộc Vòng đời Tham chiếu</h2>
+<p><strong>Lifetime không tạo ra hoặc kéo dài vòng đời dữ liệu</strong>; nó là chú thích (annotation) mô tả <strong>mối quan hệ phạm vi tồn tại</strong> giữa các tham chiếu để Borrow Checker kiểm chứng không bao giờ xảy ra <strong>Dangling Pointer</strong>.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-3"><span class="tok-comment">// Tham chiếu trả về sống ít nhất bằng phần giao (ngắn hơn) của x và y</span>
+<span class="tok-kw">fn</span> longest_slice&lt;'a&gt;(x: &amp;'a [<span class="tok-type">u8</span>], y: &amp;'a [<span class="tok-type">u8</span>]) -&gt; &amp;'a [<span class="tok-type">u8</span>]
+{
+    <span class="tok-kw">if</span> x.len() &gt;= y.len() { x } <span class="tok-kw">else</span> { y }
+}</code></pre></div>
+<h3 id="sec-31-lifetime-trong-struct-9">3.1 Lifetime trong Struct</h3>
+<p>Nếu một struct nắm giữ tham chiếu (không sở hữu dữ liệu, ví dụ zero-copy packet parser), struct đó bắt buộc mang tham số lifetime để bảo đảm struct <strong>không bao giờ sống lâu hơn buffer mà nó trỏ tới</strong>:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-4', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-4"><span class="tok-kw">struct</span> PacketView&lt;'a&gt;
+{
+    header: &amp;'a [<span class="tok-type">u8</span>],
+    payload: &amp;'a [<span class="tok-type">u8</span>],
+}</code></pre></div>
+<h3 id="sec-32-ba-quy-tắc-lifetime-elision-tự-suy-diễn-của-compiler-10">3.2 Ba Quy tắc Lifetime Elision (Tự suy diễn của Compiler)</h3>
+<p>Compiler tự điền lifetime ẩn nếu chữ ký hàm khớp 3 quy tắc:</p>
+<ol class="md-ol">
+<li>Mỗi tham số tham chiếu nhận một lifetime riêng (<code class="inline-code">fn foo(x: &amp;u8, y: &amp;u8)</code> → <code class="inline-code">fn foo&lt;&#x27;a, &#x27;b&gt;(x: &amp;&#x27;a u8, y: &amp;&#x27;b u8)</code>).</li>
+<li>Nếu chỉ có đúng <strong>1</strong> input lifetime, nó được gán cho mọi output lifetime (<code class="inline-code">fn parse(buf: &amp;str) ➔ &amp;str</code>).</li>
+<li>Nếu là method có <code class="inline-code">&amp;self</code> hoặc <code class="inline-code">&amp;mut self</code>, lifetime của <code class="inline-code">self</code> được gán cho mọi output lifetime.</li>
+</ol>
+<ul class="md-list">
+<li><strong><code class="inline-code">&#x27;static</code> Lifetime</strong>: Tham chiếu sống suốt thời gian chạy chương trình (như string literal <code class="inline-code">&quot;ERR&quot;</code> nằm trong <code class="inline-code">.rodata</code> hoặc biến <code class="inline-code">static</code>).</li>
+</ul>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📘 C++ CORE MASTER SUMMARY &amp; LOOKUP GUIDE (C++11 / C++14 / C++17 / C++20)</title>
+    <meta name="doc-title" content="📘 C++ CORE MASTER SUMMARY &amp; LOOKUP GUIDE (C++11 / C++14 / C++17 / C++20)">
+    <meta name="doc-tag" content="C++ Master">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">C++ Master</span>
+                <span class="doc-read-time">⏱️ ~53 phút đọc (9,377 từ)</span>
+            </div>
+            <h1 class="doc-main-title">📘 C++ CORE MASTER SUMMARY &amp; LOOKUP GUIDE (C++11 / C++14 / C++17 / C++20)</h1>
+        </header>
+        <article class="doc-body">
+<div class="index-quick-grid-card"><div class="index-quick-grid-title">🔢 Bàn Phím Số Chọn Chương Nhanh</div><div class="chapter-grid"><a class="chap-grid-btn special-btn active" href="learn_summary.html" data-internal-doc="cpp_summary" title="📘 C++ CORE MASTER SUMMARY &amp; LOOKUP GUIDE (C++11 / C++14 / C++17 / C++20)">Tổng Quan</a><a class="chap-grid-btn" href="01_memory_model_pointers.html" data-internal-doc="cpp_01_memory_model_pointers" title="Quản Lý Bộ Nhớ &amp; Con Trỏ Thông Minh (Memory Management &amp; Smart Pointers)">01</a><a class="chap-grid-btn" href="02_oop_deep.html" data-internal-doc="cpp_02_oop_deep" title="OOP Chuyên Sâu — Virtual Table, Rule of 5, SOLID">02</a><a class="chap-grid-btn" href="03_stl_containers_algorithms.html" data-internal-doc="cpp_03_stl_containers_algorithms" title="STL Containers &amp; Algorithms — Hiểu Sâu Để Chọn Đúng">03</a><a class="chap-grid-btn" href="04_file_io_serialization.html" data-internal-doc="cpp_04_file_io_serialization" title="File I/O &amp; Serialization — C-style, C++ Streams, Binary Format">04</a><a class="chap-grid-btn" href="05_modern_cpp_features.html" data-internal-doc="cpp_05_modern_cpp_features" title="Modern C++ (C++11/14/17) — Tính Năng Thiết Yếu">05</a><a class="chap-grid-btn" href="06_cmake_build_system.html" data-internal-doc="cpp_06_cmake_build_system" title="Hệ Thống Build CMake — Kiến Trúc &amp; Cẩm Nang Tra Cứu Toàn Diện">06</a><a class="chap-grid-btn" href="06b_library_fundamentals.html" data-internal-doc="cpp_06b_library_fundamentals" title="Nền Tảng Thư Viện C/C++ — Static, Dynamic, Loading &amp; Troubleshooting">06b</a><a class="chap-grid-btn" href="06c_gcc_gpp_flags_guide.html" data-internal-doc="cpp_06c_gcc_gpp_flags_guide" title="Cẩm Nang Toàn Diện Về Các Cờ (Flags) Biên Dịch GCC / G++">06c</a><a class="chap-grid-btn" href="06d_ninja_build_system.html" data-internal-doc="cpp_06d_ninja_build_system" title="Hệ Thống Build Ninja — Tối Ưu Tốc Độ Biên Dịch C/C++">06d</a><a class="chap-grid-btn" href="07_debugging_profiling.html" data-internal-doc="cpp_07_debugging_profiling" title="Debugging &amp; Profiling — GDB, Valgrind, Sanitizers">07</a><a class="chap-grid-btn" href="07b_linking_internals.html" data-internal-doc="cpp_07b_linking_internals" title="Linking Internals — ELF Format, PLT/GOT, Symbol Visibility">07b</a><a class="chap-grid-btn" href="07c_nm_reading_symbols.html" data-internal-doc="cpp_07c_nm_reading_symbols" title="Hướng Dẫn Sử Dụng Lệnh `nm` Đọc Bảng Ký Hiệu (Symbols) Trong Thư Viện Động (.so)">07c</a><a class="chap-grid-btn" href="08_template_metaprogramming.html" data-internal-doc="cpp_08_template_metaprogramming" title="Template Metaprogramming (TMP) cho Hệ Thống Nhúng (ECU)">08</a><a class="chap-grid-btn" href="09_rtti_dynamic_cast.html" data-internal-doc="cpp_09_rtti_dynamic_cast" title="Type Casting và RTTI (Run-Time Type Information)">09</a><a class="chap-grid-btn" href="10_exception_handling_ecu.html" data-internal-doc="cpp_10_exception_handling_ecu" title="Exception Handling trong Phát Triển ECU (C++)">10</a><a class="chap-grid-btn" href="11_multithreading_concurrency.html" data-internal-doc="cpp_11_multithreading_concurrency" title="Concurrency &amp; Multithreading — std::thread, Mutex, Condition Variable">11</a><a class="chap-grid-btn" href="12_design_patterns.html" data-internal-doc="cpp_12_design_patterns" title="Design Patterns Thực Chiến cho C++">12</a><a class="chap-grid-btn" href="13_span_string_view_heterogeneous.html" data-internal-doc="cpp_13_span_string_view_heterogeneous" title="Non-Owning Views &amp; C++20 Heterogeneous Lookup">13</a><a class="chap-grid-btn" href="14_cpp20_concepts_ranges_coroutines.html" data-internal-doc="cpp_14_cpp20_concepts_ranges_coroutines" title="C++20 Concepts, Ranges &amp; Coroutines trong hệ nhúng">14</a><a class="chap-grid-btn" href="15_pmr_allocators_embedded_memory.html" data-internal-doc="cpp_15_pmr_allocators_embedded_memory" title="PMR, Arena Allocator &amp; Bounded Containers cho ECU">15</a><a class="chap-grid-btn" href="16_gtest_gmock_embedded_testing.html" data-internal-doc="cpp_16_gtest_gmock_embedded_testing" title="Google Test / Google Mock cho Hệ Nhúng Không Ngoại Lệ">16</a><a class="chap-grid-btn" href="17_qt_core_moc_architecture.html" data-internal-doc="cpp_17_qt_core_moc_architecture" title="Qt Core — Meta-Object System (MOC), QObject Tree &amp; Signal-Slot Mechanics">17</a><a class="chap-grid-btn" href="18_qt_multithreading_event_loop.html" data-internal-doc="cpp_18_qt_multithreading_event_loop" title="Qt Multithreading &amp; Event Loop — QThread, Worker Pattern &amp; Thread Affinity">18</a><a class="chap-grid-btn" href="19_qt_qml_cpp_integration.html" data-internal-doc="cpp_19_qt_qml_cpp_integration" title="Qt QML &amp; C++ Integration — Kiến Trúc MVVM, Model/View &amp; Qt Quick Scene Graph">19</a><a class="chap-grid-btn" href="20_qt6_qml_mvvm_cockpit.html" data-internal-doc="cpp_20_qt6_qml_mvvm_cockpit" title="Qt 6.8 MVVM Cockpit, Virtual Scrolling &amp; Tìm kiếm tiếng Việt không dấu">20</a><a class="chap-grid-btn" href="21_automotive_state_machine_eventbus.html" data-internal-doc="cpp_21_automotive_state_machine_eventbus" title="State Pattern nguyên tử, Zero-Heap EventBus &amp; Bounded Ring Buffer">21</a><a class="chap-grid-btn" href="22_mock_project_roadmap_viva_bank.html" data-internal-doc="cpp_22_mock_project_roadmap_viva_bank" title="Cẩm nang ôn tập, lộ trình tự triển khai &amp; ngân hàng viva">22</a></div></div>
+<h1 id="sec-c-core-master-summary-lookup-guide-c11-c14-c17-c20-1">📘 C++ CORE MASTER SUMMARY &amp; LOOKUP GUIDE (C++11 / C++14 / C++17 / C++20)</h1>
+<blockquote class="md-quote"><strong>Mục đích:</strong> Tài liệu này là <strong>Cẩm nang Tra cứu Nhanh Chuẩn mực (Master Lookup &amp; Cheat-Sheet)</strong> hệ thống hóa toàn bộ kiến thức C++ Core, kiến trúc lập trình nhúng (Embedded Systems), Computer Vision và hệ thống an toàn Automotive ECU.</blockquote>
+<blockquote class="md-quote"></blockquote>
+<blockquote class="md-quote">⚙️ <strong>Định vị Chuẩn Cơ sở (Baseline Standard):</strong> Tài liệu thiết lập <strong>C++11 / C++14 làm nền tảng cốt lõi (Core Baseline)</strong> cho các dự án bảo trì (Maintenance) và hệ thống ECU an toàn (AUTOSAR Classic CP / MISRA C++:2008 / AUTOSAR C++14), đồng thời cung cấp lộ trình nâng cấp (Upgrade Path) và <strong>Bảng Giải pháp Thay thế (Legacy Workarounds)</strong> khi không có C++17/C++20.</blockquote>
+<blockquote class="md-quote"></blockquote>
+<blockquote class="md-quote">Nội dung được tổ chức theo <strong>5 Tầng Kiến trúc Hệ thống (5 Tiers)</strong> bao bọc <strong>12 Khối Trụ Cột (12 Core Pillars)</strong>, tối đa hóa mật độ từ khóa kỹ thuật (High-Density Keywords), trực quan hóa bằng Sơ đồ tư duy (Mental Models), chỉ rõ các Bẫy lập trình thực chiến (Gotchas &amp; Hazards) và đối chiếu chi tiết đến 20 Bài tập lớn (Assignments).</blockquote>
+<hr>
+<h2 id="architecture">🏛️ TỔNG QUAN KIẾN TRÚC 5 TẦNG &amp; 12 TRỤ CỘT C++ CORE</h2>
+<ul class="md-list">
+<li>🏗️ <strong>TẦNG 1: FOUNDATIONS (Nền tảng Biên dịch &amp; Hệ thống Kiểu)</strong></li>
+<li><a href="#pillar-1" class="doc-anchor-link"><strong>Pillar 1</strong></a>: Compilation, Linking, ODR, ABI &amp; Build Systems</li>
+<li><a href="#pillar-2" class="doc-anchor-link"><strong>Pillar 2</strong></a>: C++ Type System, Conversion &amp; Initialization</li>
+<li>💾 <strong>TẦNG 2: DATA &amp; LIFETIME (Bộ nhớ, Vòng đời Đối tượng &amp; Cơ chế Hàm)</strong></li>
+<li><a href="#pillar-3" class="doc-anchor-link"><strong>Pillar 3</strong></a>: Pointers, References, Allocation &amp; Object Lifetime</li>
+<li><a href="#pillar-4" class="doc-anchor-link"><strong>Pillar 4</strong></a>: Functions, Callables &amp; Value Categories</li>
+<li>🏛️ <strong>TẦNG 3: OBJECT &amp; LOGIC (Mô hình Đối tượng, RAII &amp; Mẫu Thiết kế)</strong></li>
+<li><a href="#pillar-5" class="doc-anchor-link"><strong>Pillar 5</strong></a>: RAII, Copy/Move &amp; Special Member Functions</li>
+<li><a href="#pillar-6" class="doc-anchor-link"><strong>Pillar 6</strong></a>: Classes, Inheritance, Polymorphism &amp; Object Model</li>
+<li>⚡ <strong>TẦNG 4: MODERN &amp; STL (Lập trình Tổng quát &amp; Bộ Thư viện Chuẩn)</strong></li>
+<li><a href="#pillar-7" class="doc-anchor-link"><strong>Pillar 7</strong></a>: Templates, SFINAE &amp; Generic Programming</li>
+<li><a href="#pillar-8" class="doc-anchor-link"><strong>Pillar 8</strong></a>: STL Architecture: Containers, Iterators &amp; Algorithms</li>
+<li><a href="#pillar-9" class="doc-anchor-link"><strong>Pillar 9</strong></a>: Modern C++ Vocabulary Types</li>
+<li>🛡️ <strong>TẦNG 5: SYSTEMS &amp; CONCURRENCY (Hệ thống, Đa luồng &amp; Tối ưu Real-Time)</strong></li>
+<li><a href="#pillar-10" class="doc-anchor-link"><strong>Pillar 10</strong></a>: Concurrency, C++ Memory Model &amp; Atomics</li>
+<li><a href="#pillar-11" class="doc-anchor-link"><strong>Pillar 11</strong></a>: Error Handling, Exceptions &amp; File I/O</li>
+<li><a href="#pillar-12" class="doc-anchor-link"><strong>Pillar 12</strong></a>: Performance, Undefined Behavior &amp; Data-Oriented Design</li>
+<li>🚗 <strong>TẦNG MỞ RỘNG: APPLICATION FRAMEWORKS, AUTOMOTIVE SYSTEMS &amp; VIVA CHALLENGE</strong></li>
+<li><a href="17_qt_core_moc_architecture.html" data-internal-doc="17_qt_core_moc_architecture" class="doc-internal-link">📄 <strong>Qt Core &amp; MOC</strong></a>: Meta-Object System, QObject Tree, Signals &amp; Slots</li>
+<li><a href="18_qt_multithreading_event_loop.html" data-internal-doc="18_qt_multithreading_event_loop" class="doc-internal-link">📄 <strong>Qt Multithreading</strong></a>: Event Loop, QThread, Worker Pattern + <code class="inline-code">moveToThread()</code></li>
+<li><a href="19_qt_qml_cpp_integration.html" data-internal-doc="19_qt_qml_cpp_integration" class="doc-internal-link">📄 <strong>Qt QML &amp; MVVM</strong></a>: C++ Integration, Q_PROPERTY, QAbstractListModel, Scene Graph</li>
+<li><a href="20_qt6_qml_mvvm_cockpit.html" data-internal-doc="20_qt6_qml_mvvm_cockpit" class="doc-internal-link">📄 <strong>Qt6 MVVM Cockpit</strong></a>: Qt 6.8 Cockpit, Virtual Scrolling, Vietnamese Unicode Diacritics</li>
+<li><a href="21_automotive_state_machine_eventbus.html" data-internal-doc="21_automotive_state_machine_eventbus" class="doc-internal-link">📄 <strong>Automotive State Machine &amp; EventBus</strong></a>: Deterministic State Pattern, Zero-Heap EventBus, Bounded Ring Buffer</li>
+<li><a href="22_mock_project_roadmap_viva_bank.html" data-internal-doc="22_mock_project_roadmap_viva_bank" class="doc-internal-link">📄 <strong>Mock Project Roadmap &amp; Viva Bank</strong></a>: Blank-Screen Challenge, 100+ Automotive C++ Viva Interview Questions</li>
+</ul>
+<hr>
+<h2 id="compatibility">🔄 BẢNG MA TRẬN TƯƠNG THÍCH CHUẨN C++11 / C++14 (LEGACY BASELINE &amp; WORKAROUND MATRIX)</h2>
+<blockquote class="md-quote">Bảng dưới đây hỗ trợ tra cứu nhanh giải pháp tương đương khi dự án bảo trì bị giới hạn ở trình biên dịch <strong>C++11</strong> hoặc <strong>C++14</strong> (ví dụ: Green Hills MULTI, Tasking TriCore, QNX 6.6, GCC 4.8 / 5.4, AUTOSAR Classic R20-11):</blockquote>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Tính năng Hiện đại (Modern C++17/20)</th><th>Chuẩn</th><th>Giải pháp Tương đương trên C++11 / C++14 (Legacy Workaround)</th><th>Ghi chú Rủi ro &amp; Tối ưu</th></tr></thead><tbody><tr><td><code class="inline-code">if constexpr</code> (Compile-time Branch)</td><td>C++17</td><td><strong>SFINAE</strong> (<code class="inline-code">std::enable_if_t</code>) hoặc <strong>Tag Dispatching</strong> (<code class="inline-code">std::true_type</code>/<code class="inline-code">false_type</code>).</td><td>SFINAE làm tăng thời gian compile; Tag Dispatching dễ debug hơn.</td></tr><tr><td><code class="inline-code">std::string_view</code> (Zero-Copy String)</td><td>C++17</td><td>Cặp <code class="inline-code">const char* ptr</code> + <code class="inline-code">size_t len</code>, hoặc tự viết <code class="inline-code">StringRef</code> struct.</td><td>Không tự kết thúc <code class="inline-code">\0</code>, cấm truyền thẳng vào <code class="inline-code">printf(&quot;%s&quot;)</code>.</td></tr><tr><td><code class="inline-code">std::span&lt;T&gt;</code> (Contiguous Buffer View)</td><td>C++20</td><td>Mảng tham chiếu <code class="inline-code">T (&amp;arr)[N]</code>, hoặc con trỏ <code class="inline-code">const T*</code> + <code class="inline-code">size_t len</code>.</td><td>Tránh Array Decay; bọc an toàn mảng DMA/V4L2 camera.</td></tr><tr><td><code class="inline-code">std::optional&lt;T&gt;</code> (Nullable Type)</td><td>C++17</td><td><code class="inline-code">std::pair&lt;bool, T&gt;</code>, con trỏ <code class="inline-code">nullptr</code> (nếu là object), hoặc <code class="inline-code">boost::optional</code>.</td><td>Lưu in-place; kiểm tra <code class="inline-code">.first</code> trước khi lấy <code class="inline-code">.second</code>.</td></tr><tr><td><code class="inline-code">std::variant&lt;Types...&gt;</code> (Tagged Union)</td><td>C++17</td><td><strong>Manual Tagged Union</strong>: <code class="inline-code">struct { TagEnum type; union { T1 a; T2 b; }; };</code>.</td><td>Phải tự viết Destructor gọi đúng trường union đang kích hoạt.</td></tr><tr><td><code class="inline-code">std::scoped_lock</code> (Multi-Mutex Lock)</td><td>C++17</td><td><code class="inline-code">std::lock(m1, m2); std::lock_guard&lt;std::mutex&gt; l1(m1, std::adopt_lock);</code>.</td><td>Bắt buộc dùng <code class="inline-code">adopt_lock</code> để tránh khóa lại (Double Lock).</td></tr><tr><td><code class="inline-code">std::make_unique&lt;T&gt;()</code></td><td>C++14</td><td>Tự định nghĩa template helper <code class="inline-code">make_unique</code> bằng <code class="inline-code">std::forward</code> trong C++11.</td><td>C++11 chuẩn bị thiếu <code class="inline-code">make_unique</code> dù đã có <code class="inline-code">std::unique_ptr</code>.</td></tr><tr><td><code class="inline-code">std::shared_mutex</code> (Read-Write Lock)</td><td>C++17</td><td><code class="inline-code">std::shared_timed_mutex</code> trong <strong>C++14</strong>, hoặc <code class="inline-code">pthread_rwlock_t</code> trong <strong>C++11</strong>.</td><td>Cho phép nhiều Reader đồng thời, 1 Writer độc quyền.</td></tr><tr><td><code class="inline-code">operator&lt; ➔ </code> (Three-way Comparison)</td><td>C++20</td><td>Tự viết nạp chồng 2 toán tử cơ sở: <code class="inline-code">operator&lt;</code> và <code class="inline-code">operator==</code>.</td><td>Tự suy diễn các toán tử <code class="inline-code">&gt;</code>, <code class="inline-code">&lt;=</code>, <code class="inline-code">&gt;=</code>, <code class="inline-code">!=</code> từ 2 toán tử trên.</td></tr><tr><td><code class="inline-code">constexpr</code> Functions (Loop &amp; If)</td><td>C++14</td><td>Trong <strong>C++11</strong>, <code class="inline-code">constexpr</code> chỉ được chứa <strong>đúng 1 lệnh <code class="inline-code">return</code></strong> (dùng đệ quy &amp; toán tử 3 ngôi <code class="inline-code">? :</code>).</td><td>C++14 gỡ bỏ hạn chế, cho phép vòng lặp <code class="inline-code">for</code>, biến cục bộ.</td></tr><tr><td><code class="inline-code">consteval</code> &amp; <code class="inline-code">constinit</code></td><td>C++20</td><td>Dùng <code class="inline-code">constexpr</code> kết hợp <code class="inline-code">static_assert</code> hoặc macro <code class="inline-code">#define</code> tĩnh.</td><td>Đảm bảo giá trị hằng số được nhúng thẳng vào Flash <code class="inline-code">.rodata</code>.</td></tr><tr><td><code class="inline-code">std::bit_cast&lt;To, From&gt;</code> (Type Punning)</td><td>C++20</td><td><code class="inline-code">std::memcpy(&amp;dest, &amp;src, sizeof(dest));</code> (Compiler tự optimize thành 0-cost).</td><td>An toàn Strict Aliasing; cấm dùng <code class="inline-code"><em>(reinterpret_cast&lt;To</em>&gt;(&amp;src))</code>.</td></tr></tbody></table></div>
+<hr>
+<h2 id="matrix">🗺️ MA TRẬN ĐỐI CHIẾU KIẾN THỨC &amp; BÀI TẬP (MASTER MAPPING MATRIX)</h2>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Tầng (Tier)</th><th>Pillar</th><th>Chủ đề Trọng tâm (Core Pillar)</th><th>Chuẩn</th><th>Trọng tâm Kiến thức &amp; Từ khóa Tra cứu</th><th>Assignment &amp; Knowledge Mapping</th></tr></thead><tbody><tr><td><strong>T1</strong></td><td><a href="#pillar-1" class="doc-anchor-link"><strong>P1</strong></a></td><td><strong>Compilation, Linking, ODR, ABI &amp; Build Systems</strong></td><td>C++11$\rightarrow$20</td><td>Pipeline biên dịch, Translation Unit, ODR, Linkage (<code class="inline-code">static</code>/<code class="inline-code">extern</code>), <code class="inline-code">inline</code>, Symbol Table (<code class="inline-code">nm</code>), PLT/GOT, <code class="inline-code">LD_BIND_NOW=1</code>, <code class="inline-code">-fPIC</code>, Dynamic Loading (<code class="inline-code">dlopen</code>), <code class="inline-code">RPATH</code>/$ORIGIN, CMake, Makefile (<code class="inline-code">-MMD -MP</code>), Linker Script, Cross-Compile.</td><td>• <strong>Ass 1, 2, 3, 5</strong>&lt;br&gt;• <strong>Ass 4</strong> (Ex 1-4)&lt;br&gt;• <strong>Ass 6</strong> (Ex 1-4)&lt;br&gt;📖 <a href="06_cmake_build_system.html" data-internal-doc="06_cmake_build_system" class="doc-internal-link">📄 06_cmake</a> • <a href="06b_library_fundamentals.html" data-internal-doc="06b_library_fundamentals" class="doc-internal-link">📄 06b_library</a> • <a href="06c_gcc_gpp_flags_guide.html" data-internal-doc="06c_gcc_gpp_flags_guide" class="doc-internal-link">📄 06c_flags</a> • <a href="06d_ninja_build_system.html" data-internal-doc="06d_ninja_build_system" class="doc-internal-link">📄 06d_ninja</a> • <a href="07b_linking_internals.html" data-internal-doc="07b_linking_internals" class="doc-internal-link">📄 07b_linking</a> • <a href="07c_nm_reading_symbols.html" data-internal-doc="07c_nm_reading_symbols" class="doc-internal-link">📄 07c_nm</a></td></tr><tr><td><strong>T1</strong></td><td><a href="#pillar-2" class="doc-anchor-link"><strong>P2</strong></a></td><td><strong>C++ Type System, Conversion &amp; Initialization</strong></td><td>C++11$\rightarrow$20</td><td>5 Hình thức Khởi tạo (<code class="inline-code">int x{}</code> vs <code class="inline-code">int x(0)</code> vs <code class="inline-code">int x=0</code>), Narrowing Prevention, <code class="inline-code">signed</code>/<code class="inline-code">unsigned</code> Overflow UB, <code class="inline-code">const</code>, <code class="inline-code">constexpr</code> (C++11/14), <code class="inline-code">consteval</code>, <code class="inline-code">constinit</code>, <code class="inline-code">explicit</code>, 4 loại Cast, <code class="inline-code">std::bit_cast</code>.</td><td>• <strong>Ass 4, 9</strong>&lt;br&gt;• <strong>Ass 20</strong> (Ex 1)&lt;br&gt;📖 <a href="05_modern_cpp_features.html" data-internal-doc="05_modern_cpp_features" class="doc-internal-link">📄 05_modern_cpp</a> • <a href="09_rtti_dynamic_cast.html" data-internal-doc="09_rtti_dynamic_cast" class="doc-internal-link">📄 09_rtti</a></td></tr><tr><td><strong>T2</strong></td><td><a href="#pillar-3" class="doc-anchor-link"><strong>P3</strong></a></td><td><strong>Pointers, References, Allocation &amp; Object Lifetime</strong></td><td>C++11$\rightarrow$20</td><td><strong>Object $\neq$ Memory Block</strong>, 5 Giai đoạn Vòng đời, Storage Duration, Process Memory Layout (Text/Data/BSS/Heap/Stack), Array Decay <code class="inline-code">T (&amp;arr)[N]</code>, <code class="inline-code">volatile</code> MMIO, Placement <code class="inline-code">new</code>, <code class="inline-code">std::launder</code>, Smart Pointers, Custom Deleter, <code class="inline-code">alignas(64)</code>, Memory Pool, PMR Arena.</td><td>• <strong>Ass 7</strong> (Ex 1-4)&lt;br&gt;• <strong>Ass 8</strong> (Ex 1-4)&lt;br&gt;📖 <a href="01_memory_model_pointers.html" data-internal-doc="01_memory_model_pointers" class="doc-internal-link">📄 01_memory_model</a> • <a href="15_pmr_allocators_embedded_memory.html" data-internal-doc="15_pmr_allocators_embedded_memory" class="doc-internal-link">📄 15_pmr</a></td></tr><tr><td><strong>T2</strong></td><td><a href="#pillar-4" class="doc-anchor-link"><strong>P4</strong></a></td><td><strong>Functions, Callables &amp; Value Categories</strong></td><td>C++11$\rightarrow$20</td><td>Value Categories (<code class="inline-code">lvalue</code>, <code class="inline-code">prvalue</code>, <code class="inline-code">xvalue</code>), Overload Resolution, RVO/NRVO, C++17 Mandatory Copy Elision, Universal Reference <code class="inline-code">T&amp;&amp;</code>, Reference Collapsing, <code class="inline-code">std::forward</code>, Functors, Lambdas, <code class="inline-code">std::invoke</code>, <code class="inline-code">std::function</code>, <code class="inline-code">decltype</code>.</td><td>• <strong>Ass 9</strong> (Ex 1-4)&lt;br&gt;📖 <a href="05_modern_cpp_features.html" data-internal-doc="05_modern_cpp_features" class="doc-internal-link">📄 05_modern_cpp</a></td></tr><tr><td><strong>T3</strong></td><td><a href="#pillar-5" class="doc-anchor-link"><strong>P5</strong></a></td><td><strong>RAII, Copy/Move &amp; Special Member Functions</strong></td><td>C++11$\rightarrow$20</td><td>RAII, Ma trận tự sinh Special Members (Rule of 0/3/5, <code class="inline-code">noexcept</code> Move Contract), Copy-and-Swap Idiom, Operator Overloading (<code class="inline-code">&lt; ➔ </code>), Static Initialization Order Fiasco (Meyers&#x27; Singleton).</td><td>• <strong>Ass 11</strong> (Ex 1-4)&lt;br&gt;📖 <a href="01_memory_model_pointers.html" data-internal-doc="01_memory_model_pointers" class="doc-internal-link">📄 01_memory_model</a> • <a href="02_oop_deep.html" data-internal-doc="02_oop_deep" class="doc-internal-link">📄 02_oop_deep</a></td></tr><tr><td><strong>T3</strong></td><td><a href="#pillar-6" class="doc-anchor-link"><strong>P6</strong></a></td><td><strong>Classes, Inheritance, Polymorphism &amp; Object Model</strong></td><td>C++11$\rightarrow$20</td><td>C++ Object Memory Layout (<code class="inline-code">vptr</code>/<code class="inline-code">vtable</code>), ABC &amp; Pure Virtual, Virtual Destructor Rule, <strong>CRTP Static Polymorphism</strong>, Covariant Returns, NVI Idiom, PIMPL Idiom (ABI Firewall), Factory, Strategy, State, Command (<code class="inline-code">undo</code>), Observer, DI vs Singleton.</td><td>• <strong>Ass 12, 13, 14</strong>&lt;br&gt;• <strong>Ass 17, 19</strong>&lt;br&gt;📖 <a href="02_oop_deep.html" data-internal-doc="02_oop_deep" class="doc-internal-link">📄 02_oop_deep</a> • <a href="12_design_patterns.html" data-internal-doc="12_design_patterns" class="doc-internal-link">📄 12_patterns</a> • <a href="09_rtti_dynamic_cast.html" data-internal-doc="09_rtti_dynamic_cast" class="doc-internal-link">📄 09_rtti</a> • <a href="21_automotive_state_machine_eventbus.html" data-internal-doc="21_automotive_state_machine_eventbus" class="doc-internal-link">📄 21_state_eventbus</a></td></tr><tr><td><strong>T4</strong></td><td><a href="#pillar-7" class="doc-anchor-link"><strong>P7</strong></a></td><td><strong>Templates, SFINAE &amp; Generic Programming</strong></td><td>C++11$\rightarrow$20</td><td>Requirements $\rightarrow$ Concepts $\rightarrow$ Constraints, Two-phase lookup, Template Specialization, <code class="inline-code">if constexpr</code> (C++17) vs SFINAE (C++11), <code class="inline-code">&lt;type_traits&gt;</code>, Variadic Templates &amp; Fold Expressions, C++20 Concepts, Template Bloat.</td><td>• <strong>Ass 15</strong> (Ex 1-4)&lt;br&gt;📖 <a href="08_template_metaprogramming.html" data-internal-doc="08_template_metaprogramming" class="doc-internal-link">📄 08_templates</a> • <a href="14_cpp20_concepts_ranges_coroutines.html" data-internal-doc="14_cpp20_concepts_ranges_coroutines" class="doc-internal-link">📄 14_concepts_ranges</a></td></tr><tr><td><strong>T4</strong></td><td><a href="#pillar-8" class="doc-anchor-link"><strong>P8</strong></a></td><td><strong>STL Architecture: Containers, Iterators &amp; Algorithms</strong></td><td>C++11$\rightarrow$20</td><td>Mô hình 3 tầng STL (Container $\rightarrow$ Iterator $\rightarrow$ Algorithm), Sequence vs Associative vs Unordered, Iterator Invalidation, Bẫy <code class="inline-code">vector&lt;bool&gt;</code>, Cache Locality, Core Algorithms (<code class="inline-code">sort</code>, <code class="inline-code">transform</code>, <code class="inline-code">accumulate</code>), Ranges.</td><td>• <strong>Ass 7, 8, 10</strong>&lt;br&gt;• <strong>Ass 20</strong> (Ex 1-3)&lt;br&gt;📖 <a href="03_stl_containers_algorithms.html" data-internal-doc="03_stl_containers_algorithms" class="doc-internal-link">📄 03_stl</a> • <a href="15_pmr_allocators_embedded_memory.html" data-internal-doc="15_pmr_allocators_embedded_memory" class="doc-internal-link">📄 15_pmr</a></td></tr><tr><td><strong>T4</strong></td><td><a href="#pillar-9" class="doc-anchor-link"><strong>P9</strong></a></td><td><strong>Modern C++ Vocabulary Types</strong></td><td>C++11$\rightarrow$20</td><td>Zero-Copy Views (<code class="inline-code">string_view</code>, <code class="inline-code">span</code>), <code class="inline-code">std::optional</code>, <code class="inline-code">std::variant</code> + <code class="inline-code">std::visit</code> Pattern Matching, <code class="inline-code">std::any</code>, <code class="inline-code">std::tuple</code>, Structured Binding, <code class="inline-code">std::reference_wrapper</code> &amp; Workarounds C++11.</td><td>• <strong>Ass 9, 10, 15</strong>&lt;br&gt;📖 <a href="05_modern_cpp_features.html" data-internal-doc="05_modern_cpp_features" class="doc-internal-link">📄 05_modern_cpp</a> • <a href="13_span_string_view_heterogeneous.html" data-internal-doc="13_span_string_view_heterogeneous" class="doc-internal-link">📄 13_span_string_view</a></td></tr><tr><td><strong>T5</strong></td><td><a href="#pillar-10" class="doc-anchor-link"><strong>P10</strong></a></td><td><strong>Concurrency, C++ Memory Model &amp; Atomics</strong></td><td>C++11$\rightarrow$20</td><td><code class="inline-code">std::thread</code>/<code class="inline-code">jthread</code>, Mutex, <code class="inline-code">scoped_lock</code> vs C++11 <code class="inline-code">lock</code>, Condition Variable, <code class="inline-code">std::atomic</code>, Happens-Before, 5 Memory Orders (<code class="inline-code">acquire</code>/<code class="inline-code">release</code>/<code class="inline-code">seq_cst</code>), Priority Inversion Mutex, False Sharing <code class="inline-code">alignas(64)</code>.</td><td>• <strong>Ass 18</strong> (Ex 1-5)&lt;br&gt;• <strong>Ass 20</strong> (Ex 4)&lt;br&gt;📖 <a href="11_multithreading_concurrency.html" data-internal-doc="11_multithreading_concurrency" class="doc-internal-link">📄 11_multithreading</a> • <a href="18_qt_multithreading_event_loop.html" data-internal-doc="18_qt_multithreading_event_loop" class="doc-internal-link">📄 18_qt_multithreading</a></td></tr><tr><td><strong>T5</strong></td><td><a href="#pillar-11" class="doc-anchor-link"><strong>P11</strong></a></td><td><strong>Error Handling, Exceptions &amp; File I/O</strong></td><td>C++11$\rightarrow$20</td><td>Dual-Mode Error Handling (AUTOSAR ASIL-D cấm exception trong real-time loop), Stack Unwinding, Binary I/O, Struct Packing <code class="inline-code">#pragma pack(1)</code> &amp; Unaligned HardFault, Endianness, Stream States, Atomic Safe-Save, <code class="inline-code">mmap</code> Zero-Copy.</td><td>• <strong>Ass 10</strong> (Ex 1-4)&lt;br&gt;• <strong>Ass 18</strong> (Ex 3)&lt;br&gt;📖 <a href="04_file_io_serialization.html" data-internal-doc="04_file_io_serialization" class="doc-internal-link">📄 04_file_io</a> • <a href="10_exception_handling_ecu.html" data-internal-doc="10_exception_handling_ecu" class="doc-internal-link">📄 10_exception</a></td></tr><tr><td><strong>T5</strong></td><td><a href="#pillar-12" class="doc-anchor-link"><strong>P12</strong></a></td><td><strong>Performance, Testing, Undefined Behavior &amp; Data-Oriented Design</strong></td><td>C++11$\rightarrow$20</td><td>Undefined Behavior (Signed overflow, Strict Aliasing), <code class="inline-code"><strong>restrict</strong></code> SIMD Vectorization, WCET Determinism <span class="complexity-badge">O(1)</span>, Data-Oriented Design (AoS vs SoA, 64-byte Cache Line, Hot/Cold split), Google Benchmark, Google Test &amp; GMock (<code class="inline-code">-fno-exceptions</code>), <code class="inline-code">perf</code>.</td><td>• <strong>Ass 20</strong> (Ex 1-4)&lt;br&gt;📖 <a href="07_debugging_profiling.html" data-internal-doc="07_debugging_profiling" class="doc-internal-link">📄 07_debugging</a> • <a href="03_stl_containers_algorithms.html" data-internal-doc="03_stl_containers_algorithms" class="doc-internal-link">📄 03_stl</a> • <a href="16_gtest_gmock_embedded_testing.html" data-internal-doc="16_gtest_gmock_embedded_testing" class="doc-internal-link">📄 16_gtest_gmock</a></td></tr><tr><td><strong>EXT</strong></td><td><strong>Frameworks</strong></td><td><strong>Automotive Cockpit, SWC State Machine &amp; Viva Bank</strong></td><td>C++17$\rightarrow$20</td><td>Qt Core MOC Architecture, QObject Tree ownership, QAbstractListModel, Qt 6.8 MVVM Cockpit, Trampoline State Machine, Zero-Heap EventBus, Blank-Screen Challenge &amp; Ngân hàng 100+ câu hỏi phỏng vấn Viva.</td><td>• <strong>Mock Project</strong>&lt;br&gt;• <strong>Viva Prep</strong>&lt;br&gt;📖 <a href="17_qt_core_moc_architecture.html" data-internal-doc="17_qt_core_moc_architecture" class="doc-internal-link">📄 17_qt_core</a> • <a href="18_qt_multithreading_event_loop.html" data-internal-doc="18_qt_multithreading_event_loop" class="doc-internal-link">📄 18_qt_threads</a> • <a href="19_qt_qml_cpp_integration.html" data-internal-doc="19_qt_qml_cpp_integration" class="doc-internal-link">📄 19_qt_qml</a> • <a href="20_qt6_qml_mvvm_cockpit.html" data-internal-doc="20_qt6_qml_mvvm_cockpit" class="doc-internal-link">📄 20_qt6_cockpit</a> • <a href="21_automotive_state_machine_eventbus.html" data-internal-doc="21_automotive_state_machine_eventbus" class="doc-internal-link">📄 21_state_eventbus</a> • <a href="22_mock_project_roadmap_viva_bank.html" data-internal-doc="22_mock_project_roadmap_viva_bank" class="doc-internal-link">📄 22_viva_bank</a></td></tr></tbody></table></div>
+<hr>
+<h1 id="sec-nội-dung-chi-tiết-12-khối-trụ-cột-detailed-pillars-5">📑 NỘI DUNG CHI TIẾT 12 KHỐI TRỤ CỘT (DETAILED PILLARS)</h1>
+<hr>
+<h2 id="sec-️-tầng-1-foundations-nền-tảng-biên-dịch-hệ-thống-kiểu-6">🏗️ TẦNG 1: FOUNDATIONS (NỀN TẢNG BIÊN DỊCH &amp; HỆ THỐNG KIỂU)</h2>
+<hr>
+<h3 id="pillar-1">📍 PILLAR 1: COMPILATION, LINKING, ODR, ABI &amp; BUILD SYSTEMS</h3>
+<blockquote class="md-quote"><strong>Phạm vi bài tập:</strong> <code class="inline-code">Assignment 1, 2, 3, 5</code>, <code class="inline-code">Assignment 4</code> (Ex 1-4), <code class="inline-code">Assignment 6</code> (Ex 1-4)</blockquote>
+<blockquote class="md-quote"><a href="#matrix" class="doc-anchor-link">⬆️ Quay lại Ma trận</a> | 📖 <strong>Tài liệu chuyên sâu:</strong> <a href="06_cmake_build_system.html" data-internal-doc="06_cmake_build_system" class="doc-internal-link">📄 06_cmake</a> • <a href="06b_library_fundamentals.html" data-internal-doc="06b_library_fundamentals" class="doc-internal-link">📄 06b_library</a> • <a href="06c_gcc_gpp_flags_guide.html" data-internal-doc="06c_gcc_gpp_flags_guide" class="doc-internal-link">📄 06c_flags</a> • <a href="06d_ninja_build_system.html" data-internal-doc="06d_ninja_build_system" class="doc-internal-link">📄 06d_ninja</a> • <a href="07b_linking_internals.html" data-internal-doc="07b_linking_internals" class="doc-internal-link">📄 07b_linking</a> • <a href="07c_nm_reading_symbols.html" data-internal-doc="07c_nm_reading_symbols" class="doc-internal-link">📄 07c_nm</a></blockquote>
+<h4 id="sec-1-mental-model-compilation-pipeline-elf-layout-8">1. Mental Model: Compilation Pipeline &amp; ELF Layout</h4>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-1">    Source (.cpp, .h) ──1. Preprocessor──▶ Expanded (.i) ──2. Compiler──▶ Object (.o) ──3. Linker──▶ ELF Binary
+                                                                                                        │
+    ┌── ELF Binary Layout (readelf) ────────────────────────────────────────────────────────────────────┤
+    │  Sections (Linking View / ld):    .text (Code) │ .rodata (Const) │ .data (Init) │ .bss (Zero)     │
+    │  Segments (Execution View / OS):  LOAD (RX)    │ LOAD (RX)       │ LOAD (RW)    │ LOAD (RW)       │
+    │  Dynamic Link Table:              .plt (Procedure Linkage Table) │ .got (Global Offset Table)     │
+    └───────────────────────────────────────────────────────────────────────────────────────────────────┘</code></pre></div>
+<h4 id="sec-2-từ-khóa-khái-niệm-cốt-lõi-9">2. Từ khóa &amp; Khái niệm Cốt lõi</h4>
+<ul class="md-list">
+<li><strong>Translation Unit (TU):</strong> File <code class="inline-code">.cpp</code> sau khi Preprocessor gộp toàn bộ <code class="inline-code">#include</code> và khai triển <code class="inline-code">#define</code>.</li>
+<li><strong>One Definition Rule (ODR):</strong></li>
+<li>Trong 1 TU: Mỗi biến/hàm/struct chỉ được định nghĩa đúng 1 lần.</li>
+<li>Toàn chương trình: Biến/hàm non-inline chỉ có đúng 1 định nghĩa trên toàn bộ các TU liên kết.</li>
+<li><strong>Internal vs External Linkage:</strong></li>
+<li><code class="inline-code">External Linkage</code> (Mặc định cho global function/variable): Nhìn thấy từ các TU khác, khai báo qua <code class="inline-code">extern</code>, symbol <code class="inline-code">T</code>/<code class="inline-code">D</code>/<code class="inline-code">B</code> trong <code class="inline-code">nm</code>.</li>
+<li><code class="inline-code">Internal Linkage</code> (<code class="inline-code">static</code> ở file scope hoặc <code class="inline-code">namespace { ... }</code>): Chỉ nhìn thấy trong TU hiện tại, symbol <code class="inline-code">t</code>/<code class="inline-code">d</code>/<code class="inline-code">b</code> trong <code class="inline-code">nm</code>, ngăn ngừa xung đột ODR giữa các file <code class="inline-code">.cpp</code>.</li>
+<li><strong>Bản chất thực của từ khóa <code class="inline-code">inline</code>:</strong> Cho phép 1 hàm hoặc biến (<code class="inline-code">inline variable</code> C++17) được định nghĩa giống hệt nhau ở nhiều TU (qua file <code class="inline-code">.h</code>). Linker tự động khử trùng lặp (deduplicate) giữ lại đúng 1 bản sao duy nhất trong Binary.</li>
+<li><strong>Symbol Visibility &amp; Dynamic Loading:</strong></li>
+<li><code class="inline-code"><strong>attribute</strong>((visibility(&quot;hidden&quot;)))</code> / <code class="inline-code">-fvisibility=hidden</code>: Ẩn symbol nội bộ của <code class="inline-code">.so</code> để giảm kích thước bảng symbol và tránh xung đột tên.</li>
+<li><code class="inline-code">Dynamic Loading (</code>dlfcn.h<code class="inline-code">):</code> Nạp thư viện lúc runtime qua <code class="inline-code">dlopen()</code>, lấy con trỏ hàm qua <code class="inline-code">dlsym()</code>, đóng qua <code class="inline-code">dlclose()</code>.</li>
+<li><code class="inline-code">PLT / GOT &amp; Real-time Determinism:</code> Lần đầu gọi hàm <code class="inline-code">.so</code> sẽ qua PLT resolve địa chỉ vào GOT (Lazy Binding). Trong hệ thống Real-time / AUTOSAR, thiết lập <code class="inline-code">LD_BIND_NOW=1</code> để nạp trước toàn bộ Symbol lúc khởi động, triệt tiêu độ trễ Jitter.</li>
+<li><strong><code class="inline-code">-fPIC</code> (Position Independent Code):</strong> Ép compiler sinh mã sử dụng địa chỉ tương đối qua thanh ghi con trỏ lệnh (RIP-relative addressing), bắt buộc khi tạo thư viện động <code class="inline-code">.so</code>.</li>
+<li><strong>Runtime Search Order của Dynamic Linker (<code class="inline-code">ld.so</code>):</strong></li>
+</ul>
+<ol class="md-ol">
+<li><code class="inline-code">DT_RPATH</code> $\rightarrow$ 2. <code class="inline-code">LD_LIBRARY_PATH</code> $\rightarrow$ 3. <code class="inline-code">DT_RUNPATH</code> $\rightarrow$ 4. <code class="inline-code">/etc/ld.so.cache</code> $\rightarrow$ 5. <code class="inline-code">/lib</code>, <code class="inline-code">/usr/lib</code>.</li>
+</ol>
+<ul class="md-list">
+<li>Thiết lập <code class="inline-code">set(CMAKE_INSTALL_RPATH &quot;$ORIGIN/lib&quot;)</code> để file thực thi tự tìm <code class="inline-code">.so</code> trong thư mục con tương đối, không phụ thuộc máy cài đặt.</li>
+<li><strong>Build Systems &amp; Cross-Compilation:</strong></li>
+<li><code class="inline-code">Makefile Auto-Dependency:</code> Cờ <code class="inline-code">-MMD -MP</code> tự sinh file <code class="inline-code">.d</code> theo dõi header, tự rebuild khi header thay đổi.</li>
+<li><code class="inline-code">CMake Target System:</code> <code class="inline-code">target_include_directories(PUBLIC/PRIVATE)</code>, <code class="inline-code">target_link_libraries()</code>.</li>
+<li><code class="inline-code">Cross-Compilation:</code> Host (x86_64) build cho Target (ARM/AArch64) qua <code class="inline-code">CMAKE_TOOLCHAIN_FILE</code> (<code class="inline-code">CMAKE_SYSTEM_NAME Linux</code>, <code class="inline-code">CMAKE_SYSROOT /opt/sysroot</code>, <code class="inline-code">CMAKE_C_COMPILER aarch64-linux-gnu-gcc</code>).</li>
+<li><code class="inline-code">Linker Script (</code>.ld<code class="inline-code">):</code> Định nghĩa <code class="inline-code">MEMORY { FLASH (rx): ORIGIN=0x08000000, LENGTH=512K }</code> và phân bổ <code class="inline-code">SECTIONS { .text : { <em>(.text</em>) } &gt; FLASH }</code>.</li>
+</ul>
+<h4 id="sec-3-bẫy-lập-trình-gotchas-hazards-10">3. Bẫy Lập trình (Gotchas &amp; Hazards)</h4>
+<ul class="md-list">
+<li>⚠️ <strong>Undefined reference to <code class="inline-code">...</code>:</strong> Thiếu file <code class="inline-code">.o</code>, quên link thư viện (<code class="inline-code">-lmylib</code>), hoặc quên thân hàm template trong <code class="inline-code">.h</code>.</li>
+<li>⚠️ <strong>Multiple definition of <code class="inline-code">...</code>:</strong> Định nghĩa biến/hàm non-inline, non-static trong file <code class="inline-code">.h</code> rồi include vào nhiều <code class="inline-code">.cpp</code>.</li>
+<li>⚠️ <strong>ABI Incompatibility:</strong> Biên dịch 2 thư viện bằng 2 compiler khác nhau (hoặc khác cờ <code class="inline-code">-D_GLIBCXX_USE_CXX11_ABI</code>) làm sai lệch Name Mangling và Memory Layout của struct/class.</li>
+</ul>
+<hr>
+<h3 id="pillar-2">📍 PILLAR 2: C++ TYPE SYSTEM, CONVERSION &amp; INITIALIZATION</h3>
+<blockquote class="md-quote"><strong>Phạm vi bài tập:</strong> <code class="inline-code">Assignment 4, 9</code>, <code class="inline-code">Assignment 20</code> (Ex 1)</blockquote>
+<blockquote class="md-quote"><a href="#matrix" class="doc-anchor-link">⬆️ Quay lại Ma trận</a> | 📖 <strong>Tài liệu chuyên sâu:</strong> <a href="05_modern_cpp_features.html" data-internal-doc="05_modern_cpp_features" class="doc-internal-link">📄 05_modern_cpp</a></blockquote>
+<h4 id="sec-1-mental-model-ma-trận-phân-biệt-thao-tác-kiểu-12">1. Mental Model: Ma trận Phân biệt Thao tác Kiểu</h4>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-2">    Declaration     ──▶ Báo cho Compiler biết Symbol và Kiểu tồn tại (extern int x;)
+    Definition      ──▶ Cấp phát ô nhớ thực tế cho Symbol (int x;)
+    Initialization  ──▶ Gán giá trị HỢP LỆ NGAY TẠI THỜI ĐIỂM KHỞI TẠO Ô NHỚ (int x{0};)
+    Assignment      ──▶ Ghi đè giá trị mới lên một ô nhớ ĐÃ ĐƯỢC KHỞI TẠO TRƯỚC ĐÓ (x = 5;)
+    Conversion      ──▶ Biến đổi biểu diễn kiểu dữ liệu (Implicit, Explicit, Cast)</code></pre></div>
+<h4 id="sec-2-từ-khóa-khái-niệm-cốt-lõi-13">2. Từ khóa &amp; Khái niệm Cốt lõi</h4>
+<ul class="md-list">
+<li><strong>5 Hình thức Khởi tạo (Initialization Forms):</strong></li>
+<li><code class="inline-code">Default Initialization:</code> <code class="inline-code">int x;</code> $\rightarrow$ Giá trị rác khó đoán trên Stack; biến static/global tự động = 0 (BSS).</li>
+<li><code class="inline-code">Value Initialization [C++11]:</code> <code class="inline-code">int x{};</code> hoặc <code class="inline-code">new int()</code> $\rightarrow$ Khởi tạo về 0 (Zero-initialized).</li>
+<li><code class="inline-code">Direct Initialization:</code> <code class="inline-code">int x(5);</code> $\rightarrow$ Khớp trực tiếp Constructor tương ứng.</li>
+<li><code class="inline-code">Copy Initialization:</code> <code class="inline-code">int x = 5;</code> $\rightarrow$ Khởi tạo qua toán tử gán (có thể gọi Copy/Move Ctor).</li>
+<li><code class="inline-code">List / Direct-List Initialization (Brace Init </code>{}<code class="inline-code"> [C++11]):</code> Cú pháp chuẩn hóa <code class="inline-code">T x{args}</code>. <strong>Cấm Narrowing Conversion</strong> (Ví dụ <code class="inline-code">int x{3.14};</code> bị Compiler chặn lỗi ngay).</li>
+<li><strong>Quy tắc Số nguyên &amp; Tràn số (Signed vs Unsigned):</strong></li>
+<li><code class="inline-code">Signed Integer Overflow:</code> Là <strong>Undefined Behavior (UB)</strong>! Compiler có quyền tối ưu hóa loại bỏ câu lệnh.</li>
+<li><code class="inline-code">Unsigned Integer Overflow:</code> Xác định theo chuẩn (Modulo $2^N$), không bao giờ âm.</li>
+<li><code class="inline-code">Integer Promotion:</code> Các kiểu nhỏ hơn <code class="inline-code">int</code> (<code class="inline-code">char</code>, <code class="inline-code">short</code>, <code class="inline-code">bool</code>) tự động được nâng cấp lên <code class="inline-code">int</code> khi thực hiện phép toán số học.</li>
+<li><strong>Bộ tứ Từ khóa Hằng trong C++:</strong></li>
+<li><code class="inline-code">const:</code> Hằng số Read-only tại runtime.</li>
+<li><code class="inline-code">constexpr [C++11/14]:</code> Hằng số hoặc Hàm tính toán được tại <strong>Compile-time</strong>. Trong C++11 chỉ được chứa 1 lệnh <code class="inline-code">return</code>; từ C++14 cho phép vòng lặp <code class="inline-code">for</code> và câu lệnh <code class="inline-code">if</code>.</li>
+<li><code class="inline-code">consteval [C++20 Immediate Function]:</code> Bắt buộc hàm PHẢI thực thi tại Compile-time.</li>
+<li><code class="inline-code">constinit [C++20]:</code> Cam kết biến static/thread-local được khởi tạo tại Compile-time, triệt tiêu Static Initialization Order Fiasco.</li>
+<li><strong>Chuyển đổi Kiểu (Conversions &amp; Casts):</strong></li>
+<li><code class="inline-code">Implicit Conversion:</code> Chuyển đổi ngầm định do compiler tự suy diễn (nguy hiểm).</li>
+<li><code class="inline-code">explicit Constructor / Conversion Operator [C++11]:</code> Ngăn chặn compiler tự ép kiểu ngầm (<code class="inline-code">explicit MyClass(int);</code>).</li>
+<li>4 Loại C++ Casts:</li>
+</ul>
+<ol class="md-ol">
+<li><code class="inline-code">static_cast&lt;T&gt;:</code> Kiểm tra compile-time, an toàn khi biết rõ quan hệ kiểu.</li>
+<li><code class="inline-code">dynamic_cast&lt;T&gt;:</code> Kiểm tra runtime qua RTTI và <code class="inline-code">vtable</code>, trả <code class="inline-code">nullptr</code> nếu ép sai con trỏ.</li>
+<li><code class="inline-code">reinterpret_cast&lt;T&gt;:</code> Ép kiểu bit-level thô, dùng trong driver thanh ghi phần cứng.</li>
+<li><code class="inline-code">const_cast&lt;T&gt;:</code> Thêm/bớt thuộc tính <code class="inline-code">const</code>/<code class="inline-code">volatile</code>.</li>
+</ol>
+<ul class="md-list">
+<li><code class="inline-code">std::bit_cast&lt;To, From&gt; [C++20]:</code> Type Punning an toàn tuyệt đối ở cấp độ nhị phân (trên C++11/14 dùng <code class="inline-code">std::memcpy</code>).</li>
+</ul>
+<h4 id="sec-3-bẫy-lập-trình-gotchas-hazards-14">3. Bẫy Lập trình (Gotchas &amp; Hazards)</h4>
+<ul class="md-list">
+<li>⚠️ <strong>Most Vexing Parse:</strong> <code class="inline-code">MyClass obj();</code> không phải khởi tạo đối tượng, mà bị compiler hiểu nhầm thành <strong>khai báo hàm <code class="inline-code">obj</code> trả về <code class="inline-code">MyClass</code></strong>. Khắc phục: <code class="inline-code">MyClass obj{};</code>.</li>
+<li>⚠️ <strong>Implicit Conversion Constructor Bug:</strong> Class có constructor 1 tham số không có <code class="inline-code">explicit</code> sẽ vô tình biến chuỗi logic thành phép gán hợp lệ ngoài ý muốn (<code class="inline-code">MyString s = 100;</code> chạy mà không báo lỗi).</li>
+</ul>
+<hr>
+<h2 id="sec-tầng-2-data-lifetime-bộ-nhớ-vòng-đời-cơ-chế-hàm-15">💾 TẦNG 2: DATA &amp; LIFETIME (BỘ NHỚ, VÒNG ĐỜI &amp; CƠ CHẾ HÀM)</h2>
+<hr>
+<h3 id="pillar-3">📍 PILLAR 3: POINTERS, REFERENCES, ALLOCATION &amp; OBJECT LIFETIME</h3>
+<blockquote class="md-quote"><strong>Phạm vi bài tập:</strong> <code class="inline-code">Assignment 7, 8</code> (Ex 1-4)</blockquote>
+<blockquote class="md-quote"><a href="#matrix" class="doc-anchor-link">⬆️ Quay lại Ma trận</a> | 📖 <strong>Tài liệu chuyên sâu:</strong> <a href="01_memory_model_pointers.html" data-internal-doc="01_memory_model_pointers" class="doc-internal-link">📄 01_memory_model</a> • <a href="15_pmr_allocators_embedded_memory.html" data-internal-doc="15_pmr_allocators_embedded_memory" class="doc-internal-link">📄 15_pmr</a></blockquote>
+<h4 id="sec-1-mental-model-vòng-đời-đối-tượng-memory-layout-17">1. Mental Model: Vòng đời Đối tượng &amp; Memory Layout</h4>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-3">    5 GIAI ĐOẠN VÒNG ĐỜI:  [1. Allocation] ──▶ [2. Construction] ──▶ [3. Lifetime] ──▶ [4. Destruction] ──▶ [5. Deallocation]
+                           (Cấp raw bytes)    (Chạy Constructor)   (Dùng hợp lệ)     (Chạy Destructor)     (Thu hồi raw bytes)
+                           ────────────────────────────────────────────────────────────────────────────────────────────────────
+    NGUYÊN LÝ CỐT LÕI:     Object ≠ Memory Block! Ô nhớ chưa construct hoặc đã destruct KHÔNG PHẢI là đối tượng hợp lệ.</code></pre></div>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-4', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-4">┌─────────────────────────────────────────────────────────────────────────────┐
+│  Linux x86_64 User Process Memory Layout (Virtual Address Space - ASLR On)  │
+├─────────────────────────────────────────────────────────────────────────────┤
+│  0xFFFF_FFFF_FFFF_FFFF ┌─────────────────────────────────────────────────┐  │
+│                        │ Kernel Space (Dành riêng cho OS Kernel)         │  │
+│  0x0000_7FFF_FFFF_FFFF ├─────────────────────────────────────────────────┤  │
+│                        │ [Stack] (Biến cục bộ / Stack Frames)    ▼ grows │  │
+│                        ├─────────────────────────────────────────────────┤  │
+│                        │ ~~~ GAP ~~~ (Guard Page bảo vệ đáy Stack)       │  │
+│                        ├─────────────────────────────────────────────────┤  │
+│                        │ Memory Map (.so / mmap / malloc &gt; 128KB)▼ grows │  │
+│                        ├─────────────────────────────────────────────────┤  │
+│                        │ ~~~ GAP ~~~                                     │  │
+│                        ├─────────────────────────────────────────────────┤  │
+│                        │ [Heap] (Cấp phát động new/malloc)       ▲ grows │  │
+│                        ├─────────────────────────────────────────────────┤  │
+│                        │ .bss    (Biến static/global chưa gán = 0)       │  │
+│                        │ .data   (Biến static/global đã khởi tạo giá trị)│  │
+│                        │ .rodata (Hằng số const, String Literals "abc")  │  │
+│                        │ .text   (Mã máy CPU thực thi - Read/Execute)    │  │
+│  0x0000_5555_5555_0000 └─────────────────────────────────────────────────┘  │
+│  Base PIE (Được Randomize bởi ASLR để chống tràn bộ đệm)                    │
+├─────────────────────────────────────────────────────────────────────────────┤
+│  * Khác biệt trên Bare-Metal/MCU: .text/.rodata nằm ở FLASH ROM;            │
+│    .data/.bss nằm ở SRAM; Heap thường bị vô hiệu hóa hoàn toàn.             │
+└─────────────────────────────────────────────────────────────────────────────┘</code></pre></div>
+<h4 id="sec-2-từ-khóa-khái-niệm-cốt-lõi-18">2. Từ khóa &amp; Khái niệm Cốt lõi</h4>
+<ul class="md-list">
+<li><strong>Storage Duration (Thời lượng Lưu trữ):</strong></li>
+<li><code class="inline-code">Automatic:</code> Biến cục bộ trên Stack, cấp phát và thu hồi tự động theo scope.</li>
+<li><code class="inline-code">Static:</code> Biến toàn cục/static, tồn tại suốt vòng đời chương trình (Data/BSS).</li>
+<li><code class="inline-code">Thread-local [C++11]:</code> <code class="inline-code">thread_local</code>, mỗi luồng sở hữu một bản sao riêng biệt.</li>
+<li><code class="inline-code">Dynamic:</code> Vùng nhớ Heap cấp phát thủ công qua <code class="inline-code">new</code>/<code class="inline-code">delete</code> hoặc <code class="inline-code">malloc</code>/<code class="inline-code">free</code>.</li>
+<li><strong>Mảng &amp; Con trỏ Chuyên sâu:</strong></li>
+<li><code class="inline-code">Array Decay:</code> Mảng <code class="inline-code">T arr[N]</code> bị hạ cấp thành con trỏ <code class="inline-code">T*</code> khi truyền vào hàm C-style, mất kích thước <code class="inline-code">N</code>.</li>
+<li><code class="inline-code">Tham chiếu mảng:</code> <code class="inline-code">template &lt;size_t N&gt; void func(T (&amp;arr)[N])</code> bảo toàn kích thước compile-time.</li>
+<li><code class="inline-code">Con trỏ Mảng 2D:</code> <code class="inline-code">T (*p)[10]</code> (Bộ nhớ liên tục Row-Major), KHÔNG PHẢI <code class="inline-code">T**</code> (Mảng con trỏ rời rạc).</li>
+<li><strong>Tương tác Phần cứng &amp; Nhúng:</strong></li>
+<li>Từ khóa <code class="inline-code">volatile:</code> Bắt buộc CPU đọc/ghi trực tiếp ra bus vật lý, cấm Compiler tối ưu hóa vào thanh ghi CPU. Dùng cho thanh ghi MMIO và biến cờ trong ngắt ISR. <strong><code class="inline-code">volatile</code> KHÔNG CÓ TÍNH THREAD-SAFE</strong>.</li>
+<li><code class="inline-code">Placement new (</code>#include &lt;new&gt;<code class="inline-code">):</code> <code class="inline-code">new (buffer_ptr) ClassType(args);</code> dựng đối tượng trực tiếp lên vùng nhớ có sẵn. Bắt buộc gọi destructor thủ công <code class="inline-code">buffer_ptr ➔ ~ClassType();</code> (hoặc <code class="inline-code">std::destroy_at(buffer_ptr)</code> trong C++17) khi giải phóng.</li>
+<li><code class="inline-code">std::launder [C++17]:</code> Báo cho trình biên dịch biết ô nhớ đã được tái khởi tạo đối tượng mới để tránh giả định con trỏ cũ.</li>
+<li><strong>Smart Pointers &amp; Quản lý Sở hữu [C++11/14]:</strong></li>
+<li><code class="inline-code">std::unique_ptr&lt;T&gt; [C++11]:</code> Độc quyền sở hữu (Exclusive Ownership), Move-only, Zero overhead. Khởi tạo qua <code class="inline-code">std::make_unique</code> (C++14, trên C++11 tự viết template helper).</li>
+<li><code class="inline-code">std::shared_ptr&lt;T&gt; [C++11]:</code> Đồng sở hữu qua Control Block (Strong Ref Count + Weak Ref Count, Atomic Operations). Khởi tạo bằng <code class="inline-code">std::make_shared</code> để tối ưu gộp 1 lần allocation.</li>
+<li><code class="inline-code">std::weak_ptr&lt;T&gt; [C++11]:</code> Quan sát không tăng ref-count, dùng <code class="inline-code">lock()</code> để lấy <code class="inline-code">shared_ptr</code>, phá vỡ vòng lặp rò rỉ Circular Reference.</li>
+<li><code class="inline-code">Custom Deleter:</code> Đóng gói tài nguyên C-style (<code class="inline-code">std::unique_ptr&lt;FILE, decltype(&amp;fclose)&gt; fp(fopen(...), &amp;fclose);</code>).</li>
+<li><strong>Căn chỉnh Bộ nhớ &amp; Tối ưu Phân mảnh:</strong></li>
+<li><code class="inline-code">alignof(T)</code> / <code class="inline-code">alignas(N) [C++11]:</code> Truy vấn và ép buộc căn chỉnh biên byte (ví dụ <code class="inline-code">alignas(64)</code> cho Cache Line).</li>
+<li><code class="inline-code">Memory Fragmentation:</code> Phân mảnh trong (Padding thừa) vs Phân mảnh ngoài (Xé vụn Heap).</li>
+<li><code class="inline-code">Fixed-Size Memory Pool &amp; Arena Allocator:</code> Cấp phát mảng tĩnh <span class="complexity-badge">O(1)</span>, triệt tiêu phân mảnh Heap trên ECU.</li>
+</ul>
+<h4 id="sec-3-bẫy-lập-trình-gotchas-hazards-19">3. Bẫy Lập trình (Gotchas &amp; Hazards)</h4>
+<ul class="md-list">
+<li>⚠️ <strong>Dangling Pointer / Dangling Reference:</strong> Trả về con trỏ/tham chiếu đến biến cục bộ trên Stack đã bị hủy.</li>
+<li>⚠️ <strong>Pointer Invalidation:</strong> <code class="inline-code">std::vector::push_back()</code> vượt quá capacity sẽ reallocate Heap, làm toàn bộ con trỏ và iterator cũ trở thành con trỏ rác (Dangling).</li>
+<li>⚠️ <strong>Circular Reference Leak:</strong> Hai đối tượng giữ <code class="inline-code">std::shared_ptr</code> trỏ chéo vào nhau làm Reference Count không bao giờ về 0.</li>
+</ul>
+<hr>
+<h3 id="pillar-4">📍 PILLAR 4: FUNCTIONS, CALLABLES &amp; VALUE CATEGORIES</h3>
+<blockquote class="md-quote"><strong>Phạm vi bài tập:</strong> <code class="inline-code">Assignment 9</code> (Ex 1-4)</blockquote>
+<blockquote class="md-quote"><a href="#matrix" class="doc-anchor-link">⬆️ Quay lại Ma trận</a> | 📖 <strong>Tài liệu chuyên sâu:</strong> <a href="05_modern_cpp_features.html" data-internal-doc="05_modern_cpp_features" class="doc-internal-link">📄 05_modern_cpp</a></blockquote>
+<h4 id="sec-1-mental-model-value-categories-reference-collapsing-21">1. Mental Model: Value Categories &amp; Reference Collapsing</h4>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-5', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-5">    ┌──────────────────────── Expressions (Biểu thức C++) ────────────────────────┐
+    │                                                                             │
+    │   ┌─────────── glvalue ──────────┐                                          │
+    │   │  (Có Identity / Lấy &amp; được / │                                          │
+    │   │   Có địa chỉ định danh)      │                                          │
+    │   │                              │                                          │
+    │   │   ┌──────────┐  ┌────────────┼──────────┐                               │
+    │   │   │  lvalue  │  │   xvalue   │          │                               │
+    │   │   │          │  │ (eXpiring) │          │                               │
+    │   │   │ int a;   │  │ std::move  │          │                               │
+    │   │   │ *ptr     │  │ f() → T&amp;&amp;  │          │                               │
+    │   │   │ "literal"│  │ a.member   │          │                               │
+    │   │   └──────────┘  └────────────┼──────────┘                               │
+    │   └──────────────────────────────┘          │                               │
+    │                                  │  rvalue  │                               │
+    │                                  │ (Có thể move-from / Chiếm dụng tài nguyên│
+    │                                  │          │                               │
+    │                                  │  ┌───────┴────────┐                      │
+    │                                  │  │    prvalue     │                      │
+    │                                  │  │  (pure rvalue) │                      │
+    │                                  │  │  42, a+b, T{}  │                      │
+    │                                  │  │  f() → T       │                      │
+    │                                  │  └────────────────┘                      │
+    │                                  └──────────────────────────┘               │
+    └─────────────────────────────────────────────────────────────────────────────┘
+
+    NGUYÊN LÝ PHÂN BIỆT CỐT LÕI (2 Câu Hỏi Quyết Định):
+    1. Có Identity không? (Lấy địa chỉ &amp;expr được không?) ──▶ YES: glvalue | NO: prvalue
+    2. Có Move được không? (Tài nguyên sắp hủy/tái dụng?) ──▶ YES: rvalue  | NO: lvalue
+ ---------------------------------------------------------------------------------!</code></pre></div>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-6', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-6">    QUY TẮC THU GỌN THAM CHIẾU (Reference Collapsing):
+    &amp;  +  &amp;   ──▶  &amp;        │    &amp;&amp;  +  &amp;   ──▶  &amp;
+    &amp;  +  &amp;&amp;  ──▶  &amp;        │    &amp;&amp;  +  &amp;&amp;  ──▶  &amp;&amp;  (Chỉ duy nhất &amp;&amp; + &amp;&amp; mới sinh ra Rvalue Reference!)</code></pre></div>
+<h4 id="sec-2-từ-khóa-khái-niệm-cốt-lõi-22">2. Từ khóa &amp; Khái niệm Cốt lõi</h4>
+<ul class="md-list">
+<li><strong>Khớp Nạp chồng Hàm theo Value Category (Overload Resolution):</strong></li>
+<li><code class="inline-code">void f(T&amp;)</code> $\rightarrow$ Chỉ nhận Non-const Lvalue (<code class="inline-code">f(a)</code>).</li>
+<li><code class="inline-code">void f(const T&amp;)</code> $\rightarrow$ Nhận mọi thứ: Lvalue, Const Lvalue, Prvalue, Xvalue (<code class="inline-code">f(a)</code>, <code class="inline-code">f(42)</code>, <code class="inline-code">f(move(a))</code>).</li>
+<li><code class="inline-code">void f(T&amp;&amp;)</code> $\rightarrow$ Ưu tiên nhận Rvalue (<code class="inline-code">f(T{})</code>, <code class="inline-code">f(std::move(a))</code>).</li>
+<li><strong>Tối ưu Hóa Bản sao (Copy Elision &amp; RVO):</strong></li>
+<li><code class="inline-code">Return Value Optimization (RVO / NRVO):</code> Trình biên dịch dựng trực tiếp đối tượng trả về vào Stack Frame của Caller, loại bỏ hoàn toàn việc gọi Copy/Move Constructor.</li>
+<li><code class="inline-code">Mandatory Copy Elision [C++17]:</code> Bắt buộc áp dụng cho prvalue.</li>
+<li>❌ <strong>Cấm kỵ:</strong> Viết <code class="inline-code">return std::move(local_var);</code> làm triệt tiêu RVO, ép chạy Move Constructor chậm hơn.</li>
+<li><strong>Universal Reference (<code class="inline-code">T&amp;&amp;</code>) &amp; Perfect Forwarding [C++11]:</strong></li>
+<li><code class="inline-code">Universal Reference (Forwarding Reference):</code> Xuất hiện khi <code class="inline-code">T&amp;&amp;</code> đi kèm template suy diễn kiểu (<code class="inline-code">template &lt;typename T&gt; void relay(T&amp;&amp; arg)</code>).</li>
+<li><code class="inline-code">std::forward&lt;T&gt;(arg):</code> Bảo toàn chính xác bản chất Lvalue/Rvalue của đối số truyền vào, nền tảng cho <code class="inline-code">make_unique</code> và <code class="inline-code">emplace_back</code>.</li>
+<li><strong>Hệ sinh thái Callable Entities:</strong></li>
+<li><code class="inline-code">Function Pointer:</code> <code class="inline-code">void (*fp)(int)</code> — Không lưu trạng thái, khó inline.</li>
+<li><code class="inline-code">Member Function Pointer:</code> <code class="inline-code">void (Class::<em>mfp)(int)</code> — Gọi qua <code class="inline-code">(obj.</em>mfp)(val)</code>.</li>
+<li><code class="inline-code">Functor:</code> Class nạp chồng <code class="inline-code">operator()</code>, lưu được trạng thái, compiler dễ dàng inline.</li>
+<li><code class="inline-code">Lambda Expression [C++11]:</code> Cú pháp <code class="inline-code"><a href="params" target="_blank" rel="noopener noreferrer">capture</a> mutable noexcept ➔ ret { body }</code>.</li>
+<li>Capture: <code class="inline-code">[&amp;]</code> (tham chiếu), <code class="inline-code">[=]</code> (bản sao), <code class="inline-code">[this]</code> (con trỏ đối tượng), <code class="inline-code">[x = std::move(y)]</code> (C++14 Init capture).</li>
+<li>Generic Lambda: <code class="inline-code">[](auto x, auto y) { return x + y; }</code> (C++14).</li>
+<li><code class="inline-code">std::invoke [C++17]:</code> Cú pháp chuẩn hóa gọi đồng nhất mọi loại Callable.</li>
+<li><code class="inline-code">std::function&lt;R(Args...)&gt; [C++11]:</code> Type-Erased Polymorphic Wrapper, linh hoạt nhưng có chi phí Virtual call và Heap allocation (nếu vượt SBO).</li>
+<li><strong>Toán tử <code class="inline-code">decltype</code> [C++11]:</strong> Trích xuất kiểu biểu thức tại Compile-time: <code class="inline-code">template &lt;typename T, typename U&gt; auto add(T a, U b) ➔ decltype(a + b);</code>.</li>
+</ul>
+<h4 id="sec-3-bẫy-lập-trình-gotchas-hazards-23">3. Bẫy Lập trình (Gotchas &amp; Hazards)</h4>
+<ul class="md-list">
+<li>⚠️ <strong>Dangling Lambda Reference:</strong> Lambda bắt biến cục bộ theo tham chiếu <code class="inline-code">[&amp;]</code> nhưng lại được lưu trữ vào callback sống lâu hơn hàm chứa biến đó.</li>
+<li>⚠️ <strong>Lạm dụng <code class="inline-code">std::function</code> trong Real-time Loop:</strong> Gây trễ do gián tiếp qua bảng ảo và phân bổ Heap ngoài ý muốn. Ưu tiên dùng Template Callable hoặc Function Pointer.</li>
+</ul>
+<hr>
+<h2 id="sec-️-tầng-3-object-logic-mô-hình-đối-tượng-mẫu-thiết-kế-24">🏛️ TẦNG 3: OBJECT &amp; LOGIC (MÔ HÌNH ĐỐI TƯỢNG &amp; MẪU THIẾT KẾ)</h2>
+<hr>
+<h3 id="pillar-5">📍 PILLAR 5: RAII, COPY/MOVE &amp; SPECIAL MEMBER FUNCTIONS</h3>
+<blockquote class="md-quote"><strong>Phạm vi bài tập:</strong> <code class="inline-code">Assignment 11</code> (Ex 1-4)</blockquote>
+<blockquote class="md-quote"><a href="#matrix" class="doc-anchor-link">⬆️ Quay lại Ma trận</a> | 📖 <strong>Tài liệu chuyên sâu:</strong> <a href="01_memory_model_pointers.html" data-internal-doc="01_memory_model_pointers" class="doc-internal-link">📄 01_memory_model</a> • <a href="02_oop_deep.html" data-internal-doc="02_oop_deep" class="doc-internal-link">📄 02_oop_deep</a></blockquote>
+<h4 id="sec-1-mental-model-bảng-ma-trận-tự-sinh-special-member-functions-3-trạng-thái-chuẩn-26">1. Mental Model: Bảng Ma trận Tự sinh Special Member Functions (3 Trạng Thái Chuẩn)</h4>
+<blockquote class="md-quote"><strong>Quy ước:</strong> <code class="inline-code">✔ Defaulted</code> (Compiler tự sinh) | <code class="inline-code">∅ Not Declared</code> (Không sinh $\rightarrow$ <strong>Fallback sang Copy</strong>) | <code class="inline-code">✘ Deleted</code> (Bị cấm $\rightarrow$ Gọi là lỗi Compile) | <code class="inline-code">👤 User Defined</code> (Người dùng tự viết)</blockquote>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Bạn tự viết thành phần nào...</th><th>Default Ctor</th><th>Destructor</th><th>Copy Ctor</th><th>Copy Assign</th><th>Move Ctor</th><th>Move Assign</th></tr></thead><tbody><tr><td><strong>Không viết gì cả (Rule of 0)</strong></td><td>✔ Defaulted</td><td>✔ Defaulted</td><td>✔ Defaulted</td><td>✔ Defaulted</td><td>✔ Defaulted</td><td>✔ Defaulted</td></tr><tr><td><strong>Tự viết Constructor bất kỳ</strong></td><td><strong>∅ Not Declared</strong></td><td>✔ Defaulted</td><td>✔ Defaulted</td><td>✔ Defaulted</td><td>✔ Defaulted</td><td>✔ Defaulted</td></tr><tr><td><strong>Tự viết Destructor</strong></td><td>✔ Defaulted</td><td>👤 User Defined</td><td>✔ <em>(Deprecated)</em></td><td>✔ <em>(Deprecated)</em></td><td><strong>∅ Not Declared</strong></td><td><strong>∅ Not Declared</strong></td></tr><tr><td><strong>Tự viết Copy Ctor hoặc Copy Assign</strong></td><td>✔ Defaulted</td><td>✔ Defaulted</td><td>👤 / ✔</td><td>✔ / 👤</td><td><strong>∅ Not Declared</strong></td><td><strong>∅ Not Declared</strong></td></tr><tr><td><strong>Tự viết Move Ctor hoặc Move Assign</strong></td><td>✔ Defaulted</td><td>✔ Defaulted</td><td>✘ <strong>Deleted</strong></td><td>✘ <strong>Deleted</strong></td><td>👤 / ∅</td><td>∅ / 👤</td></tr></tbody></table></div>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-7', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-7">    🚨 BẪY HIỆU NĂNG CHÍ TỬ TRONG XỬ LÝ ẢNH / EMBEDDED: VÌ SAO "∅" NGUY HIỂM HƠN "✘"?
+    
+    class FrameBuffer
+    {
+    public:
+        ~FrameBuffer() { cleanup_hw(); } // Tự viết Destructor
+    private:
+        std::vector&lt;uint8_t&gt; pixels;    // Buffer 4K RGBA: 8.3 MB
+    };
+
+    // Khi gọi code:
+    FrameBuffer f1;
+    FrameBuffer f2 = std::move(f1); 
+    // 1. Compiler tìm Move Ctor -&gt; Trạng thái: ∅ Not Declared (Không tồn tại).
+    // 2. Overload Resolution tự động Fallback sang Copy Constructor(const FrameBuffer&amp;)!
+    // 3. Hệ quả: Code BIÊN DỊCH THÀNH CÔNG KHÔNG BÁO LỖI, nhưng ngầm memcpy 8.3 MB mỗi frame!
+    //    Chạy 30 FPS = Tốn 250 MB/s băng thông bộ nhớ -&gt; Drop FPS thảm họa.
+    // ===&gt; GIẢI PHÁP: Áp dụng Rule of 5 (khai báo = default cho Move) hoặc Rule of 0!</code></pre></div>
+<h4 id="sec-2-từ-khóa-khái-niệm-cốt-lõi-27">2. Từ khóa &amp; Khái niệm Cốt lõi</h4>
+<ul class="md-list">
+<li><strong>Triết lý RAII (Resource Acquisition Is Initialization):</strong> Gắn chặt vòng đời tài nguyên (bộ nhớ, file, lock mutex, GPU buffer) vào vòng đời của đối tượng trên Stack. Constructor cấp phát tài nguyên, Destructor tự động giải phóng tài nguyên khi thoát scope.</li>
+<li><strong>Bộ ba Quy tắc Quản lý Đối tượng:</strong></li>
+<li><code class="inline-code">The Rule of Three (C++98):</code> Nếu tự quản lý tài nguyên thô $\rightarrow$ Phải viết Destructor, Copy Constructor, Copy Assignment.</li>
+<li><code class="inline-code">The Rule of Five [C++11]:</code> Viết thêm Move Constructor và Move Assignment Operator (<code class="inline-code">noexcept</code>).</li>
+<li><code class="inline-code">The Rule of Zero (Modern C++ Best Practice):</code> Sử dụng smart pointers và STL containers $\rightarrow$ Không viết bất kỳ hàm nào trong bộ 6 hàm trên, để compiler tự sinh tối ưu.</li>
+<li><strong>Kỹ thuật Copy-and-Swap Idiom:</strong></li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-8', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-8">  MyClass&amp; <span class="tok-kw">operator</span>=(MyClass other) <span class="tok-kw">noexcept</span> { <span class="tok-comment">// Pass-by-value tự động gọi Copy hoặc Move Ctor</span>
+      swap(*<span class="tok-kw">this</span>, other);                      <span class="tok-comment">// Hoán đổi con trỏ nội bộ an toàn</span>
+      <span class="tok-kw">return</span> *<span class="tok-kw">this</span>;                            <span class="tok-comment">// other tự động hủy vùng nhớ cũ khi ra khỏi scope</span>
+  }</code></pre></div>
+<ul class="md-list">
+<li><strong>Hợp đồng <code class="inline-code">noexcept</code> trong Move Semantics [C++11]:</strong> <code class="inline-code">std::vector</code> khi tái cấp phát sẽ kiểm tra <code class="inline-code">is_nothrow_move_constructible</code>. Nếu Move Constructor không có <code class="inline-code">noexcept</code>, vector sẽ lùi về dùng Copy Constructor chậm chạp để đảm bảo Strong Exception Safety.</li>
+<li><strong>Nạp chồng Toán tử (Operator Overloading):</strong></li>
+<li><code class="inline-code">operator[]</code>, <code class="inline-code">operator()</code>, <code class="inline-code">operator&lt;&lt;</code>, <code class="inline-code">operator==</code>.</li>
+<li><code class="inline-code">Toán tử Phi thuyền &lt; ➔ [C++20]:</code> <code class="inline-code">auto operator&lt; ➔ (const MyClass&amp;) const = default;</code> (Trên C++11/14 tự viết <code class="inline-code">operator&lt;</code> và <code class="inline-code">operator==</code>).</li>
+<li><strong>Static Initialization Order Fiasco &amp; Meyers&#x27; Singleton [C++11]:</strong></li>
+<li>Tránh khởi tạo biến toàn cục phụ thuộc chéo nhau qua các file <code class="inline-code">.cpp</code>.</li>
+<li>Khắc phục bằng hàm trả về static reference: <code class="inline-code">static Config&amp; getInstance() { static Config instance; return instance; }</code> (Thread-safe chuẩn C++11).</li>
+</ul>
+<h4 id="sec-3-bẫy-lập-trình-gotchas-hazards-28">3. Bẫy Lập trình (Gotchas &amp; Hazards)</h4>
+<ul class="md-list">
+<li>⚠️ <strong>Shallow Copy Double-Free:</strong> Compiler tự sinh copy gán thẳng con trỏ thô, khi 2 đối tượng cùng hủy sẽ xóa vùng nhớ 2 lần gây crash chương trình.</li>
+<li>⚠️ <strong>Member Initialization List Order:</strong> Thứ tự khởi tạo trong danh sách <code class="inline-code">: a(1), b(2)</code> luôn chạy theo <strong>thứ tự khai báo thuộc tính trong class</strong>, không phụ thuộc vào thứ tự viết trong Constructor.</li>
+</ul>
+<hr>
+<h3 id="pillar-6">📍 PILLAR 6: CLASSES, INHERITANCE, POLYMORPHISM &amp; OBJECT MODEL</h3>
+<blockquote class="md-quote"><strong>Phạm vi bài tập:</strong> <code class="inline-code">Assignment 12, 13, 14</code>, <code class="inline-code">Assignment 17, 19</code></blockquote>
+<blockquote class="md-quote"><a href="#matrix" class="doc-anchor-link">⬆️ Quay lại Ma trận</a> | 📖 <strong>Tài liệu chuyên sâu:</strong> <a href="02_oop_deep.html" data-internal-doc="02_oop_deep" class="doc-internal-link">📄 02_oop_deep</a> • <a href="12_design_patterns.html" data-internal-doc="12_design_patterns" class="doc-internal-link">📄 12_patterns</a> • <a href="09_rtti_dynamic_cast.html" data-internal-doc="09_rtti_dynamic_cast" class="doc-internal-link">📄 09_rtti</a> • <a href="21_automotive_state_machine_eventbus.html" data-internal-doc="21_automotive_state_machine_eventbus" class="doc-internal-link">📄 21_state_eventbus</a></blockquote>
+<h4 id="sec-1-mental-model-bố-cục-bộ-nhớ-đa-hình-crtp-static-polymorphism-30">1. Mental Model: Bố cục Bộ nhớ Đa hình &amp; CRTP Static Polymorphism</h4>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-9', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-9">    DYNAMIC POLYMORPHISM (Runtime vtable):
+    Base* ptr ──▶ [ vptr (8 Bytes) ] ──▶ vtable [ &amp;Derived::func ] ──▶ Gián tiếp (Tốn RAM, không thể Inline)
+                  [ Member Var     ]
+
+    STATIC POLYMORPHISM (Compile-time CRTP):
+    template &lt;typename Derived&gt; class Base {
+        void process() { static_cast&lt;Derived*&gt;(this)-&gt;impl(); } ──▶ Trực tiếp (Zero vptr, Inline 100% tốc độ cao)
+    };</code></pre></div>
+<h4 id="sec-2-từ-khóa-khái-niệm-cốt-lõi-31">2. Từ khóa &amp; Khái niệm Cốt lõi</h4>
+<ul class="md-list">
+<li><strong>C++ Object Model &amp; Virtual Internals:</strong></li>
+<li>Mỗi class có hàm virtual sẽ có 1 bảng tĩnh <code class="inline-code">vtable</code>.</li>
+<li>Mỗi đối tượng của class được chèn thêm 1 con trỏ ẩn <code class="inline-code">vptr</code> (8 bytes trên 64-bit) ở đầu struct.</li>
+<li><strong>Quy tắc Vàng:</strong> Class có ít nhất 1 hàm ảo thì Destructor <strong>BẮT BUỘC</strong> phải là <code class="inline-code">virtual ~Base()</code>.</li>
+<li><strong>Static Polymorphism qua CRTP (Curiously Recurring Template Pattern):</strong></li>
+<li><code class="inline-code">class SensorDriver : public BaseDriver&lt;SensorDriver&gt;</code>: Ép kiểu compile-time thay cho virtual call, triệt tiêu overhead vptr/vtable, tối ưu tuyệt đối cho Computer Vision và Hardware Drivers (Tương thích 100% từ C++11 đến C++20).</li>
+<li><strong>Non-Virtual Interface (NVI Idiom):</strong> Hàm <code class="inline-code">public non-virtual</code> đóng vai trò kiểm soát luồng (Template Method / Lock / Pre-conditions), hàm <code class="inline-code">protected virtual</code> cho phép lớp con tùy biến thuật toán.</li>
+<li><strong>PIMPL Idiom (Pointer to Implementation — Tường lửa Biên dịch):</strong></li>
+<li>Đưa toàn bộ thành viên private và header phụ thuộc vào struct <code class="inline-code">Impl</code> trong file <code class="inline-code">.cpp</code>, class công khai ở <code class="inline-code">.h</code> chỉ giữ <code class="inline-code">std::unique_ptr&lt;Impl&gt; pImpl;</code>.</li>
+<li>Lợi ích: <strong>Ổn định ABI</strong> (kích thước class không đổi) và giảm thời gian biên dịch (Build Isolation).</li>
+<li><strong>Thừa kế Phức tạp &amp; RTTI:</strong></li>
+<li><code class="inline-code">Diamond Problem &amp; Virtual Inheritance:</code> Dùng <code class="inline-code">class B : virtual public A</code> để loại bỏ thực thể trùng lặp của lớp gốc.</li>
+<li><code class="inline-code">This Pointer Adjustment:</code> Trong đa kế thừa, khi ép kiểu từ <code class="inline-code">Base2<em></code> về <code class="inline-code">Derived</em></code>, con trỏ <code class="inline-code">this</code> tự động được cộng/trừ một khoảng bù byte (Offset).</li>
+<li><code class="inline-code">Object Slicing:</code> Gán đối tượng con vào biến giá trị lớp cha (<code class="inline-code">Base b = derived;</code>) làm cắt gọt thuộc tính con và vptr.</li>
+<li><code class="inline-code">Covariant Return Types:</code> Hàm ảo override được phép trả về con trỏ/tham chiếu lớp con.</li>
+<li><strong>Design Patterns Kiến trúc ECU &amp; Clean Code:</strong></li>
+<li><code class="inline-code">Factory Method</code> (Tạo 1 đối tượng) vs <code class="inline-code">Abstract Factory</code> (Tạo một họ đối tượng liên quan).</li>
+<li><code class="inline-code">Strategy Pattern</code> (Tách thuật toán tính toán) &amp; <code class="inline-code">State Pattern</code> (Tách logic chuyển đổi trạng thái).</li>
+<li><code class="inline-code">Command Pattern</code> (Hàng đợi lệnh bất đồng bộ, hỗ trợ <code class="inline-code">undo()</code>).</li>
+<li><code class="inline-code">Observer Pattern</code> (Phát sóng sự kiện 1-N).</li>
+<li><code class="inline-code">Dependency Injection (DI):</code> Tiêm interface trừu tượng qua Constructor để hỗ trợ Unit Testing với Mock Objects (chuẩn ISO 26262), thay thế Singleton Anti-Pattern.</li>
+</ul>
+<h4 id="sec-3-bẫy-lập-trình-gotchas-hazards-32">3. Bẫy Lập trình (Gotchas &amp; Hazards)</h4>
+<ul class="md-list">
+<li>⚠️ <strong>Quên Virtual Destructor ở Base Class:</strong> Khi gọi <code class="inline-code">Base* p = new Derived(); delete p;</code>, chỉ có Destructor của <code class="inline-code">Base</code> được gọi, toàn bộ tài nguyên của <code class="inline-code">Derived</code> bị rò rỉ (Memory Leak).</li>
+<li>⚠️ <strong>Gọi Virtual Function trong Constructor / Destructor:</strong> Lúc Constructor của Base đang chạy, vptr vẫn đang trỏ tới vtable của Base (Derived chưa được dựng), do đó hàm con sẽ KHÔNG được gọi đa hình.</li>
+</ul>
+<hr>
+<h2 id="sec-tầng-4-modern-stl-lập-trình-tổng-quát-bộ-thư-viện-chuẩn-33">⚡ TẦNG 4: MODERN &amp; STL (LẬP TRÌNH TỔNG QUÁT &amp; BỘ THƯ VIỆN CHUẨN)</h2>
+<hr>
+<h3 id="pillar-7">📍 PILLAR 7: TEMPLATES, SFINAE &amp; GENERIC PROGRAMMING</h3>
+<blockquote class="md-quote"><strong>Phạm vi bài tập:</strong> <code class="inline-code">Assignment 15</code> (Ex 1-4)</blockquote>
+<blockquote class="md-quote"><a href="#matrix" class="doc-anchor-link">⬆️ Quay lại Ma trận</a> | 📖 <strong>Tài liệu chuyên sâu:</strong> <a href="08_template_metaprogramming.html" data-internal-doc="08_template_metaprogramming" class="doc-internal-link">📄 08_templates</a> • <a href="14_cpp20_concepts_ranges_coroutines.html" data-internal-doc="14_cpp20_concepts_ranges_coroutines" class="doc-internal-link">📄 14_concepts_ranges</a></blockquote>
+<h4 id="sec-1-mental-model-mô-hình-phân-nhánh-compile-time-if-constexpr-vs-sfinae-35">1. Mental Model: Mô hình Phân nhánh Compile-time <code class="inline-code">if constexpr</code> vs SFINAE</h4>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-10', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-10">    C++17 (if constexpr):
+    template &lt;typename T&gt;
+    void process(T val) {
+        if constexpr (std::is_integral_v&lt;T&gt;) {
+            // Nhánh Số nguyên: Compile-time sinh mã máy chuyên biệt
+        } else {
+            // Nhánh khác: BỊ LOẠI BỎ HOÀN TOÀN KHỎI BINARY (Zero Dead Code)
+        }
+    }
+
+    C++11 / C++14 LEGACY WORKAROUND (SFINAE std::enable_if):
+    template &lt;typename T, typename std::enable_if&lt;std::is_integral&lt;T&gt;::value, int&gt;::type = 0&gt;
+    void process(T val) { /* Xử lý số nguyên */ }</code></pre></div>
+<h4 id="sec-2-từ-khóa-khái-niệm-cốt-lõi-36">2. Từ khóa &amp; Khái niệm Cốt lõi</h4>
+<ul class="md-list">
+<li><strong>Template Compilation Model:</strong></li>
+<li><code class="inline-code">Two-phase Lookup:</code> Pha 1 kiểm tra cú pháp không phụ thuộc kiểu; Pha 2 kiểm tra khi đã nạp kiểu cụ thể (Instantiation).</li>
+<li>Khai báo và định nghĩa thân hàm của Template <strong>bắt buộc phải đặt trong file Header (<code class="inline-code">.h</code>/<code class="inline-code">.hpp</code>)</strong>.</li>
+<li><strong>Template Specialization (Chuyên biệt hóa):</strong></li>
+<li><code class="inline-code">Full Specialization:</code> <code class="inline-code">template &lt;&gt; class Serializer&lt;std::string&gt; { ... };</code>.</li>
+<li><code class="inline-code">Partial Specialization:</code> <code class="inline-code">template &lt;typename T&gt; class Buffer&lt;T*&gt; { ... };</code>.</li>
+<li><strong>Kỹ thuật Lọc Kiểu SFINAE [C++11] vs <code class="inline-code">if constexpr</code> [C++17]:</strong></li>
+<li><code class="inline-code">SFINAE (Substitution Failure Is Not An Error):</code> Loại bỏ overload không hợp lệ qua <code class="inline-code">std::enable_if_t</code> (C++14) hoặc <code class="inline-code">std::enable_if&lt;...&gt;::type</code> (C++11) mà không báo lỗi build.</li>
+<li><code class="inline-code">if constexpr (C++17):</code> Thay thế SFINAE phức tạp bằng cú pháp rẽ nhánh điều kiện compile-time trong sáng, loại bỏ mã thừa.</li>
+<li><strong>Thư viện Type Traits (<code class="inline-code">&lt;type_traits&gt;</code> [C++11/14]):</strong></li>
+<li>Kiểm tra kiểu: <code class="inline-code">is_integral&lt;T&gt;::value</code> (C++11) / <code class="inline-code">is_integral_v&lt;T&gt;</code> (C++17), <code class="inline-code">is_floating_point</code>, <code class="inline-code">is_pointer</code>, <code class="inline-code">is_same</code>, <code class="inline-code">is_trivially_copyable</code>.</li>
+<li>Biến đổi kiểu: <code class="inline-code">decay&lt;T&gt;::type</code> (C++11) / <code class="inline-code">decay_t&lt;T&gt;</code> (C++14), <code class="inline-code">remove_reference</code>, <code class="inline-code">underlying_type</code>.</li>
+<li><strong>Variadic Templates &amp; Parameter Packs [C++11/17]:</strong></li>
+<li>Nhận số lượng tham số tùy ý: <code class="inline-code">template &lt;typename... Args&gt; void log(Args&amp;&amp;... args)</code>.</li>
+<li><code class="inline-code">Fold Expressions (C++17):</code> Thu gọn gói tham số ngắn gọn <code class="inline-code">(... + args)</code>. Trên C++11/14 dùng hàm đệ quy cơ sở (Recursive Template Base Case).</li>
+<li><strong>C++20 Concepts &amp; Constraints:</strong></li>
+<li>Định nghĩa ràng buộc kiểu trực quan: <code class="inline-code">template &lt;typename T&gt; requires std::integral&lt;T&gt; void sendPacket(T id);</code>.</li>
+<li><strong>Kiểm soát Kích thước Binary (Mitigating Template Bloat):</strong> Khởi tạo template với quá nhiều kiểu dữ liệu làm phình bộ nhớ ROM của vi điều khiển. Sử dụng kỹ thuật gom mã cơ sở (Base Class Hoisting) hoặc <code class="inline-code">extern template</code> (Explicit Instantiation [C++11]).</li>
+</ul>
+<h4 id="sec-3-bẫy-lập-trình-gotchas-hazards-37">3. Bẫy Lập trình (Gotchas &amp; Hazards)</h4>
+<ul class="md-list">
+<li>⚠️ <strong>Viết Template Definition trong file <code class="inline-code">.cpp</code>:</strong> Dẫn đến lỗi Linker <code class="inline-code">undefined reference to ...</code> khi các file <code class="inline-code">.cpp</code> khác gọi template đó.</li>
+<li>⚠️ <strong>Lạm dụng SFINAE làm tăng thời gian biên dịch:</strong> Mã nguồn trở nên khó đọc, trình biên dịch mất nhiều thời gian duyệt cây ứng viên. Thay thế bằng Tag Dispatching trên C++11/14 hoặc <code class="inline-code">if constexpr</code>/<code class="inline-code">Concepts</code> trên C++17/20.</li>
+</ul>
+<hr>
+<h3 id="pillar-8">📍 PILLAR 8: STL ARCHITECTURE: CONTAINERS, ITERATORS &amp; ALGORITHMS</h3>
+<blockquote class="md-quote"><strong>Phạm vi bài tập:</strong> <code class="inline-code">Assignment 7, 8, 10</code>, <code class="inline-code">Assignment 20</code> (Ex 1-3)</blockquote>
+<blockquote class="md-quote"><a href="#matrix" class="doc-anchor-link">⬆️ Quay lại Ma trận</a> | 📖 <strong>Tài liệu chuyên sâu:</strong> <a href="03_stl_containers_algorithms.html" data-internal-doc="03_stl_containers_algorithms" class="doc-internal-link">📄 03_stl</a></blockquote>
+<h4 id="sec-1-mental-model-kiến-trúc-3-tầng-stl-cache-line-contiguity-39">1. Mental Model: Kiến trúc 3 Tầng STL &amp; Cache Line Contiguity</h4>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-11', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-11">    ┌────────────────────────┐      ┌────────────────────────┐      ┌────────────────────────┐
+    │       CONTAINERS       │─────▶│       ITERATORS        │─────▶│       ALGORITHMS       │
+    │  (Vector, List, Array) │      │ (RandomAccess, Forward)│      │ (std::sort, transform) │
+    └────────────────────────┘      └────────────────────────┘      └────────────────────────┘</code></pre></div>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-12', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-12">    CACHE LOCALITY COMPARISON:
+    std::vector / std::array ──▶ [ Elem 0 ][ Elem 1 ][ Elem 2 ][ Elem 3 ] ──▶ 100% Cache Hit (Mảng liên tục)
+    std::list / std::map     ──▶ [ Node A ] ──ptr──▶ [ Node B ] ──ptr──▶  ──▶ 90% Cache Miss (Node rải rác trên RAM)</code></pre></div>
+<h4 id="sec-2-từ-khóa-khái-niệm-cốt-lõi-40">2. Từ khóa &amp; Khái niệm Cốt lõi</h4>
+<ul class="md-list">
+<li><strong>Sequence Containers (Bộ chứa Tuần tự):</strong></li>
+<li><code class="inline-code">std::vector&lt;T&gt;:</code> Mảng động liên tục, truy cập <span class="complexity-badge">O(1)</span>, chèn đuôi Amortized <span class="complexity-badge">O(1)</span>, tối ưu cache line nhất. Quản lý dung lượng qua <code class="inline-code">reserve()</code> (cấp phát trước) và <code class="inline-code">shrink_to_fit()</code> (C++11).</li>
+<li><code class="inline-code">std::deque&lt;T&gt;:</code> Mảng phân đoạn 2 đầu, <span class="complexity-badge">O(1)</span> chèn đầu/đuôi, không dịch chuyển con trỏ khi thêm phần tử.</li>
+<li><code class="inline-code">std::list&lt;T&gt;</code> (Double-linked) &amp; <code class="inline-code">std::forward_list&lt;T&gt;</code> (Single-linked [C++11]): Chèn/xóa tại chỗ <span class="complexity-badge">O(1)</span>, nhưng tốn thêm 8-16 bytes node pointer cho mỗi phần tử và gây phân mảnh RAM.</li>
+<li><code class="inline-code">std::array&lt;T, N&gt; [C++11]:</code> Mảng tĩnh phân bổ trên Stack/BSS, zero overhead, WCET <span class="complexity-badge">O(1)</span>, bắt buộc cho hệ thống nhúng Real-time.</li>
+<li><strong>Associative &amp; Unordered Containers:</strong></li>
+<li><code class="inline-code">std::map</code> / <code class="inline-code">std::set:</code> Cây đỏ đen (Red-Black Tree), <span class="complexity-badge">O(\log N)</span>, phần tử luôn được sắp xếp theo key.</li>
+<li><code class="inline-code">std::unordered_map</code> / <code class="inline-code">std::unordered_set [C++11]:</code> Bảng băm (Hash Table), trung bình <span class="complexity-badge">O(1)</span>, tệ nhất <span class="complexity-badge">O(N)</span> khi va chạm hash.</li>
+<li><strong>Quy tắc Vô hiệu hóa Iterator (Iterator Invalidation Rules):</strong></li>
+<li><code class="inline-code">std::vector:</code> Thêm phần tử làm vượt capacity $\rightarrow$ Toàn bộ iterator/con trỏ bị vô hiệu hóa; Xóa phần tử $\rightarrow$ Toàn bộ iterator từ vị trí xóa về sau bị vô hiệu hóa.</li>
+<li><code class="inline-code">std::list / std::map:</code> Chèn/xóa phần tử KHÔNG làm vô hiệu hóa iterator của các phần tử khác.</li>
+<li><strong>Thuật toán Chuẩn (<code class="inline-code">&lt;algorithm&gt;</code>, <code class="inline-code">&lt;numeric&gt;</code>):</strong></li>
+<li>Tìm kiếm &amp; Lọc: <code class="inline-code">std::find</code>, <code class="inline-code">std::find_if</code>, <code class="inline-code">std::count_if</code>, <code class="inline-code">std::binary_search</code>, <code class="inline-code">std::lower_bound</code> (<span class="complexity-badge">O(\log N)</span> trên mảng đã sort).</li>
+<li>Biến đổi: <code class="inline-code">std::transform</code>, <code class="inline-code">std::copy_if</code> (C++11), <code class="inline-code">std::accumulate</code>.</li>
+<li>Xóa phần tử an toàn: <code class="inline-code">Erase-Remove Idiom</code> (<code class="inline-code">v.erase(std::remove_if(v.begin(), v.end(), pred), v.end())</code> trên C++11/14 hoặc <code class="inline-code">std::erase_if(v, pred)</code> trong C++20).</li>
+<li><strong>C++20 Ranges &amp; Views:</strong> Xử lý chuỗi thuật toán theo phong cách Pipeline lười (Lazy Evaluation): <code class="inline-code">auto res = v | std::views::filter(is_even) | std::views::transform(square);</code>.</li>
+</ul>
+<h4 id="sec-3-bẫy-lập-trình-gotchas-hazards-41">3. Bẫy Lập trình (Gotchas &amp; Hazards)</h4>
+<ul class="md-list">
+<li>⚠️ <strong>Vừa duyệt vừa xóa phần tử khỏi Vector:</strong> <code class="inline-code">for (auto it = v.begin(); it != v.end(); ++it) { if (...) v.erase(it); }</code> gây lỗi Use-After-Free và nhảy cóc phần tử. Khắc phục: Dùng giá trị trả về của <code class="inline-code">it = v.erase(it);</code> hoặc <code class="inline-code">std::erase_if</code>.</li>
+<li>⚠️ <strong>Bẫy Kiểu <code class="inline-code">std::vector&lt;bool&gt;</code>:</strong> <code class="inline-code">std::vector&lt;bool&gt;</code> là bản chuyên biệt hóa nén 1 bit/phần tử. <code class="inline-code">operator[]</code> trả về <strong>Proxy Object (<code class="inline-code">std::vector&lt;bool&gt;::reference</code>)</strong>, KHÔNG PHẢI <code class="inline-code">bool&amp;</code>. Cấm lấy con trỏ <code class="inline-code">&amp;v[0]</code> hoặc truyền vào hàm nhận <code class="inline-code">bool&amp;</code>/<code class="inline-code">bool*</code>.</li>
+</ul>
+<hr>
+<h3 id="pillar-9">📍 PILLAR 9: MODERN C++ VOCABULARY TYPES</h3>
+<blockquote class="md-quote"><strong>Phạm vi bài tập:</strong> <code class="inline-code">Assignment 9, 10, 15</code></blockquote>
+<blockquote class="md-quote"><a href="#matrix" class="doc-anchor-link">⬆️ Quay lại Ma trận</a> | 📖 <strong>Tài liệu chuyên sâu:</strong> <a href="05_modern_cpp_features.html" data-internal-doc="05_modern_cpp_features" class="doc-internal-link">📄 05_modern_cpp</a> • <a href="13_span_string_view_heterogeneous.html" data-internal-doc="13_span_string_view_heterogeneous" class="doc-internal-link">📄 13_span_string_view</a></blockquote>
+<h4 id="sec-1-mental-model-cấu-trúc-zero-copy-views-tagged-union-43">1. Mental Model: Cấu trúc Zero-Copy Views &amp; Tagged Union</h4>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-13', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-13">    std::string_view / std::span:
+    [ Pointer ptr (8 Bytes) ] ──▶ Trỏ trực tiếp vào bộ đệm gốc (Stack/Heap/Flash)
+    [ Size size   (8 Bytes) ] ──▶ Độ dài chuỗi/mảng
+    ✔ Zero-Allocation, Zero-Copy, Tốc độ truyền tham số tối đa!</code></pre></div>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-14', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-14">    std::variant&lt;int, float, MyStruct&gt;:
+    [ Data Buffer (sizeof(MaxType)) ] ──▶ Ô nhớ chứa dữ liệu in-place
+    [ Type Index  (int/byte)        ] ──▶ Đánh dấu kiểu hiện tại đang lưu (Type-safe Union)</code></pre></div>
+<h4 id="sec-2-từ-khóa-khái-niệm-cốt-lõi-44">2. Từ khóa &amp; Khái niệm Cốt lõi</h4>
+<ul class="md-list">
+<li><strong><code class="inline-code">std::string_view</code> [C++17]:</strong></li>
+<li>Tham chiếu chuỗi Read-only không sở hữu (Non-owning).</li>
+<li>Thay thế <code class="inline-code">const std::string&amp;</code> cho tham số hàm, tránh cấp phát Heap tạm thời khi truyền literal <code class="inline-code">char[]</code>.</li>
+<li>🔄 <strong>Legacy Workaround (C++11/14):</strong> Truyền cặp <code class="inline-code">const char* str, size_t len</code> hoặc dùng <code class="inline-code">boost::string_ref</code>.</li>
+<li>⚠️ <strong>Lưu ý:</strong> <code class="inline-code">string_view</code> không đảm bảo ký tự <code class="inline-code">\0</code> ở cuối, cấm truyền thẳng vào hàm C-style <code class="inline-code">printf(&quot;%s&quot;)</code>.</li>
+<li><strong><code class="inline-code">std::span&lt;T, Extent&gt;</code> [C++20]:</strong></li>
+<li>Tham chiếu mảng bộ nhớ liên tục không sở hữu. Triệt tiêu Array Decay, hỗ trợ <code class="inline-code">span.subspan(offset, count)</code>.</li>
+<li>🔄 <strong>Legacy Workaround (C++11/14):</strong> Dùng tham chiếu mảng <code class="inline-code">T (&amp;arr)[N]</code> hoặc cặp <code class="inline-code">T* ptr, size_t size</code>.</li>
+<li><strong><code class="inline-code">std::optional&lt;T&gt;</code> [C++17]:</strong></li>
+<li>Đóng gói giá trị có thể tồn tại hoặc rỗng (<code class="inline-code">std::nullopt</code>), lưu trữ in-place (không cấp phát Heap).</li>
+<li>Truy xuất: <code class="inline-code">.has_value()</code>, <code class="inline-code">.value()</code>, <code class="inline-code">.value_or(default_val)</code>.</li>
+<li>🔄 <strong>Legacy Workaround (C++11/14):</strong> Dùng <code class="inline-code">std::pair&lt;bool, T&gt;</code> hoặc <code class="inline-code">boost::optional</code>.</li>
+<li><strong><code class="inline-code">std::variant&lt;Types...&gt;</code> [C++17]:</strong></li>
+<li>Tagged Union an toàn kiểu dữ liệu, lưu in-place.</li>
+<li>Truy xuất: <code class="inline-code">std::holds_alternative&lt;T&gt;(var)</code>, <code class="inline-code">std::get&lt;T&gt;(var)</code>, <code class="inline-code">std::visit</code> Pattern Matching.</li>
+<li>🔄 <strong>Legacy Workaround (C++11/14):</strong> Tự viết struct bọc <code class="inline-code">enum TypeTag</code> và <code class="inline-code">union { ... }</code>.</li>
+<li><strong>Các kiểu Bổ trợ khác:</strong></li>
+<li><code class="inline-code">std::any [C++17]:</code> Type-erased container cho bất kỳ kiểu dữ liệu nào.</li>
+<li><code class="inline-code">std::tuple [C++11] &amp; Structured Binding [C++17]:</code> <code class="inline-code">auto [id, name, score] = getStudentTuple();</code> (Trên C++11/14 dùng <code class="inline-code">std::tie(id, name, score) = getStudentTuple();</code>).</li>
+<li><code class="inline-code">std::reference_wrapper&lt;T&gt; [C++11] (</code>std::ref<code class="inline-code">, </code>std::cref<code class="inline-code">):</code> Cho phép lưu trữ tham chiếu vào STL Containers (<code class="inline-code">std::vector&lt;std::reference_wrapper&lt;T&gt;&gt;</code>).</li>
+</ul>
+<h4 id="sec-3-bẫy-lập-trình-gotchas-hazards-45">3. Bẫy Lập trình (Gotchas &amp; Hazards)</h4>
+<ul class="md-list">
+<li>⚠️ <strong>Dangling <code class="inline-code">string_view</code>:</strong> Gán <code class="inline-code">string_view</code> vào chuỗi tạm thời (<code class="inline-code">std::string_view sv = (str1 + str2);</code>) làm <code class="inline-code">sv</code> trỏ vào vùng nhớ đã bị giải phóng ngay sau câu lệnh.</li>
+<li>⚠️ <strong>Gọi <code class="inline-code">.value()</code> trên <code class="inline-code">std::optional</code> rỗng:</strong> Ném ngoại lệ <code class="inline-code">std::bad_optional_access</code> làm sập chương trình.</li>
+</ul>
+<hr>
+<h2 id="sec-️-tầng-5-systems-concurrency-hệ-thống-đa-luồng-tối-ưu-real-time-46">🛡️ TẦNG 5: SYSTEMS &amp; CONCURRENCY (HỆ THỐNG, ĐA LUỒNG &amp; TỐI ƯU REAL-TIME)</h2>
+<hr>
+<h3 id="pillar-10">📍 PILLAR 10: CONCURRENCY, C++ MEMORY MODEL &amp; ATOMICS</h3>
+<blockquote class="md-quote"><strong>Phạm vi bài tập:</strong> <code class="inline-code">Assignment 18</code> (Ex 1-5), <code class="inline-code">Assignment 20</code> (Ex 4)</blockquote>
+<blockquote class="md-quote"><a href="#matrix" class="doc-anchor-link">⬆️ Quay lại Ma trận</a> | 📖 <strong>Tài liệu chuyên sâu:</strong> <a href="11_multithreading_concurrency.html" data-internal-doc="11_multithreading_concurrency" class="doc-internal-link">📄 11_multithreading</a> • <a href="18_qt_multithreading_event_loop.html" data-internal-doc="18_qt_multithreading_event_loop" class="doc-internal-link">📄 18_qt_multithreading</a></blockquote>
+<h4 id="sec-1-mental-model-happens-before-false-sharing-48">1. Mental Model: Happens-Before &amp; False Sharing</h4>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-15', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-15">    HAPPENS-BEFORE / SYNCHRONIZES-WITH:
+    Thread A (Ghi dữ liệu):    data = 100;  ──▶ atomic_flag.store(true, memory_order_release);
+                                                        │ (Rào cản bộ nhớ đồng bộ)
+                                                        ▼
+    Thread B (Đọc dữ liệu):    while (!atomic_flag.load(memory_order_acquire)); ──▶ assert(data == 100); ✔</code></pre></div>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-16', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-16">    FALSE SHARING (Tranh chấp Cache Line 64-byte):
+    Core 0 (Thread A ghi varA) ──┐
+                                 ├──▶ [ Cache Line 64B: varA (8B) | varB (8B) ] ──▶ CPU Cache Coherence liên tục
+    Core 1 (Thread B ghi varB) ──┘                                                    vô hiệu hóa L1 Cache của nhau!
+    Khắc phục: alignas(64) uint64_t varA; alignas(64) uint64_t varB;</code></pre></div>
+<h4 id="sec-2-từ-khóa-khái-niệm-cốt-lõi-49">2. Từ khóa &amp; Khái niệm Cốt lõi</h4>
+<ul class="md-list">
+<li><strong>Quản lý Luồng &amp; Đồng bộ Cơ bản:</strong></li>
+<li><code class="inline-code">std::thread [C++11]:</code> Quản lý luồng, bắt buộc gọi <code class="inline-code">join()</code> hoặc <code class="inline-code">detach()</code> trước khi hủy object.</li>
+<li><code class="inline-code">std::jthread [C++20]:</code> Tự động <code class="inline-code">join()</code> khi ra khỏi scope và hỗ trợ ngắt luồng an toàn qua <code class="inline-code">std::stop_token</code>.</li>
+<li><code class="inline-code">Data Race (UB):</code> Xảy ra khi 2 luồng cùng truy cập 1 ô nhớ (ít nhất 1 luồng ghi) mà không có cơ chế đồng bộ.</li>
+<li><code class="inline-code">std::mutex, std::lock_guard, std::unique_lock [C++11]:</code> Khóa vùng tranh chấp (Critical Section).</li>
+<li><code class="inline-code">std::scoped_lock [C++17]:</code> Khóa đồng thời nhiều mutex chống Deadlock: <code class="inline-code">std::scoped_lock lock(mutexA, mutexB);</code>.</li>
+<li>🔄 <strong>Legacy Workaround (C++11/14):</strong> <code class="inline-code">std::lock(mA, mB); std::lock_guard&lt;std::mutex&gt; lA(mA, std::adopt_lock); std::lock_guard&lt;std::mutex&gt; lB(mB, std::adopt_lock);</code>.</li>
+<li><code class="inline-code">std::shared_mutex [C++17] / std::shared_timed_mutex [C++14]:</code> Khóa Đọc-Ghi (Read-Write Lock) cho phép nhiều Reader đồng thời và 1 Writer độc quyền.</li>
+<li><strong>Mô hình Producer-Consumer &amp; <code class="inline-code">std::condition_variable</code> [C++11]:</strong></li>
+<li>Luồng Consumer chìm vào giấc ngủ qua <code class="inline-code">cv.wait(lock, predicate)</code> để giải phóng CPU (tránh Busy-Waiting / Spinning).</li>
+<li>Luồng Producer đánh thức qua <code class="inline-code">cv.notify_one()</code> hoặc <code class="inline-code">cv.notify_all()</code>.</li>
+<li><strong>C++ Memory Model &amp; Atomics [C++11]:</strong></li>
+<li><code class="inline-code">std::atomic&lt;T&gt;:</code> Thao tác nguyên tử không khóa (Lock-free), <code class="inline-code">is_lock_free()</code>.</li>
+<li>5 Cấp độ Memory Ordering:</li>
+</ul>
+<ol class="md-ol">
+<li><code class="inline-code">memory_order_relaxed:</code> Chỉ bảo đảm nguyên tử, không có rào cản thứ tự lệnh.</li>
+<li><code class="inline-code">memory_order_acquire</code> (Luồng đọc): Không cho phép các lệnh đọc/ghi phía sau bị đẩy lên trước rào cản.</li>
+<li><code class="inline-code">memory_order_release</code> (Luồng ghi): Không cho phép các lệnh đọc/ghi phía trước bị đẩy ra sau rào cản.</li>
+<li><code class="inline-code">memory_order_acq_rel:</code> Kết hợp cả Acquire và Release cho thao tác Read-Modify-Write.</li>
+<li><code class="inline-code">memory_order_seq_cst</code> (Mặc định): Đảm bảo trật tự toàn cục tuần tự nghiêm ngặt (Sequential Consistency).</li>
+</ol>
+<ul class="md-list">
+<li><strong>Đặc thù Hệ thống Nhúng Real-Time:</strong></li>
+<li><code class="inline-code">Priority Inversion Hazard:</code> Tác vụ ưu tiên thấp giữ khóa chặn tác vụ ưu tiên cao, bị tác vụ trung bình chiếm quyền CPU.</li>
+<li><code class="inline-code">Priority Inheritance Mutex:</code> Dùng cơ chế kế thừa độ ưu tiên (<code class="inline-code">PTHREAD_PRIO_INHERIT</code>) trong Linux RT/RTOS để nâng tạm thời độ ưu tiên của tác vụ thấp.</li>
+<li><code class="inline-code">False Sharing:</code> Tách biệt các biến đa luồng sang các Cache Line riêng biệt bằng <code class="inline-code">alignas(64)</code>.</li>
+<li><strong>Bất đồng bộ &amp; Kiến Trúc Thread Pool [C++11]:</strong></li>
+<li><code class="inline-code">std::async</code>, <code class="inline-code">std::future</code>, <code class="inline-code">std::promise</code>, <code class="inline-code">std::packaged_task</code>.</li>
+<li><code class="inline-code">Thread Pool (Fixed Workers):</code> Khởi tạo $N$ luồng cố định (<code class="inline-code">hardware_concurrency()</code>), duy trì Hàng đợi Tác vụ (<code class="inline-code">Task Queue</code>) + <code class="inline-code">condition_variable</code>, nạp task qua <code class="inline-code">std::packaged_task</code> trả về <code class="inline-code">std::future</code>. Loại bỏ chi phí cấp phát Thread Stack 1MB-8MB liên tục từ OS Kernel.</li>
+<li><code class="inline-code">Graceful Shutdown RAII:</code> Đặt cờ <code class="inline-code">stop = true</code>, gọi <code class="inline-code">cv.notify_all()</code>, <code class="inline-code">join()</code> toàn bộ workers trong Destructor (chống crash do unjoined threads).</li>
+<li><code class="inline-code">Work-Stealing Architecture:</code> Khắc phục nghẽn khóa (Lock Contention) trên Single Global Queue bằng Deque cục bộ riêng cho từng worker (Head lấy việc, Tail trộm việc khi rỗng).</li>
+<li><code class="inline-code">Ràng buộc Nhúng Real-Time (Zero-Heap):</code> Cấm dùng <code class="inline-code">std::queue&lt;std::function&lt;void()&gt;&gt;</code> vì nguy cơ cấp phát Heap (nếu vượt SBO); thay bằng <strong>Bounded Fixed-Capacity Ring Buffer</strong> và static functors.</li>
+</ul>
+<h4 id="sec-3-bẫy-lập-trình-gotchas-hazards-50">3. Bẫy Lập trình (Gotchas &amp; Hazards)</h4>
+<ul class="md-list">
+<li>⚠️ <strong>Spurious Wakeup:</strong> <code class="inline-code">condition_variable</code> có thể tự thức dậy mà không có notify. Bắt buộc phải dùng vòng lặp predicate: <code class="inline-code">cv.wait(lock, []{ return ready; });</code>.</li>
+<li>⚠️ <strong>Deadlock do Khóa sai Thứ tự:</strong> Thread 1 khóa A rồi B; Thread 2 khóa B rồi A. Khắc phục: Dùng <code class="inline-code">std::scoped_lock</code> (hoặc <code class="inline-code">std::lock</code> trên C++11).</li>
+<li>⚠️ <strong>Thread Pool Destructor Hang / Crash:</strong> Quên <code class="inline-code">notify_all()</code> khiến các worker threads ngủ mãi mãi trên <code class="inline-code">cv.wait()</code> dẫn tới Destructor bị treo vĩnh viễn (Hang); hoặc để <code class="inline-code">std::thread</code> ra khỏi scope mà unjoined làm kích hoạt <code class="inline-code">std::terminate()</code>.</li>
+<li>⚠️ <strong>Heap Allocation Trong Real-time Task Queue:</strong> <code class="inline-code">std::function</code> vượt quá SBO (~16-32 bytes) sẽ âm thầm gọi <code class="inline-code">malloc</code>, phá vỡ tính tất định thời gian WCET của hệ thống ô tô.</li>
+</ul>
+<hr>
+<h3 id="pillar-11">📍 PILLAR 11: ERROR HANDLING, EXCEPTIONS &amp; FILE I/O</h3>
+<blockquote class="md-quote"><strong>Phạm vi bài tập:</strong> <code class="inline-code">Assignment 10</code> (Ex 1-4), <code class="inline-code">Assignment 18</code> (Ex 3)</blockquote>
+<blockquote class="md-quote"><a href="#matrix" class="doc-anchor-link">⬆️ Quay lại Ma trận</a> | 📖 <strong>Tài liệu chuyên sâu:</strong> <a href="04_file_io_serialization.html" data-internal-doc="04_file_io_serialization" class="doc-internal-link">📄 04_file_io</a> • <a href="10_exception_handling_ecu.html" data-internal-doc="10_exception_handling_ecu" class="doc-internal-link">📄 10_exception</a></blockquote>
+<h4 id="sec-1-mental-model-stack-unwinding-atomic-safe-save-pipeline-52">1. Mental Model: Stack Unwinding &amp; Atomic Safe-Save Pipeline</h4>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-17', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-17">    STACK UNWINDING (Khi Exception ném ra):
+    [ Frame hàm 3 (throw) ] ──▶ Destructor biến cục bộ chạy ──▶ Giải phóng Stack Frame 3
+              │
+              ▼
+    [ Frame hàm 2 ]         ──▶ Destructor biến cục bộ chạy ──▶ Giải phóng Stack Frame 2
+              │
+              ▼
+    [ Frame hàm 1 (catch) ] ──▶ Bắt Exception tại catch (const std::exception&amp; e) an toàn!</code></pre></div>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-18', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-18">    ATOMIC SAFE-SAVE PIPELINE:
+    1. Ghi dữ liệu ra file tạm: "config.json.tmp" ──▶ 2. Kiểm tra failbit == 0 ──▶ 3. std::rename(".tmp", "config.json")
+    ✔ Cấp Filesystem hoán đổi Inode Pointer nguyên tử ──▶ Không bao giờ mất file khi sập nguồn xe!</code></pre></div>
+<h4 id="sec-2-từ-khóa-khái-niệm-cốt-lõi-53">2. Từ khóa &amp; Khái niệm Cốt lõi</h4>
+<ul class="md-list">
+<li><strong>Triết lý Xử lý Lỗi trong Hệ thống Nhúng:</strong></li>
+<li><strong>Quy chuẩn MISRA C++ / AUTOSAR ASIL-D:</strong> Exception <strong>BỊ CẤM HOÀN TOÀN</strong> trong các tiến trình thời gian thực và ISR do chi phí Stack Unwinding không tất định (<span class="complexity-badge">O(N)</span>) và làm tăng dung lượng Flash (<code class="inline-code">.eh_frame</code>). Biên dịch với cờ <code class="inline-code">-fno-exceptions</code>.</li>
+<li><strong>Chiến lược Xử lý Lỗi Kép (Dual-Mode Error Strategy):</strong></li>
+<li>Vòng lặp Real-time: Dùng Error Codes (<code class="inline-code">enum class</code> [C++11]), <code class="inline-code">std::optional</code> [C++17] hoặc <code class="inline-code">std::expected&lt;T, E&gt;</code> [C++23] với chi phí zero-overhead.</li>
+<li>Giai đoạn Khởi động (Boot/Config): Dùng Exceptions (<code class="inline-code">try-catch</code>) để xử lý lỗi thiếu phần cứng nghiêm trọng.</li>
+<li><strong>Cơ chế Ngoại lệ C++:</strong></li>
+<li><code class="inline-code">throw</code>, <code class="inline-code">try</code>, <code class="inline-code">catch (const std::exception&amp; e)</code> (Bắt theo const reference tránh Object Slicing).</li>
+<li><code class="inline-code">noexcept Specifier &amp; Operator [C++11]:</code> Khai báo hàm không bao giờ ném lỗi. Nếu vi phạm, chương trình sẽ gọi ngay <code class="inline-code">std::terminate()</code>.</li>
+<li>3 Cấp độ An toàn Ngoại lệ: <code class="inline-code">Basic Guarantee</code> (Không rò rỉ RAM), <code class="inline-code">Strong Guarantee</code> (Commit-or-Rollback), <code class="inline-code">No-throw Guarantee</code> (<code class="inline-code">noexcept</code>).</li>
+<li><strong>Đọc/Ghi File &amp; Luồng Nhị phân (Binary Streams):</strong></li>
+<li><code class="inline-code">std::ifstream, std::ofstream, std::fstream:</code> Mở file nhị phân qua <code class="inline-code">std::ios::binary</code>.</li>
+<li><code class="inline-code">Struct Packing (</code>#pragma pack(push, 1)<code class="inline-code">):</code> Loại bỏ byte padding để ghi cấu trúc nhị phân đồng nhất ra file hoặc CAN bus.</li>
+<li><code class="inline-code">Endianness (Thứ tự Byte):</code> Chuyển đổi giữa Little Endian (x86/ARM) và Big Endian (Network) qua <code class="inline-code">htonl()</code>, <code class="inline-code">ntohl()</code>.</li>
+<li><code class="inline-code">Stream Error States:</code> <code class="inline-code">good()</code>, <code class="inline-code">eof()</code> (<code class="inline-code">eofbit</code>), <code class="inline-code">fail()</code> (<code class="inline-code">failbit</code> - lỗi định dạng), <code class="inline-code">bad()</code> (<code class="inline-code">badbit</code> - hỏng I/O). Thiết lập ném lỗi tự động qua <code class="inline-code">.exceptions(failbit | badbit)</code>.</li>
+<li><code class="inline-code">Chunked Streaming:</code> Đọc file dung lượng lớn theo mảng đệm cố định 4KB trên Stack (<code class="inline-code">read()</code>, <code class="inline-code">gcount()</code>).</li>
+<li><strong>Linux Zero-Copy Memory Mapping (<code class="inline-code">mmap</code>):</strong></li>
+<li>Hàm hệ thống <code class="inline-code">mmap()</code> ánh xạ trực tiếp file hoặc buffer phần cứng vào không gian địa chỉ ảo của tiến trình.</li>
+<li>Ứng dụng: Thu nhận khung hình từ Camera V4L2 và chia sẻ bộ nhớ IPC tốc độ cao (Zero-Copy từ Kernel sang User Space).</li>
+</ul>
+<h4 id="sec-3-bẫy-lập-trình-gotchas-hazards-54">3. Bẫy Lập trình (Gotchas &amp; Hazards)</h4>
+<ul class="md-list">
+<li>⚠️ <strong>Ném Exception trong Destructor:</strong> Nếu một Destructor ném ngoại lệ trong quá trình Stack Unwinding đang diễn ra, chương trình sẽ lập tức bị crash qua <code class="inline-code">std::terminate()</code>.</li>
+<li>⚠️ <strong>Ghi File Trực tiếp Không Dùng File Tạm:</strong> Sập nguồn giữa chừng làm file cấu hình bị rỗng hoặc hỏng nửa chừng. Bắt buộc dùng cơ chế Atomic Safe-Save.</li>
+<li>⚠️ <strong>Bẫy Unaligned Memory Access khi dùng <code class="inline-code">#pragma pack(1)</code>:</strong> Trên các vi điều khiển lõi ARM Cortex-M0/M0+ hoặc chip RISC-V không hỗ trợ đọc bộ nhớ lệch biên (Unaligned Access), việc ép kiểu con trỏ <code class="inline-code">uint32_t*</code> vào địa chỉ byte lẻ trong packed struct sẽ gây <strong>HardFault / Bus Error</strong>. Khắc phục: Đọc dữ liệu ra bằng <code class="inline-code">std::memcpy</code> thay vì dereference con trỏ trực tiếp.</li>
+</ul>
+<hr>
+<h3 id="pillar-12">📍 PILLAR 12: PERFORMANCE, UNDEFINED BEHAVIOR &amp; DATA-ORIENTED DESIGN</h3>
+<blockquote class="md-quote"><strong>Phạm vi bài tập:</strong> <code class="inline-code">Assignment 20</code> (Ex 1-4)</blockquote>
+<blockquote class="md-quote"><a href="#matrix" class="doc-anchor-link">⬆️ Quay lại Ma trận</a> | 📖 <strong>Tài liệu chuyên sâu:</strong> <a href="07_debugging_profiling.html" data-internal-doc="07_debugging_profiling" class="doc-internal-link">📄 07_debugging</a> • <a href="03_stl_containers_algorithms.html" data-internal-doc="03_stl_containers_algorithms" class="doc-internal-link">📄 03_stl</a> • <a href="16_gtest_gmock_embedded_testing.html" data-internal-doc="16_gtest_gmock_embedded_testing" class="doc-internal-link">📄 16_gtest_gmock</a></blockquote>
+<h4 id="sec-1-mental-model-data-oriented-design-hotcold-data-split-56">1. Mental Model: Data-Oriented Design (Hot/Cold Data Split)</h4>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-19', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-19">    TRADITIONAL OOP (Array of Structures - AoS): Fat Struct (200 Bytes)
+    [ ID (4B) | SensorName (64B) | CalibData (128B) | Timestamp (4B) ] ──▶ Quét ID làm nạp cả 200B ──▶ 92% Cache Miss!
+
+    DATA-ORIENTED DESIGN (Structure of Arrays - SoA):
+    Hot Data Array:  [ ID 0 (4B) ][ ID 1 (4B) ][ ID 2 (4B) ]... ──▶ 16 IDs / 1 Cache Line (64B) ──▶ 100% Cache Hit!
+    Cold Data Array: [ Name 0 (64B) ][ Name 1 (64B) ]...       ──▶ Chỉ nạp khi cần xuất báo cáo</code></pre></div>
+<h4 id="sec-2-từ-khóa-khái-niệm-cốt-lõi-57">2. Từ khóa &amp; Khái niệm Cốt lõi</h4>
+<ul class="md-list">
+<li><strong>Mô hình Undefined Behavior (UB) &amp; Giả định của Trình biên dịch:</strong></li>
+<li>Trình biên dịch hiện đại tối ưu hóa dựa trên giả định mã nguồn <strong>không bao giờ chứa UB</strong>.</li>
+<li><code class="inline-code">Signed Integer Overflow:</code> Compiler giả định không bao giờ tràn $\rightarrow$ Tối ưu hóa <code class="inline-code">i + 1 &gt; i</code> thành <code class="inline-code">true</code>.</li>
+<li><code class="inline-code">Strict Aliasing Rule Violation:</code> Hai con trỏ khác kiểu không được phép trỏ chung vùng nhớ. Ép kiểu con trỏ thô làm compiler tự ý đổi thứ tự đọc/ghi làm sai lệch dữ liệu. Dùng <code class="inline-code">std::memcpy</code> (C++11) hoặc <code class="inline-code">std::bit_cast</code> (C++20).</li>
+<li><code class="inline-code">Null Dereference Optimization:</code> Compiler tự loại bỏ các câu lệnh kiểm tra null nằm sau câu lệnh dereference.</li>
+<li><strong>Tối ưu hóa Con trỏ &amp; Vector hóa (SIMD):</strong></li>
+<li>Từ khóa <code class="inline-code"><strong>restrict</strong>:</code> Cam kết với compiler rằng hai con trỏ không trỏ đè lên nhau (No Pointer Aliasing).</li>
+<li>Giúp compiler tự động sinh tập lệnh vector hóa <strong>SIMD Auto-Vectorization</strong> (SSE, AVX-512, ARM NEON).</li>
+<li><strong>Tính Xác định WCET (<span class="complexity-badge">O(1)</span> Worst-Case Execution Time):</strong></li>
+<li>Trong hệ thống an toàn, thời gian phản hồi phải mang tính tất định.</li>
+<li>Thay thế các container cấp phát động bất định (<code class="inline-code">std::vector</code>) bằng mảng tĩnh cố định (<code class="inline-code">std::array&lt;T, N&gt;</code>).</li>
+<li><strong>Dịch chuyển Tính toán về Compile-Time:</strong></li>
+<li>Chuyển các thuật toán tính bảng mã, bảng CRC32, mã băm về hàm <code class="inline-code">constexpr</code> [C++11/14] / <code class="inline-code">consteval</code> [C++20] để nhúng sẵn vào Flash ROM (<code class="inline-code">.rodata</code>).</li>
+<li><code class="inline-code">static_assert(cond, msg) [C++11]:</code> Bắt lỗi kích thước struct, căn chỉnh byte và kiểm tra va chạm cấu hình ngay lúc biên dịch.</li>
+<li><strong>Phương pháp Đo lường &amp; Chẩn đoán Hiệu năng (Benchmarking &amp; Profiling):</strong></li>
+<li>Micro-benchmarking: Sử dụng đồng hồ đơn điệu <code class="inline-code">std::chrono::steady_clock</code> [C++11] hoặc thư viện <strong>Google Benchmark</strong>. Dùng <code class="inline-code">benchmark::DoNotOptimize(var)</code> để chống compiler xóa mã đo.</li>
+<li>System Profiling: Linux <code class="inline-code">perf</code> (<code class="inline-code">perf record -g</code>, <code class="inline-code">perf report</code>), biểu đồ <code class="inline-code">Flame Graphs</code>.</li>
+<li>Bộ công cụ Sanitizers: AddressSanitizer (<code class="inline-code">-fsanitize=address</code> bắt tràn mảng, leak), UndefinedBehaviorSanitizer (<code class="inline-code">-fsanitize=undefined</code>), ThreadSanitizer (<code class="inline-code">-fsanitize=thread</code> bắt data race), Valgrind Memcheck.</li>
+</ul>
+<h4 id="sec-3-bẫy-lập-trình-gotchas-hazards-58">3. Bẫy Lập trình (Gotchas &amp; Hazards)</h4>
+<ul class="md-list">
+<li>⚠️ <strong>Struct Padding Bloat:</strong> Khai báo các trường lộn xộn (<code class="inline-code">char</code>, <code class="inline-code">double</code>, <code class="inline-code">int</code>) làm compiler chèn nhiều byte đệm padding lãng phí bộ nhớ. Khắc phục: Sắp xếp các trường từ kích thước lớn đến nhỏ (<code class="inline-code">double</code> $\rightarrow$ <code class="inline-code">int</code> $\rightarrow$ <code class="inline-code">char</code>).</li>
+<li>⚠️ <strong>Benchmark Rỗng do Compiler Tối ưu:</strong> Đo thời gian vòng lặp tính toán nhưng không sử dụng kết quả, compiler nhận thấy Dead Code và loại bỏ toàn bộ vòng lặp, thời gian đo trả về 0ns.</li>
+</ul>
+<hr>
+<h2 id="sec-hướng-dẫn-tự-thực-hành-nắm-vững-kiến-thức-blank-screen-challenge-59">💡 HƯỚNG DẪN TỰ THỰC HÀNH &amp; NẮM VỮNG KIẾN THỨC (BLANK SCREEN CHALLENGE)</h2>
+<p>Để chuyển hóa toàn bộ hệ thống từ khóa và Mental Model của 12 Trụ cột này thành kỹ năng lập trình phản xạ:</p>
+<ol class="md-ol">
+<li><strong>Tra cứu Định vị theo Tầng &amp; Chuẩn C++:</strong> Xác định chủ đề cần nắm vững và phiên bản C++ môi trường mục tiêu hỗ trợ (ví dụ: <em>Tầng 1 - Pillar 1: Linking &amp; ABI</em> trên C++11, hoặc <em>Tầng 4 - Pillar 9: Zero-Copy Views</em> trên C++14).</li>
+<li><strong>Xem Sơ đồ Mental Model &amp; Bảng Tương thích:</strong> Tra cứu cú pháp chuẩn hoặc giải pháp thay thế tương đương (<em>Legacy Workaround</em>).</li>
+<li><strong>Đối chiếu Bài tập Mẫu:</strong> Mở thư mục mã nguồn tương ứng trong <code class="inline-code">baitap_src/</code> để đối chiếu cách triển khai thực tế.</li>
+<li><strong>Thử thách Màn hình Trắng (Blank Screen Challenge):</strong> Mở một file mã nguồn rỗng trên môi trường WSL, tự gõ lại toàn bộ bài tập và cấu hình <code class="inline-code">CMakeLists.txt</code> / <code class="inline-code">Makefile</code> từ đầu. Biên dịch với cờ kiểm tra nghiêm ngặt:</li>
+</ol>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">BASH</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-20', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-20"></code></pre></div>
+<h1 id="sec-kiểm-thử-với-chuẩn-c11-60">Kiểm thử với chuẩn C++11</h1>
+<p>g++ -std=c++11 -Wall -Wextra -Wpedantic -Werror -fsanitize=address,undefined main.cpp -o app_cpp11</p>
+<h1 id="sec-kiểm-thử-với-chuẩn-c14-chuẩn-autosar-c14-61">Kiểm thử với chuẩn C++14 (Chuẩn AUTOSAR C++14)</h1>
+<p>g++ -std=c++14 -Wall -Wextra -Wpedantic -Werror -fsanitize=address,undefined main.cpp -o app_cpp14</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-21', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-21">   Nếu chương trình biên dịch thành công với 0 cảnh báo và vượt qua mọi test case, khối kiến thức của Trụ cột đó đã hoàn toàn được làm chủ!
+</code></pre></div>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    
+    </script>
+</body>
+</html>

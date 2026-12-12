@@ -129,6 +129,8 @@ html
     font-size: 16px;
     scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
 }
 
 body
@@ -138,6 +140,7 @@ body
     color: var(--text-primary);
     line-height: 1.8;              /* Leading tiêu chuẩn sách in dài */
     font-weight: 450;              /* Hơi đậm nét mô phỏng hạt mực in */
+    max-width: 100%;
     overflow-x: hidden;
     min-height: 100vh;
     text-rendering: optimizeLegibility;
@@ -181,6 +184,8 @@ body
     top: 0;
     left: 0;
     right: 0;
+    width: 100%;
+    max-width: 100vw;
     height: var(--header-height);
     padding-top: env(safe-area-inset-top, 0px);
     background: var(--bg-surface);
@@ -190,6 +195,7 @@ body
     justify-content: space-between;
     padding-left: max(16px, env(safe-area-inset-left));
     padding-right: max(16px, env(safe-area-inset-right));
+    overflow: hidden;
     z-index: 500;
     transform: translateZ(0);
 }
@@ -199,6 +205,16 @@ body
     display: flex;
     align-items: center;
     gap: 10px;
+}
+
+.nav-left
+{
+    min-width: 0;
+}
+
+.nav-right
+{
+    flex-shrink: 0;
 }
 
 .btn-icon
@@ -237,6 +253,7 @@ body
     cursor: pointer;
     text-decoration: none;
     letter-spacing: -0.02em;
+    white-space: nowrap;
 }
 
 .brand-badge span.logo-icon
@@ -272,6 +289,9 @@ body
 .app-container
 {
     display: flex;
+    width: 100%;
+    max-width: 100vw;
+    overflow-x: hidden;
     margin-top: var(--header-height);
     min-height: calc(100vh - var(--header-height));
 }
@@ -555,10 +575,13 @@ body
 {
     margin-left: var(--sidebar-width);
     flex: 1;
+    min-width: 0;
+    width: 100%;
     display: flex;
     justify-content: center;
     padding: 24px 20px 80px 20px;
     max-width: 100%;
+    transition: margin-left 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .reader-container
@@ -1871,6 +1894,22 @@ pre code
     {
         display: none !important;
     }
+
+    body.sidebar-collapsed .sidebar
+    {
+        transform: translateX(-100%);
+    }
+
+    body.sidebar-collapsed .main-content,
+    body.sidebar-collapsed .main-content.iframe-shell-mode
+    {
+        margin-left: 0;
+    }
+
+    .sidebar-backdrop
+    {
+        display: none !important;
+    }
 }
 
 @media (max-width: 900px)
@@ -2295,5 +2334,230 @@ details.doc-accordion .accordion-body
     .compare-grid
     {
         grid-template-columns: 1fr;
+    }
+}
+
+/* ==========================================================================
+   TECHDOCS V3: FULL-HTML IFRAME VIEWPORT SHELL
+   ========================================================================== */
+.main-content.iframe-shell-mode
+{
+    height: calc(100dvh - var(--header-height));
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+    padding: 0 !important;
+    margin-left: var(--sidebar-width);
+}
+
+.shell-doc-toolbar
+{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 18px;
+    background: var(--bg-surface);
+    border-bottom: 1.5px solid var(--border-subtle);
+    flex-shrink: 0;
+    max-width: 100%;
+    min-width: 0;
+}
+
+.shell-doc-meta
+{
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+    flex: 1;
+}
+
+.shell-meta-badges
+{
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+}
+
+.shell-doc-title
+{
+    font-size: 0.94rem;
+    font-weight: 800;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.shell-chap-nav
+{
+    margin: 0 !important;
+    padding: 4px !important;
+    flex-shrink: 0;
+    min-width: 270px;
+}
+
+.shell-chap-nav .btn-chap-nav,
+.shell-chap-nav .btn-chap-picker
+{
+    min-height: 36px;
+    padding: 5px 10px;
+}
+
+.doc-frame-wrap
+{
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    background: var(--bg-base);
+}
+
+.doc-frame
+{
+    width: 100%;
+    height: 100%;
+    border: none;
+    display: block;
+    background: var(--bg-base);
+}
+
+.doc-loading-overlay
+{
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: var(--bg-base);
+    color: var(--text-tertiary);
+    font-size: 0.9rem;
+    font-weight: 600;
+    z-index: 5;
+    pointer-events: none;
+}
+
+.doc-loading-overlay.visible
+{
+    display: flex;
+}
+
+.loading-spinner
+{
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--border-medium);
+    border-top-color: var(--accent-blue);
+    border-radius: 50%;
+    animation: shellSpin 0.8s linear infinite;
+}
+
+@keyframes shellSpin
+{
+    to { transform: rotate(360deg); }
+}
+
+@media (max-width: 900px)
+{
+    .main-content.iframe-shell-mode
+    {
+        margin-left: 0;
+        padding: 0 !important;
+    }
+
+    .shell-doc-toolbar
+    {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+        padding: 8px 12px;
+    }
+
+    .shell-chap-nav
+    {
+        min-width: 0;
+        width: 100%;
+    }
+}
+
+@media (max-width: 680px)
+{
+    .top-navbar
+    {
+        padding-left: max(8px, env(safe-area-inset-left));
+        padding-right: max(8px, env(safe-area-inset-right));
+        gap: 6px;
+    }
+
+    .nav-left, .nav-right
+    {
+        gap: 4px;
+    }
+
+    .btn-icon
+    {
+        width: 34px;
+        height: 34px;
+        font-size: 0.92rem;
+    }
+
+    .font-btn
+    {
+        min-width: 30px;
+        padding: 0 4px;
+        font-size: 0.72rem;
+    }
+
+    .brand-badge
+    {
+        font-size: 0.92rem;
+        gap: 5px;
+    }
+
+    .brand-badge span.version
+    {
+        display: none;
+    }
+
+    .shell-doc-toolbar
+    {
+        padding: 6px 10px;
+        gap: 5px;
+    }
+
+    .shell-doc-meta
+    {
+        gap: 2px;
+    }
+
+    .shell-doc-title
+    {
+        font-size: 0.84rem;
+    }
+
+    .shell-doc-toolbar .doc-read-time
+    {
+        display: none;
+    }
+
+    .shell-chap-nav .btn-chap-picker
+    {
+        min-height: 34px;
+        padding: 4px 10px;
+    }
+}
+
+@media (max-width: 380px)
+{
+    .brand-badge span:not(.logo-icon)
+    {
+        display: none;
     }
 }
