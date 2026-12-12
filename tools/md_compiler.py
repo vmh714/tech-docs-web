@@ -540,6 +540,7 @@ def compile_markdown_to_html(
     quick_grid_items=None,
     active_doc_id=None,
     valid_doc_stems=None,
+    source_sha256=None,
 ):
     word_count, read_minutes = estimate_read_stats(md_text)
     body_html, has_mermaid = render_markdown_body(md_text, valid_doc_stems=valid_doc_stems)
@@ -640,6 +641,11 @@ window.addEventListener('DOMContentLoaded', renderAllMermaidDiagrams);
 
     escaped_title = html.escape(title, quote=True)
     escaped_tag = html.escape(tag, quote=True)
+    sha_meta = (
+        f'\n    <meta name="source-md-sha256" content="{html.escape(source_sha256, quote=True)}">'
+        if source_sha256
+        else ""
+    )
 
     full_html = f"""<!DOCTYPE html>
 <html lang="vi" data-theme="dark" data-techdocs-compiled="true">
@@ -648,7 +654,7 @@ window.addEventListener('DOMContentLoaded', renderAllMermaidDiagrams);
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{escaped_title}</title>
     <meta name="doc-title" content="{escaped_title}">
-    <meta name="doc-tag" content="{escaped_tag}">
+    <meta name="doc-tag" content="{escaped_tag}">{sha_meta}
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">

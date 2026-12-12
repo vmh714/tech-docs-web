@@ -148,6 +148,11 @@ function updateShellToolbarMeta(item)
             fmtEl.className = 'doc-format-badge badge-format-md';
             fmtEl.textContent = 'INDEX';
         }
+        else if (item.origin === 'polished-html')
+        {
+            fmtEl.className = 'doc-format-badge badge-format-html';
+            fmtEl.textContent = '✨ HTML+SVG';
+        }
         else
         {
             const isNativeHtml = item.origin === 'native-html';

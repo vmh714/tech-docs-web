@@ -1,5 +1,6 @@
 import argparse
 import datetime
+import hashlib
 from html.parser import HTMLParser
 import json
 import os
@@ -24,6 +25,7 @@ WEB_ROOT = os.path.dirname(SCRIPT_DIR)
 CONFIG_PATH = os.path.join(SCRIPT_DIR, "sources.json")
 
 CONTENT_ROOT = os.path.join(WEB_ROOT, "content")
+POLISHED_ROOT = os.path.join(WEB_ROOT, "polished")
 MANIFEST_JS_PATH = os.path.join(WEB_ROOT, "js", "manifest.js")
 MANIFEST_JSON_PATH = os.path.join(CONTENT_ROOT, "manifest.json")
 LEGACY_DATA_JS_PATH = os.path.join(WEB_ROOT, "js", "docs_data.js")
@@ -178,8 +180,9 @@ def extract_html_metadata(content, filename, default_tag):
         kw_parts.append(parser.meta_tags["description"])
     keywords = " ".join(kw_parts).strip()
     word_count, read_minutes = estimate_read_stats(" ".join(parser.body_text))
+    source_sha256 = parser.meta_tags.get("source-md-sha256", "").strip()
 
-    return title, tag, keywords, word_count, read_minutes
+    return title, tag, keywords, word_count, read_minutes, source_sha256
 
 
 def build_sort_key(mode):
@@ -283,15 +286,16 @@ def make_doc_id(collection_id, rel_path):
     return f"{collection_id}_{safe_sub}"
 
 
-def _prepare_doc_record(src_path, dst_dir, rel_target, doc_id, tag, is_html):
+def _prepare_doc_record(src_path, dst_dir, rel_target, col_id, doc_id, tag, is_html):
     with open(src_path, "r", encoding="utf-8", errors="replace") as fp:
         raw_text = fp.read()
 
     fn = os.path.basename(src_path)
     if is_html:
         dst_doc = os.path.join(dst_dir, rel_target)
-        title, resolved_tag, keywords, word_count, read_minutes = extract_html_metadata(raw_text, fn, tag)
+        title, resolved_tag, keywords, word_count, read_minutes, src_sha256 = extract_html_metadata(raw_text, fn, tag)
         origin = "native-html"
+        polished_path = None
     else:
         dst_rel_html = os.path.splitext(rel_target)[0] + ".html"
         dst_doc = os.path.join(dst_dir, dst_rel_html)
@@ -300,6 +304,8 @@ def _prepare_doc_record(src_path, dst_dir, rel_target, doc_id, tag, is_html):
         keywords = ""
         word_count, read_minutes = estimate_read_stats(raw_text)
         origin = "md-compiled"
+        src_sha256 = hashlib.sha256(raw_text.encode("utf-8", errors="replace")).hexdigest()[:16]
+        polished_path = os.path.join(POLISHED_ROOT, col_id, dst_rel_html)
 
     rel_web_path = os.path.relpath(dst_doc, WEB_ROOT).replace("\\", "/")
     entry = {
@@ -309,6 +315,8 @@ def _prepare_doc_record(src_path, dst_dir, rel_target, doc_id, tag, is_html):
         "tag": resolved_tag,
         "format": "html",
         "origin": origin,
+        "stale": False,
+        "sourceSha256": src_sha256,
         "keywords": keywords,
         "wordCount": word_count,
         "readMinutes": read_minutes,
@@ -317,6 +325,8 @@ def _prepare_doc_record(src_path, dst_dir, rel_target, doc_id, tag, is_html):
         "src_path": src_path,
         "dst_doc": dst_doc,
         "raw_text": raw_text,
+        "src_sha256": src_sha256,
+        "polished_path": polished_path,
         "entry": entry,
     }
 
@@ -353,6 +363,7 @@ def process_collection(vault_root, col_cfg):
             src_path=extra_src,
             dst_dir=dst_dir,
             rel_target=fn,
+            col_id=col_id,
             doc_id=doc_id,
             tag=extra.get("tag", default_tag),
             is_html=is_html,
@@ -386,6 +397,7 @@ def process_collection(vault_root, col_cfg):
             src_path=src_doc,
             dst_dir=dst_dir,
             rel_target=rel_doc,
+            col_id=col_id,
             doc_id=doc_id,
             tag=default_tag,
             is_html=is_html,
@@ -410,6 +422,22 @@ def process_collection(vault_root, col_cfg):
 
         if entry["origin"] == "native-html":
             shutil.copy2(rec["src_path"], dst_doc)
+        elif rec["polished_path"] and os.path.exists(rec["polished_path"]):
+            shutil.copy2(rec["polished_path"], dst_doc)
+            with open(rec["polished_path"], "r", encoding="utf-8", errors="replace") as fp:
+                polished_html = fp.read()
+            p_title, p_tag, p_kw, p_words, p_mins, p_sha = extract_html_metadata(
+                polished_html, os.path.basename(dst_doc), entry["tag"]
+            )
+            entry["origin"] = "polished-html"
+            entry["title"] = p_title
+            entry["tag"] = p_tag
+            if p_kw:
+                entry["keywords"] = p_kw
+            if p_words > 0:
+                entry["wordCount"] = p_words
+                entry["readMinutes"] = p_mins
+            entry["stale"] = bool(p_sha and rec["src_sha256"] and p_sha != rec["src_sha256"])
         else:
             css_rel = os.path.relpath(doc_base_css, os.path.dirname(dst_doc)).replace("\\", "/")
             is_index_page = entry["id"].endswith("_INDEX") or entry["id"] == "cpp_summary"
@@ -421,6 +449,7 @@ def process_collection(vault_root, col_cfg):
                 quick_grid_items=all_entries if is_index_page else None,
                 active_doc_id=entry["id"] if is_index_page else None,
                 valid_doc_stems=valid_doc_stems,
+                source_sha256=rec["src_sha256"],
             )
             entry["wordCount"] = word_count
             entry["readMinutes"] = read_minutes
@@ -717,6 +746,107 @@ def deploy_to_git(commit_message):
     print("Deployed successfully to origin/main (Vercel auto-build triggered).")
 
 
+def run_audit(collection_filter=None, as_json=False):
+    if not os.path.exists(MANIFEST_JSON_PATH):
+        raise FileNotFoundError(f"Missing manifest: {MANIFEST_JSON_PATH}. Run sync.py first.")
+    with open(MANIFEST_JSON_PATH, "r", encoding="utf-8") as fp:
+        manifest_data = json.load(fp)
+
+    collections_summary = []
+    audit_items = []
+
+    for col in manifest_data.get("collections", []):
+        col_id = col["id"]
+        if collection_filter and col_id != collection_filter:
+            continue
+
+        col_counts = {"polished": 0, "stale": 0, "native": 0, "unpolished": 0, "index": 0}
+        prefix = f"content/{col_id}/"
+
+        for item in col.get("items", []):
+            rel_file = item["file"]
+            content_path = os.path.normpath(os.path.join(WEB_ROOT, rel_file))
+            rel_sub = rel_file[len(prefix):] if rel_file.startswith(prefix) else os.path.basename(rel_file)
+            polished_path = os.path.normpath(os.path.join(POLISHED_ROOT, col_id, rel_sub))
+
+            html_text = ""
+            if os.path.exists(content_path):
+                with open(content_path, "r", encoding="utf-8", errors="replace") as fp:
+                    html_text = fp.read()
+
+            ascii_blocks = html_text.count('class="ascii-diagram-card"')
+            mermaid_blocks = html_text.count('class="mermaid-card"')
+            code_blocks = html_text.count('class="code-editor-card"')
+            table_count = len(re.findall(r"<table\b", html_text, flags=re.IGNORECASE))
+            svg_count = len(re.findall(r"<svg\b", html_text, flags=re.IGNORECASE))
+            word_count = int(item.get("wordCount", 0))
+
+            origin = item.get("origin", "md-compiled")
+            if origin == "generated-index":
+                polish_status = "index"
+            elif origin == "native-html":
+                polish_status = "native"
+            elif origin == "polished-html":
+                polish_status = "stale" if item.get("stale") else "polished"
+            else:
+                polish_status = "unpolished"
+
+            col_counts[polish_status] += 1
+            priority_score = ascii_blocks * 10 + table_count * 4 + mermaid_blocks * 3 + min(10, word_count // 400)
+
+            audit_items.append({
+                "collection_id": col_id,
+                "id": item["id"],
+                "title": item["title"],
+                "file": rel_file,
+                "content_path": content_path,
+                "polished_path": polished_path,
+                "origin": origin,
+                "polish_status": polish_status,
+                "source_sha256": item.get("sourceSha256", ""),
+                "word_count": word_count,
+                "ascii_blocks": ascii_blocks,
+                "mermaid_blocks": mermaid_blocks,
+                "table_count": table_count,
+                "svg_count": svg_count,
+                "code_blocks": code_blocks,
+                "priority_score": priority_score,
+            })
+
+        collections_summary.append({
+            "id": col_id,
+            "category": col["category"],
+            "total": len(col.get("items", [])),
+            **col_counts,
+        })
+
+    if as_json:
+        print(json.dumps({"collections": collections_summary, "items": audit_items}, ensure_ascii=False, indent=2))
+        return
+
+    print("=" * 72)
+    print("TECHDOCS VISUAL AUDIT SUMMARY")
+    print("=" * 72)
+    for c in collections_summary:
+        print(
+            f"- {c['category']} [{c['id']}]: total={c['total']} | "
+            f"unpolished={c['unpolished']} | polished={c['polished']} | "
+            f"stale={c['stale']} | native={c['native']}"
+        )
+
+    candidates = [it for it in audit_items if it["polish_status"] in ("unpolished", "stale")]
+    candidates.sort(key=lambda x: (-x["priority_score"], -x["word_count"]))
+    print("-" * 72)
+    print(f"Top priority candidates for HTML visual polish ({len(candidates)} total):")
+    for idx, it in enumerate(candidates[:15], 1):
+        print(
+            f"  {idx:2d}. [{it['collection_id']}] score={it['priority_score']:2d} "
+            f"(ascii={it['ascii_blocks']}, tbl={it['table_count']}, mmd={it['mermaid_blocks']}, words={it['word_count']}) "
+            f"-> {os.path.basename(it['file'])}"
+        )
+    print("=" * 72)
+
+
 def parse_args():
     parser = argparse.ArgumentParser(
         description="Sync Obsidian Vault (HTML/SVG + Markdown + NTFS Junctions) into TechDocs Web."
@@ -731,6 +861,8 @@ def parse_args():
     parser.add_argument("--tag", help="Short badge tag for documents in collection.")
     parser.add_argument("--desc", help="Short description for collection card.")
     parser.add_argument("--sort", choices=["numeric", "chapter", "alpha"], help="Document sort order.")
+    parser.add_argument("--audit", nargs="?", const="ALL", default=None, metavar="COLLECTION_ID", help="Audit HTML visual quality and polish status.")
+    parser.add_argument("--json", action="store_true", help="Output audit report as JSON.")
     parser.add_argument("--deploy", action="store_true", help="Commit and push synced web files to origin/main.")
     parser.add_argument("--message", "-m", help="Custom git commit message when using --deploy.")
     return parser.parse_args()
@@ -738,6 +870,10 @@ def parse_args():
 
 def main():
     args = parse_args()
+    if args.audit is not None:
+        run_audit(None if args.audit == "ALL" else args.audit, as_json=args.json)
+        return
+
     if args.link:
         handle_link_command(args)
     elif args.register:
