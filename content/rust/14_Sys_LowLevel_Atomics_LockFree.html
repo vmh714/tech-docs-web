@@ -1,16 +1,212 @@
 <!DOCTYPE html>
-<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<html lang="vi" data-theme="dark" data-techdocs-scalable="true">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>14 Sys Lowlevel Atomics Lockfree</title>
-    <meta name="doc-title" content="14 Sys Lowlevel Atomics Lockfree">
+    <title>Concurrency Primitives Mức Thấp (Atomics &amp; Lock-Free)</title>
+    <meta name="doc-title" content="Concurrency Primitives Mức Thấp (Atomics &amp; Lock-Free)">
     <meta name="doc-tag" content="Rust">
     <meta name="source-md-sha256" content="51ae3f861d109fc6">
+    <meta name="description" content="Concurrency primitives mức thấp trong Rust: lý do Mutex deadlock giữa Main loop và ISR, core::sync::atomic với 5 mức Memory Ordering, Critical Section, Lock-Free SPSC Ring Buffer và CachePadded chống False Sharing.">
+    <meta name="keywords" content="Rust, atomics, memory-ordering, lock-free, isr, concurrency, core::sync::atomic, Relaxed, Release, Acquire, AcqRel, SeqCst, critical_section, heapless, spsc, CachePadded, false sharing">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../../css/doc_base.css">
+    <style>
+        html, body { max-width: 100%; overflow-x: hidden; }
+
+        .svg-card
+        {
+            background: var(--bg-card-subtle);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            margin: 22px 0;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.16);
+        }
+
+        .svg-card-header
+        {
+            background: var(--code-header-bg);
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 10px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-family: var(--font-mono);
+            font-size: 0.76rem;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            color: var(--text-primary);
+        }
+
+        .diagram-scroll
+        {
+            width: 100%;
+            overflow-x: auto;
+            padding: 18px 14px;
+            -webkit-overflow-scrolling: touch;
+            background-image: radial-gradient(var(--border-subtle) 1px, transparent 1px);
+            background-size: 18px 18px;
+        }
+
+        .diagram-scroll svg
+        {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            margin: 0 auto;
+            font-family: var(--font-sans);
+        }
+
+        .svg-node
+        {
+            cursor: pointer;
+            transition: opacity 0.16s ease, transform 0.16s ease;
+        }
+
+        .svg-node:hover rect,
+        .svg-node:hover circle,
+        .svg-node:hover polygon
+        {
+            stroke-width: 2.4;
+            filter: brightness(1.08);
+        }
+
+        .svg-node.active rect,
+        .svg-node.active circle
+        {
+            stroke-width: 2.8;
+        }
+
+        .node-inspector
+        {
+            background: var(--bg-surface);
+            border-top: 1px solid var(--border-subtle);
+            padding: 12px 16px;
+            font-size: 0.86rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        .node-inspector-title
+        {
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            font-weight: 800;
+            color: var(--accent-blue);
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .pill
+        {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: var(--radius-full);
+            border: 1px solid var(--border-medium);
+            background: var(--bg-card);
+            color: var(--text-secondary);
+            white-space: nowrap;
+        }
+
+        .pill-blue { border-color: var(--accent-blue); color: var(--accent-blue); background: var(--accent-blue-bg); }
+        .pill-emerald { border-color: var(--accent-emerald); color: var(--accent-emerald); background: var(--accent-emerald-bg); }
+        .pill-amber { border-color: var(--accent-amber); color: var(--accent-amber); background: var(--accent-amber-bg); }
+        .pill-red { border-color: var(--accent-red); color: var(--accent-red); background: var(--accent-red-bg); }
+        .pill-purple { border-color: var(--accent-purple); color: var(--accent-purple); background: var(--accent-purple-bg); }
+
+        .compare-grid
+        {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 16px;
+            margin: 20px 0;
+        }
+
+        .info-card
+        {
+            background: var(--bg-card);
+            border: 1.5px solid var(--border-medium);
+            border-radius: var(--radius-md);
+            padding: 16px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .info-card-header
+        {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .info-card-title
+        {
+            font-size: 0.96rem;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+
+        .doc-accordion
+        {
+            background: var(--bg-card-subtle);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-md);
+            margin: 16px 0;
+            overflow: hidden;
+        }
+
+        .doc-accordion summary
+        {
+            padding: 11px 16px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 0.88rem;
+            color: var(--text-primary);
+            background: var(--bg-card);
+            list-style: none;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .doc-accordion summary::-webkit-details-marker { display: none; }
+
+        .doc-accordion summary::after
+        {
+            content: "▾";
+            font-family: var(--font-mono);
+            color: var(--accent-blue);
+            transition: transform 0.15s ease;
+        }
+
+        .doc-accordion[open] summary::after { transform: rotate(180deg); }
+
+        .doc-accordion-body
+        {
+            padding: 12px 16px;
+            border-top: 1px solid var(--border-subtle);
+            font-size: 0.88rem;
+        }
+    </style>
 </head>
 <body>
     <main class="doc-page">
@@ -18,48 +214,248 @@
             <div class="doc-tag-row">
                 <span class="doc-tag">Rust</span>
                 <span class="doc-read-time">⏱️ ~5 phút đọc (859 từ)</span>
+                <span class="pill pill-purple">Atomics &amp; Lock-Free</span>
             </div>
-            <h1 class="doc-main-title">14 Sys Lowlevel Atomics Lockfree</h1>
+            <h1 class="doc-main-title">Concurrency Primitives Mức Thấp (Atomics &amp; Lock-Free)</h1>
         </header>
         <article class="doc-body">
-<p>r---</p>
-<p>tags:</p>
-<ul class="md-list">
-<li>rust</li>
-<li>atomics</li>
-<li>memory-ordering</li>
-<li>lock-free</li>
-<li>isr</li>
-<li>concurrency</li>
-</ul>
-<p>aliases:</p>
-<ul class="md-list">
-<li>Mở rộng 6 - Concurrency Primitives mức thấp</li>
-</ul>
-<hr>
-<h1 id="sec-mở-rộng-6-concurrency-primitives-mức-thấp-atomics-lock-free-1">MỞ RỘNG 6: CONCURRENCY PRIMITIVES MỨC THẤP (ATOMICS &amp; LOCK-FREE)</h1>
-<blockquote class="md-quote">[!INFO] Liên kết Lộ trình</blockquote>
-<blockquote class="md-quote">Trước: [[13_Sys_Memory_Layout_ZeroCopy]] | Mục lục: [[00_Rust_Master_Roadmap]] | Tiếp theo: [[15_Sys_Async_Await_Embassy]]</blockquote>
-<hr>
-<h2 id="sec-1-tại-sao-không-thể-dùng-mutex-giữa-main-loop-và-isr-2">1. Tại sao Không thể Dùng <code class="inline-code">Mutex</code> Giữa Main Loop và ISR?</h2>
-<p>Trong môi trường Bare-Metal / RTOS, Interrupt Service Routine (ISR) có thể ngắt ngang Main loop bất kỳ lúc nào trên cùng 1 core:</p>
-<ul class="md-list">
-<li>Nếu Main loop đang giữ <code class="inline-code">Mutex</code> mà ISR cố gọi <code class="inline-code">.lock()</code> (spin hoặc block), hệ thống rơi vào <strong>Deadlock vĩnh viễn</strong> vì Main loop không bao giờ chạy tiếp được để nhả khóa!</li>
-<li>Giải pháp chuẩn trong hệ thống:</li>
-</ul>
-<ol class="md-ol">
-<li><strong>Critical Section</strong> (tạm tắt ngắt trong vài chu kỳ CPU khi truy cập dữ liệu phức hợp).</li>
-<li><strong>Atomics</strong> (<code class="inline-code">core::sync::atomic</code>) cho cờ trạng thái, bộ đếm, con trỏ ring buffer.</li>
-<li><strong>Lock-Free SPSC Ring Buffer</strong> (Single-Producer Single-Consumer) giữa ISR và Main task.</li>
-</ol>
-<hr>
-<h2 id="sec-2-coresyncatomic-5-mức-memory-ordering-3">2. <code class="inline-code">core::sync::atomic</code> &amp; 5 Mức Memory Ordering</h2>
-<p>Rust sử dụng chính mô hình bộ nhớ C++20/LLVM cho các kiểu nguyên tử (<code class="inline-code">AtomicBool</code>, <code class="inline-code">AtomicU8</code>, <code class="inline-code">AtomicU32</code>, <code class="inline-code">AtomicUsize</code>, <code class="inline-code">AtomicPtr</code>) — tất cả đều thực hiện <strong>Interior Mutability</strong> (<code class="inline-code">&amp;self</code>) và là <strong><code class="inline-code">Sync</code></strong>.</p>
-<h3 id="sec-21-ý-nghĩa-5-memory-orderings-ordering-4">2.1 Ý nghĩa 5 Memory Orderings (<code class="inline-code">Ordering</code>)</h3>
-<p>CPU hiện đại và compiler có thể đảo thứ tự lệnh đọc/ghi (Out-of-Order Execution / Reordering) để tối ưu pipeline. <code class="inline-code">Ordering</code> thiết lập hàng rào đồng bộ (<strong>Happens-Before relationship</strong>):</p>
-<div class="table-wrapper"><table class="md-table"><thead><tr><th>Ordering</th><th>Ràng buộc Compiler &amp; CPU</th><th>Chi phí &amp; Ứng dụng Thực tế</th></tr></thead><tbody><tr><td><strong><code class="inline-code">Relaxed</code></strong></td><td>Chỉ đảm bảo tính nguyên tử (không xé bit) trên chính biến đó; <strong>không</strong> đảm bảo thứ tự với các biến khác</td><td>Nhanh nhất (không chèn memory barrier <code class="inline-code">DMB</code>/<code class="inline-code">MFENCE</code>). Dùng cho bộ đếm thống kê (<code class="inline-code">rx_packets.fetch_add(1, Relaxed)</code>)</td></tr><tr><td><strong><code class="inline-code">Release</code></strong> <em>(Store)</em></td><td>Mọi thao tác đọc/ghi trước lệnh Store này <strong>không được phép trôi xuống sau</strong> nó</td><td>Dùng bởi <strong>Producer</strong> sau khi ghi xong payload vào buffer, trước khi bật cờ <code class="inline-code">READY = true</code></td></tr><tr><td><strong><code class="inline-code">Acquire</code></strong> <em>(Load)</em></td><td>Mọi thao tác đọc/ghi sau lệnh Load này <strong>không được phép trôi lên trước</strong> nó</td><td>Dùng bởi <strong>Consumer</strong> khi đọc thấy <code class="inline-code">READY == true</code>, bảo đảm nhìn thấy toàn bộ payload mới nhất</td></tr><tr><td><strong><code class="inline-code">AcqRel</code></strong> <em>(RMW)</em></td><td>Kết hợp cả <code class="inline-code">Acquire</code> và <code class="inline-code">Release</code> cho thao tác Read-Modify-Write (<code class="inline-code">compare_exchange</code>, <code class="inline-code">fetch_add</code>)</td><td>Dùng cho spinlock hoặc cấu trúc lock-free nhiều bên</td></tr><tr><td><strong><code class="inline-code">SeqCst</code></strong> <em>(All)</em></td><td>Mạnh nhất: ngoài <code class="inline-code">AcqRel</code>, ép một thứ tự tổng thể duy nhất (total global order) trên mọi luồng</td><td>Dùng khi chưa chắc chắn về quan hệ giữa nhiều biến độc lập; tốn rào chắn bộ nhớ trên ARM/RISC-V</td></tr></tbody></table></div>
-<h3 id="sec-22-mẫu-đồng-bộ-kinh-điển-producer-isr-consumer-main-5">2.2 Mẫu Đồng bộ Kinh điển: Producer (ISR) → Consumer (Main)</h3>
-<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-1"><span class="tok-kw">use</span> core::sync::atomic::{AtomicBool, Ordering};
+            <details class="doc-accordion">
+                <summary>🏷️ Thuộc tính Tài liệu (Tags &amp; Aliases)</summary>
+                <div class="doc-accordion-body">
+                    <p>r---</p>
+                    <p>tags:</p>
+                    <ul class="md-list">
+                        <li>rust</li>
+                        <li>atomics</li>
+                        <li>memory-ordering</li>
+                        <li>lock-free</li>
+                        <li>isr</li>
+                        <li>concurrency</li>
+                    </ul>
+                    <p>aliases:</p>
+                    <ul class="md-list">
+                        <li>Mở rộng 6 - Concurrency Primitives mức thấp</li>
+                    </ul>
+                </div>
+            </details>
+            <hr>
+            <h1 id="sec-mở-rộng-6-concurrency-primitives-mức-thấp-atomics-lock-free-1">MỞ RỘNG 6: CONCURRENCY PRIMITIVES MỨC THẤP (ATOMICS &amp; LOCK-FREE)</h1>
+            <div class="callout-box callout-info">
+                <div class="callout-header">ℹ️ THÔNG TIN / INFO</div>
+                <div class="callout-content">
+                    <p>Liên kết Lộ trình</p>
+                    <p>Trước: <a href="13_Sys_Memory_Layout_ZeroCopy.html" data-internal-doc="13_Sys_Memory_Layout_ZeroCopy" class="doc-internal-link">📄 13 Sys Memory Layout ZeroCopy</a> | Mục lục: <a href="00_Rust_Master_Roadmap.html" data-internal-doc="00_Rust_Master_Roadmap" class="doc-internal-link">📄 00 Rust Master Roadmap</a> | Tiếp theo: <a href="15_Sys_Async_Await_Embassy.html" data-internal-doc="15_Sys_Async_Await_Embassy" class="doc-internal-link">📄 15 Sys Async Await Embassy</a></p>
+                </div>
+            </div>
+            <hr>
+
+            <h2 id="sec-1-tại-sao-không-thể-dùng-mutex-giữa-main-loop-và-isr-2">1. Tại sao Không thể Dùng <code class="inline-code">Mutex</code> Giữa Main Loop và ISR?</h2>
+            <p>Trong môi trường Bare-Metal / RTOS, Interrupt Service Routine (ISR) có thể ngắt ngang Main loop bất kỳ lúc nào trên cùng 1 core:</p>
+
+            <div class="svg-card">
+                <div class="svg-card-header">
+                    <span>⚠️ SINGLE-CORE PREEMPTION: TẠI SAO MUTEX GÂY DEADLOCK VỚI ISR</span>
+                    <span class="pill pill-red">Interactive SVG · Click nút để phân tích</span>
+                </div>
+                <div class="diagram-scroll">
+                    <svg viewBox="0 0 740 230" width="740" height="230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sơ đồ deadlock khi dùng Mutex giữa Main Loop và ISR trên 1 core">
+                        <defs>
+                            <marker id="arrow-isr-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-red)" />
+                            </marker>
+                            <marker id="arrow-isr-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-blue)" />
+                            </marker>
+                            <marker id="arrow-isr-emerald" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-emerald)" />
+                            </marker>
+                        </defs>
+
+                        <g class="svg-node active" data-inspector="isr" data-node="main-lock">
+                            <rect x="18" y="24" width="168" height="74" rx="7" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.8" />
+                            <text x="102" y="47" text-anchor="middle" fill="var(--accent-blue)" font-family="var(--font-mono)" font-size="11" font-weight="800">1. MAIN LOOP</text>
+                            <text x="102" y="67" text-anchor="middle" fill="var(--text-primary)" font-size="12" font-weight="700">Giữ Mutex.lock()</text>
+                            <text x="102" y="85" text-anchor="middle" fill="var(--text-tertiary)" font-size="10.5">Đang sửa dữ liệu chung</text>
+                        </g>
+
+                        <line x1="186" y1="61" x2="226" y2="61" stroke="var(--accent-red)" stroke-width="1.8" marker-end="url(#arrow-isr-red)" />
+                        <text x="206" y="51" text-anchor="middle" fill="var(--accent-amber)" font-family="var(--font-mono)" font-size="10" font-weight="800">IRQ</text>
+
+                        <g class="svg-node" data-inspector="isr" data-node="isr-preempt">
+                            <rect x="228" y="24" width="196" height="74" rx="7" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.6" />
+                            <text x="326" y="47" text-anchor="middle" fill="var(--accent-amber)" font-family="var(--font-mono)" font-size="11" font-weight="800">2. ISR PREEMPTS</text>
+                            <text x="326" y="67" text-anchor="middle" fill="var(--text-primary)" font-size="12" font-weight="700">Ngắt ngang Main (1 Core)</text>
+                            <text x="326" y="85" text-anchor="middle" fill="var(--text-tertiary)" font-size="10.5">Gọi Mutex.lock() spin/block</text>
+                        </g>
+
+                        <line x1="424" y1="61" x2="464" y2="61" stroke="var(--accent-red)" stroke-width="1.8" marker-end="url(#arrow-isr-red)" />
+
+                        <g class="svg-node" data-inspector="isr" data-node="deadlock">
+                            <rect x="466" y="24" width="256" height="74" rx="7" fill="var(--accent-red-bg)" stroke="var(--accent-red)" stroke-width="1.8" />
+                            <text x="594" y="47" text-anchor="middle" fill="var(--accent-red)" font-family="var(--font-mono)" font-size="11" font-weight="800">3. DEADLOCK VĨNH VIỄN</text>
+                            <text x="594" y="67" text-anchor="middle" fill="var(--text-primary)" font-size="12" font-weight="700">ISR chờ Main · Main bị treo</text>
+                            <text x="594" y="85" text-anchor="middle" fill="var(--accent-red)" font-size="10.5">Main không bao giờ chạy để unlock!</text>
+                        </g>
+
+                        <!-- Safe Solutions Row -->
+                        <line x1="18" y1="120" x2="722" y2="120" stroke="var(--border-subtle)" stroke-dasharray="4 4" stroke-width="1.2" />
+                        <text x="370" y="138" text-anchor="middle" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="10.5" font-weight="800">GIẢI PHÁP CHUẨN HỆ THỐNG (KHÔNG DÙNG BLOCKING MUTEX TRONG ISR)</text>
+
+                        <g class="svg-node" data-inspector="isr" data-node="sol-cs">
+                            <rect x="18" y="150" width="222" height="62" rx="7" fill="var(--bg-card)" stroke="var(--accent-purple)" stroke-width="1.5" />
+                            <text x="129" y="172" text-anchor="middle" fill="var(--accent-purple)" font-family="var(--font-mono)" font-size="11" font-weight="800">1. Critical Section</text>
+                            <text x="129" y="192" text-anchor="middle" fill="var(--text-secondary)" font-size="11">Tạm tắt ngắt vài chu kỳ CPU</text>
+                        </g>
+
+                        <g class="svg-node" data-inspector="isr" data-node="sol-atomic">
+                            <rect x="258" y="150" width="222" height="62" rx="7" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.5" />
+                            <text x="369" y="172" text-anchor="middle" fill="var(--accent-blue)" font-family="var(--font-mono)" font-size="11" font-weight="800">2. core::sync::atomic</text>
+                            <text x="369" y="192" text-anchor="middle" fill="var(--text-secondary)" font-size="11">Cờ trạng thái, counter, ptr</text>
+                        </g>
+
+                        <g class="svg-node" data-inspector="isr" data-node="sol-spsc">
+                            <rect x="498" y="150" width="224" height="62" rx="7" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.5" />
+                            <text x="610" y="172" text-anchor="middle" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="11" font-weight="800">3. Lock-Free SPSC Ring</text>
+                            <text x="610" y="192" text-anchor="middle" fill="var(--text-secondary)" font-size="11">Single-Producer Single-Consumer</text>
+                        </g>
+                    </svg>
+                </div>
+                <div class="node-inspector" id="inspector-isr">
+                    <div class="node-inspector-title"><span class="pill pill-blue">1. Main Loop</span> Đang giữ khóa Mutex trên CPU</div>
+                    <div>Main loop đang thực thi trong vùng găng sau khi gọi <code class="inline-code">.lock()</code>, chưa kịp chạy tới lệnh nhả khóa (<code class="inline-code">drop</code>).</div>
+                </div>
+            </div>
+
+            <ul class="md-list">
+                <li>Nếu Main loop đang giữ <code class="inline-code">Mutex</code> mà ISR cố gọi <code class="inline-code">.lock()</code> (spin hoặc block), hệ thống rơi vào <strong>Deadlock vĩnh viễn</strong> vì Main loop không bao giờ chạy tiếp được để nhả khóa!</li>
+                <li>Giải pháp chuẩn trong hệ thống:</li>
+            </ul>
+            <ol class="md-ol">
+                <li><strong>Critical Section</strong> (tạm tắt ngắt trong vài chu kỳ CPU khi truy cập dữ liệu phức hợp).</li>
+                <li><strong>Atomics</strong> (<code class="inline-code">core::sync::atomic</code>) cho cờ trạng thái, bộ đếm, con trỏ ring buffer.</li>
+                <li><strong>Lock-Free SPSC Ring Buffer</strong> (Single-Producer Single-Consumer) giữa ISR và Main task.</li>
+            </ol>
+            <hr>
+
+            <h2 id="sec-2-coresyncatomic-5-mức-memory-ordering-3">2. <code class="inline-code">core::sync::atomic</code> &amp; 5 Mức Memory Ordering</h2>
+            <p>Rust sử dụng chính mô hình bộ nhớ C++20/LLVM cho các kiểu nguyên tử (<code class="inline-code">AtomicBool</code>, <code class="inline-code">AtomicU8</code>, <code class="inline-code">AtomicU32</code>, <code class="inline-code">AtomicUsize</code>, <code class="inline-code">AtomicPtr</code>) — tất cả đều thực hiện <strong>Interior Mutability</strong> (<code class="inline-code">&amp;self</code>) và là <strong><code class="inline-code">Sync</code></strong>.</p>
+            <h3 id="sec-21-ý-nghĩa-5-memory-orderings-ordering-4">2.1 Ý nghĩa 5 Memory Orderings (<code class="inline-code">Ordering</code>)</h3>
+            <p>CPU hiện đại và compiler có thể đảo thứ tự lệnh đọc/ghi (Out-of-Order Execution / Reordering) để tối ưu pipeline. <code class="inline-code">Ordering</code> thiết lập hàng rào đồng bộ (<strong>Happens-Before relationship</strong>):</p>
+            <div class="table-wrapper">
+                <table class="md-table">
+                    <thead>
+                        <tr>
+                            <th>Ordering</th>
+                            <th>Ràng buộc Compiler &amp; CPU</th>
+                            <th>Chi phí &amp; Ứng dụng Thực tế</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><span class="pill pill-emerald"><strong><code class="inline-code">Relaxed</code></strong></span></td>
+                            <td>Chỉ đảm bảo tính nguyên tử (không xé bit) trên chính biến đó; <strong>không</strong> đảm bảo thứ tự với các biến khác</td>
+                            <td>Nhanh nhất (không chèn memory barrier <code class="inline-code">DMB</code>/<code class="inline-code">MFENCE</code>). Dùng cho bộ đếm thống kê (<code class="inline-code">rx_packets.fetch_add(1, Relaxed)</code>)</td>
+                        </tr>
+                        <tr>
+                            <td><span class="pill pill-blue"><strong><code class="inline-code">Release</code></strong> <em>(Store)</em></span></td>
+                            <td>Mọi thao tác đọc/ghi trước lệnh Store này <strong>không được phép trôi xuống sau</strong> nó</td>
+                            <td>Dùng bởi <strong>Producer</strong> sau khi ghi xong payload vào buffer, trước khi bật cờ <code class="inline-code">READY = true</code></td>
+                        </tr>
+                        <tr>
+                            <td><span class="pill pill-blue"><strong><code class="inline-code">Acquire</code></strong> <em>(Load)</em></span></td>
+                            <td>Mọi thao tác đọc/ghi sau lệnh Load này <strong>không được phép trôi lên trước</strong> nó</td>
+                            <td>Dùng bởi <strong>Consumer</strong> khi đọc thấy <code class="inline-code">READY == true</code>, bảo đảm nhìn thấy toàn bộ payload mới nhất</td>
+                        </tr>
+                        <tr>
+                            <td><span class="pill pill-purple"><strong><code class="inline-code">AcqRel</code></strong> <em>(RMW)</em></span></td>
+                            <td>Kết hợp cả <code class="inline-code">Acquire</code> và <code class="inline-code">Release</code> cho thao tác Read-Modify-Write (<code class="inline-code">compare_exchange</code>, <code class="inline-code">fetch_add</code>)</td>
+                            <td>Dùng cho spinlock hoặc cấu trúc lock-free nhiều bên</td>
+                        </tr>
+                        <tr>
+                            <td><span class="pill pill-amber"><strong><code class="inline-code">SeqCst</code></strong> <em>(All)</em></span></td>
+                            <td>Mạnh nhất: ngoài <code class="inline-code">AcqRel</code>, ép một thứ tự tổng thể duy nhất (total global order) trên mọi luồng</td>
+                            <td>Dùng khi chưa chắc chắn về quan hệ giữa nhiều biến độc lập; tốn rào chắn bộ nhớ trên ARM/RISC-V</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h3 id="sec-22-mẫu-đồng-bộ-kinh-điển-producer-isr-consumer-main-5">2.2 Mẫu Đồng bộ Kinh điển: Producer (ISR) → Consumer (Main)</h3>
+
+            <div class="svg-card">
+                <div class="svg-card-header">
+                    <span>🛡️ RELEASE – ACQUIRE HAPPENS-BEFORE BARRIER (ISR → MAIN)</span>
+                    <span class="pill pill-blue">Interactive SVG · Click từng bước đồng bộ</span>
+                </div>
+                <div class="diagram-scroll">
+                    <svg viewBox="0 0 740 235" width="740" height="235" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sơ đồ Release-Acquire Happens-Before giữa Producer ISR và Consumer Main">
+                        <defs>
+                            <marker id="arrow-rel-acq" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-blue)" />
+                            </marker>
+                            <marker id="arrow-sync" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-emerald)" />
+                            </marker>
+                        </defs>
+
+                        <!-- Producer Column -->
+                        <rect x="18" y="14" width="322" height="206" rx="8" fill="var(--bg-surface)" stroke="var(--border-subtle)" stroke-width="1.2" />
+                        <text x="179" y="34" text-anchor="middle" fill="var(--accent-amber)" font-family="var(--font-mono)" font-size="11.5" font-weight="800">PRODUCER · adc_isr(sample)</text>
+
+                        <g class="svg-node active" data-inspector="relacq" data-node="prod-write">
+                            <rect x="34" y="46" width="290" height="54" rx="6" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.6" />
+                            <text x="179" y="67" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="11.5" font-weight="700">1. SHARED_SAMPLE = sample</text>
+                            <text x="179" y="87" text-anchor="middle" fill="var(--text-tertiary)" font-size="10.5">Ghi payload khi DATA_READY == false</text>
+                        </g>
+
+                        <!-- Release barrier line -->
+                        <line x1="34" y1="115" x2="324" y2="115" stroke="var(--accent-blue)" stroke-width="2" stroke-dasharray="6 3" />
+                        <text x="179" y="131" text-anchor="middle" fill="var(--accent-blue)" font-family="var(--font-mono)" font-size="10" font-weight="800">▲ BARRIER: Cấm ghi trên trôi xuống dưới ▲</text>
+
+                        <g class="svg-node" data-inspector="relacq" data-node="prod-release">
+                            <rect x="34" y="142" width="290" height="62" rx="6" fill="var(--accent-blue-bg)" stroke="var(--accent-blue)" stroke-width="1.8" />
+                            <text x="179" y="164" text-anchor="middle" fill="var(--accent-blue)" font-family="var(--font-mono)" font-size="11.5" font-weight="800">2. DATA_READY.store(true, Release)</text>
+                            <text x="179" y="185" text-anchor="middle" fill="var(--text-secondary)" font-size="10.5">Đẩy dữ liệu ra bộ nhớ trước khi bật cờ</text>
+                        </g>
+
+                        <!-- Synchronizes-with arrow -->
+                        <path d="M 324 173 C 365 173, 375 73, 416 73" fill="none" stroke="var(--accent-emerald)" stroke-width="2.2" stroke-dasharray="5 3" marker-end="url(#arrow-sync)" />
+                        <rect x="336" y="106" width="68" height="22" rx="4" fill="var(--bg-base)" stroke="var(--accent-emerald)" stroke-width="1" />
+                        <text x="370" y="121" text-anchor="middle" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="9.5" font-weight="800">sync-with</text>
+
+                        <!-- Consumer Column -->
+                        <rect x="400" y="14" width="322" height="206" rx="8" fill="var(--bg-surface)" stroke="var(--border-subtle)" stroke-width="1.2" />
+                        <text x="561" y="34" text-anchor="middle" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="11.5" font-weight="800">CONSUMER · poll_adc()</text>
+
+                        <g class="svg-node" data-inspector="relacq" data-node="cons-acquire">
+                            <rect x="416" y="46" width="290" height="62" rx="6" fill="var(--accent-emerald-bg)" stroke="var(--accent-emerald)" stroke-width="1.8" />
+                            <text x="561" y="68" text-anchor="middle" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="11.5" font-weight="800">3. DATA_READY.load(Acquire)</text>
+                            <text x="561" y="89" text-anchor="middle" fill="var(--text-secondary)" font-size="10.5">Nếu == true, mọi ghi trước Release đã hiện hữu</text>
+                        </g>
+
+                        <!-- Acquire barrier line -->
+                        <line x1="416" y1="122" x2="706" y2="122" stroke="var(--accent-emerald)" stroke-width="2" stroke-dasharray="6 3" />
+                        <text x="561" y="138" text-anchor="middle" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="10" font-weight="800">▼ BARRIER: Cấm đọc dưới trôi lên trên ▼</text>
+
+                        <g class="svg-node" data-inspector="relacq" data-node="cons-read">
+                            <rect x="416" y="150" width="290" height="54" rx="6" fill="var(--bg-card)" stroke="var(--accent-purple)" stroke-width="1.6" />
+                            <text x="561" y="171" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="11.5" font-weight="700">4. val = SHARED_SAMPLE → store(false)</text>
+                            <text x="561" y="191" text-anchor="middle" fill="var(--text-tertiary)" font-size="10.5">Đọc mẫu ADC mới nhất rồi giải phóng slot</text>
+                        </g>
+                    </svg>
+                </div>
+                <div class="node-inspector" id="inspector-relacq">
+                    <div class="node-inspector-title"><span class="pill pill-amber">Bước 1</span> Ghi Payload vào SHARED_SAMPLE</div>
+                    <div>ISR ghi dữ liệu mẫu ADC khi cờ <code class="inline-code">DATA_READY == false</code>. Nếu không có hàng rào <code class="inline-code">Release</code> ở bước sau, compiler/CPU có thể đảo lệnh này xuống sau lệnh bật cờ.</div>
+                </div>
+            </div>
+
+            <div class="code-editor-card">
+                <div class="code-editor-header">
+                    <div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div>
+                    <button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button>
+                </div>
+                <pre><code id="code-snip-1"><span class="tok-kw">use</span> core::sync::atomic::{AtomicBool, Ordering};
 
 <span class="tok-kw">static</span> DATA_READY: AtomicBool = AtomicBool::new(<span class="tok-kw">false</span>);
 <span class="tok-kw">static</span> <span class="tok-kw">mut</span> SHARED_SAMPLE: <span class="tok-type">u16</span> = <span class="tok-num">0</span>;
@@ -87,35 +483,157 @@
     {
         None
     }
-}</code></pre></div>
-<div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Lưu ý phần cứng MCU không có Lệnh Atomic RMW</p><p>Trên ARM Cortex-M0/M0+ (ARMv6-M), phần cứng không có lệnh <code class="inline-code">LDREX</code>/<code class="inline-code">STREX</code> hay <code class="inline-code">CAS</code> (<code class="inline-code">compare_exchange</code>). Cần dùng crate <strong><code class="inline-code">portable-atomic</code></strong> (tự động giả lập bằng critical section tắt ngắt ngắn hạn) để code biên dịch xuyên suốt từ Cortex-M0 tới M4/M7/RISC-V.</p></div></div>
-<hr>
-<h2 id="sec-3-critical-section-chia-sẻ-tài-nguyên-phức-hợp-với-isr-6">3. Critical Section &amp; Chia sẻ Tài nguyên Phức hợp với ISR</h2>
-<p>Khi cần chia sẻ struct phức hợp (như peripheral <code class="inline-code">TIM2</code>, <code class="inline-code">I2C</code>) giữa Main và ISR mà không muốn viết <code class="inline-code">unsafe</code>:</p>
-<ul class="md-list">
-<li>Kết hợp <strong><code class="inline-code">critical_section::Mutex&lt;RefCell&lt;Option&lt;T&gt;&gt;&gt;</code></strong>:</li>
-<li><code class="inline-code">critical_section::Mutex</code> thực hiện tắt ngắt (hoặc nâng <code class="inline-code">BASEPRI</code> trong RTOS) trong phạm vi closure <code class="inline-code">critical_section::with(|cs| { ... })</code>, cung cấp token <code class="inline-code">cs: CriticalSection</code> chứng minh tại compile-time rằng không có ngắt nào có thể chen ngang.</li>
-<li><code class="inline-code">RefCell</code> cung cấp mutability an toàn bên trong vùng găng đó.</li>
-</ul>
-<hr>
-<h2 id="sec-4-lock-free-data-structures-false-sharing-7">4. Lock-Free Data Structures &amp; False Sharing</h2>
-<ol class="md-ol">
-<li><strong>SPSC Queue (<code class="inline-code">heapless::spsc::Queue&lt;T, N&gt;</code>)</strong>:</li>
-</ol>
-<ul class="md-list">
-<li>Cấu trúc hàng đợi vòng lock-free chuẩn cho DMA/UART RX ISR đẩy byte sang Main loop xử lý.</li>
-<li>Tách biến <code class="inline-code">head</code> (chỉ Producer ghi, Consumer đọc với <code class="inline-code">Acquire</code>) và <code class="inline-code">tail</code> (chỉ Consumer ghi, Producer đọc với <code class="inline-code">Acquire</code>), cho phép 2 bên hoạt động song song <strong>không cần tắt ngắt</strong>!</li>
-</ul>
-<ol class="md-ol">
-<li><strong>False Sharing trên Multi-Core (ESP32 dual-core, Embedded Linux ARM Cortex-A)</strong>:</li>
-</ol>
-<ul class="md-list">
-<li>Nếu <code class="inline-code">AtomicU32</code> của Core 0 và <code class="inline-code">AtomicU32</code> của Core 1 nằm cạnh nhau trong cùng 1 <strong>Cache Line (64 bytes)</strong>, mỗi lần Core 0 ghi sẽ làm mất hiệu lực cache line của Core 1 (cache-line bouncing), giảm hiệu năng nghiêm trọng.</li>
-<li>Khắc phục bằng wrapper căn lề:</li>
-</ul>
-<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-2">     <span class="tok-preproc">#[repr(align(64))]</span>
-     <span class="tok-kw">struct</span> CachePadded&lt;T&gt;(T);</code></pre></div>
-<p>(Hoặc dùng sẵn <code class="inline-code">crossbeam_utils::CachePadded&lt;T&gt;</code> trên <code class="inline-code">std</code>).</p>
+}</code></pre>
+            </div>
+            <div class="callout-box callout-note">
+                <div class="callout-header">ℹ️ GHI CHÚ / NOTE</div>
+                <div class="callout-content">
+                    <p>Lưu ý phần cứng MCU không có Lệnh Atomic RMW</p>
+                    <p>Trên ARM Cortex-M0/M0+ (ARMv6-M), phần cứng không có lệnh <code class="inline-code">LDREX</code>/<code class="inline-code">STREX</code> hay <code class="inline-code">CAS</code> (<code class="inline-code">compare_exchange</code>). Cần dùng crate <strong><code class="inline-code">portable-atomic</code></strong> (tự động giả lập bằng critical section tắt ngắt ngắn hạn) để code biên dịch xuyên suốt từ Cortex-M0 tới M4/M7/RISC-V.</p>
+                </div>
+            </div>
+            <hr>
+
+            <h2 id="sec-3-critical-section-chia-sẻ-tài-nguyên-phức-hợp-với-isr-6">3. Critical Section &amp; Chia sẻ Tài nguyên Phức hợp với ISR</h2>
+            <p>Khi cần chia sẻ struct phức hợp (như peripheral <code class="inline-code">TIM2</code>, <code class="inline-code">I2C</code>) giữa Main và ISR mà không muốn viết <code class="inline-code">unsafe</code>:</p>
+            <ul class="md-list">
+                <li>Kết hợp <strong><code class="inline-code">critical_section::Mutex&lt;RefCell&lt;Option&lt;T&gt;&gt;&gt;</code></strong>:</li>
+                <li><code class="inline-code">critical_section::Mutex</code> thực hiện tắt ngắt (hoặc nâng <code class="inline-code">BASEPRI</code> trong RTOS) trong phạm vi closure <code class="inline-code">critical_section::with(|cs| { ... })</code>, cung cấp token <code class="inline-code">cs: CriticalSection</code> chứng minh tại compile-time rằng không có ngắt nào có thể chen ngang.</li>
+                <li><code class="inline-code">RefCell</code> cung cấp mutability an toàn bên trong vùng găng đó.</li>
+            </ul>
+            <hr>
+
+            <h2 id="sec-4-lock-free-data-structures-false-sharing-7">4. Lock-Free Data Structures &amp; False Sharing</h2>
+            <ol class="md-ol">
+                <li><strong>SPSC Queue (<code class="inline-code">heapless::spsc::Queue&lt;T, N&gt;</code>)</strong>:</li>
+            </ol>
+
+            <div class="svg-card">
+                <div class="svg-card-header">
+                    <span>🔄 LOCK-FREE SPSC RING BUFFER (heapless::spsc::Queue&lt;T, N&gt;)</span>
+                    <span class="pill pill-emerald">Interactive SVG · Zero Interrupt Lock</span>
+                </div>
+                <div class="diagram-scroll">
+                    <svg viewBox="0 0 740 190" width="740" height="190" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Kiến trúc SPSC Ring Buffer tách head và tail">
+                        <defs>
+                            <marker id="arrow-spsc-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-amber)" />
+                            </marker>
+                            <marker id="arrow-spsc-emerald" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-emerald)" />
+                            </marker>
+                        </defs>
+
+                        <g class="svg-node active" data-inspector="spsc" data-node="producer">
+                            <rect x="16" y="34" width="176" height="122" rx="8" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.8" />
+                            <text x="104" y="58" text-anchor="middle" fill="var(--accent-amber)" font-family="var(--font-mono)" font-size="11.5" font-weight="800">PRODUCER (ISR)</text>
+                            <text x="104" y="80" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="700">DMA / UART RX</text>
+                            <text x="104" y="104" text-anchor="middle" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="10.5">Đọc tail (Acquire)</text>
+                            <text x="104" y="124" text-anchor="middle" fill="var(--accent-amber)" font-family="var(--font-mono)" font-size="10.5" font-weight="700">Chỉ ghi head (Release)</text>
+                        </g>
+
+                        <line x1="192" y1="84" x2="232" y2="84" stroke="var(--accent-amber)" stroke-width="1.8" marker-end="url(#arrow-spsc-amber)" />
+
+                        <g class="svg-node" data-inspector="spsc" data-node="buffer">
+                            <rect x="234" y="24" width="272" height="142" rx="8" fill="var(--bg-surface)" stroke="var(--accent-blue)" stroke-width="1.6" />
+                            <text x="370" y="46" text-anchor="middle" fill="var(--accent-blue)" font-family="var(--font-mono)" font-size="11" font-weight="800">RING BUFFER [0 .. N-1]</text>
+                            <!-- Slots -->
+                            <rect x="250" y="64" width="46" height="44" rx="4" fill="var(--code-bg)" stroke="var(--border-medium)" />
+                            <text x="273" y="90" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10">[0]</text>
+                            <rect x="300" y="64" width="46" height="44" rx="4" fill="var(--accent-emerald-bg)" stroke="var(--accent-emerald)" />
+                            <text x="323" y="90" text-anchor="middle" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="10" font-weight="700">B1</text>
+                            <rect x="350" y="64" width="46" height="44" rx="4" fill="var(--accent-emerald-bg)" stroke="var(--accent-emerald)" />
+                            <text x="373" y="90" text-anchor="middle" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="10" font-weight="700">B2</text>
+                            <rect x="400" y="64" width="46" height="44" rx="4" fill="var(--accent-amber-bg)" stroke="var(--accent-amber)" />
+                            <text x="423" y="90" text-anchor="middle" fill="var(--accent-amber)" font-family="var(--font-mono)" font-size="10" font-weight="700">B3</text>
+                            <rect x="450" y="64" width="44" height="44" rx="4" fill="var(--code-bg)" stroke="var(--border-medium)" />
+                            <text x="472" y="90" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10">[N-1]</text>
+
+                            <text x="323" y="130" text-anchor="middle" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="10.5" font-weight="800">▲ tail</text>
+                            <text x="423" y="130" text-anchor="middle" fill="var(--accent-amber)" font-family="var(--font-mono)" font-size="10.5" font-weight="800">▲ head</text>
+                            <text x="370" y="152" text-anchor="middle" fill="var(--text-tertiary)" font-size="10.5">2 biến tách biệt — chạy song song không khóa!</text>
+                        </g>
+
+                        <line x1="506" y1="84" x2="546" y2="84" stroke="var(--accent-emerald)" stroke-width="1.8" marker-end="url(#arrow-spsc-emerald)" />
+
+                        <g class="svg-node" data-inspector="spsc" data-node="consumer">
+                            <rect x="548" y="34" width="176" height="122" rx="8" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.8" />
+                            <text x="636" y="58" text-anchor="middle" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="11.5" font-weight="800">CONSUMER (MAIN)</text>
+                            <text x="636" y="80" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="700">Main Loop Task</text>
+                            <text x="636" y="104" text-anchor="middle" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="10.5">Đọc head (Acquire)</text>
+                            <text x="636" y="124" text-anchor="middle" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="10.5" font-weight="700">Chỉ ghi tail (Release)</text>
+                        </g>
+                    </svg>
+                </div>
+                <div class="node-inspector" id="inspector-spsc">
+                    <div class="node-inspector-title"><span class="pill pill-amber">Producer (ISR)</span> Chỉ sở hữu quyền ghi biến head</div>
+                    <div>ISR đọc <code class="inline-code">tail</code> với <code class="inline-code">Acquire</code> để kiểm tra bộ đệm có đầy không, ghi byte vào slot <code class="inline-code">head</code> rồi cập nhật <code class="inline-code">head</code> với <code class="inline-code">Release</code> mà không cần tắt ngắt.</div>
+                </div>
+            </div>
+
+            <ul class="md-list">
+                <li>Cấu trúc hàng đợi vòng lock-free chuẩn cho DMA/UART RX ISR đẩy byte sang Main loop xử lý.</li>
+                <li>Tách biến <code class="inline-code">head</code> (chỉ Producer ghi, Consumer đọc với <code class="inline-code">Acquire</code>) và <code class="inline-code">tail</code> (chỉ Consumer ghi, Producer đọc với <code class="inline-code">Acquire</code>), cho phép 2 bên hoạt động song song <strong>không cần tắt ngắt</strong>!</li>
+            </ul>
+            <ol class="md-ol" start="2">
+                <li><strong>False Sharing trên Multi-Core (ESP32 dual-core, Embedded Linux ARM Cortex-A)</strong>:</li>
+            </ol>
+
+            <div class="svg-card">
+                <div class="svg-card-header">
+                    <span>⚡ MULTI-CORE CACHE LINE: FALSE SHARING VS #[repr(align(64))]</span>
+                    <span class="pill pill-purple">Interactive SVG · 64-Byte Cache Line Layout</span>
+                </div>
+                <div class="diagram-scroll">
+                    <svg viewBox="0 0 740 220" width="740" height="220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="So sánh False Sharing trong 1 Cache Line 64 byte và giải pháp CachePadded">
+                        <!-- Bad Layout -->
+                        <g class="svg-node active" data-inspector="cache" data-node="false-sharing">
+                            <rect x="18" y="16" width="704" height="84" rx="8" fill="var(--accent-red-bg)" stroke="var(--accent-red)" stroke-width="1.6" />
+                            <text x="34" y="38" fill="var(--accent-red)" font-family="var(--font-mono)" font-size="11.5" font-weight="800">✗ FALSE SHARING · Chung 1 Cache Line (64 bytes) → Cache-Line Bouncing!</text>
+                            <rect x="34" y="50" width="128" height="36" rx="4" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.5" />
+                            <text x="98" y="72" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="10.5" font-weight="700">Core 0: AtomicU32</text>
+                            <rect x="166" y="50" width="128" height="36" rx="4" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.5" />
+                            <text x="230" y="72" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="10.5" font-weight="700">Core 1: AtomicU32</text>
+                            <rect x="298" y="50" width="408" height="36" rx="4" fill="var(--code-bg)" stroke="var(--border-medium)" stroke-dasharray="4 3" />
+                            <text x="502" y="72" text-anchor="middle" fill="var(--accent-red)" font-size="11" font-weight="700">56B còn lại cùng Cache Line — Core 0 ghi làm invalidate Core 1!</text>
+                        </g>
+
+                        <!-- Good Layout -->
+                        <g class="svg-node" data-inspector="cache" data-node="cache-padded">
+                            <rect x="18" y="118" width="704" height="86" rx="8" fill="var(--accent-emerald-bg)" stroke="var(--accent-emerald)" stroke-width="1.6" />
+                            <text x="34" y="140" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="11.5" font-weight="800">✓ #[repr(align(64))] CachePadded&lt;T&gt; · Tách Cache Line Độc Lập</text>
+                            <!-- Cache Line 0 -->
+                            <rect x="34" y="152" width="110" height="38" rx="4" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.5" />
+                            <text x="89" y="175" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="10" font-weight="700">Core 0 (4B)</text>
+                            <rect x="148" y="152" width="210" height="38" rx="4" fill="var(--code-bg)" stroke="var(--border-medium)" />
+                            <text x="253" y="175" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10">Padding 60B (Cache Line #0)</text>
+                            <!-- Cache Line 1 -->
+                            <rect x="380" y="152" width="110" height="38" rx="4" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.5" />
+                            <text x="435" y="175" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="10" font-weight="700">Core 1 (4B)</text>
+                            <rect x="494" y="152" width="212" height="38" rx="4" fill="var(--code-bg)" stroke="var(--border-medium)" />
+                            <text x="600" y="175" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10">Padding 60B (Cache Line #1)</text>
+                        </g>
+                    </svg>
+                </div>
+                <div class="node-inspector" id="inspector-cache">
+                    <div class="node-inspector-title"><span class="pill pill-red">False Sharing</span> Hai biến Atomic nằm chung 1 Cache Line 64 bytes</div>
+                    <div>Trên hệ thống multi-core (ESP32 dual-core, ARM Cortex-A), mỗi lần Core 0 ghi vào <code class="inline-code">AtomicU32</code> của mình sẽ làm mất hiệu lực toàn bộ cache line 64B trên Core 1, gây suy giảm hiệu năng nghiêm trọng.</div>
+                </div>
+            </div>
+
+            <ul class="md-list">
+                <li>Nếu <code class="inline-code">AtomicU32</code> của Core 0 và <code class="inline-code">AtomicU32</code> của Core 1 nằm cạnh nhau trong cùng 1 <strong>Cache Line (64 bytes)</strong>, mỗi lần Core 0 ghi sẽ làm mất hiệu lực cache line của Core 1 (cache-line bouncing), giảm hiệu năng nghiêm trọng.</li>
+                <li>Khắc phục bằng wrapper căn lề:</li>
+            </ul>
+            <div class="code-editor-card">
+                <div class="code-editor-header">
+                    <div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div>
+                    <button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button>
+                </div>
+                <pre><code id="code-snip-2">     <span class="tok-preproc">#[repr(align(64))]</span>
+     <span class="tok-kw">struct</span> CachePadded&lt;T&gt;(T);</code></pre>
+            </div>
+            <p>(Hoặc dùng sẵn <code class="inline-code">crossbeam_utils::CachePadded&lt;T&gt;</code> trên <code class="inline-code">std</code>).</p>
         </article>
     </main>
     <script>
@@ -159,6 +677,53 @@
         });
     }
 
+    (function initInteractiveSvgs()
+    {
+        const details = {
+            isr: {
+                'main-lock': { pill: 'pill-blue', tag: '1. Main Loop', title: 'Đang giữ khóa Mutex trên CPU', desc: 'Main loop đang thực thi trong vùng găng sau khi gọi <code class="inline-code">.lock()</code>, chưa kịp chạy tới lệnh nhả khóa (<code class="inline-code">drop</code>).' },
+                'isr-preempt': { pill: 'pill-amber', tag: '2. ISR Preempts', title: 'Ngắt phần cứng chen ngang trên cùng 1 Core', desc: 'CPU lưu ngữ cảnh Main loop và nhảy ngay vào Interrupt Service Routine. Main loop bị tạm dừng hoàn toàn cho đến khi ISR kết thúc.' },
+                'deadlock': { pill: 'pill-red', tag: '3. Deadlock', title: 'Vòng chờ vô hạn không thể thoát', desc: 'ISR cố gọi <code class="inline-code">.lock()</code> nhưng khóa đang thuộc về Main loop. ISR spin/block mãi mãi khiến Main loop không bao giờ chạy tiếp để nhả khóa.' },
+                'sol-cs': { pill: 'pill-purple', tag: 'Giải pháp 1', title: 'Critical Section (Tạm tắt ngắt)', desc: 'Dùng <code class="inline-code">critical_section::Mutex&lt;RefCell&lt;Option&lt;T&gt;&gt;&gt;</code> để tắt ngắt (hoặc nâng <code class="inline-code">BASEPRI</code>) trong vài chu kỳ CPU khi truy cập ngoại vi phức hợp.' },
+                'sol-atomic': { pill: 'pill-blue', tag: 'Giải pháp 2', title: 'Atomics (core::sync::atomic)', desc: 'Dùng <code class="inline-code">AtomicBool</code>, <code class="inline-code">AtomicU32</code>, <code class="inline-code">AtomicUsize</code> cho cờ trạng thái và bộ đếm mà không cần khóa hay tắt ngắt.' },
+                'sol-spsc': { pill: 'pill-emerald', tag: 'Giải pháp 3', title: 'Lock-Free SPSC Ring Buffer', desc: 'Dùng <code class="inline-code">heapless::spsc::Queue&lt;T, N&gt;</code> giữa ISR (Producer) và Main task (Consumer) để truyền dữ liệu luồng byte tốc độ cao.' }
+            },
+            relacq: {
+                'prod-write': { pill: 'pill-amber', tag: 'Bước 1', title: 'Ghi Payload vào SHARED_SAMPLE', desc: 'ISR ghi dữ liệu mẫu ADC khi cờ <code class="inline-code">DATA_READY == false</code>. Nếu không có hàng rào <code class="inline-code">Release</code> ở bước sau, compiler/CPU có thể đảo lệnh này xuống sau lệnh bật cờ.' },
+                'prod-release': { pill: 'pill-blue', tag: 'Bước 2', title: 'Release Barrier (DATA_READY.store)', desc: 'Mọi thao tác đọc/ghi trước lệnh <code class="inline-code">store(true, Ordering::Release)</code> bị cấm trôi xuống sau nó, bảo đảm <code class="inline-code">SHARED_SAMPLE</code> đã được ghi hoàn tất.' },
+                'cons-acquire': { pill: 'pill-emerald', tag: 'Bước 3', title: 'Acquire Barrier (DATA_READY.load)', desc: 'Khi Consumer đọc thấy <code class="inline-code">DATA_READY.load(Ordering::Acquire) == true</code>, rào chắn cấm mọi lệnh đọc/ghi phía sau trôi lên trước, thiết lập quan hệ Happens-Before.' },
+                'cons-read': { pill: 'pill-purple', tag: 'Bước 4', title: 'Đọc Payload an toàn &amp; Reset cờ', desc: 'Main loop đọc <code class="inline-code">SHARED_SAMPLE</code> đã đồng bộ hoàn toàn, sau đó gọi <code class="inline-code">DATA_READY.store(false, Ordering::Release)</code> để nhường slot cho ISR.' }
+            },
+            spsc: {
+                'producer': { pill: 'pill-amber', tag: 'Producer (ISR)', title: 'Chỉ sở hữu quyền ghi biến head', desc: 'ISR đọc <code class="inline-code">tail</code> với <code class="inline-code">Acquire</code> để kiểm tra bộ đệm có đầy không, ghi byte vào slot <code class="inline-code">head</code> rồi cập nhật <code class="inline-code">head</code> với <code class="inline-code">Release</code> mà không cần tắt ngắt.' },
+                'buffer': { pill: 'pill-blue', tag: 'Ring Buffer', title: 'Hàng đợi vòng Lock-Free kích thước tĩnh N', desc: 'Do <code class="inline-code">head</code> và <code class="inline-code">tail</code> tách biệt quyền ghi (Single-Producer, Single-Consumer), hai bên không bao giờ ghi đè cùng 1 biến điều khiển.' },
+                'consumer': { pill: 'pill-emerald', tag: 'Consumer (Main)', title: 'Chỉ sở hữu quyền ghi biến tail', desc: 'Main task đọc <code class="inline-code">head</code> với <code class="inline-code">Acquire</code> để kiểm tra dữ liệu mới, lấy byte ra khỏi buffer rồi tiến <code class="inline-code">tail</code> với <code class="inline-code">Release</code>.' }
+            },
+            cache: {
+                'false-sharing': { pill: 'pill-red', tag: 'False Sharing', title: 'Hai biến Atomic nằm chung 1 Cache Line 64 bytes', desc: 'Trên hệ thống multi-core (ESP32 dual-core, ARM Cortex-A), mỗi lần Core 0 ghi vào <code class="inline-code">AtomicU32</code> của mình sẽ làm mất hiệu lực toàn bộ cache line 64B trên Core 1, gây suy giảm hiệu năng nghiêm trọng.' },
+                'cache-padded': { pill: 'pill-emerald', tag: 'CachePadded&lt;T&gt;', title: 'Căn lề 64 bytes cô lập từng Cache Line', desc: 'Thuộc tính <code class="inline-code">#[repr(align(64))]</code> (hoặc <code class="inline-code">crossbeam_utils::CachePadded&lt;T&gt;</code> trên <code class="inline-code">std</code>) đệm đủ 64B cho mỗi biến, triệt tiêu hoàn toàn cache-line bouncing.' }
+            }
+        };
+
+        document.querySelectorAll('.svg-node[data-inspector]').forEach((node) =>
+        {
+            node.addEventListener('click', () =>
+            {
+                const group = node.getAttribute('data-inspector');
+                const key = node.getAttribute('data-node');
+                const item = details[group] && details[group][key];
+                const panel = document.getElementById('inspector-' + group);
+                if (!item || !panel) { return; }
+
+                document.querySelectorAll('.svg-node[data-inspector="' + group + '"]').forEach((n) => n.classList.remove('active'));
+                node.classList.add('active');
+                panel.innerHTML =
+                    '<div class="node-inspector-title"><span class="pill ' + item.pill + '">' + item.tag + '</span> ' + item.title + '</div>' +
+                    '<div>' + item.desc + '</div>';
+            });
+        });
+    })();
+
     window.addEventListener('message', function(e)
     {
         const data = e.data;
@@ -166,17 +731,12 @@
         if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
         {
             document.documentElement.setAttribute('data-theme', data.theme);
-            if (typeof renderAllMermaidDiagrams === 'function')
-            {
-                renderAllMermaidDiagrams();
-            }
         }
         else if (data.type === 'techdocs:fontsize' && data.fontSize)
         {
             document.documentElement.style.fontSize = data.fontSize;
         }
     });
-    
     </script>
 </body>
 </html>

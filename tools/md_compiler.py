@@ -60,8 +60,14 @@ def slugify(text):
     return cleaned or "section"
 
 
+def strip_yaml_frontmatter(md_text):
+    if not md_text:
+        return ""
+    return re.sub(r"\A---\s*\r?\n.*?\r?\n---\s*(?:\r?\n|$)", "", md_text, count=1, flags=re.DOTALL)
+
+
 def estimate_read_stats(plain_text):
-    stripped = (plain_text or "").strip()
+    stripped = strip_yaml_frontmatter(plain_text or "").strip()
     if not stripped:
         return 0, 1
     words = len(stripped.split())
@@ -162,6 +168,22 @@ def render_inline(text, valid_doc_stems=None):
 
     s = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", _replace_md_link, s)
 
+    def _replace_wikilink(m):
+        raw_inner = m.group(1)
+        if "|" in raw_inner:
+            target, alias = raw_inner.split("|", 1)
+        else:
+            target, alias = raw_inner, ""
+        stem = target.strip().split("#", 1)[0].strip()
+        if stem.lower().endswith(".md"):
+            stem = stem[:-3]
+        display = alias.strip() if alias.strip() else stem.replace("_", " ")
+        if valid_doc_stems is not None and stem.lower() in valid_doc_stems:
+            return _format_doc_ref(stem, display)
+        return display
+
+    s = re.sub(r"\[\[([^\]]+)\]\]", _replace_wikilink, s)
+
     def _replace_bare_md(m):
         fn = m.group(1)
         stem = fn[:-3]
@@ -184,6 +206,7 @@ def render_inline(text, valid_doc_stems=None):
 
 
 def render_markdown_body(md_text, valid_doc_stems=None):
+    md_text = strip_yaml_frontmatter(md_text)
     if not md_text:
         return "", False
 
@@ -256,6 +279,7 @@ def render_markdown_body(md_text, valid_doc_stems=None):
             return
         title_map = {
             "note": "GHI CHÚ / NOTE",
+            "info": "THÔNG TIN / INFO",
             "important": "ĐIỂM NEO TƯ DUY / IMPORTANT",
             "caution": "CẢNH BÁO BẪY / CAUTION",
             "warning": "CẢNH BÁO / WARNING",
@@ -263,6 +287,7 @@ def render_markdown_body(md_text, valid_doc_stems=None):
         }
         icon_map = {
             "note": "ℹ️",
+            "info": "ℹ️",
             "important": "⭐",
             "caution": "⚠️",
             "warning": "🚨",
@@ -357,7 +382,7 @@ def render_markdown_body(md_text, valid_doc_stems=None):
         r"^#{1,4}\s+(Chương|\d+(?:\.\d+)*\s+|[A-ZÀ-Ỵ]|\*\*|\$|#\s+)", re.IGNORECASE
     )
     preproc_re = re.compile(r"^##\s+(include|define|pragma|ifdef|ifndef|endif|if|elif|else)", re.IGNORECASE)
-    callout_re = re.compile(r"^>\s*\[!(NOTE|IMPORTANT|CAUTION|WARNING|TIP)\]\s*(.*)$", re.IGNORECASE)
+    callout_re = re.compile(r"^>\s*\[!(NOTE|INFO|IMPORTANT|CAUTION|WARNING|TIP)\]\s*(.*)$", re.IGNORECASE)
 
     for idx_line, line in enumerate(lines):
         trimmed = line.strip()
@@ -375,8 +400,8 @@ def render_markdown_body(md_text, valid_doc_stems=None):
             continue
 
         if in_code_block:
-            is_doc_heading = bool(heading_recovery_re.match(trimmed) and not preproc_re.match(trimmed))
-            is_callout_line = bool(callout_re.match(trimmed))
+            is_doc_heading = (not code_lang) and bool(heading_recovery_re.match(trimmed) and not preproc_re.match(trimmed))
+            is_callout_line = (not code_lang) and bool(callout_re.match(trimmed))
             if is_doc_heading or is_callout_line:
                 flush_code_block()
             else:
@@ -489,7 +514,7 @@ def render_markdown_body(md_text, valid_doc_stems=None):
     return "\n".join(output), has_mermaid
 
 
-def _extract_grid_badge(item, idx):
+def _extract_grid_badge(item, seq_num):
     fn = item["file"].replace("\\", "/").lower()
     base = os.path.basename(fn)
     if base in ("index.html", "index.htm", "index.md", "_index.html"):
@@ -498,18 +523,29 @@ def _extract_grid_badge(item, idx):
         return "Tổng Quan", True
     if "frontmatter" in base:
         return "Lời Tựa", True
-    m = re.search(r"ch(\d+[a-z]?)", base) or re.match(r"^(\d{2}[a-z]?)_", base)
+    m = re.search(r"ch(\d+)([a-z]?)", base)
     if m:
-        return m.group(1), False
-    return str(idx + 1).zfill(2), False
+        return m.group(1).zfill(2) + m.group(2), False
+    m_dec = re.match(r"^(\d+\.\d+)_", base)
+    if m_dec:
+        return m_dec.group(1), False
+    m_num = re.match(r"^(\d{1,2})([a-z]?)_", base)
+    if m_num:
+        return m_num.group(1).zfill(2) + m_num.group(2), False
+    return str(seq_num).zfill(2), False
 
 
 def _build_quick_grid_html(items, active_doc_id):
     if not items:
         return ""
     buttons = []
-    for idx, item in enumerate(items):
-        btn_text, is_special = _extract_grid_badge(item, idx)
+    doc_seq = 0
+    for item in items:
+        base = os.path.basename(item["file"].replace("\\", "/").lower())
+        is_nav_special = base in ("index.html", "index.htm", "index.md", "_index.html") or "learn_summary" in base or "frontmatter" in base
+        if not is_nav_special:
+            doc_seq += 1
+        btn_text, is_special = _extract_grid_badge(item, doc_seq)
 
         cls_list = ["chap-grid-btn"]
         if is_special:
@@ -739,48 +775,66 @@ window.addEventListener('DOMContentLoaded', renderAllMermaidDiagrams);
     return full_html, word_count, read_minutes
 
 
+def _strip_duplicate_badge_from_title(title_text, badge):
+    cleaned = (title_text or "").strip()
+    if not cleaned:
+        return cleaned
+    if badge and badge not in ("Mục Lục", "Tổng Quan", "Lời Tựa"):
+        num_no_pad = badge.lstrip("0") or "0"
+        patterns = [
+            rf"^(?:Chương|Bài|Module|Phần)\s+0*{re.escape(num_no_pad)}[a-z]?\s*[:.\-–—]\s*",
+            rf"^0*{re.escape(num_no_pad)}[a-z]?(?:\.\d+)?\s*[:.\-–—]\s*",
+            rf"^0*{re.escape(num_no_pad)}[a-z]?\s+(?=[A-ZÀ-Ỵa-zà-ỵ])",
+        ]
+        for pat in patterns:
+            updated = re.sub(pat, "", cleaned, count=1, flags=re.IGNORECASE).strip()
+            if updated and updated != cleaned:
+                cleaned = updated
+                break
+    return cleaned
+
+
 def build_collection_index_html(col_meta, items, css_rel_path):
-    """Generate a standalone HTML index page for collections without an explicit INDEX file."""
+    """Generate a uniform, clean standalone HTML index page for a collection."""
     col_id = col_meta["id"]
-    category = col_meta.get("category", col_id)
-    icon = col_meta.get("icon", "📚")
-    desc = col_meta.get("desc", "")
-    tag = col_meta.get("tag", col_id.upper())
+    raw_category = (col_meta.get("category") or col_id).strip()
+    icon = (col_meta.get("icon") or "📚").strip()
+    desc = (col_meta.get("desc") or "").strip()
+    tag = (col_meta.get("tag") or col_id.upper()).strip()
     index_id = f"{col_id}_INDEX"
 
-    total_words = sum(int(it.get("wordCount", 0)) for it in items)
-    total_minutes = sum(int(it.get("readMinutes", 1)) for it in items)
+    clean_category = raw_category
+    if icon and clean_category.startswith(icon):
+        clean_category = clean_category[len(icon):].strip()
+    clean_category_no_num = re.sub(r"^\d+\.\s*", "", clean_category).strip()
 
-    grid_items = [{"id": index_id, "title": f"Mục Lục — {category}", "file": "_index.html"}] + list(items)
+    page_title = f"Mục Lục — {clean_category_no_num or clean_category}"
+    grid_items = [{"id": index_id, "title": page_title, "file": "_index.html"}] + list(items)
     quick_grid = _build_quick_grid_html(grid_items, index_id)
 
     cards = []
-    for idx, item in enumerate(items):
-        badge, _ = _extract_grid_badge(item, idx)
-        origin_label = "NATIVE HTML" if item.get("origin") == "native-html" else "HTML"
-        read_min = item.get("readMinutes", 1)
-        words = item.get("wordCount", 0)
+    doc_seq = 0
+    for item in items:
+        base = os.path.basename(item["file"].replace("\\", "/").lower())
+        is_nav_special = base in ("index.html", "index.htm", "index.md", "_index.html") or "learn_summary" in base or "frontmatter" in base
+        if not is_nav_special:
+            doc_seq += 1
+        badge, _ = _extract_grid_badge(item, doc_seq)
+        display_title = _strip_duplicate_badge_from_title(item["title"], badge)
         kw = item.get("keywords", "").strip()
         prefix = f"content/{col_id}/"
         rel_href = item["file"][len(prefix):] if item["file"].startswith(prefix) else os.path.basename(item["file"])
-        search_blob = f"{badge} {item['title']} {item.get('tag', '')} {kw}".lower()
-        desc_html = f'<div class="index-doc-keywords">{html.escape(kw)}</div>' if kw else ""
+        search_blob = f"{badge} {display_title} {kw}".lower().strip()
         cards.append(
             f'<a class="index-doc-card" href="{html.escape(rel_href, quote=True)}" '
             f'data-internal-doc="{html.escape(item["id"], quote=True)}" '
             f'data-search="{html.escape(search_blob, quote=True)}">'
             f'<span class="index-doc-num">{html.escape(badge)}</span>'
-            f'<div class="index-doc-info">'
-            f'<div class="index-doc-title">{html.escape(item["title"])}</div>'
-            f'{desc_html}'
-            f'<div class="index-doc-meta">'
-            f'<span class="doc-tag">{html.escape(item.get("tag", tag))}</span>'
-            f'<span class="index-origin-pill">{origin_label}</span>'
-            f'<span>⏱️ ~{read_min} phút ({words:,} từ)</span>'
-            f"</div></div></a>"
+            f'<span class="index-doc-title">{html.escape(display_title)}</span>'
+            f'<span class="index-doc-arrow" aria-hidden="true">›</span>'
+            f"</a>"
         )
 
-    page_title = f"Mục Lục — {category}"
     escaped_title = html.escape(page_title, quote=True)
     escaped_tag = html.escape(tag, quote=True)
 
@@ -801,16 +855,15 @@ def build_collection_index_html(col_meta, items, css_rel_path):
     <main class="doc-page">
         <header class="doc-header-card">
             <div class="doc-tag-row">
-                <span class="doc-tag">{escaped_tag}</span>
-                <span class="doc-read-time">📚 {len(items)} tài liệu • ⏱️ ~{total_minutes} phút ({total_words:,} từ)</span>
+                <span class="doc-read-time">📚 {len(items)} bài viết</span>
             </div>
-            <h1 class="doc-main-title">{html.escape(icon)} {html.escape(category)}</h1>
+            <h1 class="doc-main-title">{html.escape(icon)} {html.escape(clean_category_no_num or clean_category)}</h1>
             <p class="index-header-desc">{html.escape(desc)}</p>
         </header>
         <article class="doc-body">
             {quick_grid}
             <div class="index-filter-wrap">
-                <input type="search" id="index-filter-input" class="index-filter-input" placeholder="🔍 Lọc nhanh tài liệu trong chuyên đề này...">
+                <input type="search" id="index-filter-input" class="index-filter-input" placeholder="🔍 Lọc nhanh tài liệu trong mục lục...">
             </div>
             <div class="index-doc-list" id="index-doc-list">
                 {"".join(cards)}
@@ -868,6 +921,6 @@ def build_collection_index_html(col_meta, items, css_rel_path):
 </body>
 </html>
 """
-    word_count, read_minutes = estimate_read_stats(f"{category} {desc} " + " ".join(it["title"] for it in items))
+    word_count, read_minutes = estimate_read_stats(f"{clean_category} {desc} " + " ".join(it["title"] for it in items))
     return full_html, word_count, read_minutes
 

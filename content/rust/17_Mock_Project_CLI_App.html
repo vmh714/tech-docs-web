@@ -1,50 +1,489 @@
 <!DOCTYPE html>
-<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<html lang="vi" data-theme="dark" data-techdocs-scalable="true">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>17 Mock Project Cli App</title>
-    <meta name="doc-title" content="17 Mock Project Cli App">
+    <title>Mock Project Sau Phần 8: logscope — Multi-Threaded Telemetry &amp; HEX Frame Analyzer CLI</title>
+    <meta name="doc-title" content="Mock Project Sau Phần 8: logscope — Multi-Threaded Telemetry &amp; HEX Frame Analyzer CLI">
     <meta name="doc-tag" content="Rust">
     <meta name="source-md-sha256" content="fa8851f2ffc9acfe">
+    <meta name="description" content="Mock Project Rust thuần std: thiết kế và triển khai logscope — công cụ CLI phân tích telemetry và HEX frame đa luồng với zero-copy parsing, mpsc, và dynamic dispatch.">
+    <meta name="keywords" content="Rust, logscope, CLI, zero-copy, RecordView, mpsc, Arc, Mutex, thread scope, ReportFormatter, telemetry, hex frame">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../../css/doc_base.css">
+    <style>
+        html, body
+        {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        .svg-card
+        {
+            background: var(--bg-card-subtle);
+            border: 1.5px solid var(--border-medium);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            margin: 22px 0;
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.16);
+        }
+
+        .svg-card-header
+        {
+            background: var(--code-header-bg);
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-family: var(--font-mono);
+            font-size: 0.76rem;
+            font-weight: 800;
+            letter-spacing: 0.05em;
+            color: var(--text-primary);
+        }
+
+        .diagram-scroll
+        {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 18px 14px;
+            background-color: var(--code-bg);
+            background-image: radial-gradient(var(--border-subtle) 1px, transparent 1px);
+            background-size: 18px 18px;
+        }
+
+        .diagram-scroll svg
+        {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            margin: 0 auto;
+            font-family: var(--font-sans);
+        }
+
+        .svg-node
+        {
+            cursor: pointer;
+            transition: opacity 0.15s ease, transform 0.15s ease;
+        }
+
+        .svg-node:hover rect,
+        .svg-node:hover polygon
+        {
+            stroke-width: 2.4;
+        }
+
+        .svg-node.active rect
+        {
+            stroke-width: 2.6;
+            filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.28));
+        }
+
+        .node-inspector
+        {
+            border-top: 1px solid var(--border-subtle);
+            background: var(--bg-surface);
+            padding: 14px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .inspector-head
+        {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .inspector-title
+        {
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            font-weight: 800;
+            color: var(--accent-blue);
+        }
+
+        .inspector-desc
+        {
+            font-size: 0.88rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            margin: 0;
+        }
+
+        .pill
+        {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-family: var(--font-mono);
+            font-size: 0.68rem;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            padding: 2px 8px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-medium);
+            background: var(--bg-surface);
+            color: var(--text-secondary);
+            white-space: nowrap;
+        }
+
+        .pill-blue
+        {
+            background: var(--accent-blue-bg);
+            border-color: var(--accent-blue);
+            color: var(--accent-blue);
+        }
+
+        .pill-emerald
+        {
+            background: var(--accent-emerald-bg);
+            border-color: var(--accent-emerald);
+            color: var(--accent-emerald);
+        }
+
+        .pill-amber
+        {
+            background: var(--accent-amber-bg);
+            border-color: var(--accent-amber);
+            color: var(--accent-amber);
+        }
+
+        .pill-red
+        {
+            background: var(--accent-red-bg);
+            border-color: var(--accent-red);
+            color: var(--accent-red);
+        }
+
+        .pill-purple
+        {
+            background: var(--accent-purple-bg);
+            border-color: var(--accent-purple);
+            color: var(--accent-purple);
+        }
+
+        .compare-grid
+        {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 14px;
+            margin: 18px 0;
+        }
+
+        .info-card
+        {
+            background: var(--bg-card);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-md);
+            padding: 14px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .info-card-head
+        {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .info-card-title
+        {
+            font-family: var(--font-mono);
+            font-size: 0.88rem;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+
+        .info-card p
+        {
+            margin: 0;
+            font-size: 0.86rem;
+            line-height: 1.55;
+            text-align: left;
+        }
+
+        .milestone-grid
+        {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            margin: 18px 0;
+        }
+
+        .milestone-card
+        {
+            background: var(--bg-card);
+            border: 1px solid var(--border-medium);
+            border-left: 4px solid var(--accent-blue);
+            border-radius: var(--radius-md);
+            padding: 14px 18px;
+        }
+
+        .milestone-head
+        {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .milestone-title
+        {
+            font-size: 0.98rem;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+
+        .milestone-card .md-list
+        {
+            margin: 6px 0 0 0;
+        }
+
+        .doc-accordion
+        {
+            background: var(--bg-card-subtle);
+            border: 1.5px solid var(--border-medium);
+            border-radius: var(--radius-md);
+            margin: 18px 0;
+            overflow: hidden;
+        }
+
+        .doc-accordion summary
+        {
+            padding: 13px 18px;
+            background: var(--bg-card);
+            cursor: pointer;
+            font-weight: 800;
+            font-size: 0.94rem;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            list-style: none;
+        }
+
+        .doc-accordion summary::-webkit-details-marker
+        {
+            display: none;
+        }
+
+        .doc-accordion-body
+        {
+            padding: 16px 18px;
+            border-top: 1px solid var(--border-subtle);
+        }
+
+        .checklist-bar-wrap
+        {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        .checklist-bar-track
+        {
+            flex: 1;
+            height: 8px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-full);
+            overflow: hidden;
+        }
+
+        .checklist-bar-fill
+        {
+            height: 100%;
+            width: 0%;
+            background: var(--accent-emerald);
+            transition: width 0.2s ease;
+        }
+
+        .check-items
+        {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .check-item
+        {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 10px 12px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            line-height: 1.55;
+            cursor: pointer;
+        }
+
+        .check-item input[type="checkbox"]
+        {
+            margin-top: 4px;
+            accent-color: var(--accent-emerald);
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
+            cursor: pointer;
+        }
+
+        .check-item.checked
+        {
+            border-color: var(--accent-emerald);
+            background: var(--accent-emerald-bg);
+        }
+
+        .bitfield-strip
+        {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+            gap: 8px;
+            margin: 14px 0 6px 0;
+        }
+
+        .bitfield-cell
+        {
+            background: var(--code-bg);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-sm);
+            padding: 8px 10px;
+            text-align: center;
+        }
+
+        .bitfield-cell .bf-label
+        {
+            font-family: var(--font-mono);
+            font-size: 0.68rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            color: var(--text-tertiary);
+            margin-bottom: 3px;
+        }
+
+        .bitfield-cell .bf-val
+        {
+            font-family: var(--font-mono);
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: var(--accent-blue);
+        }
+
+        @media (max-width: 640px)
+        {
+            .diagram-scroll svg
+            {
+                max-width: none;
+            }
+        }
+    </style>
 </head>
 <body>
     <main class="doc-page">
         <header class="doc-header-card">
             <div class="doc-tag-row">
                 <span class="doc-tag">Rust</span>
-                <span class="doc-read-time">⏱️ ~7 phút đọc (1,160 từ)</span>
+                <span class="doc-read-time">⏱️ ~7 phút đọc (1,138 từ)</span>
             </div>
-            <h1 class="doc-main-title">17 Mock Project Cli App</h1>
+            <h1 class="doc-main-title">Mock Project Sau Phần 8: logscope — Multi-Threaded Telemetry &amp; HEX Frame Analyzer CLI</h1>
         </header>
         <article class="doc-body">
-<hr>
-<p>tags:</p>
-<ul class="md-list">
-<li>rust</li>
-<li>mock-project</li>
-<li>cli</li>
-<li>concurrency</li>
-<li>systems-programming</li>
-</ul>
-<p>aliases:</p>
-<ul class="md-list">
-<li>Mock Project - Telemetry Log Analyzer CLI</li>
-</ul>
-<hr>
 <h1 id="sec-️-mock-project-sau-phần-8-logscope-multi-threaded-telemetry-hex-frame-analyzer-cli-1">🛠️ MOCK PROJECT SAU PHẦN 8: <code class="inline-code">logscope</code> — MULTI-THREADED TELEMETRY &amp; HEX FRAME ANALYZER CLI</h1>
-<blockquote class="md-quote">[!INFO] Liên kết Lộ trình</blockquote>
-<blockquote class="md-quote">Mục lục: [[00_Rust_Master_Roadmap]] | Bài tập từng phần: [[16_Practice_Labs_Part1_to_8]]</blockquote>
-<blockquote class="md-quote">[!ABSTRACT] Mục tiêu Kiến trúc</blockquote>
-<blockquote class="md-quote">Xây dựng một công cụ dòng lệnh (CLI) bằng <strong>Rust thuần <code class="inline-code">std</code> (0 crate bên ngoài)</strong> mô phỏng trình phân tích log &amp; gói tin telemetry từ thiết bị nhúng/hệ thống. Dự án bắt buộc vận dụng đồng thời toàn bộ kiến thức từ <strong>Phần 1 đến Phần 8</strong>: Cargo &amp; Profile, Ownership/Slices zero-copy, Struct/Enum/Pattern Matching, Module Architecture, Custom <code class="inline-code">Result&lt;T, E&gt;</code> + <code class="inline-code">?</code>, Generics/Traits/Lifetimes, Closures/Iterators, và Multi-threading (<code class="inline-code">mpsc</code> + <code class="inline-code">Arc&lt;Mutex&lt;T&gt;&gt;</code>).</blockquote>
+<div class="callout-box callout-info"><div class="callout-header">ℹ️ THÔNG TIN / INFO</div><div class="callout-content"><p>Liên kết Lộ trình</p><p>Mục lục: <a href="00_Rust_Master_Roadmap.html" data-internal-doc="00_Rust_Master_Roadmap" class="doc-internal-link">📄 00 Rust Master Roadmap</a> | Bài tập từng phần: <a href="16_Practice_Labs_Part1_to_8.html" data-internal-doc="16_Practice_Labs_Part1_to_8" class="doc-internal-link">📄 16 Practice Labs Part1 to 8</a></p></div></div>
+<div class="callout-box callout-note"><div class="callout-header">🎯 MỤC TIÊU KIẾN TRÚC (ABSTRACT)</div><div class="callout-content"><p>Xây dựng một công cụ dòng lệnh (CLI) bằng <strong>Rust thuần <code class="inline-code">std</code> (0 crate bên ngoài)</strong> mô phỏng trình phân tích log &amp; gói tin telemetry từ thiết bị nhúng/hệ thống. Dự án bắt buộc vận dụng đồng thời toàn bộ kiến thức từ <strong>Phần 1 đến Phần 8</strong>: Cargo &amp; Profile, Ownership/Slices zero-copy, Struct/Enum/Pattern Matching, Module Architecture, Custom <code class="inline-code">Result&lt;T, E&gt;</code> + <code class="inline-code">?</code>, Generics/Traits/Lifetimes, Closures/Iterators, và Multi-threading (<code class="inline-code">mpsc</code> + <code class="inline-code">Arc&lt;Mutex&lt;T&gt;&gt;</code>).</p></div></div>
 <hr>
 <h2 id="sec-1-đặc-tả-chức-năng-giao-diện-cli-2">1. Đặc tả Chức năng &amp; Giao diện CLI</h2>
 <h3 id="sec-11-cú-pháp-lệnh-3">1.1 Cú pháp Lệnh</h3>
-<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-1">logscope &lt;INPUT_DIR_OR_FILE&gt; [OPTIONS]
+
+<div class="svg-card">
+    <div class="svg-card-header">
+        <span>⌨️ CLI SYNTAX &amp; ARGUMENT ROUTING</span>
+        <span class="pill pill-blue">Interactive SVG</span>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 760 230" width="760" height="230" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <marker id="cli-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-blue)" />
+                </marker>
+            </defs>
+            <g class="svg-node active" data-inspector="cli-insp" data-title="logscope &lt;INPUT_DIR_OR_FILE&gt;" data-badge="Required Arg" data-badge-class="pill-blue" data-desc="Điểm vào CLI (cli.rs): đọc std::env::args().skip(1), tách đường dẫn file hoặc thư mục chứa các file .log cần quét.">
+                <rect x="20" y="78" width="215" height="68" rx="8" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.8" />
+                <text x="127" y="106" text-anchor="middle" fill="var(--text-primary)" font-size="13" font-weight="800">logscope</text>
+                <text x="127" y="127" text-anchor="middle" fill="var(--accent-blue)" font-size="11" font-family="var(--font-mono)">&lt;INPUT_DIR_OR_FILE&gt;</text>
+            </g>
+
+            <path d="M 235 112 L 285 112 L 285 32 L 325 32" fill="none" stroke="var(--accent-blue)" stroke-width="1.5" marker-end="url(#cli-arrow)" />
+            <path d="M 235 112 L 285 112 L 285 72 L 325 72" fill="none" stroke="var(--accent-blue)" stroke-width="1.5" marker-end="url(#cli-arrow)" />
+            <path d="M 235 112 L 325 112" fill="none" stroke="var(--accent-blue)" stroke-width="1.5" marker-end="url(#cli-arrow)" />
+            <path d="M 235 112 L 285 112 L 285 152 L 325 152" fill="none" stroke="var(--accent-blue)" stroke-width="1.5" marker-end="url(#cli-arrow)" />
+            <path d="M 235 112 L 285 112 L 285 192 L 325 192" fill="none" stroke="var(--accent-blue)" stroke-width="1.5" marker-end="url(#cli-arrow)" />
+
+            <g class="svg-node" data-inspector="cli-insp" data-title="--min-level &lt;INFO|WARN|ERR&gt;" data-badge="Default: INFO" data-badge-class="pill-emerald" data-desc="Lọc bản ghi có mức độ &gt;= mức chỉ định (mặc định: INFO). So sánh bằng PartialOrd/Ord trên enum Severity.">
+                <rect x="330" y="14" width="410" height="34" rx="6" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.5" />
+                <text x="344" y="35" fill="var(--accent-emerald)" font-size="11.5" font-weight="700" font-family="var(--font-mono)">--min-level &lt;INFO|WARN|ERR&gt;</text>
+                <text x="556" y="35" fill="var(--text-tertiary)" font-size="11">Mặc định: INFO</text>
+            </g>
+
+            <g class="svg-node" data-inspector="cli-insp" data-title="--sensor &lt;ID&gt;" data-badge="Hex / Dec" data-badge-class="pill-purple" data-desc="Chỉ lọc theo mã cảm biến hex/dec (vd: 0x1A hoặc 26). Parse thống nhất về u16 trong cli.rs.">
+                <rect x="330" y="55" width="410" height="34" rx="6" fill="var(--bg-card)" stroke="var(--accent-purple)" stroke-width="1.5" />
+                <text x="344" y="76" fill="var(--accent-purple)" font-size="11.5" font-weight="700" font-family="var(--font-mono)">--sensor &lt;ID&gt;</text>
+                <text x="556" y="76" fill="var(--text-tertiary)" font-size="11">vd: 0x1A hoặc 26</text>
+            </g>
+
+            <g class="svg-node" data-inspector="cli-insp" data-title="--format &lt;table|json|csv&gt;" data-badge="Default: table" data-badge-class="pill-blue" data-desc="Định dạng báo cáo đầu ra (mặc định: table). Chọn implementation lúc runtime qua Box&lt;dyn ReportFormatter&gt;.">
+                <rect x="330" y="96" width="410" height="34" rx="6" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.5" />
+                <text x="344" y="117" fill="var(--accent-blue)" font-size="11.5" font-weight="700" font-family="var(--font-mono)">--format &lt;table|json|csv&gt;</text>
+                <text x="556" y="117" fill="var(--text-tertiary)" font-size="11">Mặc định: table</text>
+            </g>
+
+            <g class="svg-node" data-inspector="cli-insp" data-title="--threads &lt;N&gt;" data-badge="Default: 4" data-badge-class="pill-amber" data-desc="Số worker thread đọc &amp; parse song song (mặc định: 4). Bắt buộc kiểm tra &gt; 0 khi parse usize.">
+                <rect x="330" y="137" width="410" height="34" rx="6" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.5" />
+                <text x="344" y="158" fill="var(--accent-amber)" font-size="11.5" font-weight="700" font-family="var(--font-mono)">--threads &lt;N&gt;</text>
+                <text x="556" y="158" fill="var(--text-tertiary)" font-size="11">Mặc định: 4 (&gt; 0)</text>
+            </g>
+
+            <g class="svg-node" data-inspector="cli-insp" data-title="--strict" data-badge="Error Policy" data-badge-class="pill-red" data-desc="Dừng ngay nếu gặp dòng lỗi; mặc định đếm số dòng lỗi và bỏ qua.">
+                <rect x="330" y="178" width="410" height="34" rx="6" fill="var(--bg-card)" stroke="var(--accent-red)" stroke-width="1.5" />
+                <text x="344" y="199" fill="var(--accent-red)" font-size="11.5" font-weight="700" font-family="var(--font-mono)">--strict</text>
+                <text x="556" y="199" fill="var(--text-tertiary)" font-size="11">Fail-fast vs Skip &amp; Count</text>
+            </g>
+        </svg>
+    </div>
+    <div class="node-inspector" id="cli-insp">
+        <div class="inspector-head">
+            <span class="inspector-title">logscope &lt;INPUT_DIR_OR_FILE&gt;</span>
+            <span class="pill pill-blue">Required Arg</span>
+        </div>
+        <p class="inspector-desc">Điểm vào CLI (cli.rs): đọc <code class="inline-code">std::env::args().skip(1)</code>, tách đường dẫn file hoặc thư mục chứa các file <code class="inline-code">.log</code> cần quét. Nhấp vào từng node trên sơ đồ để xem chi tiết cờ.</p>
+    </div>
+</div>
+
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">CLI SYNTAX</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-1">logscope &lt;INPUT_DIR_OR_FILE&gt; [OPTIONS]
 
 OPTIONS:
   --min-level &lt;INFO|WARN|ERR&gt;   Lọc bản ghi có mức độ &gt;= mức chỉ định (mặc định: INFO)
@@ -52,16 +491,209 @@ OPTIONS:
   --format &lt;table|json|csv&gt;     Định dạng báo cáo đầu ra (mặc định: table)
   --threads &lt;N&gt;                 Số worker thread đọc &amp; parse song song (mặc định: 4)
   --strict                      Dừng ngay nếu gặp dòng lỗi; mặc định đếm số dòng lỗi và bỏ qua</code></pre></div>
+
 <h3 id="sec-12-định-dạng-dữ-liệu-đầu-vào-4">1.2 Định dạng Dữ liệu Đầu vào</h3>
 <p>Công cụ đọc các file <code class="inline-code">.log</code> trong thư mục đích. Mỗi dòng là một bản ghi telemetry dạng văn bản hoặc frame hex:</p>
-<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-2">1000|INFO|0x1A|TEMP=2540|OK
+
+<div class="svg-card">
+    <div class="svg-card-header">
+        <span>🧬 TELEMETRY RECORD &amp; HEX FRAME ANATOMY</span>
+        <span class="pill pill-purple">Zero-Copy Slice Layout</span>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 760 250" width="760" height="250" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <marker id="rec-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-amber)" />
+                </marker>
+            </defs>
+
+            <text x="20" y="24" fill="var(--text-tertiary)" font-size="11" font-weight="700" font-family="var(--font-mono)">PIPE-DELIMITED RECORD (&amp;&#x27;a str ZERO-COPY FIELDS)</text>
+
+            <g class="svg-node active" data-inspector="rec-insp" data-title="timestamp_ms: u64" data-badge="Field 1" data-badge-class="pill-blue" data-desc="Dấu thời gian mili-giây (vd: 1000, 1015, 1030, 1045) parse thành u64.">
+                <rect x="20" y="38" width="115" height="58" rx="6" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.6" />
+                <text x="77" y="61" text-anchor="middle" fill="var(--accent-blue)" font-size="13" font-weight="800" font-family="var(--font-mono)">1030</text>
+                <text x="77" y="81" text-anchor="middle" fill="var(--text-tertiary)" font-size="10.5">timestamp_ms</text>
+            </g>
+            <text x="145" y="72" text-anchor="middle" fill="var(--text-tertiary)" font-size="16" font-weight="800">|</text>
+
+            <g class="svg-node" data-inspector="rec-insp" data-title="severity: Severity" data-badge="Field 2" data-badge-class="pill-red" data-desc="Mức độ log: INFO, WARN, ERR ánh xạ sang enum Severity có PartialOrd + Ord.">
+                <rect x="155" y="38" width="105" height="58" rx="6" fill="var(--bg-card)" stroke="var(--accent-red)" stroke-width="1.6" />
+                <text x="207" y="61" text-anchor="middle" fill="var(--accent-red)" font-size="13" font-weight="800" font-family="var(--font-mono)">ERR</text>
+                <text x="207" y="81" text-anchor="middle" fill="var(--text-tertiary)" font-size="10.5">severity</text>
+            </g>
+            <text x="270" y="72" text-anchor="middle" fill="var(--text-tertiary)" font-size="16" font-weight="800">|</text>
+
+            <g class="svg-node" data-inspector="rec-insp" data-title="sensor_id: u16" data-badge="Field 3" data-badge-class="pill-purple" data-desc="Mã cảm biến hỗ trợ cả hex (0x1A, 0x2B -&gt; u16::from_str_radix(..., 16)) lẫn thập phân (26).">
+                <rect x="280" y="38" width="105" height="58" rx="6" fill="var(--bg-card)" stroke="var(--accent-purple)" stroke-width="1.6" />
+                <text x="332" y="61" text-anchor="middle" fill="var(--accent-purple)" font-size="13" font-weight="800" font-family="var(--font-mono)">0x2B</text>
+                <text x="332" y="81" text-anchor="middle" fill="var(--text-tertiary)" font-size="10.5">sensor_id</text>
+            </g>
+            <text x="395" y="72" text-anchor="middle" fill="var(--text-tertiary)" font-size="16" font-weight="800">|</text>
+
+            <g class="svg-node" data-inspector="rec-insp" data-title="payload: PayloadView&lt;&#x27;a&gt;" data-badge="Field 4" data-badge-class="pill-amber" data-desc="Nhánh Metric { key: &amp;&#x27;a str, value: i32 } (vd: TEMP=2540) hoặc HexRaw(&amp;&#x27;a str) (vd: HEX:AA041020304050).">
+                <rect x="405" y="38" width="215" height="58" rx="6" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.6" />
+                <text x="512" y="61" text-anchor="middle" fill="var(--accent-amber)" font-size="12" font-weight="800" font-family="var(--font-mono)">HEX:AA041020304050</text>
+                <text x="512" y="81" text-anchor="middle" fill="var(--text-tertiary)" font-size="10.5">PayloadView::HexRaw / Metric</text>
+            </g>
+            <text x="630" y="72" text-anchor="middle" fill="var(--text-tertiary)" font-size="16" font-weight="800">|</text>
+
+            <g class="svg-node" data-inspector="rec-insp" data-title="status: &amp;&#x27;a str" data-badge="Field 5" data-badge-class="pill-emerald" data-desc="Slice trạng thái zero-copy trực tiếp từ line_buf: OK, HIGH_TEMP, CRC_FAIL.">
+                <rect x="640" y="38" width="100" height="58" rx="6" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.6" />
+                <text x="690" y="61" text-anchor="middle" fill="var(--accent-emerald)" font-size="12" font-weight="800" font-family="var(--font-mono)">CRC_FAIL</text>
+                <text x="690" y="81" text-anchor="middle" fill="var(--text-tertiary)" font-size="10.5">status (&amp;&#x27;a str)</text>
+            </g>
+
+            <line x1="512" y1="96" x2="512" y2="128" stroke="var(--accent-amber)" stroke-width="1.6" marker-end="url(#rec-arrow)" />
+
+            <text x="20" y="144" fill="var(--text-tertiary)" font-size="11" font-weight="700" font-family="var(--font-mono)">HEX FRAME BYTE DECODE (.chunks_exact(2) + XOR fold)</text>
+
+            <g class="svg-node" data-inspector="rec-insp" data-title="HEX Frame Bytes: AA 04 [10 20 30 40] 50" data-badge="Milestone 3" data-badge-class="pill-amber" data-desc="Chuỗi hex được giải mã thành Vec&lt;u8&gt; bằng .as_bytes().chunks_exact(2) + Iterator::collect::&lt;Result&lt;Vec&lt;u8&gt;, _&gt;&gt;() và kiểm tra checksum qua .fold(0u8, |acc, b| acc ^ b).">
+                <rect x="20" y="156" width="90" height="44" rx="5" fill="var(--bg-surface)" stroke="var(--accent-amber)" stroke-width="1.4" />
+                <text x="65" y="176" text-anchor="middle" fill="var(--accent-amber)" font-size="12" font-weight="800" font-family="var(--font-mono)">0xAA</text>
+                <text x="65" y="192" text-anchor="middle" fill="var(--text-tertiary)" font-size="9.5">SOF / Header</text>
+
+                <rect x="116" y="156" width="90" height="44" rx="5" fill="var(--bg-surface)" stroke="var(--accent-blue)" stroke-width="1.4" />
+                <text x="161" y="176" text-anchor="middle" fill="var(--accent-blue)" font-size="12" font-weight="800" font-family="var(--font-mono)">0x04</text>
+                <text x="161" y="192" text-anchor="middle" fill="var(--text-tertiary)" font-size="9.5">Len (4 bytes)</text>
+
+                <rect x="212" y="156" width="215" height="44" rx="5" fill="var(--bg-surface)" stroke="var(--accent-emerald)" stroke-width="1.4" />
+                <text x="319" y="176" text-anchor="middle" fill="var(--accent-emerald)" font-size="12" font-weight="800" font-family="var(--font-mono)">10  20  30  40</text>
+                <text x="319" y="192" text-anchor="middle" fill="var(--text-tertiary)" font-size="9.5">Payload Data Bytes</text>
+
+                <rect x="433" y="156" width="110" height="44" rx="5" fill="var(--bg-surface)" stroke="var(--accent-purple)" stroke-width="1.4" />
+                <text x="488" y="176" text-anchor="middle" fill="var(--accent-purple)" font-size="12" font-weight="800" font-family="var(--font-mono)">0x50</text>
+                <text x="488" y="192" text-anchor="middle" fill="var(--text-tertiary)" font-size="9.5">XOR Checksum</text>
+            </g>
+
+            <g class="svg-node" data-inspector="rec-insp" data-title="CORRUPTED_LINE_WITHOUT_DELIMITERS" data-badge="ParseError" data-badge-class="pill-red" data-desc="Dòng thiếu delimiter &#x27;|&#x27; trả về Err(ParseError). Nếu bật --strict thì dừng chương trình ngay; mặc định tăng bộ đếm lỗi và bỏ qua.">
+                <rect x="556" y="156" width="184" height="44" rx="5" fill="var(--bg-card)" stroke="var(--accent-red)" stroke-width="1.4" stroke-dasharray="4 3" />
+                <text x="648" y="175" text-anchor="middle" fill="var(--accent-red)" font-size="10.5" font-weight="800" font-family="var(--font-mono)">CORRUPTED_LINE...</text>
+                <text x="648" y="192" text-anchor="middle" fill="var(--text-tertiary)" font-size="9.5">--strict abort / skip</text>
+            </g>
+
+            <text x="20" y="230" fill="var(--text-tertiary)" font-size="11">Ví dụ hợp lệ khác: 1000|INFO|0x1A|TEMP=2540|OK  •  1015|WARN|0x1A|TEMP=7850|HIGH_TEMP  •  1045|INFO|0x2B|HEX:AA02CAFE64|OK</text>
+        </svg>
+    </div>
+    <div class="node-inspector" id="rec-insp">
+        <div class="inspector-head">
+            <span class="inspector-title">timestamp_ms: u64</span>
+            <span class="pill pill-blue">Field 1</span>
+        </div>
+        <p class="inspector-desc">Dấu thời gian mili-giây (vd: 1000, 1015, 1030, 1045) parse thành <code class="inline-code">u64</code>. Nhấp vào từng trường hoặc frame byte để xem cấu trúc giải mã.</p>
+    </div>
+</div>
+
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">LOG SAMPLE</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-2">1000|INFO|0x1A|TEMP=2540|OK
 1015|WARN|0x1A|TEMP=7850|HIGH_TEMP
 1030|ERR|0x2B|HEX:AA041020304050|CRC_FAIL
 1045|INFO|0x2B|HEX:AA02CAFE64|OK
 CORRUPTED_LINE_WITHOUT_DELIMITERS</code></pre></div>
 <hr>
 <h2 id="sec-2-kiến-trúc-module-luồng-thực-thi-áp-dụng-phần-4-5">2. Kiến trúc Module &amp; Luồng Thực thi (Áp dụng Phần 4)</h2>
-<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-3">logscope/
+
+<div class="svg-card">
+    <div class="svg-card-header">
+        <span>📦 CRATE &amp; MODULE ARCHITECTURE (logscope/)</span>
+        <span class="pill pill-emerald">Interactive SVG</span>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 760 320" width="760" height="320" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <marker id="mod-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-blue)" />
+                </marker>
+            </defs>
+
+            <g class="svg-node" data-inspector="mod-insp" data-title="Cargo.toml" data-badge="Manifest" data-badge-class="pill-purple" data-desc="Cấu hình crate thuần std (0 crate bên ngoài) và [profile.release] với lto = true.">
+                <rect x="20" y="20" width="150" height="54" rx="7" fill="var(--bg-card)" stroke="var(--accent-purple)" stroke-width="1.6" />
+                <text x="95" y="44" text-anchor="middle" fill="var(--text-primary)" font-size="12.5" font-weight="800" font-family="var(--font-mono)">Cargo.toml</text>
+                <text x="95" y="62" text-anchor="middle" fill="var(--text-tertiary)" font-size="10">0 external crates</text>
+            </g>
+
+            <g class="svg-node active" data-inspector="mod-insp" data-title="src/main.rs" data-badge="Binary Entry" data-badge-class="pill-blue" data-desc="Minimal entry point: parse CLI -&gt; gọi logscope::run() -&gt; exit code (dưới 25 dòng, chỉ xử lý exit code từ Result).">
+                <rect x="215" y="20" width="160" height="54" rx="7" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.8" />
+                <text x="295" y="44" text-anchor="middle" fill="var(--accent-blue)" font-size="12.5" font-weight="800" font-family="var(--font-mono)">src/main.rs</text>
+                <text x="295" y="62" text-anchor="middle" fill="var(--text-tertiary)" font-size="10">Minimal entry (&lt;25 lines)</text>
+            </g>
+
+            <g class="svg-node" data-inspector="mod-insp" data-title="src/lib.rs" data-badge="Library Root" data-badge-class="pill-emerald" data-desc="Re-export public API &amp; hàm run(config: Config). Tách rõ pub API vs pub(crate) internal helpers.">
+                <rect x="425" y="20" width="165" height="54" rx="7" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.6" />
+                <text x="507" y="44" text-anchor="middle" fill="var(--accent-emerald)" font-size="12.5" font-weight="800" font-family="var(--font-mono)">src/lib.rs</text>
+                <text x="507" y="62" text-anchor="middle" fill="var(--text-tertiary)" font-size="10">pub API &amp; run(config)</text>
+            </g>
+
+            <g class="svg-node" data-inspector="mod-insp" data-title="tests/cli_integration.rs" data-badge="Integration Test" data-badge-class="pill-amber" data-desc="Integration tests đọc fixture files thật để kiểm chứng toàn luồng CLI.">
+                <rect x="615" y="20" width="125" height="54" rx="7" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.6" />
+                <text x="677" y="42" text-anchor="middle" fill="var(--accent-amber)" font-size="11" font-weight="800" font-family="var(--font-mono)">tests/</text>
+                <text x="677" y="60" text-anchor="middle" fill="var(--text-tertiary)" font-size="10">cli_integration.rs</text>
+            </g>
+
+            <line x1="375" y1="47" x2="420" y2="47" stroke="var(--accent-blue)" stroke-width="1.6" marker-end="url(#mod-arrow)" />
+            <line x1="615" y1="47" x2="594" y2="47" stroke="var(--accent-amber)" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#mod-arrow)" />
+
+            <!-- Fan out from lib.rs to 6 submodules -->
+            <path d="M 507 74 L 507 104 L 105 104 L 105 128" fill="none" stroke="var(--border-medium)" stroke-width="1.5" marker-end="url(#mod-arrow)" />
+            <path d="M 507 74 L 507 104 L 315 104 L 315 128" fill="none" stroke="var(--border-medium)" stroke-width="1.5" marker-end="url(#mod-arrow)" />
+            <path d="M 507 74 L 507 104 L 507 128" fill="none" stroke="var(--border-medium)" stroke-width="1.5" marker-end="url(#mod-arrow)" />
+            <path d="M 507 74 L 507 104 L 665 104 L 665 216" fill="none" stroke="var(--border-medium)" stroke-width="1.5" marker-end="url(#mod-arrow)" />
+
+            <g class="svg-node" data-inspector="mod-insp" data-title="src/cli.rs" data-badge="CLI Parser" data-badge-class="pill-blue" data-desc="Parse std::env::args -&gt; Config struct. Kiểm tra --threads &gt; 0 và parse sensor ID hex/dec.">
+                <rect x="20" y="132" width="170" height="62" rx="7" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.5" />
+                <text x="105" y="156" text-anchor="middle" fill="var(--text-primary)" font-size="12.5" font-weight="800" font-family="var(--font-mono)">src/cli.rs</text>
+                <text x="105" y="176" text-anchor="middle" fill="var(--text-tertiary)" font-size="10">env::args -&gt; Config</text>
+            </g>
+
+            <g class="svg-node" data-inspector="mod-insp" data-title="src/error.rs" data-badge="Error Hierarchy" data-badge-class="pill-red" data-desc="Phân cấp AppError / ParseError + From + Display + Error. Không dùng unwrap()/expect() trong src/.">
+                <rect x="230" y="132" width="170" height="62" rx="7" fill="var(--bg-card)" stroke="var(--accent-red)" stroke-width="1.5" />
+                <text x="315" y="156" text-anchor="middle" fill="var(--accent-red)" font-size="12.5" font-weight="800" font-family="var(--font-mono)">src/error.rs</text>
+                <text x="315" y="176" text-anchor="middle" fill="var(--text-tertiary)" font-size="10">AppError / ParseError</text>
+            </g>
+
+            <g class="svg-node" data-inspector="mod-insp" data-title="src/model.rs" data-badge="Data Types" data-badge-class="pill-purple" data-desc="Severity enum, Payload enum, TelemetryRecord&lt;&#x27;a&gt; / OwnedRecord.">
+                <rect x="422" y="132" width="170" height="62" rx="7" fill="var(--bg-card)" stroke="var(--accent-purple)" stroke-width="1.5" />
+                <text x="507" y="156" text-anchor="middle" fill="var(--accent-purple)" font-size="12.5" font-weight="800" font-family="var(--font-mono)">src/model.rs</text>
+                <text x="507" y="176" text-anchor="middle" fill="var(--text-tertiary)" font-size="10">Severity, RecordView&lt;&#x27;a&gt;</text>
+            </g>
+
+            <g class="svg-node" data-inspector="mod-insp" data-title="src/parser.rs" data-badge="Zero-Copy" data-badge-class="pill-emerald" data-desc="Zero-copy slice parser (&amp;str -&gt; Result&lt;RecordView&lt;&#x27;_&gt;, ParseError&gt;). Dùng splitn / split_once, tái sử dụng 1 String buffer.">
+                <rect x="115" y="220" width="205" height="66" rx="7" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.5" />
+                <text x="217" y="246" text-anchor="middle" fill="var(--accent-emerald)" font-size="12.5" font-weight="800" font-family="var(--font-mono)">src/parser.rs</text>
+                <text x="217" y="266" text-anchor="middle" fill="var(--text-tertiary)" font-size="10">&amp;str -&gt; RecordView&lt;&#x27;_&gt;</text>
+            </g>
+
+            <g class="svg-node" data-inspector="mod-insp" data-title="src/pipeline.rs" data-badge="Multi-Thread" data-badge-class="pill-amber" data-desc="Thread pool (mpsc work queue) + Arc&lt;Mutex&lt;AggregateStats&gt;&gt;. Đọc song song và tổng hợp thống kê qua iterator.">
+                <rect x="345" y="220" width="215" height="66" rx="7" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.5" />
+                <text x="452" y="246" text-anchor="middle" fill="var(--accent-amber)" font-size="12.5" font-weight="800" font-family="var(--font-mono)">src/pipeline.rs</text>
+                <text x="452" y="266" text-anchor="middle" fill="var(--text-tertiary)" font-size="10">mpsc + Arc&lt;Mutex&lt;T&gt;&gt;</text>
+            </g>
+
+            <g class="svg-node" data-inspector="mod-insp" data-title="src/formatter.rs" data-badge="Dynamic Dispatch" data-badge-class="pill-blue" data-desc="Trait ReportFormatter + TableFormatter / JsonFormatter / CsvFormatter qua Box&lt;dyn ReportFormatter&gt;.">
+                <rect x="580" y="220" width="160" height="66" rx="7" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.5" />
+                <text x="660" y="246" text-anchor="middle" fill="var(--accent-blue)" font-size="12.5" font-weight="800" font-family="var(--font-mono)">src/formatter.rs</text>
+                <text x="660" y="266" text-anchor="middle" fill="var(--text-tertiary)" font-size="10">dyn ReportFormatter</text>
+            </g>
+
+            <line x1="320" y1="253" x2="341" y2="253" stroke="var(--accent-emerald)" stroke-width="1.5" marker-end="url(#mod-arrow)" />
+            <line x1="560" y1="253" x2="576" y2="253" stroke="var(--accent-amber)" stroke-width="1.5" marker-end="url(#mod-arrow)" />
+        </svg>
+    </div>
+    <div class="node-inspector" id="mod-insp">
+        <div class="inspector-head">
+            <span class="inspector-title">src/main.rs</span>
+            <span class="pill pill-blue">Binary Entry</span>
+        </div>
+        <p class="inspector-desc">Minimal entry point: parse CLI -&gt; gọi <code class="inline-code">logscope::run()</code> -&gt; exit code (dưới 25 dòng, chỉ xử lý exit code từ <code class="inline-code">Result</code>).</p>
+    </div>
+</div>
+
+<details class="doc-accordion">
+    <summary>
+        <span>📂 Cây thư mục &amp; mô tả chi tiết từng tệp trong <code class="inline-code">logscope/</code></span>
+        <span class="pill pill-blue">Module Tree</span>
+    </summary>
+    <div class="doc-accordion-body">
+        <div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">PROJECT TREE</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-3">logscope/
 ├── Cargo.toml
 ├── src/
 │   ├── main.rs            # Minimal entry point: parse CLI -&gt; gọi logscope::run() -&gt; exit code
@@ -74,21 +706,100 @@ CORRUPTED_LINE_WITHOUT_DELIMITERS</code></pre></div>
 │   └── formatter.rs       # Trait ReportFormatter + TableFormatter / JsonFormatter / CsvFormatter
 └── tests/
     └── cli_integration.rs # Integration tests đọc fixture files thật</code></pre></div>
+    </div>
+</details>
+
 <h3 id="sec-sơ-đồ-luồng-dữ-liệu-đa-luồng-producerworkeraggregator-6">Sơ đồ Luồng Dữ liệu Đa luồng (Producer–Worker–Aggregator)</h3>
-<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-4', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-4">[Main Thread: Quét danh sách file]
-         │
-         ▼  (Arc&lt;Mutex&lt;Vec&lt;PathBuf&gt;&gt;&gt; hoặc channel job)
-┌────────┼────────┬────────┐
-▼        ▼        ▼        ▼
-[Worker 1] [Worker 2] ... [Worker N]   ──► BufReader đọc từng dòng (tái sử dụng 1 String buffer)
-│                                          │
-│                                          ├─► Zero-copy parse_line(&amp;str) -&gt; RecordView&lt;'_&gt;
-│                                          ├─► Filter bằng Closure / Iterator
-│                                          ▼
-└──────────────► [mpsc::Sender&lt;WorkerSummary&gt;] ──► [Main Thread: Gộp thống kê &amp; gọi dyn ReportFormatter]</code></pre></div>
+
+<div class="svg-card">
+    <div class="svg-card-header">
+        <span>⚡ PRODUCER – WORKER – AGGREGATOR DATAFLOW</span>
+        <span class="pill pill-amber">Interactive Concurrency SVG</span>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 760 300" width="760" height="300" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <marker id="flow-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-blue)" />
+                </marker>
+                <marker id="flow-emerald" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-emerald)" />
+                </marker>
+            </defs>
+
+            <!-- Producer -->
+            <g class="svg-node active" data-inspector="flow-insp" data-title="Main Thread: Quét danh sách file" data-badge="Producer" data-badge-class="pill-blue" data-desc="Main Thread thu thập danh sách file .log từ INPUT_DIR_OR_FILE và đưa vào hàng đợi chia sẻ Arc&lt;Mutex&lt;Vec&lt;PathBuf&gt;&gt;&gt; (hoặc channel job).">
+                <rect x="200" y="16" width="360" height="50" rx="8" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.8" />
+                <text x="380" y="39" text-anchor="middle" fill="var(--text-primary)" font-size="13" font-weight="800">[Main Thread: Quét danh sách file]</text>
+                <text x="380" y="56" text-anchor="middle" fill="var(--accent-blue)" font-size="10.5" font-family="var(--font-mono)">Arc&lt;Mutex&lt;Vec&lt;PathBuf&gt;&gt;&gt; hoặc channel job</text>
+            </g>
+
+            <!-- Fan out arrows -->
+            <path d="M 380 66 L 380 86 L 90 86 L 90 104" fill="none" stroke="var(--accent-blue)" stroke-width="1.5" marker-end="url(#flow-arrow)" />
+            <path d="M 380 66 L 380 86 L 245 86 L 245 104" fill="none" stroke="var(--accent-blue)" stroke-width="1.5" marker-end="url(#flow-arrow)" />
+            <path d="M 380 66 L 380 86 L 400 86 L 400 104" fill="none" stroke="var(--accent-blue)" stroke-width="1.5" marker-end="url(#flow-arrow)" />
+
+            <!-- Workers -->
+            <g class="svg-node" data-inspector="flow-insp" data-title="Worker Pool: [Worker 1] .. [Worker N]" data-badge="Parallel Workers" data-badge-class="pill-emerald" data-desc="Mỗi worker chạy trên OS thread riêng (qua std::thread::scope hoặc thread::spawn), lấy PathBuf từ hàng đợi và mở file bằng BufReader.">
+                <rect x="25" y="108" width="130" height="44" rx="6" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.6" />
+                <text x="90" y="135" text-anchor="middle" fill="var(--accent-emerald)" font-size="12" font-weight="800">Worker 1</text>
+
+                <rect x="180" y="108" width="130" height="44" rx="6" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.6" />
+                <text x="245" y="135" text-anchor="middle" fill="var(--accent-emerald)" font-size="12" font-weight="800">Worker 2</text>
+
+                <rect x="335" y="108" width="130" height="44" rx="6" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.6" />
+                <text x="400" y="135" text-anchor="middle" fill="var(--accent-emerald)" font-size="12" font-weight="800">Worker N</text>
+            </g>
+
+            <!-- Per-worker processing stages -->
+            <line x1="465" y1="130" x2="500" y2="130" stroke="var(--accent-emerald)" stroke-width="1.6" marker-end="url(#flow-emerald)" />
+
+            <g class="svg-node" data-inspector="flow-insp" data-title="BufReader + 1 String Buffer" data-badge="1 Allocation / Worker" data-badge-class="pill-purple" data-desc="BufReader đọc từng dòng bằng read_line(&amp;mut line_buf) kết hợp line_buf.clear() để tái sử dụng đúng 1 String buffer duy nhất cho toàn bộ vòng lặp.">
+                <rect x="505" y="96" width="235" height="44" rx="6" fill="var(--bg-card)" stroke="var(--accent-purple)" stroke-width="1.5" />
+                <text x="622" y="116" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="800">BufReader đọc từng dòng</text>
+                <text x="622" y="132" text-anchor="middle" fill="var(--accent-purple)" font-size="10" font-family="var(--font-mono)">tái sử dụng 1 String buffer</text>
+            </g>
+
+            <line x1="622" y1="140" x2="622" y2="156" stroke="var(--accent-blue)" stroke-width="1.5" marker-end="url(#flow-arrow)" />
+
+            <g class="svg-node" data-inspector="flow-insp" data-title="Zero-copy parse_line(&amp;str) + Iterator Filter" data-badge="Lifetime &#x27;a" data-badge-class="pill-amber" data-desc="Zero-copy parse_line(&amp;str) -&gt; RecordView&lt;&#x27;_&gt; mượn trực tiếp từ line_buf, sau đó lọc bằng Closure / Iterator (--min-level, --sensor) trước khi cập nhật WorkerSummary.">
+                <rect x="505" y="160" width="235" height="58" rx="6" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.5" />
+                <text x="622" y="182" text-anchor="middle" fill="var(--accent-amber)" font-size="11" font-weight="800" font-family="var(--font-mono)">parse_line(&amp;str) -&gt; RecordView&lt;&#x27;_&gt;</text>
+                <text x="622" y="202" text-anchor="middle" fill="var(--text-tertiary)" font-size="10.5">Filter bằng Closure / Iterator</text>
+            </g>
+
+            <!-- Aggregation path -->
+            <path d="M 90 152 L 90 256 L 175 256" fill="none" stroke="var(--accent-emerald)" stroke-width="1.5" marker-end="url(#flow-emerald)" />
+            <path d="M 245 152 L 245 256" fill="none" stroke="var(--accent-emerald)" stroke-width="1.5" />
+            <path d="M 400 152 L 400 256" fill="none" stroke="var(--accent-emerald)" stroke-width="1.5" />
+            <path d="M 622 218 L 622 256 L 450 256" fill="none" stroke="var(--accent-emerald)" stroke-width="1.5" marker-end="url(#flow-emerald)" />
+
+            <g class="svg-node" data-inspector="flow-insp" data-title="mpsc::Sender&lt;WorkerSummary&gt;" data-badge="Channel" data-badge-class="pill-blue" data-desc="Các worker gửi bản tổng hợp thống kê WorkerSummary qua mpsc channel về Main Thread, tránh lock contention trên từng dòng log.">
+                <rect x="180" y="232" width="265" height="48" rx="7" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.6" />
+                <text x="312" y="253" text-anchor="middle" fill="var(--accent-blue)" font-size="12" font-weight="800" font-family="var(--font-mono)">mpsc::Sender&lt;WorkerSummary&gt;</text>
+                <text x="312" y="270" text-anchor="middle" fill="var(--text-tertiary)" font-size="10">Gửi kết quả cục bộ về Main</text>
+            </g>
+
+            <line x1="445" y1="256" x2="480" y2="256" stroke="var(--accent-blue)" stroke-width="1.6" marker-end="url(#flow-arrow)" />
+
+            <g class="svg-node" data-inspector="flow-insp" data-title="Main Thread: Gộp thống kê &amp; dyn ReportFormatter" data-badge="Aggregator" data-badge-class="pill-emerald" data-desc="Main Thread nhận toàn bộ WorkerSummary, gộp vào GlobalReport và gọi Box&lt;dyn ReportFormatter&gt; để xuất table, json hoặc csv.">
+                <rect x="485" y="232" width="255" height="48" rx="7" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.8" />
+                <text x="612" y="253" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="800">Main Thread: Gộp thống kê</text>
+                <text x="612" y="270" text-anchor="middle" fill="var(--accent-emerald)" font-size="10.5" font-family="var(--font-mono)">&amp; gọi dyn ReportFormatter</text>
+            </g>
+        </svg>
+    </div>
+    <div class="node-inspector" id="flow-insp">
+        <div class="inspector-head">
+            <span class="inspector-title">Main Thread: Quét danh sách file</span>
+            <span class="pill pill-blue">Producer</span>
+        </div>
+        <p class="inspector-desc">Main Thread thu thập danh sách file <code class="inline-code">.log</code> từ <code class="inline-code">INPUT_DIR_OR_FILE</code> và đưa vào hàng đợi chia sẻ <code class="inline-code">Arc&lt;Mutex&lt;Vec&lt;PathBuf&gt;&gt;&gt;</code> (hoặc channel job).</p>
+    </div>
+</div>
 <hr>
 <h2 id="sec-3-bản-đồ-áp-dụng-kiến-thức-phần-1-phần-8-7">3. Bản đồ Áp dụng Kiến thức (Phần 1 → Phần 8)</h2>
-<div class="table-wrapper"><table class="md-table"><thead><tr><th>Phần</th><th>Thành phần Trong <code class="inline-code">logscope</code></th><th>Yêu cầu Thiết kế Bắt buộc</th></tr></thead><tbody><tr><td><strong>1</strong></td><td><code class="inline-code">Cargo.toml</code> &amp; <code class="inline-code">cli.rs</code></td><td>Cấu hình <code class="inline-code">[profile.release]</code> (<code class="inline-code">lto = true</code>); parse số nguyên &amp; <code class="inline-code">usize</code> cho <code class="inline-code">--threads</code>, kiểm tra <code class="inline-code">--threads &gt; 0</code>.</td></tr><tr><td><strong>2</strong></td><td><code class="inline-code">parser.rs</code> &amp; <code class="inline-code">BufReader</code></td><td>Dùng <code class="inline-code">read_line(&amp;mut line_buf)</code> kết hợp <code class="inline-code">line_buf.clear()</code> để tái sử dụng <strong>1 allocation duy nhất</strong> mỗi worker; cắt token bằng <code class="inline-code">&amp;str</code> slices (<code class="inline-code">splitn</code> / <code class="inline-code">split_once</code>), không tạo <code class="inline-code">Vec&lt;String&gt;</code> thừa.</td></tr><tr><td><strong>3</strong></td><td><code class="inline-code">model.rs</code></td><td><code class="inline-code">enum Severity { Info, Warn, Err }</code> (implement <code class="inline-code">PartialOrd, Ord</code>), <code class="inline-code">enum Payload { Metric { key: String, val: i32 }, HexFrame(Vec&lt;u8&gt;) }</code>, bóc tách bằng <code class="inline-code">match</code> và <code class="inline-code">let ... else</code>.</td></tr><tr><td><strong>4</strong></td><td><code class="inline-code">lib.rs</code> &amp; submodules</td><td>Tách rõ <code class="inline-code">pub</code> API vs <code class="inline-code">pub(crate)</code> internal helpers; <code class="inline-code">main.rs</code> dưới 25 dòng, chỉ xử lý exit code từ <code class="inline-code">Result</code>.</td></tr><tr><td><strong>5</strong></td><td><code class="inline-code">error.rs</code></td><td>Không dùng <code class="inline-code">unwrap()</code>/<code class="inline-code">expect()</code> trong <code class="inline-code">src/</code>. Xây dựng <code class="inline-code">AppError</code> bọc <code class="inline-code">std::io::Error</code> và <code class="inline-code">ParseError</code> qua trait <code class="inline-code">From</code> + toán tử <code class="inline-code">?</code>. Dùng <code class="inline-code">HashMap&lt;u16, SensorStats&gt;</code> với Entry API.</td></tr><tr><td><strong>6</strong></td><td><code class="inline-code">parser.rs</code> &amp; <code class="inline-code">formatter.rs</code></td><td><code class="inline-code">struct RecordView&lt;&#x27;a&gt;</code> chứng minh zero-copy lifetime <code class="inline-code">&#x27;a</code> gắn với <code class="inline-code">line_buf</code>; <code class="inline-code">trait ReportFormatter</code> chọn implementation lúc runtime qua <code class="inline-code">Box&lt;dyn ReportFormatter&gt;</code>.</td></tr><tr><td><strong>7</strong></td><td><code class="inline-code">pipeline.rs</code> &amp; <code class="inline-code">formatter.rs</code></td><td>Dùng chuỗi iterator (<code class="inline-code">.lines()</code>, <code class="inline-code">.filter()</code>, <code class="inline-code">.map()</code>, <code class="inline-code">.fold()</code>) để xử lý batch và tính min/max/avg độ trễ hoặc giá trị cảm biến.</td></tr><tr><td><strong>8</strong></td><td><code class="inline-code">pipeline.rs</code></td><td>Chia file cho <code class="inline-code">N</code> worker threads qua <code class="inline-code">Arc&lt;Mutex&lt;VecDeque&lt;PathBuf&gt;&gt;&gt;</code> (work-stealing đơn giản) hoặc <code class="inline-code">mpsc</code>; gửi kết quả về main qua <code class="inline-code">mpsc::channel</code> (hoặc tổng hợp qua <code class="inline-code">Arc&lt;Mutex&lt;GlobalReport&gt;&gt;</code> kết hợp scope/join).</td></tr></tbody></table></div>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Phần</th><th>Thành phần Trong <code class="inline-code">logscope</code></th><th>Yêu cầu Thiết kế Bắt buộc</th></tr></thead><tbody><tr><td><span class="pill pill-blue">Phần 1</span></td><td><code class="inline-code">Cargo.toml</code> &amp; <code class="inline-code">cli.rs</code></td><td>Cấu hình <code class="inline-code">[profile.release]</code> (<code class="inline-code">lto = true</code>); parse số nguyên &amp; <code class="inline-code">usize</code> cho <code class="inline-code">--threads</code>, kiểm tra <code class="inline-code">--threads &gt; 0</code>.</td></tr><tr><td><span class="pill pill-emerald">Phần 2</span></td><td><code class="inline-code">parser.rs</code> &amp; <code class="inline-code">BufReader</code></td><td>Dùng <code class="inline-code">read_line(&amp;mut line_buf)</code> kết hợp <code class="inline-code">line_buf.clear()</code> để tái sử dụng <strong>1 allocation duy nhất</strong> mỗi worker; cắt token bằng <code class="inline-code">&amp;str</code> slices (<code class="inline-code">splitn</code> / <code class="inline-code">split_once</code>), không tạo <code class="inline-code">Vec&lt;String&gt;</code> thừa.</td></tr><tr><td><span class="pill pill-purple">Phần 3</span></td><td><code class="inline-code">model.rs</code></td><td><code class="inline-code">enum Severity { Info, Warn, Err }</code> (implement <code class="inline-code">PartialOrd, Ord</code>), <code class="inline-code">enum Payload { Metric { key: String, val: i32 }, HexFrame(Vec&lt;u8&gt;) }</code>, bóc tách bằng <code class="inline-code">match</code> và <code class="inline-code">let ... else</code>.</td></tr><tr><td><span class="pill pill-blue">Phần 4</span></td><td><code class="inline-code">lib.rs</code> &amp; submodules</td><td>Tách rõ <code class="inline-code">pub</code> API vs <code class="inline-code">pub(crate)</code> internal helpers; <code class="inline-code">main.rs</code> dưới 25 dòng, chỉ xử lý exit code từ <code class="inline-code">Result</code>.</td></tr><tr><td><span class="pill pill-red">Phần 5</span></td><td><code class="inline-code">error.rs</code></td><td>Không dùng <code class="inline-code">unwrap()</code>/<code class="inline-code">expect()</code> trong <code class="inline-code">src/</code>. Xây dựng <code class="inline-code">AppError</code> bọc <code class="inline-code">std::io::Error</code> và <code class="inline-code">ParseError</code> qua trait <code class="inline-code">From</code> + toán tử <code class="inline-code">?</code>. Dùng <code class="inline-code">HashMap&lt;u16, SensorStats&gt;</code> với Entry API.</td></tr><tr><td><span class="pill pill-emerald">Phần 6</span></td><td><code class="inline-code">parser.rs</code> &amp; <code class="inline-code">formatter.rs</code></td><td><code class="inline-code">struct RecordView&lt;&#x27;a&gt;</code> chứng minh zero-copy lifetime <code class="inline-code">&#x27;a</code> gắn với <code class="inline-code">line_buf</code>; <code class="inline-code">trait ReportFormatter</code> chọn implementation lúc runtime qua <code class="inline-code">Box&lt;dyn ReportFormatter&gt;</code>.</td></tr><tr><td><span class="pill pill-amber">Phần 7</span></td><td><code class="inline-code">pipeline.rs</code> &amp; <code class="inline-code">formatter.rs</code></td><td>Dùng chuỗi iterator (<code class="inline-code">.lines()</code>, <code class="inline-code">.filter()</code>, <code class="inline-code">.map()</code>, <code class="inline-code">.fold()</code>) để xử lý batch và tính min/max/avg độ trễ hoặc giá trị cảm biến.</td></tr><tr><td><span class="pill pill-purple">Phần 8</span></td><td><code class="inline-code">pipeline.rs</code></td><td>Chia file cho <code class="inline-code">N</code> worker threads qua <code class="inline-code">Arc&lt;Mutex&lt;VecDeque&lt;PathBuf&gt;&gt;&gt;</code> (work-stealing đơn giản) hoặc <code class="inline-code">mpsc</code>; gửi kết quả về main qua <code class="inline-code">mpsc::channel</code> (hoặc tổng hợp qua <code class="inline-code">Arc&lt;Mutex&lt;GlobalReport&gt;&gt;</code> kết hợp scope/join).</td></tr></tbody></table></div>
 <hr>
 <h2 id="sec-4-hợp-đồng-kiểu-dữ-liệu-tham-khảo-8">4. Hợp đồng Kiểu Dữ liệu Tham khảo</h2>
 <div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-5', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-5"><span class="tok-comment">// src/model.rs</span>
@@ -133,49 +844,78 @@ CORRUPTED_LINE_WITHOUT_DELIMITERS</code></pre></div>
 }</code></pre></div>
 <hr>
 <h2 id="sec-5-lộ-trình-triển-khai-theo-từng-cột-mốc-milestones-9">5. Lộ trình Triển khai theo Từng Cột mốc (Milestones)</h2>
-<ol class="md-ol">
-<li><strong>Milestone 1 — Skeleton &amp; Error Hierarchy (<code class="inline-code">error.rs</code>, <code class="inline-code">cli.rs</code>)</strong>:</li>
-</ol>
-<ul class="md-list">
-<li>Parse tham số <code class="inline-code">std::env::args().skip(1)</code>. Trả về <code class="inline-code">Err(AppError::InvalidArgs(...))</code> nếu thiếu đường dẫn hoặc sai cờ.</li>
-</ul>
-<ol class="md-ol">
-<li><strong>Milestone 2 — Zero-Copy Line Parser (<code class="inline-code">model.rs</code>, <code class="inline-code">parser.rs</code>)</strong>:</li>
-</ol>
-<ul class="md-list">
-<li>Viết <code class="inline-code">parse_record&lt;&#x27;a&gt;(line: &amp;&#x27;a str) ➔ Result&lt;RecordView&lt;&#x27;a&gt;, ParseError&gt;</code>.</li>
-<li>Hỗ trợ parse <code class="inline-code">sensor_id</code> cả dạng thập lục phân (<code class="inline-code">0x1A</code> → <code class="inline-code">u16::from_str_radix(..., 16)</code>) lẫn thập phân (<code class="inline-code">26</code>).</li>
-<li>Viết tối thiểu 6 unit tests cho input hợp lệ, thiếu trường, sai số, hex invalid.</li>
-</ul>
-<ol class="md-ol">
-<li><strong>Milestone 3 — Hex Frame Decoder &amp; Iterator Stats</strong>:</li>
-</ol>
-<ul class="md-list">
-<li>Chuyển chuỗi hex (<code class="inline-code">&quot;AA041020304050&quot;</code>) thành <code class="inline-code">Vec&lt;u8&gt;</code> bằng <code class="inline-code">.as_bytes().chunks_exact(2)</code> + <code class="inline-code">Iterator::collect::&lt;Result&lt;Vec&lt;u8&gt;, _&gt;&gt;()</code> và kiểm tra checksum bằng <code class="inline-code">.fold(0u8, |acc, b| acc ^ b)</code>.</li>
-</ul>
-<ol class="md-ol">
-<li><strong>Milestone 4 — Multi-Threaded Worker Pool (<code class="inline-code">pipeline.rs</code>)</strong>:</li>
-</ol>
-<ul class="md-list">
-<li>Dùng <code class="inline-code">std::thread::scope</code> (Rust 1.63+ cho phép thread mượn <code class="inline-code">&amp;Config</code> không cần <code class="inline-code">&#x27;static</code>!) hoặc <code class="inline-code">Arc</code> + <code class="inline-code">thread::spawn</code>.</li>
-<li>Kiểm chứng hành vi <code class="inline-code">--strict</code> vs non-strict.</li>
-</ul>
-<ol class="md-ol">
-<li><strong>Milestone 5 — Dynamic Dispatch Formatters &amp; Integration Tests (<code class="inline-code">formatter.rs</code>, <code class="inline-code">tests/</code>)</strong>:</li>
-</ol>
-<ul class="md-list">
-<li>Hoàn thiện <code class="inline-code">TableFormatter</code>, <code class="inline-code">JsonFormatter</code> (tự format chuỗi JSON chuẩn, không cần <code class="inline-code">serde</code>), <code class="inline-code">CsvFormatter</code>.</li>
-<li>Chạy <code class="inline-code">cargo test</code> và <code class="inline-code">cargo clippy -- -D warnings</code> đạt <code class="inline-code">0</code> cảnh báo.</li>
-</ul>
+<div class="milestone-grid">
+    <div class="milestone-card">
+        <div class="milestone-head">
+            <span class="milestone-title">1. Milestone 1 — Skeleton &amp; Error Hierarchy (<code class="inline-code">error.rs</code>, <code class="inline-code">cli.rs</code>)</span>
+            <span class="pill pill-blue">Foundation</span>
+        </div>
+        <ul class="md-list">
+            <li>Parse tham số <code class="inline-code">std::env::args().skip(1)</code>. Trả về <code class="inline-code">Err(AppError::InvalidArgs(...))</code> nếu thiếu đường dẫn hoặc sai cờ.</li>
+        </ul>
+    </div>
+    <div class="milestone-card" style="border-left-color: var(--accent-emerald);">
+        <div class="milestone-head">
+            <span class="milestone-title">2. Milestone 2 — Zero-Copy Line Parser (<code class="inline-code">model.rs</code>, <code class="inline-code">parser.rs</code>)</span>
+            <span class="pill pill-emerald">Zero-Copy</span>
+        </div>
+        <ul class="md-list">
+            <li>Viết <code class="inline-code">parse_record&lt;&#x27;a&gt;(line: &amp;&#x27;a str) ➔ Result&lt;RecordView&lt;&#x27;a&gt;, ParseError&gt;</code>.</li>
+            <li>Hỗ trợ parse <code class="inline-code">sensor_id</code> cả dạng thập lục phân (<code class="inline-code">0x1A</code> → <code class="inline-code">u16::from_str_radix(..., 16)</code>) lẫn thập phân (<code class="inline-code">26</code>).</li>
+            <li>Viết tối thiểu 6 unit tests cho input hợp lệ, thiếu trường, sai số, hex invalid.</li>
+        </ul>
+    </div>
+    <div class="milestone-card" style="border-left-color: var(--accent-purple);">
+        <div class="milestone-head">
+            <span class="milestone-title">3. Milestone 3 — Hex Frame Decoder &amp; Iterator Stats</span>
+            <span class="pill pill-purple">Iterators</span>
+        </div>
+        <ul class="md-list">
+            <li>Chuyển chuỗi hex (<code class="inline-code">&quot;AA041020304050&quot;</code>) thành <code class="inline-code">Vec&lt;u8&gt;</code> bằng <code class="inline-code">.as_bytes().chunks_exact(2)</code> + <code class="inline-code">Iterator::collect::&lt;Result&lt;Vec&lt;u8&gt;, _&gt;&gt;()</code> và kiểm tra checksum bằng <code class="inline-code">.fold(0u8, |acc, b| acc ^ b)</code>.</li>
+        </ul>
+    </div>
+    <div class="milestone-card" style="border-left-color: var(--accent-amber);">
+        <div class="milestone-head">
+            <span class="milestone-title">4. Milestone 4 — Multi-Threaded Worker Pool (<code class="inline-code">pipeline.rs</code>)</span>
+            <span class="pill pill-amber">Concurrency</span>
+        </div>
+        <ul class="md-list">
+            <li>Dùng <code class="inline-code">std::thread::scope</code> (Rust 1.63+ cho phép thread mượn <code class="inline-code">&amp;Config</code> không cần <code class="inline-code">&#x27;static</code>!) hoặc <code class="inline-code">Arc</code> + <code class="inline-code">thread::spawn</code>.</li>
+            <li>Kiểm chứng hành vi <code class="inline-code">--strict</code> vs non-strict.</li>
+        </ul>
+    </div>
+    <div class="milestone-card" style="border-left-color: var(--accent-blue);">
+        <div class="milestone-head">
+            <span class="milestone-title">5. Milestone 5 — Dynamic Dispatch Formatters &amp; Integration Tests (<code class="inline-code">formatter.rs</code>, <code class="inline-code">tests/</code>)</span>
+            <span class="pill pill-blue">Verification</span>
+        </div>
+        <ul class="md-list">
+            <li>Hoàn thiện <code class="inline-code">TableFormatter</code>, <code class="inline-code">JsonFormatter</code> (tự format chuỗi JSON chuẩn, không cần <code class="inline-code">serde</code>), <code class="inline-code">CsvFormatter</code>.</li>
+            <li>Chạy <code class="inline-code">cargo test</code> và <code class="inline-code">cargo clippy -- -D warnings</code> đạt <code class="inline-code">0</code> cảnh báo.</li>
+        </ul>
+    </div>
+</div>
 <hr>
 <h2 id="sec-6-tiêu-chí-nghiệm-thu-acceptance-checklist-10">6. Tiêu chí Nghiệm thu (Acceptance Checklist)</h2>
-<ul class="md-list">
-<li>[ ] Biên dịch sạch sẽ với <code class="inline-code">cargo clippy -- -D warnings</code>.</li>
-<li>[ ] Zero <code class="inline-code">.unwrap()</code> / <code class="inline-code">.expect()</code> trong toàn bộ thư mục <code class="inline-code">src/</code> (ngoại trừ trong <code class="inline-code">#[cfg(test)]</code>).</li>
-<li>[ ] Vòng lặp đọc file trên mỗi worker <strong>tái sử dụng <code class="inline-code">String</code> buffer</strong> (<code class="inline-code">clear()</code>), không cấp phát <code class="inline-code">String</code> mới cho mỗi dòng khi phân tích <code class="inline-code">RecordView&lt;&#x27;_&gt;</code>.</li>
-<li>[ ] Đa luồng chạy đúng kết quả đồng nhất khi thử <code class="inline-code">--threads 1</code> và <code class="inline-code">--threads 8</code> trên cùng tập dữ liệu lớn (kiểm chứng không có Data Race hay mất bản ghi).</li>
-<li>[ ] Đủ unit tests cho <code class="inline-code">parser</code>, <code class="inline-code">cli</code>, <code class="inline-code">formatter</code> và integration test trong <code class="inline-code">tests/cli_integration.rs</code>.</li>
-</ul>
+<details class="doc-accordion" open>
+    <summary>
+        <span>✅ Danh sách Kiểm tra Nghiệm thu (Interactive Checklist)</span>
+        <span class="pill pill-emerald" id="checklist-badge">0 / 5 đạt</span>
+    </summary>
+    <div class="doc-accordion-body">
+        <div class="checklist-bar-wrap">
+            <div class="checklist-bar-track"><div class="checklist-bar-fill" id="checklist-fill"></div></div>
+            <span class="pill pill-blue" id="checklist-pct">0%</span>
+        </div>
+        <ul class="check-items" id="acceptance-checklist">
+            <li><label class="check-item"><input type="checkbox" class="accept-cb"><span>Biên dịch sạch sẽ với <code class="inline-code">cargo clippy -- -D warnings</code>.</span></label></li>
+            <li><label class="check-item"><input type="checkbox" class="accept-cb"><span>Zero <code class="inline-code">.unwrap()</code> / <code class="inline-code">.expect()</code> trong toàn bộ thư mục <code class="inline-code">src/</code> (ngoại trừ trong <code class="inline-code">#[cfg(test)]</code>).</span></label></li>
+            <li><label class="check-item"><input type="checkbox" class="accept-cb"><span>Vòng lặp đọc file trên mỗi worker <strong>tái sử dụng <code class="inline-code">String</code> buffer</strong> (<code class="inline-code">clear()</code>), không cấp phát <code class="inline-code">String</code> mới cho mỗi dòng khi phân tích <code class="inline-code">RecordView&lt;&#x27;_&gt;</code>.</span></label></li>
+            <li><label class="check-item"><input type="checkbox" class="accept-cb"><span>Đa luồng chạy đúng kết quả đồng nhất khi thử <code class="inline-code">--threads 1</code> và <code class="inline-code">--threads 8</code> trên cùng tập dữ liệu lớn (kiểm chứng không có Data Race hay mất bản ghi).</span></label></li>
+            <li><label class="check-item"><input type="checkbox" class="accept-cb"><span>Đủ unit tests cho <code class="inline-code">parser</code>, <code class="inline-code">cli</code>, <code class="inline-code">formatter</code> và integration test trong <code class="inline-code">tests/cli_integration.rs</code>.</span></label></li>
+        </ul>
+    </div>
+</details>
         </article>
     </main>
     <script>
@@ -219,6 +959,66 @@ CORRUPTED_LINE_WITHOUT_DELIMITERS</code></pre></div>
         });
     }
 
+    (function initInteractiveNodes()
+    {
+        document.querySelectorAll('.svg-node[data-inspector]').forEach((node) =>
+        {
+            node.addEventListener('click', () =>
+            {
+                const inspId = node.getAttribute('data-inspector');
+                const insp = document.getElementById(inspId);
+                if (!insp) { return; }
+
+                const svg = node.closest('svg');
+                if (svg)
+                {
+                    svg.querySelectorAll('.svg-node.active').forEach((n) => n.classList.remove('active'));
+                }
+                node.classList.add('active');
+
+                const titleEl = insp.querySelector('.inspector-title');
+                const descEl = insp.querySelector('.inspector-desc');
+                const badgeEl = insp.querySelector('.pill');
+
+                if (titleEl) { titleEl.textContent = node.getAttribute('data-title') || ''; }
+                if (descEl) { descEl.textContent = node.getAttribute('data-desc') || ''; }
+                if (badgeEl)
+                {
+                    badgeEl.textContent = node.getAttribute('data-badge') || 'Node';
+                    badgeEl.className = 'pill ' + (node.getAttribute('data-badge-class') || 'pill-blue');
+                }
+            });
+        });
+
+        const checkboxes = document.querySelectorAll('.accept-cb');
+        const badge = document.getElementById('checklist-badge');
+        const pct = document.getElementById('checklist-pct');
+        const fill = document.getElementById('checklist-fill');
+        const updateChecklist = () =>
+        {
+            const total = checkboxes.length;
+            let done = 0;
+            checkboxes.forEach((cb) =>
+            {
+                const row = cb.closest('.check-item');
+                if (cb.checked)
+                {
+                    done += 1;
+                    if (row) { row.classList.add('checked'); }
+                }
+                else if (row)
+                {
+                    row.classList.remove('checked');
+                }
+            });
+            const ratio = total > 0 ? Math.round((done / total) * 100) : 0;
+            if (badge) { badge.textContent = done + ' / ' + total + ' đạt'; }
+            if (pct) { pct.textContent = ratio + '%'; }
+            if (fill) { fill.style.width = ratio + '%'; }
+        };
+        checkboxes.forEach((cb) => cb.addEventListener('change', updateChecklist));
+    })();
+
     window.addEventListener('message', function(e)
     {
         const data = e.data;
@@ -236,7 +1036,6 @@ CORRUPTED_LINE_WITHOUT_DELIMITERS</code></pre></div>
             document.documentElement.style.fontSize = data.fontSize;
         }
     });
-    
     </script>
 </body>
 </html>

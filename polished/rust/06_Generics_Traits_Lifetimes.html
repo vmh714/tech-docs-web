@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-scalable="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generics, Traits &amp; Lifetimes (Chương 10)</title>
+    <meta name="doc-title" content="Generics, Traits &amp; Lifetimes (Chương 10)">
+    <meta name="doc-tag" content="Rust">
+    <meta name="source-md-sha256" content="b774b9ed0e4521ac">
+    <meta name="description" content="Phân tích chuyên sâu Generics và Monomorphization, Static vs Dynamic Dispatch (&amp;dyn Trait Fat Pointer + vtable), Orphan Rule, Standard Traits và Lifetimes ('a) trong Rust.">
+    <meta name="keywords" content="Rust, Generics, Monomorphization, Traits, Static Dispatch, Dynamic Dispatch, Trait Object, vtable, Orphan Rule, Lifetimes, Lifetime Elision">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+    <style>
+        html, body
+        {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        .svg-card
+        {
+            background: var(--bg-card-subtle);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            margin: 22px 0;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.14);
+        }
+
+        .svg-card-header
+        {
+            background: var(--code-header-bg);
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 10px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            letter-spacing: 0.04em;
+        }
+
+        .svg-header-left
+        {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .pill
+        {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            border-radius: var(--radius-sm);
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            border: 1px solid transparent;
+            white-space: nowrap;
+        }
+
+        .pill-blue
+        {
+            background: var(--accent-blue-bg);
+            color: var(--accent-blue);
+            border-color: var(--accent-blue);
+        }
+
+        .pill-emerald
+        {
+            background: var(--accent-emerald-bg);
+            color: var(--accent-emerald);
+            border-color: var(--accent-emerald);
+        }
+
+        .pill-amber
+        {
+            background: var(--accent-amber-bg);
+            color: var(--accent-amber);
+            border-color: var(--accent-amber);
+        }
+
+        .pill-red
+        {
+            background: var(--accent-red-bg);
+            color: var(--accent-red);
+            border-color: var(--accent-red);
+        }
+
+        .pill-purple
+        {
+            background: var(--accent-purple-bg);
+            color: var(--accent-purple);
+            border-color: var(--accent-purple);
+        }
+
+        .diagram-tabs
+        {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            padding: 10px 16px;
+            background: var(--bg-card-subtle);
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .diagram-tab-btn
+        {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-medium);
+            color: var(--text-secondary);
+            font-family: var(--font-mono);
+            font-size: 0.74rem;
+            font-weight: 700;
+            padding: 5px 11px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .diagram-tab-btn:hover
+        {
+            border-color: var(--accent-blue);
+            color: var(--text-primary);
+        }
+
+        .diagram-tab-btn.active
+        {
+            background: var(--accent-blue-bg);
+            border-color: var(--accent-blue);
+            color: var(--accent-blue);
+        }
+
+        .diagram-scroll
+        {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 18px 14px;
+            background: var(--code-bg);
+        }
+
+        .diagram-scroll svg
+        {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .svg-node
+        {
+            cursor: pointer;
+            transition: opacity 0.16s ease, filter 0.16s ease;
+        }
+
+        .svg-node:hover rect.node-box,
+        .svg-node:focus-visible rect.node-box
+        {
+            stroke-width: 2.5;
+            filter: drop-shadow(0 0 6px var(--accent-blue-bg));
+        }
+
+        .svg-node.active rect.node-box
+        {
+            stroke-width: 2.6;
+            filter: drop-shadow(0 0 8px var(--accent-blue-bg));
+        }
+
+        .svg-node:focus
+        {
+            outline: none;
+        }
+
+        .node-inspector
+        {
+            background: var(--bg-surface);
+            border-top: 1px solid var(--border-subtle);
+            padding: 14px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .inspector-head
+        {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .inspector-title
+        {
+            font-family: var(--font-mono);
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .inspector-body
+        {
+            font-size: 0.88rem;
+            line-height: 1.6;
+            color: var(--text-secondary);
+        }
+
+        .inspector-hint
+        {
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            color: var(--text-tertiary);
+        }
+
+        .compare-grid
+        {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 14px;
+            margin: 18px 0;
+        }
+
+        .info-card
+        {
+            background: var(--bg-card);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-md);
+            padding: 14px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .info-card-head
+        {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .info-card-title
+        {
+            font-size: 0.92rem;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+
+        .info-card p
+        {
+            margin: 0 !important;
+            font-size: 0.86rem;
+            line-height: 1.6;
+            text-align: left !important;
+        }
+
+        .table-cell-stack
+        {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            align-items: flex-start;
+        }
+
+        @media (max-width: 640px)
+        {
+            .diagram-scroll
+            {
+                padding: 12px 8px;
+            }
+
+            .node-inspector
+            {
+                padding: 12px 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">Rust</span>
+                <span class="doc-read-time">⏱️ ~5 phút đọc (851 từ)</span>
+            </div>
+            <h1 class="doc-main-title">Generics, Traits &amp; Lifetimes (Chương 10)</h1>
+        </header>
+        <article class="doc-body">
+<h1 id="sec-phần-6-generics-traits-lifetimes-chương-10-1">PHẦN 6: GENERICS, TRAITS &amp; LIFETIMES (CHƯƠNG 10)</h1>
+<div class="callout-box callout-info"><div class="callout-header">ℹ️ THÔNG TIN / INFO</div><div class="callout-content"><p>Liên kết Lộ trình</p><p>Trước: <a href="05_Collections_Error_Handling.html" data-internal-doc="05_Collections_Error_Handling" class="doc-internal-link">📄 05 Collections Error Handling</a> | Mục lục: <a href="00_Rust_Master_Roadmap.html" data-internal-doc="00_Rust_Master_Roadmap" class="doc-internal-link">📄 00 Rust Master Roadmap</a> | Tiếp theo: <a href="07_Functional_Closures_Iterators.html" data-internal-doc="07_Functional_Closures_Iterators" class="doc-internal-link">📄 07 Functional Closures Iterators</a></p></div></div>
+<hr>
+<h2 id="sec-1-generics-monomorphization-zero-cost-abstraction-2">1. Generics &amp; Monomorphization (Zero-Cost Abstraction)</h2>
+<p>Tương tự C++ Templates, Generics trong Rust không sử dụng boxing hay type-erasure mặc định như Java/C#. Tại compile-time, <code class="inline-code">rustc</code> thực hiện <strong>Monomorphization</strong>: sinh ra bản sao mã máy chuyên biệt cho từng kiểu cụ thể được sử dụng.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-1"><span class="tok-kw">fn</span> max_val&lt;T: PartialOrd&gt;(a: T, b: T) -&gt; T
+{
+    <span class="tok-kw">if</span> a &gt; b { a } <span class="tok-kw">else</span> { b }
+}
+<span class="tok-comment">// Nếu gọi với u16 và f32 -&gt; compiler sinh 2 hàm máy riêng: max_val_u16 và max_val_f32</span></code></pre></div>
+
+<div class="svg-card" data-diagram="monomorph">
+    <div class="svg-card-header">
+        <div class="svg-header-left">
+            <span>📐 QUY TRÌNH MONOMORPHIZATION TẠI COMPILE-TIME</span>
+        </div>
+        <span class="pill pill-blue">Interactive SVG</span>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 740 245" width="740" height="245" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sơ đồ Monomorphization từ hàm generic max_val sang mã máy u16 và f32">
+            <defs>
+                <marker id="arrow-mono-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-blue)" />
+                </marker>
+                <marker id="arrow-mono-emerald" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-emerald)" />
+                </marker>
+                <marker id="arrow-mono-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-amber)" />
+                </marker>
+            </defs>
+
+            <rect x="14" y="14" width="248" height="216" rx="8" fill="var(--bg-card-subtle)" stroke="var(--border-subtle)" stroke-dasharray="5 4" />
+            <text x="28" y="34" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10.5" font-weight="700">1. SOURCE AST (DEFINITION-SITE)</text>
+
+            <rect x="292" y="14" width="170" height="216" rx="8" fill="var(--bg-card-subtle)" stroke="var(--border-subtle)" stroke-dasharray="5 4" />
+            <text x="306" y="34" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10.5" font-weight="700">2. RUSTC MIR / LLVM</text>
+
+            <rect x="492" y="14" width="234" height="216" rx="8" fill="var(--bg-card-subtle)" stroke="var(--border-subtle)" stroke-dasharray="5 4" />
+            <text x="506" y="34" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10.5" font-weight="700">3. FLASH (.text) MACHINE CODE</text>
+
+            <g class="svg-node active" data-node="generic-src" tabindex="0">
+                <rect class="node-box" x="28" y="54" width="220" height="96" rx="6" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.8" />
+                <text x="40" y="76" fill="var(--accent-blue)" font-family="var(--font-mono)" font-size="12" font-weight="800">fn max_val&lt;T: PartialOrd&gt;</text>
+                <text x="40" y="96" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="11">Kiểm tra Trait Bound ngay</text>
+                <text x="40" y="112" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="11">tại định nghĩa hàm</text>
+                <text x="40" y="136" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="10" font-weight="700">● Không cần đợi instantiation</text>
+            </g>
+
+            <g class="svg-node" data-node="call-sites" tabindex="0">
+                <rect class="node-box" x="28" y="164" width="220" height="52" rx="6" fill="var(--bg-card)" stroke="var(--border-medium)" stroke-width="1.5" />
+                <text x="40" y="185" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="11" font-weight="700">Call sites trong crate:</text>
+                <text x="40" y="203" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10.5">max_val(10u16, 20u16) | (1.2f32, 3.4f32)</text>
+            </g>
+
+            <g class="svg-node" data-node="mono-pass" tabindex="0">
+                <rect class="node-box" x="306" y="76" width="142" height="94" rx="6" fill="var(--bg-card)" stroke="var(--accent-purple)" stroke-width="1.8" />
+                <text x="377" y="102" text-anchor="middle" fill="var(--accent-purple)" font-family="var(--font-mono)" font-size="12" font-weight="800">Monomorphizer</text>
+                <text x="377" y="122" text-anchor="middle" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="10.5">Nhân bản theo T</text>
+                <text x="377" y="139" text-anchor="middle" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="10.5">+ Inline tối đa</text>
+                <text x="377" y="157" text-anchor="middle" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="10" font-weight="700">0 runtime boxing</text>
+            </g>
+
+            <g class="svg-node" data-node="bin-u16" tabindex="0">
+                <rect class="node-box" x="506" y="52" width="206" height="72" rx="6" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.6" />
+                <text x="518" y="73" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="12" font-weight="800">max_val_u16(u16, u16)</text>
+                <text x="518" y="92" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="10.5">Lệnh so sánh thanh ghi số nguyên</text>
+                <text x="518" y="110" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10">0 indirection • inlineable</text>
+            </g>
+
+            <g class="svg-node" data-node="bin-f32" tabindex="0">
+                <rect class="node-box" x="506" y="140" width="206" height="76" rx="6" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.6" />
+                <text x="518" y="161" fill="var(--accent-amber)" font-family="var(--font-mono)" font-size="12" font-weight="800">max_val_f32(f32, f32)</text>
+                <text x="518" y="180" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="10.5">Lệnh FPU (vcmp.f32 / ucomiss)</text>
+                <text x="518" y="199" fill="var(--accent-amber)" font-family="var(--font-mono)" font-size="10" font-weight="700">⚠ Cảnh báo Flash Bloat nếu quá nhiều T</text>
+            </g>
+
+            <line x1="248" y1="104" x2="302" y2="116" stroke="var(--accent-blue)" stroke-width="1.8" marker-end="url(#arrow-mono-blue)" />
+            <line x1="248" y1="184" x2="302" y2="142" stroke="var(--accent-blue)" stroke-width="1.8" marker-end="url(#arrow-mono-blue)" />
+            <line x1="448" y1="108" x2="502" y2="88" stroke="var(--accent-emerald)" stroke-width="1.8" marker-end="url(#arrow-mono-emerald)" />
+            <line x1="448" y1="138" x2="502" y2="176" stroke="var(--accent-amber)" stroke-width="1.8" marker-end="url(#arrow-mono-amber)" />
+        </svg>
+    </div>
+    <div class="node-inspector" id="inspector-monomorph">
+        <div class="inspector-head">
+            <span class="inspector-title" data-inspector-title>fn max_val&lt;T: PartialOrd&gt; (Definition-Site Checking)</span>
+            <span class="inspector-hint">Nhấp vào từng khối trên SVG để xem chi tiết</span>
+        </div>
+        <div class="inspector-body" data-inspector-body>
+            Mọi toán tử hoặc method gọi trên <code class="inline-code">T</code> (như <code class="inline-code">&gt;</code>) phải được ràng buộc qua Trait Bound <code class="inline-code">PartialOrd</code> ngay tại định nghĩa hàm. Compiler báo lỗi tức thì nếu thiếu bound, không chờ tới lúc instantiation như C++ templates truyền thống.
+        </div>
+    </div>
+</div>
+
+<h3 id="sec-khác-biệt-cốt-lõi-với-c-templates-3">Khác biệt Cốt lõi với C++ Templates</h3>
+<ol class="md-ol">
+<li><strong>Type-Check tại Định nghĩa (Definition-Site Checking)</strong>: Trong C++, lỗi gọi method không tồn tại trên kiểu <code class="inline-code">T</code> chỉ nổ ra lúc <em>instantiation</em> với thông báo lỗi dài hàng trăm dòng (trước C++20 Concepts). Trong Rust, mọi thao tác trên <code class="inline-code">T</code> bên trong hàm generic bắt buộc phải được khai báo trước qua <strong>Trait Bounds</strong> (<code class="inline-code">T: PartialOrd</code>); nếu thiếu bound, lỗi báo ngay tại định nghĩa hàm generic.</li>
+<li><strong>Đánh đổi Flash Bloat trên MCU</strong>: Monomorphization cho tốc độ tối đa (inlineable, không indirection), nhưng lạm dụng generic qua nhiều kiểu khác nhau sẽ nhân bản kích thước <code class="inline-code">.text</code> trên Flash. Trên MCU bộ nhớ nhỏ, kết hợp kỹ thuật <strong>Non-generic Inner Function</strong> (tách phần logic lõi xử lý trên <code class="inline-code">&amp;[u8]</code> ra hàm không generic).</li>
+</ol>
+<hr>
+<h2 id="sec-2-traits-interface-polymorphism-4">2. Traits: Interface &amp; Polymorphism</h2>
+<p>Trait định nghĩa tập hợp hành vi dùng chung (tương đương Interface trong OOP hoặc Typeclass trong Haskell).</p>
+<h3 id="sec-21-static-dispatch-impl-trait-t-trait-vs-dynamic-dispatch-dyn-trait-5">2.1 Static Dispatch (<code class="inline-code">impl Trait</code> / <code class="inline-code">&lt;T: Trait&gt;</code>) vs Dynamic Dispatch (<code class="inline-code">&amp;dyn Trait</code>)</h3>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Tiêu chí</th><th>Static Dispatch (<code class="inline-code">T: UartTx</code>)</th><th>Dynamic Dispatch (<code class="inline-code">&amp;dyn UartTx</code>)</th></tr></thead><tbody><tr><td><strong>Cơ chế Runtime</strong></td><td>Monomorphization — gọi thẳng hàm cụ thể, có thể <strong>inline</strong></td><td><strong>Trait Object</strong>: Fat pointer 2 words <code class="inline-code">(data_ptr, vtable_ptr)</code></td></tr><tr><td><strong>Kích thước Con trỏ</strong></td><td><div class="table-cell-stack"><span class="pill pill-emerald">1 word</span><span>(<code class="inline-code">&amp;T</code>)</span></div></td><td><div class="table-cell-stack"><span class="pill pill-amber">2 words</span><span><strong>2 words</strong> (<code class="inline-code">&amp;dyn Trait</code> = 16 bytes trên 64-bit, 8 bytes trên 32-bit)</span></div></td></tr><tr><td><strong>Hiệu năng</strong></td><td><div class="table-cell-stack"><span class="pill pill-emerald">Zero-cost</span><span><code class="inline-code">0</code> overhead (Zero-cost)</span></div></td><td><div class="table-cell-stack"><span class="pill pill-amber">vtable lookup</span><span>1 lần pointer dereference qua <code class="inline-code">vtable</code> + khó inline</span></div></td></tr><tr><td><strong>Lưu trữ Dị kiểu</strong></td><td><div class="table-cell-stack"><span class="pill pill-red">Không</span><span>Không (mỗi kiểu cụ thể là một type riêng)</span></div></td><td><div class="table-cell-stack"><span class="pill pill-blue">Có</span><span>Có (vd: <code class="inline-code">&amp;[&amp;dyn Sensor]</code> chứa cả BME280 lẫn MPU6050)</span></div></td></tr><tr><td><strong>No-std / MCU</strong></td><td>Rất ưu tiên cho HAL drivers (<code class="inline-code">embedded-hal</code>)</td><td>Chỉ dùng khi cần plugin runtime hoặc giảm code size</td></tr></tbody></table></div>
+
+<div class="svg-card" data-diagram="trait-object">
+    <div class="svg-card-header">
+        <div class="svg-header-left">
+            <span>📐 BỐ CỤC BỘ NHỚ CỦA TRAIT OBJECT (&amp;dyn Sensor)</span>
+        </div>
+        <span class="pill pill-purple">Interactive SVG</span>
+    </div>
+    <div class="diagram-tabs" role="tablist" aria-label="Chế độ Trait Object">
+        <button type="button" class="diagram-tab-btn active" data-mode="single">1. &amp;dyn Sensor (Bme280)</button>
+        <button type="button" class="diagram-tab-btn" data-mode="hetero">2. &amp;[&amp;dyn Sensor] Dị kiểu (Bme280 + Mpu6050)</button>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 740 285" width="740" height="285" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sơ đồ bố cục bộ nhớ Fat Pointer &amp;dyn Sensor trỏ tới struct data và vtable trong .rodata">
+            <defs>
+                <marker id="arrow-to-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-blue)" />
+                </marker>
+                <marker id="arrow-to-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-purple)" />
+                </marker>
+                <marker id="arrow-to-emerald" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-emerald)" />
+                </marker>
+            </defs>
+
+            <!-- Memory regions -->
+            <rect x="14" y="14" width="290" height="256" rx="8" fill="var(--bg-card-subtle)" stroke="var(--border-subtle)" stroke-dasharray="5 4" />
+            <text x="28" y="34" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10.5" font-weight="700">STACK FRAME (FAT POINTERS)</text>
+
+            <rect x="378" y="14" width="348" height="114" rx="8" fill="var(--bg-card-subtle)" stroke="var(--border-subtle)" stroke-dasharray="5 4" />
+            <text x="392" y="34" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10.5" font-weight="700">RAM / STACK / HEAP (CONCRETE STRUCT DATA)</text>
+
+            <rect x="378" y="140" width="348" height="130" rx="8" fill="var(--bg-card-subtle)" stroke="var(--border-subtle)" stroke-dasharray="5 4" />
+            <text x="392" y="160" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10.5" font-weight="700">FLASH / .rodata (STATIC VTABLE)</text>
+
+            <!-- Fat pointer #1: Bme280 -->
+            <g class="svg-node active" id="to-node-fat1" data-node="fat-ptr" tabindex="0">
+                <rect class="node-box" x="28" y="48" width="262" height="94" rx="6" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.8" />
+                <text x="40" y="68" fill="var(--accent-blue)" font-family="var(--font-mono)" font-size="11.5" font-weight="800">&amp;dyn Sensor (2 words: 16B / 8B)</text>
+                <rect x="40" y="77" width="238" height="24" rx="3" fill="var(--code-bg)" stroke="var(--accent-emerald)" stroke-width="1.2" />
+                <text x="48" y="93" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="11">data_ptr   ──► Bme280 @ 0x2000_0100</text>
+                <rect x="40" y="106" width="238" height="24" rx="3" fill="var(--code-bg)" stroke="var(--accent-purple)" stroke-width="1.2" />
+                <text x="48" y="122" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="11">vtable_ptr ──► Bme280::vtable</text>
+            </g>
+
+            <!-- Fat pointer #2: Mpu6050 (visible in hetero tab) -->
+            <g class="svg-node" id="to-node-fat2" data-node="fat-ptr-2" tabindex="0" opacity="0.22">
+                <rect class="node-box" x="28" y="156" width="262" height="94" rx="6" fill="var(--bg-card)" stroke="var(--border-medium)" stroke-width="1.5" />
+                <text x="40" y="176" id="to-title-fat2" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="11.5" font-weight="800">[1] &amp;dyn Sensor (Mpu6050)</text>
+                <rect x="40" y="185" width="238" height="24" rx="3" fill="var(--code-bg)" stroke="var(--border-subtle)" />
+                <text x="48" y="201" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="11">data_ptr   ──► Mpu6050 @ 0x2000_0240</text>
+                <rect x="40" y="214" width="238" height="24" rx="3" fill="var(--code-bg)" stroke="var(--border-subtle)" />
+                <text x="48" y="230" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="11">vtable_ptr ──► Mpu6050::vtable</text>
+            </g>
+
+            <!-- Data struct box -->
+            <g class="svg-node" id="to-node-data" data-node="data-struct" tabindex="0">
+                <rect class="node-box" x="394" y="46" width="316" height="68" rx="6" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.8" />
+                <text x="408" y="68" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="12" font-weight="800">Bme280 struct data</text>
+                <text x="408" y="87" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="11">i2c_addr: 0x76, calib: [...], raw_temp</text>
+                <text x="408" y="103" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10">Chỉ chứa dữ liệu thực (không mang vtable ptr)</text>
+            </g>
+
+            <!-- Vtable box -->
+            <g class="svg-node" id="to-node-vtable" data-node="vtable" tabindex="0">
+                <rect class="node-box" x="394" y="170" width="316" height="88" rx="6" fill="var(--bg-card)" stroke="var(--accent-purple)" stroke-width="1.8" />
+                <text x="408" y="191" fill="var(--accent-purple)" font-family="var(--font-mono)" font-size="12" font-weight="800">vtable (trong .rodata)</text>
+                <text x="414" y="210" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="11">• drop_in_place(&amp;mut Bme280)</text>
+                <text x="414" y="227" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="11">• size, align</text>
+                <text x="414" y="244" fill="var(--accent-blue)" font-family="var(--font-mono)" font-size="11" font-weight="700">• read_temp() ptr ──► Bme280::read_temp</text>
+            </g>
+
+            <!-- Pointer lines -->
+            <path id="to-line-data" d="M 290 89 L 390 80" fill="none" stroke="var(--accent-emerald)" stroke-width="2" marker-end="url(#arrow-to-emerald)" />
+            <path id="to-line-vtable" d="M 290 118 C 340 118, 340 206, 390 206" fill="none" stroke="var(--accent-purple)" stroke-width="2" marker-end="url(#arrow-to-purple)" />
+            <path id="to-line-het1" d="M 290 197 C 346 197, 342 96, 390 96" fill="none" stroke="var(--accent-blue)" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arrow-to-blue)" opacity="0.15" />
+            <path id="to-line-het2" d="M 290 226 L 390 232" fill="none" stroke="var(--accent-purple)" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arrow-to-purple)" opacity="0.15" />
+        </svg>
+    </div>
+    <div class="node-inspector" id="inspector-trait-object">
+        <div class="inspector-head">
+            <span class="inspector-title" data-inspector-title>Fat Pointer &amp;dyn Sensor (data_ptr, vtable_ptr)</span>
+            <span class="inspector-hint">Nhấp từng khối hoặc đổi tab để xem cách lưu trữ dị kiểu</span>
+        </div>
+        <div class="inspector-body" data-inspector-body>
+            Khác với C++ (vptr nằm nhúng bên trong mỗi object), Rust đặt <code class="inline-code">vtable_ptr</code> vào ngay con trỏ tham chiếu <code class="inline-code">&amp;dyn Sensor</code> (Fat Pointer gồm 2 words). Nhờ vậy struct <code class="inline-code">Bme280</code> không tốn thêm RAM khi dùng với Static Dispatch.
+        </div>
+    </div>
+</div>
+
+<h3 id="sec-22-orphan-rule-quy-tắc-coherence-6">2.2 Orphan Rule (Quy tắc Coherence)</h3>
+<p>Chỉ được phép <code class="inline-code">impl Trait for Type</code> nếu <strong>ít nhất một trong hai</strong> (<code class="inline-code">Trait</code> hoặc <code class="inline-code">Type</code>) được định nghĩa trong <strong>crate hiện tại</strong>. Quy tắc này ngăn chặn xung đột implementation toàn cục khi ghép nhiều crate bên thứ ba (giải quyết triệt để vấn đề ambiguity).</p>
+<h3 id="sec-23-các-standard-traits-cốt-lõi-7">2.3 Các Standard Traits Cốt lõi</h3>
+<ul class="md-list">
+<li><code class="inline-code">Copy</code>, <code class="inline-code">Clone</code>: Sao chép bit-wise vs sao chép sâu tường minh.</li>
+<li><code class="inline-code">Debug</code> (<code class="inline-code">{:?}</code>), <code class="inline-code">Display</code> (<code class="inline-code">{}</code>): Định dạng log/chuỗi.</li>
+<li><code class="inline-code">Drop</code>: Destructor chạy tự động khi ra khỏi scope (RAII).</li>
+<li><code class="inline-code">From&lt;T&gt;</code> / <code class="inline-code">Into&lt;T&gt;</code>: Chuyển đổi kiểu không lỗi (<code class="inline-code">?</code> dùng <code class="inline-code">From</code>).</li>
+<li><code class="inline-code">Default</code>: Giá trị khởi tạo mặc định.</li>
+<li><code class="inline-code">Send</code> / <code class="inline-code">Sync</code>: Marker traits cho Thread-Safety (Phần 8).</li>
+</ul>
+<hr>
+<h2 id="sec-3-lifetimes-a-ràng-buộc-vòng-đời-tham-chiếu-8">3. Lifetimes (<code class="inline-code">&#x27;a</code>): Ràng buộc Vòng đời Tham chiếu</h2>
+<p><strong>Lifetime không tạo ra hoặc kéo dài vòng đời dữ liệu</strong>; nó là chú thích (annotation) mô tả <strong>mối quan hệ phạm vi tồn tại</strong> giữa các tham chiếu để Borrow Checker kiểm chứng không bao giờ xảy ra <strong>Dangling Pointer</strong>.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-3"><span class="tok-comment">// Tham chiếu trả về sống ít nhất bằng phần giao (ngắn hơn) của x và y</span>
+<span class="tok-kw">fn</span> longest_slice&lt;'a&gt;(x: &amp;'a [<span class="tok-type">u8</span>], y: &amp;'a [<span class="tok-type">u8</span>]) -&gt; &amp;'a [<span class="tok-type">u8</span>]
+{
+    <span class="tok-kw">if</span> x.len() &gt;= y.len() { x } <span class="tok-kw">else</span> { y }
+}</code></pre></div>
+
+<div class="svg-card" data-diagram="lifetime-scope">
+    <div class="svg-card-header">
+        <div class="svg-header-left">
+            <span>📐 PHẦN GIAO LIFETIME ('a) &amp; KIỂM CHỨNG DANGLING POINTER</span>
+        </div>
+        <span class="pill pill-emerald">Interactive SVG</span>
+    </div>
+    <div class="diagram-tabs" role="tablist" aria-label="Kịch bản Lifetime">
+        <button type="button" class="diagram-tab-btn active" data-mode="valid">1. Hợp lệ: Dùng kết quả trong phần giao 'a</button>
+        <button type="button" class="diagram-tab-btn" data-mode="dangling">2. Lỗi Compile: Vượt ngoài phạm vi y</button>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 740 230" width="740" height="230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sơ đồ dòng thời gian Lifetime 'x, 'y và phần giao 'a của hàm longest_slice">
+            <!-- Timeline grid -->
+            <rect x="16" y="14" width="708" height="202" rx="8" fill="var(--bg-card-subtle)" stroke="var(--border-subtle)" />
+            <text x="30" y="34" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10.5" font-weight="700">TIMELINE THỰC THI (TOP → BOTTOM / LEFT → RIGHT)</text>
+            <line x1="170" y1="44" x2="170" y2="204" stroke="var(--border-subtle)" stroke-dasharray="3 3" />
+            <line x1="505" y1="44" x2="505" y2="204" stroke="var(--border-subtle)" stroke-dasharray="3 3" />
+            <line x1="670" y1="44" x2="670" y2="204" stroke="var(--border-subtle)" stroke-dasharray="3 3" />
+            <text x="505" y="54" text-anchor="middle" fill="var(--accent-red)" font-family="var(--font-mono)" font-size="10" font-weight="700">y drop() tại }</text>
+            <text x="670" y="54" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10">x drop() tại }</text>
+
+            <!-- x scope -->
+            <g class="svg-node active" id="lt-node-x" data-node="scope-x" tabindex="0">
+                <rect class="node-box" x="30" y="64" width="640" height="34" rx="5" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.6" />
+                <text x="42" y="85" fill="var(--accent-blue)" font-family="var(--font-mono)" font-size="11.5" font-weight="700">x: &amp;[u8] (Outer Scope) — sống suốt khối hàm chính</text>
+            </g>
+
+            <!-- y scope -->
+            <g class="svg-node" id="lt-node-y" data-node="scope-y" tabindex="0">
+                <rect class="node-box" x="170" y="110" width="335" height="34" rx="5" fill="var(--bg-card)" stroke="var(--accent-purple)" stroke-width="1.6" />
+                <text x="182" y="131" fill="var(--accent-purple)" font-family="var(--font-mono)" font-size="11.5" font-weight="700">y: &amp;[u8] (Inner Scope { ... })</text>
+            </g>
+
+            <!-- result 'a scope -->
+            <g class="svg-node" id="lt-node-res" data-node="scope-a" tabindex="0">
+                <rect class="node-box" id="lt-res-box" x="170" y="158" width="335" height="40" rx="5" fill="var(--accent-emerald-bg)" stroke="var(--accent-emerald)" stroke-width="1.8" />
+                <text x="182" y="176" id="lt-res-title" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="11.5" font-weight="800">res: &amp;'a [u8] = longest_slice(x, y)</text>
+                <text x="182" y="191" id="lt-res-sub" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="10">Hợp lệ: chỉ đọc res trong [170..505] (phần giao với y)</text>
+            </g>
+
+            <!-- Invalid extension marker (shown in dangling tab) -->
+            <g id="lt-dangling-zone" opacity="0">
+                <rect x="505" y="158" width="125" height="40" rx="5" fill="var(--accent-red-bg)" stroke="var(--accent-red)" stroke-width="1.8" stroke-dasharray="4 3" />
+                <text x="567" y="175" text-anchor="middle" fill="var(--accent-red)" font-family="var(--font-mono)" font-size="10.5" font-weight="800">✗ E0597 ERROR</text>
+                <text x="567" y="190" text-anchor="middle" fill="var(--accent-red)" font-family="var(--font-mono)" font-size="9.5">y dropped here!</text>
+            </g>
+        </svg>
+    </div>
+    <div class="node-inspector" id="inspector-lifetime">
+        <div class="inspector-head">
+            <span class="inspector-title" data-inspector-title>Phần giao Lifetime 'a = min(lifetime(x), lifetime(y))</span>
+            <span class="inspector-hint">Nhấp từng thanh phạm vi hoặc đổi tab để xem Borrow Checker kiểm tra</span>
+        </div>
+        <div class="inspector-body" data-inspector-body>
+            Khi khai báo cùng tham số <code class="inline-code">'a</code> cho cả <code class="inline-code">x</code>, <code class="inline-code">y</code> và giá trị trả về, Borrow Checker thu hẹp <code class="inline-code">'a</code> bằng <strong>phần giao (ngắn hơn)</strong> giữa hai tham số đầu vào. Miễn là <code class="inline-code">res</code> không thoát ra ngoài khối <code class="inline-code">{ ... }</code> của <code class="inline-code">y</code>, chương trình an toàn tuyệt đối.
+        </div>
+    </div>
+</div>
+
+<h3 id="sec-31-lifetime-trong-struct-9">3.1 Lifetime trong Struct</h3>
+<p>Nếu một struct nắm giữ tham chiếu (không sở hữu dữ liệu, ví dụ zero-copy packet parser), struct đó bắt buộc mang tham số lifetime để bảo đảm struct <strong>không bao giờ sống lâu hơn buffer mà nó trỏ tới</strong>:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-4', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-4"><span class="tok-kw">struct</span> PacketView&lt;'a&gt;
+{
+    header: &amp;'a [<span class="tok-type">u8</span>],
+    payload: &amp;'a [<span class="tok-type">u8</span>],
+}</code></pre></div>
+<h3 id="sec-32-ba-quy-tắc-lifetime-elision-tự-suy-diễn-của-compiler-10">3.2 Ba Quy tắc Lifetime Elision (Tự suy diễn của Compiler)</h3>
+<p>Compiler tự điền lifetime ẩn nếu chữ ký hàm khớp 3 quy tắc:</p>
+<ol class="md-ol">
+<li>Mỗi tham số tham chiếu nhận một lifetime riêng (<code class="inline-code">fn foo(x: &amp;u8, y: &amp;u8)</code> → <code class="inline-code">fn foo&lt;&#x27;a, &#x27;b&gt;(x: &amp;&#x27;a u8, y: &amp;&#x27;b u8)</code>).</li>
+<li>Nếu chỉ có đúng <strong>1</strong> input lifetime, nó được gán cho mọi output lifetime (<code class="inline-code">fn parse(buf: &amp;str) ➔ &amp;str</code>).</li>
+<li>Nếu là method có <code class="inline-code">&amp;self</code> hoặc <code class="inline-code">&amp;mut self</code>, lifetime của <code class="inline-code">self</code> được gán cho mọi output lifetime.</li>
+</ol>
+<ul class="md-list">
+<li><strong><code class="inline-code">&#x27;static</code> Lifetime</strong>: Tham chiếu sống suốt thời gian chạy chương trình (như string literal <code class="inline-code">&quot;ERR&quot;</code> nằm trong <code class="inline-code">.rodata</code> hoặc biến <code class="inline-code">static</code>).</li>
+</ul>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    (function initDiagrams()
+    {
+        // Diagram 1: Monomorphization
+        const monoCard = document.querySelector('[data-diagram="monomorph"]');
+        if (monoCard)
+        {
+            const monoInfo = {
+                'generic-src': {
+                    title: 'fn max_val<T: PartialOrd> (Definition-Site Checking)',
+                    body: 'Mọi toán tử hoặc method gọi trên <code class="inline-code">T</code> (như <code class="inline-code">&gt;</code>) phải được ràng buộc qua Trait Bound <code class="inline-code">PartialOrd</code> ngay tại định nghĩa hàm. Compiler báo lỗi tức thì nếu thiếu bound, không chờ tới lúc instantiation như C++ templates truyền thống.'
+                },
+                'call-sites': {
+                    title: 'Call Sites & Type Inference',
+                    body: 'Trình biên dịch thu thập mọi kiểu cụ thể truyền vào <code class="inline-code">max_val</code> trên toàn bộ crate (<code class="inline-code">u16</code>, <code class="inline-code">f32</code>). Với kiểu không bao giờ được gọi, không có bản sao mã máy nào được sinh ra.'
+                },
+                'mono-pass': {
+                    title: 'Monomorphization Pass (Zero-Cost Abstraction)',
+                    body: 'Thay thế tham số kiểu <code class="inline-code">T</code> bằng kiểu cụ thể ở mức MIR trước khi đưa xuống LLVM tối ưu hóa và inline. Không tốn boxing hay pointer indirection tại runtime.'
+                },
+                'bin-u16': {
+                    title: 'max_val_u16 — Mã máy chuyên biệt cho u16',
+                    body: 'Sinh lệnh so sánh số nguyên trực tiếp trên thanh ghi CPU (có thể được inline hoàn toàn tại nơi gọi, zero overhead).'
+                },
+                'bin-f32': {
+                    title: 'max_val_f32 — Mã máy FPU & Đánh đổi Flash Bloat',
+                    body: 'Sinh bản sao riêng dùng tập lệnh dấu phẩy động. Trên MCU Flash nhỏ, hãy tách phần logic dùng chung thao tác trên <code class="inline-code">&amp;[u8]</code> thành hàm <strong>Non-generic Inner Function</strong> để tránh phình <code class="inline-code">.text</code>.'
+                }
+            };
+
+            const titleEl = monoCard.querySelector('[data-inspector-title]');
+            const bodyEl = monoCard.querySelector('[data-inspector-body]');
+            monoCard.querySelectorAll('.svg-node').forEach((node) =>
+            {
+                const activate = () =>
+                {
+                    monoCard.querySelectorAll('.svg-node').forEach((n) => n.classList.remove('active'));
+                    node.classList.add('active');
+                    const data = monoInfo[node.dataset.node];
+                    if (data)
+                    {
+                        titleEl.textContent = data.title;
+                        bodyEl.innerHTML = data.body;
+                    }
+                };
+                node.addEventListener('click', activate);
+                node.addEventListener('keydown', (e) =>
+                {
+                    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activate(); }
+                });
+            });
+        }
+
+        // Diagram 2: Trait Object
+        const toCard = document.querySelector('[data-diagram="trait-object"]');
+        if (toCard)
+        {
+            const toInfo = {
+                'fat-ptr': {
+                    title: 'Fat Pointer &dyn Sensor (data_ptr, vtable_ptr)',
+                    body: 'Khác với C++ (vptr nằm nhúng bên trong mỗi object), Rust đặt <code class="inline-code">vtable_ptr</code> vào ngay con trỏ tham chiếu <code class="inline-code">&amp;dyn Sensor</code> (Fat Pointer gồm 2 words). Nhờ vậy struct <code class="inline-code">Bme280</code> không tốn thêm RAM khi dùng với Static Dispatch.'
+                },
+                'fat-ptr-2': {
+                    title: 'Phần tử dị kiểu thứ 2 trong &[&dyn Sensor]',
+                    body: 'Cả <code class="inline-code">Bme280</code> lẫn <code class="inline-code">Mpu6050</code> có kích thước struct khác nhau hoàn toàn, nhưng <code class="inline-code">&amp;dyn Sensor</code> đều có kích thước cố định 2 words, cho phép đặt chung trong một slice <code class="inline-code">&amp;[&amp;dyn Sensor]</code> hoặc mảng tĩnh.'
+                },
+                'data-struct': {
+                    title: 'Bme280 struct data (Concrete Instance)',
+                    body: 'Dữ liệu thực tế của cảm biến nằm trên Stack, Static hoặc Heap. <code class="inline-code">data_ptr</code> trỏ thẳng tới byte đầu tiên của struct này để truyền làm <code class="inline-code">&amp;self</code> khi gọi method.'
+                },
+                'vtable': {
+                    title: 'vtable (Virtual Method Table trong .rodata)',
+                    body: 'Sinh tĩnh lúc compile-time trong vùng nhớ chỉ đọc <code class="inline-code">.rodata</code> (Flash trên MCU), chứa hàm hủy <code class="inline-code">drop_in_place</code>, kích thước <code class="inline-code">size, align</code> và con trỏ hàm cụ thể như <code class="inline-code">read_temp()</code>.'
+                }
+            };
+
+            const titleEl = toCard.querySelector('[data-inspector-title]');
+            const bodyEl = toCard.querySelector('[data-inspector-body]');
+            const fat2 = document.getElementById('to-node-fat2');
+            const titleFat2 = document.getElementById('to-title-fat2');
+            const het1 = document.getElementById('to-line-het1');
+            const het2 = document.getElementById('to-line-het2');
+
+            const selectNode = (key) =>
+            {
+                toCard.querySelectorAll('.svg-node').forEach((n) => n.classList.remove('active'));
+                const target = toCard.querySelector('[data-node="' + key + '"]');
+                if (target) { target.classList.add('active'); }
+                const data = toInfo[key];
+                if (data)
+                {
+                    titleEl.textContent = data.title;
+                    bodyEl.innerHTML = data.body;
+                }
+            };
+
+            toCard.querySelectorAll('.svg-node').forEach((node) =>
+            {
+                node.addEventListener('click', () => selectNode(node.dataset.node));
+                node.addEventListener('keydown', (e) =>
+                {
+                    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectNode(node.dataset.node); }
+                });
+            });
+
+            toCard.querySelectorAll('.diagram-tab-btn').forEach((btn) =>
+            {
+                btn.addEventListener('click', () =>
+                {
+                    toCard.querySelectorAll('.diagram-tab-btn').forEach((b) => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    const isHetero = btn.dataset.mode === 'hetero';
+                    fat2.setAttribute('opacity', isHetero ? '1' : '0.22');
+                    het1.setAttribute('opacity', isHetero ? '0.85' : '0.15');
+                    het2.setAttribute('opacity', isHetero ? '0.85' : '0.15');
+                    titleFat2.setAttribute('fill', isHetero ? 'var(--accent-amber)' : 'var(--text-tertiary)');
+                    selectNode(isHetero ? 'fat-ptr-2' : 'fat-ptr');
+                });
+            });
+        }
+
+        // Diagram 3: Lifetime Scope
+        const ltCard = document.querySelector('[data-diagram="lifetime-scope"]');
+        if (ltCard)
+        {
+            const ltInfo = {
+                'scope-x': {
+                    title: 'Tham chiếu x: &\'a [u8] (Outer Scope)',
+                    body: 'Buffer <code class="inline-code">x</code> tồn tại suốt vòng đời khối hàm ngoài. Bản thân tham chiếu chỉ mượn dữ liệu và không sở hữu hay kéo dài thời gian sống của dữ liệu.'
+                },
+                'scope-y': {
+                    title: 'Tham chiếu y: &\'a [u8] (Inner Scope)',
+                    body: 'Buffer <code class="inline-code">y</code> được giải phóng ngay khi thoát khỏi khối <code class="inline-code">{ ... }</code> bên trong. Nếu kết quả trả về có thể trỏ tới <code class="inline-code">y</code>, kết quả đó không được phép sống vượt qua dấu <code class="inline-code">}</code> này.'
+                },
+                'scope-a': {
+                    title: 'Phần giao Lifetime \'a = min(lifetime(x), lifetime(y))',
+                    body: 'Khi khai báo cùng tham số <code class="inline-code">&#x27;a</code> cho cả <code class="inline-code">x</code>, <code class="inline-code">y</code> và giá trị trả về, Borrow Checker thu hẹp <code class="inline-code">&#x27;a</code> bằng <strong>phần giao (ngắn hơn)</strong> giữa hai tham số đầu vào. Miễn là <code class="inline-code">res</code> không thoát ra ngoài khối <code class="inline-code">{ ... }</code> của <code class="inline-code">y</code>, chương trình an toàn tuyệt đối.'
+                }
+            };
+
+            const titleEl = ltCard.querySelector('[data-inspector-title]');
+            const bodyEl = ltCard.querySelector('[data-inspector-body]');
+            const resBox = document.getElementById('lt-res-box');
+            const resTitle = document.getElementById('lt-res-title');
+            const resSub = document.getElementById('lt-res-sub');
+            const danglingZone = document.getElementById('lt-dangling-zone');
+
+            const selectNode = (key) =>
+            {
+                ltCard.querySelectorAll('.svg-node').forEach((n) => n.classList.remove('active'));
+                const target = ltCard.querySelector('[data-node="' + key + '"]');
+                if (target) { target.classList.add('active'); }
+                const data = ltInfo[key];
+                if (data)
+                {
+                    titleEl.textContent = data.title;
+                    bodyEl.innerHTML = data.body;
+                }
+            };
+
+            ltCard.querySelectorAll('.svg-node').forEach((node) =>
+            {
+                node.addEventListener('click', () => selectNode(node.dataset.node));
+                node.addEventListener('keydown', (e) =>
+                {
+                    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectNode(node.dataset.node); }
+                });
+            });
+
+            ltCard.querySelectorAll('.diagram-tab-btn').forEach((btn) =>
+            {
+                btn.addEventListener('click', () =>
+                {
+                    ltCard.querySelectorAll('.diagram-tab-btn').forEach((b) => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    const isDangling = btn.dataset.mode === 'dangling';
+                    danglingZone.setAttribute('opacity', isDangling ? '1' : '0');
+                    resBox.setAttribute('stroke', isDangling ? 'var(--accent-red)' : 'var(--accent-emerald)');
+                    resBox.setAttribute('fill', isDangling ? 'var(--accent-red-bg)' : 'var(--accent-emerald-bg)');
+                    resTitle.setAttribute('fill', isDangling ? 'var(--accent-red)' : 'var(--accent-emerald)');
+                    resSub.textContent = isDangling
+                        ? 'Lỗi biên dịch: res có thể trỏ tới y đã bị drop()!'
+                        : 'Hợp lệ: chỉ đọc res trong [170..505] (phần giao với y)';
+
+                    if (isDangling)
+                    {
+                        titleEl.textContent = 'Borrow Checker Reject: Ngăn chặn Dangling Pointer lúc Compile-time';
+                        bodyEl.innerHTML = 'Nếu cố giữ <code class="inline-code">res</code> để sử dụng sau khi <code class="inline-code">y</code> bị drop tại dấu <code class="inline-code">}</code>, <code class="inline-code">rustc</code> từ chối biên dịch với lỗi <code class="inline-code">E0597: y does not live long enough</code> — ngay cả khi thực tế lúc chạy <code class="inline-code">x</code> dài hơn <code class="inline-code">y</code>.';
+                    }
+                    else
+                    {
+                        selectNode('scope-a');
+                    }
+                });
+            });
+        }
+    })();
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    </script>
+</body>
+</html>

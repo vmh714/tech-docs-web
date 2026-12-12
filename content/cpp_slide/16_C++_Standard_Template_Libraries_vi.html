@@ -1,16 +1,343 @@
 <!DOCTYPE html>
-<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<html lang="vi" data-theme="dark" data-techdocs-scalable="true">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Khóa học Lập trình C++: Thư viện Mẫu Chuẩn (C++ Standard Template Library - STL)</title>
-    <meta name="doc-title" content="Khóa học Lập trình C++: Thư viện Mẫu Chuẩn (C++ Standard Template Library - STL)">
+    <title>Thư viện Mẫu Chuẩn (C++ Standard Template Library - STL)</title>
+    <meta name="doc-title" content="Thư viện Mẫu Chuẩn (C++ Standard Template Library - STL)">
     <meta name="doc-tag" content="C++ Slide">
     <meta name="source-md-sha256" content="e332b3312194dba7">
+    <meta name="description" content="Bài giảng C++ STL: So sánh cấu trúc bộ nhớ và độ phức tạp của std::vector, std::list, std::deque; Lập trình đa luồng với std::thread (join, detach, mutex, lock_guard, condition_variable, promise/future); và đối tượng hàm tổng quát std::function.">
+    <meta name="keywords" content="C++, STL, std::vector, std::list, std::deque, std::thread, join, detach, std::mutex, std::lock_guard, std::condition_variable, std::promise, std::future, std::function, Lambda, Functor">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../../css/doc_base.css">
+    <style>
+        html, body
+        {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        .svg-card
+        {
+            background: var(--bg-card-subtle);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            margin: 22px 0;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.14);
+        }
+
+        .svg-card-header
+        {
+            background: var(--code-header-bg);
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 10px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            letter-spacing: 0.04em;
+        }
+
+        .svg-header-left
+        {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .pill
+        {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            border-radius: var(--radius-sm);
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            border: 1px solid transparent;
+            white-space: nowrap;
+        }
+
+        .pill-blue
+        {
+            background: var(--accent-blue-bg);
+            color: var(--accent-blue);
+            border-color: var(--accent-blue);
+        }
+
+        .pill-emerald
+        {
+            background: var(--accent-emerald-bg);
+            color: var(--accent-emerald);
+            border-color: var(--accent-emerald);
+        }
+
+        .pill-amber
+        {
+            background: var(--accent-amber-bg);
+            color: var(--accent-amber);
+            border-color: var(--accent-amber);
+        }
+
+        .pill-red
+        {
+            background: var(--accent-red-bg);
+            color: var(--accent-red);
+            border-color: var(--accent-red);
+        }
+
+        .pill-purple
+        {
+            background: var(--accent-purple-bg);
+            color: var(--accent-purple);
+            border-color: var(--accent-purple);
+        }
+
+        .diagram-scroll
+        {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 18px 14px;
+            background: var(--code-bg);
+        }
+
+        .diagram-scroll svg
+        {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .svg-node
+        {
+            cursor: pointer;
+            transition: opacity 0.16s ease, filter 0.16s ease;
+        }
+
+        .svg-node:hover rect.node-box,
+        .svg-node:focus-visible rect.node-box
+        {
+            stroke-width: 2.5;
+            filter: drop-shadow(0 0 6px var(--accent-blue-bg));
+        }
+
+        .svg-node.active rect.node-box
+        {
+            stroke-width: 2.6;
+        }
+
+        .svg-node:focus
+        {
+            outline: none;
+        }
+
+        .node-inspector
+        {
+            background: var(--bg-surface);
+            border-top: 1px solid var(--border-subtle);
+            padding: 14px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .inspector-head
+        {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .inspector-title
+        {
+            font-family: var(--font-mono);
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .inspector-body
+        {
+            font-size: 0.88rem;
+            line-height: 1.6;
+            color: var(--text-secondary);
+        }
+
+        .inspector-hint
+        {
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            color: var(--text-tertiary);
+        }
+
+        .diagram-tabs
+        {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            padding: 10px 16px;
+            background: var(--bg-card-subtle);
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .diagram-tab-btn
+        {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-medium);
+            color: var(--text-secondary);
+            font-family: var(--font-mono);
+            font-size: 0.74rem;
+            font-weight: 700;
+            padding: 5px 11px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .diagram-tab-btn:hover
+        {
+            border-color: var(--accent-blue);
+            color: var(--text-primary);
+        }
+
+        .diagram-tab-btn.active
+        {
+            background: var(--accent-blue-bg);
+            border-color: var(--accent-blue);
+            color: var(--accent-blue);
+        }
+
+        .compare-grid
+        {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+            gap: 14px;
+            margin: 18px 0;
+        }
+
+        .info-card
+        {
+            background: var(--bg-card);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-md);
+            padding: 14px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .info-card-head
+        {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .info-card-title
+        {
+            font-size: 0.92rem;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+
+        .info-card p
+        {
+            margin: 0 !important;
+            font-size: 0.86rem;
+            line-height: 1.6;
+            text-align: left !important;
+        }
+
+        .mem-map
+        {
+            background: var(--bg-card-subtle);
+            border: 1.5px solid var(--border-medium);
+            border-radius: var(--radius-md);
+            padding: 14px 16px;
+            margin: 18px 0;
+        }
+
+        .mem-map-title
+        {
+            font-family: var(--font-mono);
+            font-size: 0.74rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-primary);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .mem-stack-grid
+        {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 10px;
+        }
+
+        .mem-seg-card
+        {
+            background: var(--code-bg);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-sm);
+            padding: 10px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .mem-seg-name
+        {
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            font-weight: 800;
+            color: var(--accent-blue);
+        }
+
+        .mem-seg-addr
+        {
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: var(--accent-amber);
+        }
+
+        .mem-seg-desc
+        {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            line-height: 1.45;
+        }
+
+        .hidden-panel
+        {
+            display: none;
+        }
+    </style>
 </head>
 <body>
     <main class="doc-page">
@@ -18,8 +345,10 @@
             <div class="doc-tag-row">
                 <span class="doc-tag">C++ Slide</span>
                 <span class="doc-read-time">⏱️ ~14 phút đọc (2,414 từ)</span>
+                <span class="pill pill-blue">6 Interactive SVGs</span>
+                <span class="pill pill-emerald">STL &amp; Concurrency</span>
             </div>
-            <h1 class="doc-main-title">Khóa học Lập trình C++: Thư viện Mẫu Chuẩn (C++ Standard Template Library - STL)</h1>
+            <h1 class="doc-main-title">Thư viện Mẫu Chuẩn (C++ Standard Template Library - STL)</h1>
         </header>
         <article class="doc-body">
 <p>Dưới đây là toàn bộ nội dung bài giảng đã được chuyển đổi sang định dạng <strong>Markdown</strong> đẹp mắt, chuẩn mực và đã dịch sang tiếng Việt theo phong cách sư phạm C/C++.</p>
@@ -43,13 +372,144 @@
 <hr>
 <h2 id="sec-phần-1-stdvector-stdlist-stddeque-4">Phần 1: <code class="inline-code">std::vector</code>, <code class="inline-code">std::list</code>, <code class="inline-code">std::deque</code></h2>
 <h3 id="sec-11-so-sánh-các-container-5">1.1. So sánh các Container</h3>
-<div class="table-wrapper"><table class="md-table"><thead><tr><th>Tiêu chí</th><th><code class="inline-code">std::vector</code></th><th><code class="inline-code">std::list</code></th><th><code class="inline-code">std::deque</code></th></tr></thead><tbody><tr><td><strong>Cấu trúc bộ nhớ</strong></td><td>Bộ nhớ liền khối (Contiguous)</td><td>Danh sách liên kết đôi (Doubly linked list)</td><td>Mảng hai đầu (Double-ended array)</td></tr><tr><td><strong>Thời gian truy xuất</strong></td><td><span class="complexity-badge">O(1)</span> - Truy xuất ngẫu nhiên</td><td><span class="complexity-badge">O(n)</span> - Truy xuất ngẫu nhiên</td><td><span class="complexity-badge">O(1)</span> - Truy xuất ngẫu nhiên</td></tr><tr><td><strong>Thao tác Chèn / Xóa</strong></td><td><span class="complexity-badge">O(1)</span> ở cuối, <span class="complexity-badge">O(n)</span> ở vị trí khác</td><td><span class="complexity-badge">O(1)</span> ở bất kỳ vị trí nào</td><td><span class="complexity-badge">O(1)</span> ở hai đầu, <span class="complexity-badge">O(n)</span> ở giữa</td></tr><tr><td><strong>Chi phí bộ nhớ phụ (Overhead)</strong></td><td>Thấp</td><td>Cao (do lưu trữ các con trỏ)</td><td>Vừa phải</td></tr><tr><td><strong>Tính hợp lệ của Iterator</strong></td><td>Bị vô hiệu hóa khi chèn/xóa phần tử</td><td>Luôn hợp lệ (trừ iterator của phần tử bị xóa)</td><td>Bị vô hiệu hóa khi chèn/xóa ở hai đầu</td></tr><tr><td><strong>Trường hợp sử dụng</strong></td><td>Mảng động cần truy xuất ngẫu nhiên nhanh</td><td>Thường xuyên chèn/xóa ở vị trí bất kỳ</td><td>Thao tác nhiều ở cả hai đầu mảng</td></tr><tr><td><strong>Các hàm chính</strong></td><td><code class="inline-code">push_back</code>, <code class="inline-code">pop_back</code>, <code class="inline-code">insert</code>, <code class="inline-code">erase</code>, <code class="inline-code">resize</code></td><td><code class="inline-code">push_back</code>, <code class="inline-code">push_front</code>, <code class="inline-code">insert</code>, <code class="inline-code">erase</code></td><td><code class="inline-code">push_back</code>, <code class="inline-code">push_front</code>, <code class="inline-code">pop_back</code>, <code class="inline-code">pop_front</code></td></tr></tbody></table></div>
+
+<div class="svg-card">
+    <div class="svg-card-header">
+        <div class="svg-header-left">
+            <span>🧱 KIẾN TRÚC BỘ NHỚ: std::vector vs std::list vs std::deque</span>
+        </div>
+        <span class="pill pill-blue">Memory Layout</span>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 760 270" width="760" height="270" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <marker id="arr-stl-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-blue)" />
+                </marker>
+                <marker id="arr-stl-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-amber)" />
+                </marker>
+            </defs>
+
+            <!-- std::vector -->
+            <g class="svg-node active" tabindex="0" data-target="stl-mem-inspector" data-title="std::vector — Mảng động liền khối (Contiguous)" data-badge="O(1) Random Access" data-badge-class="pill-emerald" data-desc="Các phần tử nằm kề nhau trên một khối nhớ Heap duy nhất. Tận dụng CPU cache cực tốt, truy xuất vec[i] chỉ mất O(1). Chèn/xóa giữa mảng mất O(n) do phải dịch chuyển phần tử; khi vượt capacity sẽ cấp phát lại và vô hiệu hóa mọi iterator.">
+                <rect class="node-box" x="15" y="15" width="730" height="72" rx="6" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="2" />
+                <text x="30" y="38" fill="var(--accent-emerald)" font-size="12" font-weight="800" font-family="var(--font-mono)">std::vector&lt;int&gt;</text>
+                <text x="30" y="56" fill="var(--text-tertiary)" font-size="10.5">Heap liền khối (Cache-friendly)</text>
+                <text x="30" y="74" fill="var(--text-secondary)" font-size="10" font-family="var(--font-mono)">size=4 | capacity=6</text>
+
+                <rect x="240" y="28" width="66" height="44" rx="4" fill="var(--accent-emerald-bg)" stroke="var(--accent-emerald)" />
+                <text x="273" y="48" text-anchor="middle" fill="var(--text-primary)" font-size="12" font-weight="700" font-family="var(--font-mono)">10</text>
+                <text x="273" y="64" text-anchor="middle" fill="var(--text-tertiary)" font-size="9" font-family="var(--font-mono)">[0]</text>
+
+                <rect x="308" y="28" width="66" height="44" rx="4" fill="var(--accent-emerald-bg)" stroke="var(--accent-emerald)" />
+                <text x="341" y="48" text-anchor="middle" fill="var(--text-primary)" font-size="12" font-weight="700" font-family="var(--font-mono)">20</text>
+                <text x="341" y="64" text-anchor="middle" fill="var(--text-tertiary)" font-size="9" font-family="var(--font-mono)">[1]</text>
+
+                <rect x="376" y="28" width="66" height="44" rx="4" fill="var(--accent-emerald-bg)" stroke="var(--accent-emerald)" />
+                <text x="409" y="48" text-anchor="middle" fill="var(--text-primary)" font-size="12" font-weight="700" font-family="var(--font-mono)">30</text>
+                <text x="409" y="64" text-anchor="middle" fill="var(--text-tertiary)" font-size="9" font-family="var(--font-mono)">[2]</text>
+
+                <rect x="444" y="28" width="66" height="44" rx="4" fill="var(--accent-emerald-bg)" stroke="var(--accent-emerald)" />
+                <text x="477" y="48" text-anchor="middle" fill="var(--text-primary)" font-size="12" font-weight="700" font-family="var(--font-mono)">40</text>
+                <text x="477" y="64" text-anchor="middle" fill="var(--text-tertiary)" font-size="9" font-family="var(--font-mono)">[3]</text>
+
+                <rect x="512" y="28" width="66" height="44" rx="4" fill="var(--code-bg)" stroke="var(--border-medium)" stroke-dasharray="3 3" />
+                <text x="545" y="54" text-anchor="middle" fill="var(--text-tertiary)" font-size="10" font-family="var(--font-mono)">dự phòng</text>
+
+                <rect x="580" y="28" width="66" height="44" rx="4" fill="var(--code-bg)" stroke="var(--border-medium)" stroke-dasharray="3 3" />
+                <text x="613" y="54" text-anchor="middle" fill="var(--text-tertiary)" font-size="10" font-family="var(--font-mono)">dự phòng</text>
+
+                <text x="698" y="54" text-anchor="middle" fill="var(--accent-emerald)" font-size="10.5" font-weight="700" font-family="var(--font-mono)">push_back O(1)</text>
+            </g>
+
+            <!-- std::list -->
+            <g class="svg-node" tabindex="0" data-target="stl-mem-inspector" data-title="std::list — Danh sách liên kết đôi (Doubly Linked List)" data-badge="O(1) Insert/Erase" data-badge-class="pill-amber" data-desc="Mỗi node nằm rời rạc trên Heap và lưu thêm 2 con trỏ prev/next (overhead bộ nhớ cao). Chèn/xóa tại bất kỳ iterator nào chỉ mất O(1) và không làm mất hiệu lực các iterator khác, nhưng không hỗ trợ [] và tìm phần tử thứ k mất O(n).">
+                <rect class="node-box" x="15" y="100" width="730" height="72" rx="6" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.6" />
+                <text x="30" y="123" fill="var(--accent-amber)" font-size="12" font-weight="800" font-family="var(--font-mono)">std::list&lt;int&gt;</text>
+                <text x="30" y="141" fill="var(--text-tertiary)" font-size="10.5">Node rời rạc + con trỏ prev/next</text>
+                <text x="30" y="159" fill="var(--text-secondary)" font-size="10" font-family="var(--font-mono)">Iterator luôn hợp lệ</text>
+
+                <!-- Node 1 -->
+                <rect x="240" y="114" width="110" height="44" rx="4" fill="var(--accent-amber-bg)" stroke="var(--accent-amber)" />
+                <text x="295" y="134" text-anchor="middle" fill="var(--text-primary)" font-size="11" font-weight="700" font-family="var(--font-mono)">null | 7 | next</text>
+                <text x="295" y="150" text-anchor="middle" fill="var(--text-tertiary)" font-size="9" font-family="var(--font-mono)">Node 0x1A0</text>
+                <line x1="352" y1="136" x2="388" y2="136" stroke="var(--accent-amber)" stroke-width="1.5" marker-start="url(#arr-stl-amber)" marker-end="url(#arr-stl-amber)" />
+
+                <!-- Node 2 -->
+                <rect x="392" y="114" width="110" height="44" rx="4" fill="var(--accent-amber-bg)" stroke="var(--accent-amber)" />
+                <text x="447" y="134" text-anchor="middle" fill="var(--text-primary)" font-size="11" font-weight="700" font-family="var(--font-mono)">prev | 5 | next</text>
+                <text x="447" y="150" text-anchor="middle" fill="var(--text-tertiary)" font-size="9" font-family="var(--font-mono)">Node 0x8F4</text>
+                <line x1="504" y1="136" x2="540" y2="136" stroke="var(--accent-amber)" stroke-width="1.5" marker-start="url(#arr-stl-amber)" marker-end="url(#arr-stl-amber)" />
+
+                <!-- Node 3 -->
+                <rect x="544" y="114" width="110" height="44" rx="4" fill="var(--accent-amber-bg)" stroke="var(--accent-amber)" />
+                <text x="599" y="134" text-anchor="middle" fill="var(--text-primary)" font-size="11" font-weight="700" font-family="var(--font-mono)">prev | 16 | null</text>
+                <text x="599" y="150" text-anchor="middle" fill="var(--text-tertiary)" font-size="9" font-family="var(--font-mono)">Node 0x3C2</text>
+
+                <text x="702" y="140" text-anchor="middle" fill="var(--accent-amber)" font-size="10.5" font-weight="700" font-family="var(--font-mono)">insert O(1)</text>
+            </g>
+
+            <!-- std::deque -->
+            <g class="svg-node" tabindex="0" data-target="stl-mem-inspector" data-title="std::deque — Mảng hai đầu (Segmented Chunks)" data-badge="O(1) Both Ends" data-badge-class="pill-blue" data-desc="Gồm một bảng chỉ mục (map) trỏ tới nhiều khối nhớ (chunks) cố định. Cho phép push_front/pop_front và push_back/pop_back đều O(1), đồng thời vẫn hỗ trợ truy xuất ngẫu nhiên deq[i] trong O(1).">
+                <rect class="node-box" x="15" y="185" width="730" height="72" rx="6" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.6" />
+                <text x="30" y="208" fill="var(--accent-blue)" font-size="12" font-weight="800" font-family="var(--font-mono)">std::deque&lt;int&gt;</text>
+                <text x="30" y="226" fill="var(--text-tertiary)" font-size="10.5">Bảng con trỏ → các khối (chunks)</text>
+                <text x="30" y="244" fill="var(--text-secondary)" font-size="10" font-family="var(--font-mono)">deq[i] O(1) | 2 đầu O(1)</text>
+
+                <rect x="240" y="198" width="90" height="44" rx="4" fill="var(--accent-blue-bg)" stroke="var(--accent-blue)" />
+                <text x="285" y="218" text-anchor="middle" fill="var(--accent-blue)" font-size="10.5" font-weight="800" font-family="var(--font-mono)">Map [p0|p1]</text>
+                <text x="285" y="234" text-anchor="middle" fill="var(--text-tertiary)" font-size="9" font-family="var(--font-mono)">Khối chỉ mục</text>
+
+                <line x1="330" y1="220" x2="365" y2="220" stroke="var(--accent-blue)" stroke-width="1.5" marker-end="url(#arr-stl-blue)" />
+
+                <rect x="368" y="198" width="128" height="44" rx="4" fill="var(--code-bg)" stroke="var(--accent-blue)" />
+                <text x="432" y="218" text-anchor="middle" fill="var(--text-primary)" font-size="11" font-weight="700" font-family="var(--font-mono)">Chunk 0: [10 | 20]</text>
+                <text x="432" y="234" text-anchor="middle" fill="var(--text-tertiary)" font-size="9" font-family="var(--font-mono)">← push_front O(1)</text>
+
+                <rect x="514" y="198" width="128" height="44" rx="4" fill="var(--code-bg)" stroke="var(--accent-blue)" />
+                <text x="578" y="218" text-anchor="middle" fill="var(--text-primary)" font-size="11" font-weight="700" font-family="var(--font-mono)">Chunk 1: [30 | 40]</text>
+                <text x="578" y="234" text-anchor="middle" fill="var(--text-tertiary)" font-size="9" font-family="var(--font-mono)">push_back O(1) →</text>
+
+                <text x="698" y="224" text-anchor="middle" fill="var(--accent-blue)" font-size="10.5" font-weight="700" font-family="var(--font-mono)">2-đầu O(1)</text>
+            </g>
+        </svg>
+    </div>
+    <div class="node-inspector" id="stl-mem-inspector">
+        <div class="inspector-head">
+            <span class="inspector-title">std::vector — Mảng động liền khối (Contiguous)</span>
+            <span class="pill pill-emerald">O(1) Random Access</span>
+        </div>
+        <div class="inspector-body">Các phần tử nằm kề nhau trên một khối nhớ Heap duy nhất. Tận dụng CPU cache cực tốt, truy xuất vec[i] chỉ mất O(1). Chèn/xóa giữa mảng mất O(n) do phải dịch chuyển phần tử; khi vượt capacity sẽ cấp phát lại và vô hiệu hóa mọi iterator.</div>
+        <div class="inspector-hint">💡 Nhấn vào từng container để so sánh bố cục bộ nhớ và đặc tính hiệu năng.</div>
+    </div>
+</div>
+
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Tiêu chí</th><th><code class="inline-code">std::vector</code></th><th><code class="inline-code">std::list</code></th><th><code class="inline-code">std::deque</code></th></tr></thead><tbody><tr><td><strong>Cấu trúc bộ nhớ</strong></td><td>Bộ nhớ liền khối (Contiguous)</td><td>Danh sách liên kết đôi (Doubly linked list)</td><td>Mảng hai đầu (Double-ended array)</td></tr><tr><td><strong>Thời gian truy xuất</strong></td><td><span class="pill pill-emerald">O(1)</span> - Truy xuất ngẫu nhiên</td><td><span class="pill pill-red">O(n)</span> - Truy xuất ngẫu nhiên</td><td><span class="pill pill-emerald">O(1)</span> - Truy xuất ngẫu nhiên</td></tr><tr><td><strong>Thao tác Chèn / Xóa</strong></td><td><span class="pill pill-emerald">O(1)</span> ở cuối, <span class="pill pill-amber">O(n)</span> ở vị trí khác</td><td><span class="pill pill-emerald">O(1)</span> ở bất kỳ vị trí nào</td><td><span class="pill pill-emerald">O(1)</span> ở hai đầu, <span class="pill pill-amber">O(n)</span> ở giữa</td></tr><tr><td><strong>Chi phí bộ nhớ phụ (Overhead)</strong></td><td><span class="pill pill-emerald">Thấp</span></td><td><span class="pill pill-red">Cao</span> (do lưu trữ các con trỏ)</td><td><span class="pill pill-amber">Vừa phải</span></td></tr><tr><td><strong>Tính hợp lệ của Iterator</strong></td><td>Bị vô hiệu hóa khi chèn/xóa phần tử</td><td>Luôn hợp lệ (trừ iterator của phần tử bị xóa)</td><td>Bị vô hiệu hóa khi chèn/xóa ở hai đầu</td></tr><tr><td><strong>Trường hợp sử dụng</strong></td><td>Mảng động cần truy xuất ngẫu nhiên nhanh</td><td>Thường xuyên chèn/xóa ở vị trí bất kỳ</td><td>Thao tác nhiều ở cả hai đầu mảng</td></tr><tr><td><strong>Các hàm chính</strong></td><td><code class="inline-code">push_back</code>, <code class="inline-code">pop_back</code>, <code class="inline-code">insert</code>, <code class="inline-code">erase</code>, <code class="inline-code">resize</code></td><td><code class="inline-code">push_back</code>, <code class="inline-code">push_front</code>, <code class="inline-code">insert</code>, <code class="inline-code">erase</code></td><td><code class="inline-code">push_back</code>, <code class="inline-code">push_front</code>, <code class="inline-code">pop_back</code>, <code class="inline-code">pop_front</code></td></tr></tbody></table></div>
 <h4 id="sec-tóm-tắt-ứng-dụng-thực-tế-6">Tóm tắt ứng dụng thực tế:</h4>
-<ul class="md-list">
-<li><strong><code class="inline-code">std::vector</code></strong>: Tốt nhất cho các mảng động cần <strong>truy xuất ngẫu nhiên nhanh</strong> và ít khi chèn/xóa ở giữa.</li>
-<li><strong><code class="inline-code">std::list</code></strong>: Tốt nhất cho kịch bản <strong>thường xuyên chèn/xóa phần tử</strong> và không cần truy xuất ngẫu nhiên qua chỉ số.</li>
-<li><strong><code class="inline-code">std::deque</code></strong>: Tốt nhất cho các bài toán <strong>thao tác ở hai đầu</strong> (thêm/xóa ở cả đầu và cuối mảng) một cách hiệu quả.</li>
-</ul>
+<div class="compare-grid">
+    <div class="info-card">
+        <div class="info-card-head">
+            <span class="info-card-title"><code class="inline-code">std::vector</code></span>
+            <span class="pill pill-emerald">Mặc định ưu tiên</span>
+        </div>
+        <p><strong><code class="inline-code">std::vector</code></strong>: Tốt nhất cho các mảng động cần <strong>truy xuất ngẫu nhiên nhanh</strong> và ít khi chèn/xóa ở giữa.</p>
+    </div>
+    <div class="info-card">
+        <div class="info-card-head">
+            <span class="info-card-title"><code class="inline-code">std::list</code></span>
+            <span class="pill pill-amber">Chèn/Xóa liên tục</span>
+        </div>
+        <p><strong><code class="inline-code">std::list</code></strong>: Tốt nhất cho kịch bản <strong>thường xuyên chèn/xóa phần tử</strong> và không cần truy xuất ngẫu nhiên qua chỉ số.</p>
+    </div>
+    <div class="info-card">
+        <div class="info-card-head">
+            <span class="info-card-title"><code class="inline-code">std::deque</code></span>
+            <span class="pill pill-blue">Hàng đợi hai đầu</span>
+        </div>
+        <p><strong><code class="inline-code">std::deque</code></strong>: Tốt nhất cho các bài toán <strong>thao tác ở hai đầu</strong> (thêm/xóa ở cả đầu và cuối mảng) một cách hiệu quả.</p>
+    </div>
+</div>
 <hr>
 <h3 id="sec-12-tìm-hiểu-stdvector-7">1.2. Tìm hiểu <code class="inline-code">std::vector</code></h3>
 <h4 id="sec-tạo-thêmxóa-và-truy-xuất-phần-tử-8">Tạo, thêm/xóa và truy xuất phần tử:</h4>
@@ -102,10 +562,38 @@
     <span class="tok-comment">// Câu hỏi suy ngẫm: Bạn có biết sự khác biệt giữa `size` và `capacity` không?</span>
     <span class="tok-kw">return</span> <span class="tok-num">0</span>;
 }</code></pre></div>
+
+<div class="mem-map">
+    <div class="mem-map-title">
+        <span>📏 PHÂN BIỆT size() VS capacity() TRONG std::vector</span>
+        <span class="pill pill-purple">Memory Allocation</span>
+    </div>
+    <div class="mem-stack-grid">
+        <div class="mem-seg-card">
+            <div class="mem-seg-name">vec.size()</div>
+            <div class="mem-seg-addr">Số phần tử đang dùng</div>
+            <div class="mem-seg-desc">Đếm số phần tử thực sự đã được khởi tạo trong vector. Giảm khi gọi <code class="inline-code">pop_back()</code> / <code class="inline-code">erase()</code>.</div>
+        </div>
+        <div class="mem-seg-card">
+            <div class="mem-seg-name">vec.capacity()</div>
+            <div class="mem-seg-addr">Sức chứa Heap đã cấp phát</div>
+            <div class="mem-seg-desc">Tổng số phần tử vector có thể chứa trước khi phải cấp phát lại (reallocate) vùng nhớ mới lớn hơn (thường x1.5–x2).</div>
+        </div>
+        <div class="mem-seg-card">
+            <div class="mem-seg-name">Bất biến (Invariant)</div>
+            <div class="mem-seg-addr">size() &lt;= capacity()</div>
+            <div class="mem-seg-desc">Khi <code class="inline-code">erase()</code>, <code class="inline-code">size()</code> giảm nhưng <code class="inline-code">capacity()</code> vẫn giữ nguyên để tránh cấp phát lại tốn kém.</div>
+        </div>
+    </div>
+</div>
+
 <hr>
 <h3 id="sec-13-tìm-hiểu-stdlist-10">1.3. Tìm hiểu <code class="inline-code">std::list</code></h3>
 <h4 id="sec-tạo-thêmxóa-và-truy-xuất-phần-tử-11">Tạo, thêm/xóa và truy xuất phần tử:</h4>
-<blockquote class="md-quote"><strong>Lưu ý:</strong> <code class="inline-code">std::list</code> <strong>không</strong> hỗ trợ Random Access Iterator (truy xuất ngẫu nhiên qua chỉ số <code class="inline-code">[]</code>).</blockquote>
+<div class="callout-box callout-important">
+    <div class="callout-header">⚠️ Lưu ý Iterator</div>
+    <div><strong>Lưu ý:</strong> <code class="inline-code">std::list</code> <strong>không</strong> hỗ trợ Random Access Iterator (truy xuất ngẫu nhiên qua chỉ số <code class="inline-code">[]</code>).</div>
+</div>
 <div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-3"><span class="tok-preproc">#include &lt;iostream&gt;</span>
 <span class="tok-preproc">#include &lt;list&gt;</span>
 <span class="tok-preproc">#include &lt;iterator&gt;</span>
@@ -269,14 +757,96 @@
     <span class="tok-type">std::this_thread::sleep_for</span>(<span class="tok-type">std::chrono::seconds</span>(<span class="tok-num">5</span>));
     <span class="tok-kw">return</span> <span class="tok-num">0</span>;
 }</code></pre></div>
+
+<div class="svg-card">
+    <div class="svg-card-header">
+        <div class="svg-header-left">
+            <span>🧵 VÒNG ĐỜI LUỒNG std::thread: join() vs detach()</span>
+        </div>
+        <span class="pill pill-blue">Execution Timeline</span>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 760 220" width="760" height="220" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <marker id="arr-thr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-blue)" />
+                </marker>
+            </defs>
+
+            <!-- Mode 1: join() -->
+            <text x="20" y="24" fill="var(--accent-emerald)" font-size="11.5" font-weight="800" font-family="var(--font-mono)">1. t.join() — ĐỒNG BỘ CHỜ LUỒNG PHỤ</text>
+
+            <g class="svg-node active" tabindex="0" data-target="thr-inspector" data-title="Luồng chính chờ tại t.join()" data-badge="Blocking Sync" data-badge-class="pill-emerald" data-desc="Sau khi tạo std::thread t, luồng main chạy tới t.join() và tạm dừng (blocked) trong suốt 2 giây cho đến khi print_message() kết thúc hoàn toàn rồi mới in 'Hoan thanh!'.">
+                <rect class="node-box" x="20" y="34" width="720" height="72" rx="6" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.8" />
+                <text x="36" y="57" fill="var(--text-primary)" font-size="11" font-weight="700" font-family="var(--font-mono)">main():</text>
+                <line x1="95" y1="53" x2="210" y2="53" stroke="var(--accent-blue)" stroke-width="2.5" />
+                <rect x="212" y="42" width="230" height="22" rx="4" fill="var(--accent-amber-bg)" stroke="var(--accent-amber)" stroke-dasharray="3 2" />
+                <text x="327" y="57" text-anchor="middle" fill="var(--accent-amber)" font-size="10.5" font-weight="700" font-family="var(--font-mono)">t.join() — Chờ (Blocked 2s)</text>
+                <line x1="444" y1="53" x2="715" y2="53" stroke="var(--accent-emerald)" stroke-width="2.5" marker-end="url(#arr-thr)" />
+                <text x="580" y="47" text-anchor="middle" fill="var(--accent-emerald)" font-size="10.5" font-weight="700" font-family="var(--font-mono)">"Hoan thanh!" → return 0</text>
+
+                <text x="36" y="90" fill="var(--text-tertiary)" font-size="11" font-weight="700" font-family="var(--font-mono)">thread t:</text>
+                <line x1="160" y1="53" x2="180" y2="86" stroke="var(--accent-emerald)" stroke-width="1.6" />
+                <rect x="180" y="75" width="262" height="22" rx="4" fill="var(--accent-emerald-bg)" stroke="var(--accent-emerald)" />
+                <text x="311" y="90" text-anchor="middle" fill="var(--accent-emerald)" font-size="10.5" font-weight="700" font-family="var(--font-mono)">print_message() [sleep 2s]</text>
+                <line x1="442" y1="86" x2="442" y2="64" stroke="var(--accent-emerald)" stroke-width="1.8" marker-end="url(#arr-thr)" />
+            </g>
+
+            <!-- Mode 2: detach() -->
+            <text x="20" y="128" fill="var(--accent-purple)" font-size="11.5" font-weight="800" font-family="var(--font-mono)">2. t.detach() — TÁCH LUỒNG CHẠY NỀN ĐỘC LẬP</text>
+
+            <g class="svg-node" tabindex="0" data-target="thr-inspector" data-title="Luồng t.detach() chạy nền độc lập" data-badge="Non-blocking" data-badge-class="pill-purple" data-desc="threadCaller() gọi t.detach() rồi tiếp tục ngủ 1s và thoát ngay trước khi independentThread() (2s) kịp xong. Nếu main() kết thúc sớm trước 2s, tiến trình sẽ chấm dứt và ngắt ngang luồng đã detach.">
+                <rect class="node-box" x="20" y="138" width="720" height="72" rx="6" fill="var(--bg-card)" stroke="var(--accent-purple)" stroke-width="1.6" />
+                <text x="36" y="161" fill="var(--text-primary)" font-size="11" font-weight="700" font-family="var(--font-mono)">caller:</text>
+                <line x1="95" y1="157" x2="220" y2="157" stroke="var(--accent-blue)" stroke-width="2.5" />
+                <rect x="220" y="146" width="150" height="22" rx="4" fill="var(--accent-blue-bg)" stroke="var(--accent-blue)" />
+                <text x="295" y="161" text-anchor="middle" fill="var(--accent-blue)" font-size="10.5" font-weight="700" font-family="var(--font-mono)">t.detach() → 1s thoát</text>
+                <line x1="370" y1="157" x2="715" y2="157" stroke="var(--text-tertiary)" stroke-width="2" stroke-dasharray="4 3" />
+                <text x="545" y="151" text-anchor="middle" fill="var(--text-tertiary)" font-size="10.5" font-family="var(--font-mono)">main() ngủ 5s giữ tiến trình sống</text>
+
+                <text x="36" y="194" fill="var(--text-tertiary)" font-size="11" font-weight="700" font-family="var(--font-mono)">thread t:</text>
+                <line x1="190" y1="157" x2="215" y2="190" stroke="var(--accent-purple)" stroke-width="1.6" />
+                <rect x="215" y="179" width="310" height="22" rx="4" fill="var(--accent-purple-bg)" stroke="var(--accent-purple)" />
+                <text x="370" y="194" text-anchor="middle" fill="var(--accent-purple)" font-size="10.5" font-weight="700" font-family="var(--font-mono)">independentThread() chạy nền [sleep 2s]</text>
+            </g>
+        </svg>
+    </div>
+    <div class="node-inspector" id="thr-inspector">
+        <div class="inspector-head">
+            <span class="inspector-title">Luồng chính chờ tại t.join()</span>
+            <span class="pill pill-emerald">Blocking Sync</span>
+        </div>
+        <div class="inspector-body">Sau khi tạo std::thread t, luồng main chạy tới t.join() và tạm dừng (blocked) trong suốt 2 giây cho đến khi print_message() kết thúc hoàn toàn rồi mới in 'Hoan thanh!'.</div>
+        <div class="inspector-hint">💡 Nhấn vào từng luồng thực thi để so sánh hành vi join() và detach().</div>
+    </div>
+</div>
+
 <hr>
 <h3 id="sec-23-đồng-bộ-hóa-luồng-thread-synchronization-19">2.3. Đồng bộ hóa luồng (Thread Synchronization)</h3>
 <h4 id="sec-các-vấn-đề-thường-gặp-khi-lập-trình-đa-luồng-concurrency-issues-20">Các vấn đề thường gặp khi lập trình Đa luồng (Concurrency Issues):</h4>
-<ol class="md-ol">
-<li><strong>Race Condition (Tranh chấp tài nguyên):</strong> Nhiều luồng cùng truy cập và sửa đổi một tài nguyên chung tại cùng một thời điểm.</li>
-<li><strong>Deadlock (Khóa chết):</strong> Các luồng chờ đợi lẫn nhau giải phóng tài nguyên tạo thành một vòng lặp vô tận.</li>
-<li><strong>Starvation (Đói tài nguyên):</strong> Một luồng không bao giờ được cấp quyền truy cập vào tài nguyên cần thiết.</li>
-</ol>
+<div class="compare-grid">
+    <div class="info-card">
+        <div class="info-card-head">
+            <span class="info-card-title">1. Race Condition</span>
+            <span class="pill pill-red">Tranh chấp</span>
+        </div>
+        <p><strong>Race Condition (Tranh chấp tài nguyên):</strong> Nhiều luồng cùng truy cập và sửa đổi một tài nguyên chung tại cùng một thời điểm.</p>
+    </div>
+    <div class="info-card">
+        <div class="info-card-head">
+            <span class="info-card-title">2. Deadlock</span>
+            <span class="pill pill-amber">Khóa chết</span>
+        </div>
+        <p><strong>Deadlock (Khóa chết):</strong> Các luồng chờ đợi lẫn nhau giải phóng tài nguyên tạo thành một vòng lặp vô tận.</p>
+    </div>
+    <div class="info-card">
+        <div class="info-card-head">
+            <span class="info-card-title">3. Starvation</span>
+            <span class="pill pill-purple">Đói tài nguyên</span>
+        </div>
+        <p><strong>Starvation (Đói tài nguyên):</strong> Một luồng không bao giờ được cấp quyền truy cập vào tài nguyên cần thiết.</p>
+    </div>
+</div>
 <h4 id="sec-các-phương-pháp-đồng-bộ-hóa-trong-c-21">Các phương pháp đồng bộ hóa trong C++:</h4>
 <ul class="md-list">
 <li><strong>Mutex</strong> (<code class="inline-code">std::mutex</code>, <code class="inline-code">std::lock_guard</code>, <code class="inline-code">std::unique_lock</code>)</li>
@@ -285,7 +855,10 @@
 </ul>
 <hr>
 <h3 id="sec-24-đồng-bộ-hóa-với-stdmutex-và-stdlock_guard-22">2.4. Đồng bộ hóa với <code class="inline-code">std::mutex</code> và <code class="inline-code">std::lock_guard</code></h3>
-<blockquote class="md-quote"><strong>Bài tập nhỏ:</strong> Bỏ đoạn khóa <code class="inline-code">std::lock_guard</code> ra và chạy lại chương trình nhiều lần. Hãy quan sát sự khác biệt khi xảy ra hiện tượng <strong>Race Condition</strong>!</blockquote>
+<div class="callout-box callout-tip">
+    <div class="callout-header">🧪 Bài tập nhỏ</div>
+    <div><strong>Bài tập nhỏ:</strong> Bỏ đoạn khóa <code class="inline-code">std::lock_guard</code> ra và chạy lại chương trình nhiều lần. Hãy quan sát sự khác biệt khi xảy ra hiện tượng <strong>Race Condition</strong>!</div>
+</div>
 <div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-9', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-9"><span class="tok-preproc">#include &lt;iostream&gt;</span>
 <span class="tok-preproc">#include &lt;thread&gt;</span>
 <span class="tok-preproc">#include &lt;mutex&gt;</span>
@@ -313,6 +886,121 @@
 <hr>
 <h3 id="sec-25-sử-dụng-stdcondition_variable-23">2.5. Sử dụng <code class="inline-code">std::condition_variable</code></h3>
 <p><code class="inline-code">std::condition_variable</code> cho phép một luồng tạm dừng cho đến khi nhận được thông báo từ một luồng khác.</p>
+
+<div class="svg-card">
+    <div class="svg-card-header">
+        <div class="svg-header-left">
+            <span>🔐 CƠ CHẾ ĐỒNG BỘ HÓA: MUTEX, CONDITION VARIABLE &amp; PROMISE/FUTURE</span>
+        </div>
+        <span class="pill pill-emerald">3 Sync Primitives</span>
+    </div>
+    <div class="diagram-tabs" role="tablist">
+        <button class="diagram-tab-btn active" onclick="switchSyncTab('mtx', this)">std::mutex &amp; lock_guard</button>
+        <button class="diagram-tab-btn" onclick="switchSyncTab('cv', this)">std::condition_variable</button>
+        <button class="diagram-tab-btn" onclick="switchSyncTab('pf', this)">std::promise &amp; std::future</button>
+    </div>
+    <div class="diagram-scroll">
+        <!-- Tab 1: mutex -->
+        <div id="sync-panel-mtx">
+            <svg viewBox="0 0 740 185" width="740" height="185" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <marker id="arr-mtx" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                        <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-emerald)" />
+                    </marker>
+                </defs>
+                <rect x="20" y="25" width="145" height="54" rx="6" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.8" />
+                <text x="92" y="48" text-anchor="middle" fill="var(--accent-emerald)" font-size="11.5" font-weight="800" font-family="var(--font-mono)">Thread t1: add(300)</text>
+                <text x="92" y="66" text-anchor="middle" fill="var(--text-tertiary)" font-size="10">Giành được khóa mtx</text>
+
+                <rect x="20" y="102" width="145" height="54" rx="6" fill="var(--bg-card)" stroke="var(--accent-red)" stroke-width="1.6" />
+                <text x="92" y="125" text-anchor="middle" fill="var(--accent-red)" font-size="11.5" font-weight="800" font-family="var(--font-mono)">Thread t2: add(600)</text>
+                <text x="92" y="143" text-anchor="middle" fill="var(--text-tertiary)" font-size="10">Chờ mtx mở khóa...</text>
+
+                <line x1="165" y1="52" x2="230" y2="75" stroke="var(--accent-emerald)" stroke-width="1.8" marker-end="url(#arr-mtx)" />
+                <line x1="165" y1="129" x2="230" y2="108" stroke="var(--accent-red)" stroke-width="1.5" stroke-dasharray="4 3" />
+
+                <rect x="235" y="34" width="245" height="114" rx="6" fill="var(--accent-emerald-bg)" stroke="var(--accent-emerald)" stroke-width="1.8" />
+                <text x="357" y="57" text-anchor="middle" fill="var(--accent-emerald)" font-size="11.5" font-weight="800" font-family="var(--font-mono)">MIỀN GĂNG (CRITICAL SECTION)</text>
+                <text x="357" y="80" text-anchor="middle" fill="var(--text-primary)" font-size="11" font-family="var(--font-mono)">std::lock_guard&lt;std::mutex&gt; lock(mtx);</text>
+                <text x="357" y="102" text-anchor="middle" fill="var(--text-secondary)" font-size="11.5" font-weight="700" font-family="var(--font-mono)">val += num; // An toàn!</text>
+                <text x="357" y="128" text-anchor="middle" fill="var(--text-tertiary)" font-size="10">Chỉ 1 luồng tại 1 thời điểm</text>
+
+                <line x1="480" y1="91" x2="532" y2="91" stroke="var(--accent-emerald)" stroke-width="1.8" marker-end="url(#arr-mtx)" />
+
+                <rect x="535" y="45" width="185" height="92" rx="6" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.6" />
+                <text x="627" y="70" text-anchor="middle" fill="var(--accent-blue)" font-size="11.5" font-weight="800" font-family="var(--font-mono)">RAII AUTO-UNLOCK</text>
+                <text x="627" y="92" text-anchor="middle" fill="var(--text-secondary)" font-size="10.5">Thoát scope hàm add()</text>
+                <text x="627" y="112" text-anchor="middle" fill="var(--accent-emerald)" font-size="10.5" font-family="var(--font-mono)">~lock_guard() → unlock</text>
+            </svg>
+        </div>
+
+        <!-- Tab 2: condition_variable -->
+        <div id="sync-panel-cv" class="hidden-panel">
+            <svg viewBox="0 0 740 185" width="740" height="185" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <marker id="arr-cv" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                        <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-amber)" />
+                    </marker>
+                </defs>
+                <rect x="20" y="24" width="210" height="58" rx="6" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.8" />
+                <text x="125" y="46" text-anchor="middle" fill="var(--accent-amber)" font-size="11.5" font-weight="800" font-family="var(--font-mono)">Thread t2: sub(600)</text>
+                <text x="125" y="66" text-anchor="middle" fill="var(--text-secondary)" font-size="10.5" font-family="var(--font-mono)">cv.wait(ulock, val != 0)</text>
+
+                <rect x="20" y="106" width="210" height="58" rx="6" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.8" />
+                <text x="125" y="128" text-anchor="middle" fill="var(--accent-emerald)" font-size="11.5" font-weight="800" font-family="var(--font-mono)">Thread t1: add(900)</text>
+                <text x="125" y="148" text-anchor="middle" fill="var(--text-secondary)" font-size="10.5" font-family="var(--font-mono)">val += 900; cv.notify_one();</text>
+
+                <line x1="230" y1="53" x2="292" y2="53" stroke="var(--accent-amber)" stroke-width="1.8" marker-end="url(#arr-cv)" />
+                <line x1="230" y1="135" x2="380" y2="85" stroke="var(--accent-emerald)" stroke-width="1.8" marker-end="url(#arr-cv)" />
+
+                <rect x="295" y="24" width="205" height="62" rx="6" fill="var(--accent-amber-bg)" stroke="var(--accent-amber)" stroke-width="1.6" />
+                <text x="397" y="47" text-anchor="middle" fill="var(--accent-amber)" font-size="11" font-weight="800" font-family="var(--font-mono)">Ngủ &amp; Nhả tạm ulock</text>
+                <text x="397" y="68" text-anchor="middle" fill="var(--text-secondary)" font-size="10">Chờ tín hiệu notify_one()</text>
+
+                <line x1="500" y1="55" x2="545" y2="55" stroke="var(--accent-amber)" stroke-width="1.8" marker-end="url(#arr-cv)" />
+
+                <rect x="548" y="24" width="175" height="140" rx="6" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.8" />
+                <text x="635" y="50" text-anchor="middle" fill="var(--accent-blue)" font-size="11" font-weight="800" font-family="var(--font-mono)">ĐÁNH THỨC t2</text>
+                <text x="635" y="75" text-anchor="middle" fill="var(--text-secondary)" font-size="10.5">1. Khóa lại ulock</text>
+                <text x="635" y="98" text-anchor="middle" fill="var(--accent-emerald)" font-size="10.5" font-family="var(--font-mono)">2. val != 0 (true!)</text>
+                <text x="635" y="122" text-anchor="middle" fill="var(--text-primary)" font-size="10.5" font-family="var(--font-mono)">3. val -= 600 → 300</text>
+                <text x="635" y="144" text-anchor="middle" fill="var(--text-tertiary)" font-size="9.5">Tránh busy-waiting CPU</text>
+            </svg>
+        </div>
+
+        <!-- Tab 3: promise & future -->
+        <div id="sync-panel-pf" class="hidden-panel">
+            <svg viewBox="0 0 740 185" width="740" height="185" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <marker id="arr-pf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                        <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-purple)" />
+                    </marker>
+                </defs>
+                <rect x="20" y="34" width="215" height="114" rx="6" fill="var(--bg-card)" stroke="var(--accent-purple)" stroke-width="1.8" />
+                <text x="127" y="58" text-anchor="middle" fill="var(--accent-purple)" font-size="11.5" font-weight="800" font-family="var(--font-mono)">PRODUCER (Thread t1)</text>
+                <text x="127" y="82" text-anchor="middle" fill="var(--text-secondary)" font-size="10.5" font-family="var(--font-mono)">EvenNosFind(0..1000)</text>
+                <text x="127" y="106" text-anchor="middle" fill="var(--accent-emerald)" font-size="10.5" font-weight="700" font-family="var(--font-mono)">EvenPromise.set_value(501)</text>
+                <text x="127" y="128" text-anchor="middle" fill="var(--text-tertiary)" font-size="10">Đặt kết quả 1 lần duy nhất</text>
+
+                <line x1="235" y1="91" x2="288" y2="91" stroke="var(--accent-purple)" stroke-width="2" marker-end="url(#arr-pf)" />
+
+                <rect x="292" y="50" width="155" height="82" rx="6" fill="var(--accent-purple-bg)" stroke="var(--accent-purple)" stroke-width="1.8" />
+                <text x="369" y="80" text-anchor="middle" fill="var(--accent-purple)" font-size="11" font-weight="800" font-family="var(--font-mono)">SHARED STATE</text>
+                <text x="369" y="102" text-anchor="middle" fill="var(--text-primary)" font-size="11" font-family="var(--font-mono)">value = 501 (Ready)</text>
+                <text x="369" y="120" text-anchor="middle" fill="var(--text-tertiary)" font-size="9.5">Kênh truyền 1 chiều</text>
+
+                <line x1="447" y1="91" x2="500" y2="91" stroke="var(--accent-purple)" stroke-width="2" marker-end="url(#arr-pf)" />
+
+                <rect x="504" y="34" width="215" height="114" rx="6" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.8" />
+                <text x="611" y="58" text-anchor="middle" fill="var(--accent-blue)" font-size="11.5" font-weight="800" font-family="var(--font-mono)">CONSUMER (main)</text>
+                <text x="611" y="82" text-anchor="middle" fill="var(--text-secondary)" font-size="10.5" font-family="var(--font-mono)">evenNo.get_future()</text>
+                <text x="611" y="106" text-anchor="middle" fill="var(--accent-blue)" font-size="10.5" font-weight="700" font-family="var(--font-mono)">evenFuture.get() → 501</text>
+                <text x="611" y="128" text-anchor="middle" fill="var(--text-tertiary)" font-size="10">Chờ cho tới khi có giá trị</text>
+            </svg>
+        </div>
+    </div>
+</div>
+
 <div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-10', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-10"><span class="tok-preproc">#include &lt;iostream&gt;</span>
 <span class="tok-preproc">#include &lt;thread&gt;</span>
 <span class="tok-preproc">#include &lt;mutex&gt;</span>
@@ -400,6 +1088,74 @@
 <li>Đối tượng hàm / Functor (Function objects)</li>
 <li>Con trỏ hàm thành viên (Member function pointers)</li>
 </ul>
+
+<div class="svg-card">
+    <div class="svg-card-header">
+        <div class="svg-header-left">
+            <span>🔌 GIAO DIỆN ĐỒNG NHẤT std::function&lt;void(const std::string&amp;)&gt;</span>
+        </div>
+        <span class="pill pill-purple">Type-Safe Wrapper</span>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 760 210" width="760" height="210" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <marker id="arr-fn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-blue)" />
+                </marker>
+            </defs>
+
+            <!-- Callable Targets -->
+            <g class="svg-node" tabindex="0" data-target="fn-inspector" data-title="1. Free Function / Function Pointer" data-badge="Hàm tự do" data-badge-class="pill-blue" data-desc="Hàm thông thường như void free_function(const std::string&amp;) có chữ ký khớp hoàn toàn và gán trực tiếp được vào std::function.">
+                <rect class="node-box" x="20" y="20" width="225" height="50" rx="6" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.6" />
+                <text x="132" y="42" text-anchor="middle" fill="var(--accent-blue)" font-size="11.5" font-weight="800" font-family="var(--font-mono)">Free Function / Pointer</text>
+                <text x="132" y="59" text-anchor="middle" fill="var(--text-tertiary)" font-size="10" font-family="var(--font-mono)">func = free_function;</text>
+            </g>
+
+            <g class="svg-node" tabindex="0" data-target="fn-inspector" data-title="2. Biểu thức Lambda (Lambda Expression)" data-badge="Closure" data-badge-class="pill-emerald" data-desc="Hàm ẩn danh viết trực tiếp tại chỗ [](const std::string&amp; msg){...}, kể cả lambda có capture trạng thái vẫn lưu gọn trong std::function.">
+                <rect class="node-box" x="20" y="80" width="225" height="50" rx="6" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.6" />
+                <text x="132" y="102" text-anchor="middle" fill="var(--accent-emerald)" font-size="11.5" font-weight="800" font-family="var(--font-mono)">Lambda Expression</text>
+                <text x="132" y="119" text-anchor="middle" fill="var(--text-tertiary)" font-size="10" font-family="var(--font-mono)">[](const string&amp; msg) { ... }</text>
+            </g>
+
+            <g class="svg-node" tabindex="0" data-target="fn-inspector" data-title="3. Functor / std::bind / Member Pointer" data-badge="Callable Object" data-badge-class="pill-amber" data-desc="Struct hoặc class nạp chồng toán tử operator(), kết quả std::bind, hoặc con trỏ hàm thành viên đều có thể đóng gói vào chung một kiểu std::function.">
+                <rect class="node-box" x="20" y="140" width="225" height="50" rx="6" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.6" />
+                <text x="132" y="162" text-anchor="middle" fill="var(--accent-amber)" font-size="11.5" font-weight="800" font-family="var(--font-mono)">Functor / std::bind</text>
+                <text x="132" y="179" text-anchor="middle" fill="var(--text-tertiary)" font-size="10" font-family="var(--font-mono)">struct Functor { operator() }</text>
+            </g>
+
+            <line x1="245" y1="45" x2="310" y2="95" stroke="var(--accent-blue)" stroke-width="1.6" marker-end="url(#arr-fn)" />
+            <line x1="245" y1="105" x2="310" y2="105" stroke="var(--accent-blue)" stroke-width="1.6" marker-end="url(#arr-fn)" />
+            <line x1="245" y1="165" x2="310" y2="115" stroke="var(--accent-blue)" stroke-width="1.6" marker-end="url(#arr-fn)" />
+
+            <!-- std::function Wrapper -->
+            <g class="svg-node active" tabindex="0" data-target="fn-inspector" data-title="std::function&lt;void(const std::string&amp;)&gt;" data-badge="Uniform Wrapper" data-badge-class="pill-purple" data-desc="Cung cấp giao diện gọi chung duy nhất, an toàn kiểu (type-safe), cho phép lưu trữ vào vector, truyền làm callback cho hàm bậc cao và chuẩn hóa API.">
+                <rect class="node-box" x="315" y="45" width="240" height="120" rx="8" fill="var(--accent-purple-bg)" stroke="var(--accent-purple)" stroke-width="2" />
+                <text x="435" y="75" text-anchor="middle" fill="var(--accent-purple)" font-size="12" font-weight="800" font-family="var(--font-mono)">std::function Wrapper</text>
+                <rect x="332" y="88" width="206" height="32" rx="4" fill="var(--code-bg)" stroke="var(--border-medium)" />
+                <text x="435" y="108" text-anchor="middle" fill="var(--text-primary)" font-size="11" font-weight="700" font-family="var(--font-mono)">void(const std::string&amp;)</text>
+                <text x="435" y="142" text-anchor="middle" fill="var(--text-secondary)" font-size="10.5">Type-safe • Copyable • Callable</text>
+            </g>
+
+            <line x1="555" y1="105" x2="600" y2="105" stroke="var(--accent-blue)" stroke-width="1.8" marker-end="url(#arr-fn)" />
+
+            <!-- Call site -->
+            <g class="svg-node" tabindex="0" data-target="fn-inspector" data-title="Lời gọi đồng nhất: func(&quot;Hello, World!&quot;)" data-badge="Callback / API" data-badge-class="pill-emerald" data-desc="Bên gọi chỉ cần dùng cú pháp func(msg) mà không cần quan tâm bên trong đang chứa hàm thường, Lambda hay Functor.">
+                <rect class="node-box" x="605" y="65" width="135" height="80" rx="6" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.8" />
+                <text x="672" y="95" text-anchor="middle" fill="var(--accent-emerald)" font-size="11.5" font-weight="800" font-family="var(--font-mono)">func(msg)</text>
+                <text x="672" y="117" text-anchor="middle" fill="var(--text-tertiary)" font-size="10">Callback / Sự kiện</text>
+            </g>
+        </svg>
+    </div>
+    <div class="node-inspector" id="fn-inspector">
+        <div class="inspector-head">
+            <span class="inspector-title">std::function&lt;void(const std::string&amp;)&gt;</span>
+            <span class="pill pill-purple">Uniform Wrapper</span>
+        </div>
+        <div class="inspector-body">Cung cấp giao diện gọi chung duy nhất, an toàn kiểu (type-safe), cho phép lưu trữ vào vector, truyền làm callback cho hàm bậc cao và chuẩn hóa API.</div>
+        <div class="inspector-hint">💡 Nhấn vào từng loại Callable Target hoặc khối Wrapper để xem chi tiết.</div>
+    </div>
+</div>
+
 <hr>
 <h3 id="sec-32-mục-đích-sử-dụng-stdfunction-27">3.2. Mục đích sử dụng <code class="inline-code">std::function</code></h3>
 <ol class="md-ol">
@@ -512,7 +1268,69 @@
             }
         }
         catch (e) {}
+
+        document.querySelectorAll('.svg-node').forEach(function(node)
+        {
+            function activate()
+            {
+                const targetId = node.getAttribute('data-target');
+                const inspector = targetId ? document.getElementById(targetId) : null;
+                if (!inspector) { return; }
+
+                const svgRoot = node.closest('svg');
+                if (svgRoot)
+                {
+                    svgRoot.querySelectorAll('.svg-node').forEach(function(n)
+                    {
+                        n.classList.remove('active');
+                    });
+                }
+                node.classList.add('active');
+
+                const titleEl = inspector.querySelector('.inspector-title');
+                const bodyEl = inspector.querySelector('.inspector-body');
+                const pillEl = inspector.querySelector('.pill');
+                if (titleEl) { titleEl.textContent = node.getAttribute('data-title') || ''; }
+                if (bodyEl) { bodyEl.textContent = node.getAttribute('data-desc') || ''; }
+                if (pillEl)
+                {
+                    pillEl.textContent = node.getAttribute('data-badge') || '';
+                    pillEl.className = 'pill ' + (node.getAttribute('data-badge-class') || 'pill-blue');
+                }
+            }
+
+            node.addEventListener('click', activate);
+            node.addEventListener('keydown', function(ev)
+            {
+                if (ev.key === 'Enter' || ev.key === ' ')
+                {
+                    ev.preventDefault();
+                    activate();
+                }
+            });
+        });
     })();
+
+    function switchSyncTab(mode, btn)
+    {
+        const card = btn.closest('.svg-card');
+        if (!card) { return; }
+        card.querySelectorAll('.diagram-tab-btn').forEach(function(b)
+        {
+            b.classList.remove('active');
+        });
+        btn.classList.add('active');
+
+        ['mtx', 'cv', 'pf'].forEach(function(id)
+        {
+            const panel = document.getElementById('sync-panel-' + id);
+            if (panel)
+            {
+                if (id === mode) { panel.classList.remove('hidden-panel'); }
+                else { panel.classList.add('hidden-panel'); }
+            }
+        });
+    }
 
     function copyCode(elemId, btn)
     {
@@ -542,17 +1360,12 @@
         if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
         {
             document.documentElement.setAttribute('data-theme', data.theme);
-            if (typeof renderAllMermaidDiagrams === 'function')
-            {
-                renderAllMermaidDiagrams();
-            }
         }
         else if (data.type === 'techdocs:fontsize' && data.fontSize)
         {
             document.documentElement.style.fontSize = data.fontSize;
         }
     });
-    
     </script>
 </body>
 </html>

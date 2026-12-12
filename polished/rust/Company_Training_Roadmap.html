@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-scalable="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lộ trình Đào tạo Rust Service (8 Tuần / 100 Giờ)</title>
+    <meta name="doc-title" content="Lộ trình Đào tạo Rust Service (8 Tuần / 100 Giờ)">
+    <meta name="doc-tag" content="Rust">
+    <meta name="source-md-sha256" content="4e12e092a0a06afc">
+    <meta name="description" content="Lộ trình đào tạo Rust Production Service 8 tuần (100 giờ) cho kỹ sư C++/Android: Rustlings, Tokio Async, Tracing, Hexagonal Architecture và Cap'n Proto RPC giao tiếp C++ Payment Service.">
+    <meta name="keywords" content="Rust, Rustlings, Tokio, Hexagonal Architecture, Cap'n Proto, capnp-rpc, LocalSet, Tracing, Order Service, C++ RPC">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+    <style>
+        html, body { max-width: 100%; overflow-x: hidden; }
+
+        .svg-card
+        {
+            background: var(--bg-card-subtle);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            margin: 22px 0;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.16);
+        }
+
+        .svg-card-header
+        {
+            background: var(--code-header-bg);
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 10px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-family: var(--font-mono);
+            font-size: 0.76rem;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            color: var(--text-primary);
+        }
+
+        .diagram-scroll
+        {
+            width: 100%;
+            overflow-x: auto;
+            padding: 18px 14px;
+            -webkit-overflow-scrolling: touch;
+            background-image: radial-gradient(var(--border-subtle) 1px, transparent 1px);
+            background-size: 18px 18px;
+        }
+
+        .diagram-scroll svg
+        {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            margin: 0 auto;
+            font-family: var(--font-sans);
+        }
+
+        .svg-node
+        {
+            cursor: pointer;
+            transition: opacity 0.16s ease;
+        }
+
+        .svg-node:hover rect
+        {
+            stroke-width: 2.4;
+            filter: brightness(1.08);
+        }
+
+        .svg-node.active rect
+        {
+            stroke-width: 2.6;
+        }
+
+        .node-inspector
+        {
+            background: var(--bg-surface);
+            border-top: 1px solid var(--border-subtle);
+            padding: 12px 16px;
+            font-size: 0.86rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        .node-inspector-title
+        {
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            font-weight: 800;
+            color: var(--accent-blue);
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .pill
+        {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: var(--radius-full);
+            border: 1px solid var(--border-medium);
+            background: var(--bg-card);
+            color: var(--text-secondary);
+            white-space: nowrap;
+        }
+
+        .pill-blue { border-color: var(--accent-blue); color: var(--accent-blue); background: var(--accent-blue-bg); }
+        .pill-emerald { border-color: var(--accent-emerald); color: var(--accent-emerald); background: var(--accent-emerald-bg); }
+        .pill-amber { border-color: var(--accent-amber); color: var(--accent-amber); background: var(--accent-amber-bg); }
+        .pill-red { border-color: var(--accent-red); color: var(--accent-red); background: var(--accent-red-bg); }
+        .pill-purple { border-color: var(--accent-purple); color: var(--accent-purple); background: var(--accent-purple-bg); }
+
+        .compare-grid
+        {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 14px;
+            margin: 18px 0;
+        }
+
+        .info-card
+        {
+            background: var(--bg-card);
+            border: 1.5px solid var(--border-medium);
+            border-radius: var(--radius-md);
+            padding: 14px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .info-card-section
+        {
+            background: var(--bg-card-subtle);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            padding: 9px 11px;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            line-height: 1.55;
+        }
+
+        .info-card-label
+        {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 5px;
+        }
+
+        .doc-accordion
+        {
+            background: var(--bg-card-subtle);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-md);
+            margin: 18px 0;
+            overflow: hidden;
+        }
+
+        .doc-accordion summary
+        {
+            padding: 12px 16px;
+            cursor: pointer;
+            font-weight: 800;
+            font-size: 0.96rem;
+            color: var(--text-primary);
+            background: var(--bg-card);
+            list-style: none;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .doc-accordion summary::-webkit-details-marker { display: none; }
+
+        .summary-meta
+        {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .summary-chevron
+        {
+            font-family: var(--font-mono);
+            color: var(--accent-blue);
+            transition: transform 0.15s ease;
+        }
+
+        .doc-accordion[open] .summary-chevron { transform: rotate(180deg); }
+
+        .doc-accordion-body
+        {
+            padding: 14px 16px 6px 16px;
+            border-top: 1px solid var(--border-subtle);
+        }
+
+        .accordion-controls
+        {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 8px;
+            margin: 10px 0 4px 0;
+        }
+
+        .btn-ui-mini
+        {
+            background: var(--bg-card);
+            border: 1px solid var(--border-medium);
+            color: var(--text-secondary);
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 5px 10px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all 0.14s ease;
+        }
+
+        .btn-ui-mini:hover
+        {
+            border-color: var(--accent-blue);
+            color: var(--accent-blue);
+            background: var(--bg-surface-hover);
+        }
+
+        .md-table td
+        {
+            vertical-align: top;
+            line-height: 1.65;
+        }
+
+        .md-table td:first-child
+        {
+            white-space: nowrap;
+        }
+
+        .row-checkpoint td
+        {
+            background: var(--accent-amber-bg);
+        }
+    </style>
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">Rust</span>
+                <span class="doc-read-time">⏱️ ~17 phút đọc (2,908 từ)</span>
+            </div>
+            <h1 class="doc-main-title">Lộ trình Đào tạo Rust Service (8 Tuần / 100 Giờ)</h1>
+        </header>
+        <article class="doc-body">
+            <h1 id="sec-lộ-trình-đào-tạo-rust-service-8-tuần-100-giờ-1">Lộ trình Đào tạo Rust Service (8 Tuần / 100 Giờ)</h1>
+            <div class="callout-box callout-note">
+                <div class="callout-header">ℹ️ GHI CHÚ / NOTE</div>
+                <div class="callout-content">
+                    <p>Phạm vi &amp; Định hướng</p>
+                    <p>Tài liệu này ánh xạ trực tiếp <strong>Syllabus 8 tuần (100h)</strong> của công ty (nền tảng C/C++/Android → Rust Production Service giao tiếp C++ qua <strong>Cap&#x27;n Proto RPC</strong>) vào bộ tài liệu hiện có tại <code class="inline-code">docs/</code> và lộ trình bài tập <strong>Rustlings</strong>.</p>
+                    <p>- <strong>Điểm xuất phát hiện tại:</strong> Đã hoàn thành Rustlings đến hết phần <code class="inline-code">08_enums</code> (tương đương ~70% Week 1 + Day 8 của Week 2).</p>
+                    <p>- <strong>Mục tiêu cuối (Capstone <code class="inline-code">v0.1-capstone</code>):</strong> Một Order Service bằng Rust áp dụng <strong>Hexagonal Architecture (Ports &amp; Adapters)</strong>, bất đồng bộ với <strong>Tokio</strong>, log chuẩn hóa với <strong>Tracing</strong>, expose <strong>Cap&#x27;n Proto RPC Server</strong>, và gọi xuống <strong>C++ Payment Service</strong> qua <strong>Cap&#x27;n Proto RPC Client</strong>.</p>
+                </div>
+            </div>
+
+            <div class="svg-card">
+                <div class="svg-card-header">
+                    <span>🗺️ BẢN ĐỒ LỘ TRÌNH 8 TUẦN / 100 GIỜ &amp; 8 MOCK/VERIFY CHECKPOINTS</span>
+                    <span class="pill pill-blue">Interactive Timeline · Click từng chặng</span>
+                </div>
+                <div class="diagram-scroll">
+                    <svg viewBox="0 0 760 190" width="760" height="190" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Lộ trình đào tạo Rust Service 8 tuần 100 giờ">
+                        <defs>
+                            <marker id="arrow-road" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-blue)" />
+                            </marker>
+                        </defs>
+                        <!-- Phase 1: W1-2 -->
+                        <g class="svg-node active" data-inspector="roadmap" data-node="w12">
+                            <rect x="10" y="34" width="96" height="106" rx="7" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="2" />
+                            <text x="58" y="54" text-anchor="middle" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="10.5" font-weight="800">W1–W2</text>
+                            <text x="58" y="74" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="700">Core &amp;</text>
+                            <text x="58" y="90" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="700">Domain</text>
+                            <text x="58" y="111" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10">~12.5h còn</text>
+                            <text x="58" y="128" text-anchor="middle" fill="var(--accent-amber)" font-family="var(--font-mono)" font-size="9.5" font-weight="700">M/V #1–#2</text>
+                        </g>
+                        <line x1="106" y1="87" x2="117" y2="87" stroke="var(--accent-blue)" stroke-width="1.6" marker-end="url(#arrow-road)" />
+
+                        <!-- Phase 2: W3 -->
+                        <g class="svg-node" data-inspector="roadmap" data-node="w3">
+                            <rect x="119" y="34" width="94" height="106" rx="7" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.6" />
+                            <text x="166" y="54" text-anchor="middle" fill="var(--accent-blue)" font-family="var(--font-mono)" font-size="10.5" font-weight="800">WEEK 3</text>
+                            <text x="166" y="74" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="700">Generics &amp;</text>
+                            <text x="166" y="90" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="700">Testing</text>
+                            <text x="166" y="111" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10">11.5h</text>
+                            <text x="166" y="128" text-anchor="middle" fill="var(--accent-amber)" font-family="var(--font-mono)" font-size="9.5" font-weight="700">M/V #3</text>
+                        </g>
+                        <line x1="213" y1="87" x2="224" y2="87" stroke="var(--accent-blue)" stroke-width="1.6" marker-end="url(#arrow-road)" />
+
+                        <!-- Phase 3: W4 -->
+                        <g class="svg-node" data-inspector="roadmap" data-node="w4">
+                            <rect x="226" y="34" width="94" height="106" rx="7" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.6" />
+                            <text x="273" y="54" text-anchor="middle" fill="var(--accent-blue)" font-family="var(--font-mono)" font-size="10.5" font-weight="800">WEEK 4</text>
+                            <text x="273" y="74" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="700">Tokio &amp;</text>
+                            <text x="273" y="90" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="700">Tracing</text>
+                            <text x="273" y="111" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10">11h</text>
+                            <text x="273" y="128" text-anchor="middle" fill="var(--accent-amber)" font-family="var(--font-mono)" font-size="9.5" font-weight="700">M/V #4</text>
+                        </g>
+                        <line x1="320" y1="87" x2="331" y2="87" stroke="var(--accent-blue)" stroke-width="1.6" marker-end="url(#arrow-road)" />
+
+                        <!-- Phase 4: W5 -->
+                        <g class="svg-node" data-inspector="roadmap" data-node="w5">
+                            <rect x="333" y="34" width="94" height="106" rx="7" fill="var(--bg-card)" stroke="var(--accent-purple)" stroke-width="1.6" />
+                            <text x="380" y="54" text-anchor="middle" fill="var(--accent-purple)" font-family="var(--font-mono)" font-size="10.5" font-weight="800">WEEK 5</text>
+                            <text x="380" y="74" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="700">Cap'n Proto</text>
+                            <text x="380" y="90" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="700">&amp; ACL</text>
+                            <text x="380" y="111" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10">13h</text>
+                            <text x="380" y="128" text-anchor="middle" fill="var(--accent-amber)" font-family="var(--font-mono)" font-size="9.5" font-weight="700">M/V #5</text>
+                        </g>
+                        <line x1="427" y1="87" x2="438" y2="87" stroke="var(--accent-blue)" stroke-width="1.6" marker-end="url(#arrow-road)" />
+
+                        <!-- Phase 5: W6 -->
+                        <g class="svg-node" data-inspector="roadmap" data-node="w6">
+                            <rect x="440" y="34" width="94" height="106" rx="7" fill="var(--bg-card)" stroke="var(--accent-purple)" stroke-width="1.6" />
+                            <text x="487" y="54" text-anchor="middle" fill="var(--accent-purple)" font-family="var(--font-mono)" font-size="10.5" font-weight="800">WEEK 6</text>
+                            <text x="487" y="74" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="700">Cap'n Proto</text>
+                            <text x="487" y="90" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="700">RPC Server</text>
+                            <text x="487" y="111" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10">15h</text>
+                            <text x="487" y="128" text-anchor="middle" fill="var(--accent-amber)" font-family="var(--font-mono)" font-size="9.5" font-weight="700">M/V #6</text>
+                        </g>
+                        <line x1="534" y1="87" x2="545" y2="87" stroke="var(--accent-blue)" stroke-width="1.6" marker-end="url(#arrow-road)" />
+
+                        <!-- Phase 6: W7 -->
+                        <g class="svg-node" data-inspector="roadmap" data-node="w7">
+                            <rect x="547" y="34" width="94" height="106" rx="7" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.6" />
+                            <text x="594" y="54" text-anchor="middle" fill="var(--accent-amber)" font-family="var(--font-mono)" font-size="10.5" font-weight="800">WEEK 7</text>
+                            <text x="594" y="74" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="700">Outbound</text>
+                            <text x="594" y="90" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="700">C++ RPC</text>
+                            <text x="594" y="111" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10">13.5h</text>
+                            <text x="594" y="128" text-anchor="middle" fill="var(--accent-amber)" font-family="var(--font-mono)" font-size="9.5" font-weight="700">M/V #7</text>
+                        </g>
+                        <line x1="641" y1="87" x2="652" y2="87" stroke="var(--accent-blue)" stroke-width="1.6" marker-end="url(#arrow-road)" />
+
+                        <!-- Phase 7: W8 -->
+                        <g class="svg-node" data-inspector="roadmap" data-node="w8">
+                            <rect x="654" y="34" width="96" height="106" rx="7" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.8" />
+                            <text x="702" y="54" text-anchor="middle" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="10.5" font-weight="800">WEEK 8</text>
+                            <text x="702" y="74" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="700">Hardening &amp;</text>
+                            <text x="702" y="90" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="700">Capstone</text>
+                            <text x="702" y="111" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10">14.5h</text>
+                            <text x="702" y="128" text-anchor="middle" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="9.5" font-weight="800">v0.1-capstone</text>
+                        </g>
+
+                        <!-- Current marker -->
+                        <rect x="22" y="148" width="72" height="22" rx="11" fill="var(--accent-emerald-bg)" stroke="var(--accent-emerald)" />
+                        <text x="58" y="163" text-anchor="middle" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="10" font-weight="800">HIỆN TẠI</text>
+                    </svg>
+                </div>
+                <div class="node-inspector" id="inspector-roadmap">
+                    <div class="node-inspector-title"><span class="pill pill-emerald">W1–W2 (~12.5h còn lại)</span> Đóng lỗ hổng Rustlings &amp; Dựng khung domain/ + app/</div>
+                    <div>Hoàn thành <code class="inline-code">09_strings</code>, Mock/Verify #1, chuyển thẳng Day 9–14 (<code class="inline-code">10_modules</code> → <code class="inline-code">13_error_handling</code>, <code class="inline-code">thiserror</code>) và dựng <code class="inline-code">order-service</code> tại Mock/Verify #2.</div>
+                </div>
+            </div>
+            <hr>
+
+            <h2 id="sec-1-đánh-giá-vị-trí-hiện-tại-lỗ-hổng-cần-bù-gap-analysis-2">1. Đánh giá Vị trí Hiện tại &amp; Lỗ hổng Cần Bù (Gap Analysis)</h2>
+            <p>Với mốc đã xong <code class="inline-code">08_enums</code> trong <code class="inline-code">rustlings/exercises/</code>:</p>
+
+            <div class="compare-grid">
+                <div class="info-card">
+                    <div class="info-card-section">
+                        <div class="info-card-label"><span class="pill pill-emerald">Đã hoàn thành (Rustlings 00 → 08)</span></div>
+                        <div>Cargo workflow, variables, functions, control flow (<code class="inline-code">00</code>–<code class="inline-code">04</code>)</div>
+                    </div>
+                    <div class="info-card-section">
+                        <div class="info-card-label"><span class="pill pill-amber">Lỗ hổng Week 1 &amp; đầu Week 2</span></div>
+                        <div><strong>Slices &amp; Strings</strong> (<code class="inline-code">09_strings</code> - Day 5)</div>
+                    </div>
+                    <div class="info-card-section">
+                        <div class="info-card-label"><span class="pill pill-blue">Hành động xử lý</span></div>
+                        <div>Làm ngay <code class="inline-code">09_strings</code> + đọc <a href="02_Ownership_Borrowing_Slices.html" data-internal-doc="02_Ownership_Borrowing_Slices" class="doc-internal-link">📄 02 Ownership Borrowing Slices</a> phần Slice/Fat pointer.</div>
+                    </div>
+                </div>
+
+                <div class="info-card">
+                    <div class="info-card-section">
+                        <div class="info-card-label"><span class="pill pill-emerald">Đã hoàn thành (Rustlings 00 → 08)</span></div>
+                        <div><code class="inline-code">Vec&lt;T&gt;</code> cơ bản (<code class="inline-code">05_vecs</code>), Move semantics (<code class="inline-code">06_move_semantics</code>)</div>
+                    </div>
+                    <div class="info-card-section">
+                        <div class="info-card-label"><span class="pill pill-amber">Lỗ hổng Week 1 &amp; đầu Week 2</span></div>
+                        <div><strong>Mock/Verify #1</strong> (Day 7 - Tự viết code áp dụng Ownership/Borrowing)</div>
+                    </div>
+                    <div class="info-card-section">
+                        <div class="info-card-label"><span class="pill pill-blue">Hành động xử lý</span></div>
+                        <div>Không bỏ qua: tự viết 1 bài tập nhỏ thao tác <code class="inline-code">&amp;T</code>, <code class="inline-code">&amp;mut T</code>, slice trước khi sang Week 2.</div>
+                    </div>
+                </div>
+
+                <div class="info-card">
+                    <div class="info-card-section">
+                        <div class="info-card-label"><span class="pill pill-emerald">Đã hoàn thành (Rustlings 00 → 08)</span></div>
+                        <div>Structs (<code class="inline-code">07_structs</code>), Enums cơ bản (<code class="inline-code">08_enums</code>)</div>
+                    </div>
+                    <div class="info-card-section">
+                        <div class="info-card-label"><span class="pill pill-amber">Lỗ hổng Week 1 &amp; đầu Week 2</span></div>
+                        <div><strong>Modules, HashMap, Option, Error Handling</strong> (<code class="inline-code">10</code>–<code class="inline-code">13</code>)</div>
+                    </div>
+                    <div class="info-card-section">
+                        <div class="info-card-label"><span class="pill pill-blue">Hành động xử lý</span></div>
+                        <div>Chuyển thẳng vào Week 2 từ Day 9–10, kết hợp <code class="inline-code">10_modules</code> → <code class="inline-code">13_error_handling</code>.</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="callout-box callout-important">
+                <div class="callout-header">⭐ ĐIỂM NEO TƯ DUY / IMPORTANT</div>
+                <div class="callout-content">
+                    <p>Khác biệt với <a href="00_Rust_Master_Roadmap.html" data-internal-doc="00_Rust_Master_Roadmap" class="doc-internal-link">📄 00_Rust_Master_Roadmap</a></p>
+                    <p>Bộ <code class="inline-code">01</code> → <code class="inline-code">08</code> trong <code class="inline-code">docs/</code> dùng chung hoàn toàn cho giai đoạn nền tảng (Week 1–4). Các chuyên đề <code class="inline-code">09</code> → <code class="inline-code">15</code> (Bare-metal <code class="inline-code">#![no_std]</code>, MCU, Linux syscalls) <strong>tạm gác lại</strong>, thay bằng nhánh <strong>Tokio Async + Hexagonal Architecture + Cap&#x27;n Proto RPC</strong> của lộ trình này.</p>
+                </div>
+            </div>
+            <hr>
+
+            <h2 id="sec-2-kiến-trúc-đích-của-dự-án-xuyên-suốt-week-2-week-8-3">2. Kiến trúc Đích của Dự án Xuyên suốt (Week 2 → Week 8)</h2>
+            <p>Toàn bộ các bài <strong>Mock/Verify (#2 → #8)</strong> đều bồi đắp trên <strong>cùng một codebase</strong> (ví dụ <code class="inline-code">order-service</code>). Thiết kế cây thư mục chuẩn ngay từ Week 2 để tránh refactor lớn ở Week 5–7:</p>
+
+            <div class="svg-card">
+                <div class="svg-card-header">
+                    <span>⬡ HEXAGONAL ARCHITECTURE — order-service (PORTS &amp; ADAPTERS)</span>
+                    <span class="pill pill-purple">Interactive Topology · Click module</span>
+                </div>
+                <div class="diagram-scroll">
+                    <svg viewBox="0 0 760 285" width="760" height="285" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Kiến trúc Hexagonal Architecture của order-service">
+                        <defs>
+                            <marker id="arrow-hex" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-blue)" />
+                            </marker>
+                            <marker id="arrow-out" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-amber)" />
+                            </marker>
+                        </defs>
+
+                        <!-- Composition Root Top Banner -->
+                        <g class="svg-node" data-inspector="hex" data-node="root">
+                            <rect x="20" y="14" width="720" height="48" rx="7" fill="var(--bg-card)" stroke="var(--border-medium)" stroke-width="1.6" />
+                            <text x="36" y="36" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="12" font-weight="800">Composition Root: src/main.rs + src/config.rs + build.rs (capnpc)</text>
+                            <text x="36" y="53" fill="var(--text-tertiary)" font-size="11">Load Config → Init Tracing → Dependency Injection → Chạy Tokio + LocalSet</text>
+                        </g>
+
+                        <!-- Inbound Adapter -->
+                        <g class="svg-node" data-inspector="hex" data-node="inbound">
+                            <rect x="20" y="84" width="185" height="176" rx="8" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.7" />
+                            <text x="112" y="106" text-anchor="middle" fill="var(--accent-blue)" font-family="var(--font-mono)" font-size="11.5" font-weight="800">adapters/inbound/</text>
+                            <text x="112" y="128" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="11" font-weight="700">capnp_server.rs</text>
+                            <text x="112" y="148" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10">schema/order.capnp</text>
+                            <rect x="34" y="164" width="157" height="44" rx="5" fill="var(--accent-blue-bg)" stroke="var(--accent-blue)" />
+                            <text x="112" y="183" text-anchor="middle" fill="var(--accent-blue)" font-size="11" font-weight="700">ACL Mapping</text>
+                            <text x="112" y="199" text-anchor="middle" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="10">DTO ↔ Domain</text>
+                            <text x="112" y="236" text-anchor="middle" fill="var(--text-tertiary)" font-size="10.5">Week 5–6+: RPC Server</text>
+                        </g>
+
+                        <line x1="205" y1="172" x2="232" y2="172" stroke="var(--accent-blue)" stroke-width="2" marker-end="url(#arrow-hex)" />
+
+                        <!-- Core Hexagon Area: app/ + domain/ -->
+                        <rect x="234" y="76" width="278" height="192" rx="10" fill="var(--code-bg)" stroke="var(--accent-emerald)" stroke-dasharray="5 3" stroke-width="1.5" />
+                        <text x="373" y="96" text-anchor="middle" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="11" font-weight="800">CORE (ZERO CAPNP / ZERO TOKIO IO)</text>
+
+                        <!-- app/ -->
+                        <g class="svg-node" data-inspector="hex" data-node="app">
+                            <rect x="248" y="106" width="250" height="72" rx="7" fill="var(--bg-card)" stroke="var(--accent-purple)" stroke-width="1.6" />
+                            <text x="373" y="126" text-anchor="middle" fill="var(--accent-purple)" font-family="var(--font-mono)" font-size="11.5" font-weight="800">app/ (Use Cases &amp; Ports)</text>
+                            <text x="373" y="145" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="10.5">ports.rs: OrderRepository, PaymentClient</text>
+                            <text x="373" y="163" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10.5">create_order.rs · error.rs (AppError)</text>
+                        </g>
+
+                        <!-- domain/ -->
+                        <g class="svg-node active" data-inspector="hex" data-node="domain">
+                            <rect x="248" y="188" width="250" height="70" rx="7" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="2" />
+                            <text x="373" y="208" text-anchor="middle" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="11.5" font-weight="800">domain/ (PURE RUST)</text>
+                            <text x="373" y="227" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="10.5">order.rs (Entities, Value Objects, Invariants)</text>
+                            <text x="373" y="245" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10.5">error.rs (DomainError via thiserror)</text>
+                        </g>
+
+                        <!-- Arrows to Outbound -->
+                        <line x1="512" y1="130" x2="540" y2="130" stroke="var(--accent-amber)" stroke-width="2" marker-end="url(#arrow-out)" />
+                        <line x1="512" y1="218" x2="540" y2="218" stroke="var(--accent-amber)" stroke-width="2" marker-end="url(#arrow-out)" />
+
+                        <!-- Outbound Persistence -->
+                        <g class="svg-node" data-inspector="hex" data-node="persistence">
+                            <rect x="542" y="84" width="198" height="80" rx="7" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.6" />
+                            <text x="641" y="106" text-anchor="middle" fill="var(--accent-amber)" font-family="var(--font-mono)" font-size="11" font-weight="800">adapters/persistence/</text>
+                            <text x="641" y="127" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="11">in_memory.rs</text>
+                            <text x="641" y="147" text-anchor="middle" fill="var(--text-tertiary)" font-size="10">Arc&lt;Mutex&lt;HashMap&gt;&gt; / Mock</text>
+                        </g>
+
+                        <!-- Outbound Payment -->
+                        <g class="svg-node" data-inspector="hex" data-node="outbound">
+                            <rect x="542" y="176" width="198" height="84" rx="7" fill="var(--bg-card)" stroke="var(--accent-red)" stroke-width="1.6" />
+                            <text x="641" y="196" text-anchor="middle" fill="var(--accent-red)" font-family="var(--font-mono)" font-size="11" font-weight="800">adapters/outbound/</text>
+                            <text x="641" y="216" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="10.5">capnp_payment.rs · mock_payment.rs</text>
+                            <text x="641" y="234" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10">payment.capnp + cpp-contract.md</text>
+                            <text x="641" y="250" text-anchor="middle" fill="var(--accent-red)" font-size="10" font-weight="700">→ C++ Payment Service</text>
+                        </g>
+                    </svg>
+                </div>
+                <div class="node-inspector" id="inspector-hex">
+                    <div class="node-inspector-title"><span class="pill pill-emerald">domain/ (Pure Rust)</span> Trái tim bất biến của kiến trúc</div>
+                    <div>Không phụ thuộc bất kỳ tầng nào (<code class="inline-code">app/</code>, <code class="inline-code">adapters/</code>, <code class="inline-code">capnp</code>, <code class="inline-code">tokio</code>). Chứa Entities, Value Objects, Business Invariants và <code class="inline-code">DomainError</code>.</div>
+                </div>
+            </div>
+
+            <details class="doc-accordion" open>
+                <summary>
+                    <span>📁 Cây thư mục chuẩn <code class="inline-code">order-service/</code> (Chi tiết từng file &amp; mốc tuần)</span>
+                    <span class="summary-meta"><span class="pill pill-blue">Copyable Tree</span><span class="summary-chevron">▾</span></span>
+                </summary>
+                <div class="doc-accordion-body">
+                    <div class="code-editor-card">
+                        <div class="code-editor-header">
+                            <div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">PROJECT TREE · order-service</span></div>
+                            <button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button>
+                        </div>
+                        <pre><code id="code-snip-1">order-service/
+├── Cargo.toml
+├── build.rs                      <span class="tok-comment"># Week 5+: Compile .capnp schemas bằng capnpc</span>
+├── schema/
+│   ├── order.capnp               <span class="tok-comment"># Week 5+: Inbound RPC contract</span>
+│   └── payment.capnp             <span class="tok-comment"># Week 7+: Outbound C++ service contract</span>
+├── docs/
+│   └── cpp-contract.md           <span class="tok-comment"># Week 7: Tài liệu hóa hợp đồng Rust &lt;-&gt; C++</span>
+└── src/
+    ├── main.rs                   <span class="tok-comment"># Thin Composition Root (init config, tracing, DI, LocalSet/Tokio)</span>
+    ├── config.rs                 <span class="tok-comment"># Week 3+: Config struct + defaults</span>
+    ├── domain/                   <span class="tok-comment"># PURE RUST: Zero external IO, KHÔNG import capnp/tokio</span>
+    │   ├── mod.rs
+    │   ├── order.rs              <span class="tok-comment"># Entities, Value Objects, Business Invariants</span>
+    │   └── error.rs              <span class="tok-comment"># DomainError (thiserror)</span>
+    ├── app/                      <span class="tok-comment"># USE CASES &amp; PORTS: Chỉ phụ thuộc domain/</span>
+    │   ├── mod.rs
+    │   ├── ports.rs              <span class="tok-comment"># Traits: OrderRepository, PaymentClient</span>
+    │   ├── create_order.rs       <span class="tok-comment"># Use case CreateOrder (+ các use cases khác)</span>
+    │   └── error.rs              <span class="tok-comment"># AppError</span>
+    └── adapters/                 <span class="tok-comment"># INFRASTRUCTURE: Thực thi các traits từ app/</span>
+        ├── mod.rs
+        ├── persistence/
+        │   └── in_memory.rs      <span class="tok-comment"># Week 2+: Arc&lt;Mutex&lt;HashMap&lt;...&gt;&gt;&gt; / MockOrderRepository</span>
+        ├── inbound/
+        │   └── capnp_server.rs   <span class="tok-comment"># Week 5-6+: Cap'n Proto RPC Server + ACL Mapping (DTO &lt;-&gt; Domain)</span>
+        └── outbound/
+            ├── capnp_payment.rs  <span class="tok-comment"># Week 7+: Cap'n Proto RPC Client gọi C++ service</span>
+            └── mock_payment.rs   <span class="tok-comment"># Week 7+: MockPaymentClient cho test</span></code></pre>
+                    </div>
+                </div>
+            </details>
+
+            <p><strong>Quy tắc bất biến (Architectural Boundaries):</strong></p>
+            <ol class="md-ol">
+                <li><code class="inline-code">domain/</code> không phụ thuộc bất kỳ tầng nào (<code class="inline-code">app/</code>, <code class="inline-code">adapters/</code>, <code class="inline-code">capnp</code>, <code class="inline-code">tokio</code>).</li>
+                <li><code class="inline-code">app/</code> chỉ phụ thuộc <code class="inline-code">domain/</code>, giao tiếp với bên ngoài thông qua <strong>Traits (Ports)</strong>.</li>
+                <li><code class="inline-code">adapters/</code> phụ thuộc <code class="inline-code">app/</code> và <code class="inline-code">domain/</code>, chứa toàn bộ <code class="inline-code">capnp</code>, network, storage, và <strong>Anti-Corruption Layer (ACL)</strong> chuyển đổi <code class="inline-code">Cap&#x27;n Proto DTO ↔ Domain types</code>.</li>
+            </ol>
+            <hr>
+
+            <h2 id="sec-3-lộ-trình-chi-tiết-8-tuần-4">3. Lộ trình Chi tiết 8 Tuần</h2>
+            <div class="accordion-controls">
+                <button type="button" class="btn-ui-mini" onclick="toggleAllWeeks(true)">Mở tất cả tuần</button>
+                <button type="button" class="btn-ui-mini" onclick="toggleAllWeeks(false)">Thu gọn tất cả</button>
+            </div>
+
+            <details class="doc-accordion week-accordion" open>
+                <summary>
+                    <span id="sec-giai-đoạn-tăng-tốc-hoàn-tất-week-1-week-2-còn-125h-5">Giai đoạn Tăng tốc: Hoàn tất Week 1 &amp; Week 2 (Còn ~12.5h)</span>
+                    <span class="summary-meta"><span class="pill pill-emerald">~12.5h</span><span class="pill pill-amber">Mock/Verify #1–#2</span><span class="summary-chevron">▾</span></span>
+                </summary>
+                <div class="doc-accordion-body">
+                    <p><em>Mục tiêu: Đóng các lỗ hổng Rustlings còn lại của Week 1, nắm vững Module/Error Handling/Traits, dựng xong khung <code class="inline-code">domain/</code> + <code class="inline-code">app/</code>.</em></p>
+                    <div class="table-wrapper">
+                        <table class="md-table">
+                            <thead>
+                                <tr><th>Ngày</th><th>Nội dung Syllabus</th><th>Tài liệu &amp; Bài tập Thực hành</th><th>Ghi chú Trọng tâm (Góc nhìn C++)</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><span class="pill pill-emerald">Bù Day 5 &amp; 7</span></td>
+                                    <td>Slices, <code class="inline-code">String</code> vs <code class="inline-code">&amp;str</code>, Ownership Verification</td>
+                                    <td>• Rustlings: <code class="inline-code">09_strings</code><br>• Đọc: <a href="02_Ownership_Borrowing_Slices.html" data-internal-doc="02_Ownership_Borrowing_Slices" class="doc-internal-link">📄 02 Ownership Borrowing Slices</a><br>• <strong>Mock/Verify #1:</strong> Viết hàm parse/validate chuỗi không cấp phát heap thừa (<code class="inline-code">&amp;str</code>), kiểm chứng borrow checker.</td>
+                                    <td><code class="inline-code">&amp;str</code> là fat pointer <code class="inline-code">(const char* ptr, size_t len)</code> không null-terminated, tương đương <code class="inline-code">std::string_view</code> nhưng có lifetime kiểm tra lúc compile.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Day 9</strong></td>
+                                    <td>Error Handling (<code class="inline-code">Result</code>, <code class="inline-code">?</code>, custom error)</td>
+                                    <td>• Rustlings: <code class="inline-code">12_options</code>, <code class="inline-code">13_error_handling</code><br>• Đọc: <a href="05_Collections_Error_Handling.html" data-internal-doc="05_Collections_Error_Handling" class="doc-internal-link">📄 05 Collections Error Handling</a></td>
+                                    <td>Không có C++ Exceptions hay stack unwinding; lỗi là giá trị trả về tường minh (<code class="inline-code">Result&lt;T, E&gt;</code>).</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Day 10</strong></td>
+                                    <td>Packages, Crates, Modules</td>
+                                    <td>• Rustlings: <code class="inline-code">10_modules</code><br>• Đọc: <a href="04_Project_Architecture_Modules.html" data-internal-doc="04_Project_Architecture_Modules" class="doc-internal-link">📄 04 Project Architecture Modules</a></td>
+                                    <td>Module tree tách biệt với file system hơn C++ <code class="inline-code">#include</code>; kiểm soát đóng gói bằng <code class="inline-code">pub</code>, <code class="inline-code">pub(crate)</code>.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Day 11</strong></td>
+                                    <td>Collections (<code class="inline-code">Vec</code>, <code class="inline-code">HashMap</code>, Iterators)</td>
+                                    <td>• Rustlings: <code class="inline-code">11_hashmaps</code>, <code class="inline-code">18_iterators</code> (phần đầu)</td>
+                                    <td>Chú ý <code class="inline-code">entry()</code> API của <code class="inline-code">HashMap</code> để tránh double-lookup.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Day 12</strong></td>
+                                    <td>Traits Intro (Port cho Repository)</td>
+                                    <td>• Rustlings: <code class="inline-code">15_traits</code> (phần cơ bản)<br>• Đọc: <a href="06_Generics_Traits_Lifetimes.html" data-internal-doc="06_Generics_Traits_Lifetimes" class="doc-internal-link">📄 06 Generics Traits Lifetimes</a> (mục Trait)</td>
+                                    <td>Trait tương đương C++ Pure Virtual Interface / Concepts nhưng tách rời khỏi định nghĩa struct.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Day 13</strong></td>
+                                    <td><code class="inline-code">thiserror</code> crate</td>
+                                    <td>• Định nghĩa <code class="inline-code">DomainError</code> và <code class="inline-code">AppError</code> bằng <code class="inline-code">#[derive(Error, Debug)]</code> và <code class="inline-code">#[from]</code>.</td>
+                                    <td>Thay thế boilerplate <code class="inline-code">std::fmt::Display</code> + <code class="inline-code">std::error::Error</code> khi viết custom error enum.</td>
+                                </tr>
+                                <tr class="row-checkpoint">
+                                    <td><span class="pill pill-amber">Day 14</span></td>
+                                    <td><strong>Mock/Verify #2</strong></td>
+                                    <td>• Khởi tạo repo <code class="inline-code">order-service</code> theo cây thư mục Mục 2.<br>• Cài đặt <code class="inline-code">CreateOrder</code> trong <code class="inline-code">app/</code>, <code class="inline-code">InMemoryOrderRepository</code> trong <code class="inline-code">adapters/</code>.<br>• Viết unit test không cần network; viết phần Architecture trong <code class="inline-code">README.md</code>.</td>
+                                    <td>Kiểm tra <code class="inline-code">Cargo.toml</code> / imports: <code class="inline-code">domain/</code> tuyệt đối không <code class="inline-code">use</code> từ <code class="inline-code">app/</code> hoặc <code class="inline-code">adapters/</code>.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </details>
+
+            <details class="doc-accordion week-accordion" open>
+                <summary>
+                    <span id="sec-week-3-generics-testing-practical-lifetimes-115h-6">Week 3: Generics, Testing, Practical Lifetimes (11.5h)</span>
+                    <span class="summary-meta"><span class="pill pill-blue">11.5h</span><span class="pill pill-amber">Mock/Verify #3</span><span class="summary-chevron">▾</span></span>
+                </summary>
+                <div class="doc-accordion-body">
+                    <p><em>Mục tiêu: Làm chủ Generics/Traits/Testing và xử lý Lifetimes thực dụng (tránh sa lầy lifetime phức tạp ở tầng nghiệp vụ).</em></p>
+                    <div class="table-wrapper">
+                        <table class="md-table">
+                            <thead>
+                                <tr><th>Ngày</th><th>Nội dung Syllabus</th><th>Tài liệu &amp; Bài tập Thực hành</th><th>Ghi chú Trọng tâm</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>Day 15</strong></td>
+                                    <td>Generics &amp; Trait Bounds</td>
+                                    <td>• Rustlings: <code class="inline-code">14_generics</code>, <code class="inline-code">15_traits</code><br>• Đọc: <a href="06_Generics_Traits_Lifetimes.html" data-internal-doc="06_Generics_Traits_Lifetimes" class="doc-internal-link">📄 06 Generics Traits Lifetimes</a></td>
+                                    <td>Phân biệt Static Dispatch (<code class="inline-code">&lt;T: OrderRepo&gt;</code>) với Dynamic Dispatch (<code class="inline-code">Arc&lt;dyn OrderRepo&gt;</code>).</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Day 16</strong></td>
+                                    <td>Practical Lifetimes</td>
+                                    <td>• Rustlings: <code class="inline-code">16_lifetimes</code><br>• Quy tắc thực dụng: <strong>Own data at boundaries</strong> (<code class="inline-code">String</code>, <code class="inline-code">Vec</code> trong struct của <code class="inline-code">domain/</code>/<code class="inline-code">app/</code>), chỉ dùng <code class="inline-code">&amp;str</code>/<code class="inline-code">&amp;[T]</code> ở tham số hàm xử lý ngắn.</td>
+                                    <td>Không cố nhét <code class="inline-code">&#x27;a</code> vào entity lâu dài trừ khi tối ưu zero-copy thực sự cần thiết.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Day 17</strong></td>
+                                    <td>Unit vs Integration Tests</td>
+                                    <td>• Rustlings: <code class="inline-code">17_tests</code><br>• Tách <code class="inline-code">#[cfg(test)] mod tests</code> (test private/internal) và thư mục <code class="inline-code">tests/</code> (test public API).</td>
+                                    <td>—</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Day 18</strong></td>
+                                    <td>Derive Macros</td>
+                                    <td>• Thực hành <code class="inline-code">#[derive(Debug, Clone, PartialEq, Eq, Hash)]</code> cho ID, Value Objects.</td>
+                                    <td>Tạo Newtype pattern (<code class="inline-code">struct OrderId(String);</code>) để chống nhầm lẫn kiểu lúc compile.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Day 19</strong></td>
+                                    <td>Error Taxonomy</td>
+                                    <td>• Phân tách rõ: <code class="inline-code">DomainError</code> (vi phạm nghiệp vụ) vs <code class="inline-code">AppError</code> (lỗi repo/orchestration) vs <code class="inline-code">TransportError</code> (lỗi mạng/RPC).</td>
+                                    <td>—</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Day 20</strong></td>
+                                    <td><code class="inline-code">std::time</code> &amp; Config Patterns</td>
+                                    <td>• Tạo <code class="inline-code">Config</code> struct implement <code class="inline-code">Default</code>, đọc từ env/defaults.</td>
+                                    <td>Dùng <code class="inline-code">std::time::Duration</code> và <code class="inline-code">SystemTime</code> / timestamp chuẩn (tránh raw integer không đơn vị).</td>
+                                </tr>
+                                <tr class="row-checkpoint">
+                                    <td><span class="pill pill-amber">Day 21</span></td>
+                                    <td><strong>Mock/Verify #3</strong></td>
+                                    <td>• Tạo <code class="inline-code">MockOrderRepository</code> (manual fake, hỗ trợ giả lập lỗi DB/timeout).<br>• Test các nhánh lỗi của <code class="inline-code">CreateOrder</code>.<br>• Rà soát toàn bộ <code class="inline-code">domain/</code> và <code class="inline-code">app/</code>: <strong>0 <code class="inline-code">unwrap()</code> / <code class="inline-code">expect()</code></strong> (chỉ cho phép trong <code class="inline-code">#[cfg(test)]</code>).</td>
+                                    <td>—</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </details>
+
+            <details class="doc-accordion week-accordion" open>
+                <summary>
+                    <span id="sec-week-4-concurrency-async-fundamentals-11h-7">Week 4: Concurrency + Async Fundamentals (11h)</span>
+                    <span class="summary-meta"><span class="pill pill-blue">11h</span><span class="pill pill-amber">Mock/Verify #4</span><span class="summary-chevron">▾</span></span>
+                </summary>
+                <div class="doc-accordion-body">
+                    <p><em>Mục tiêu: Nắm vững Shared-State Concurrency, Tokio runtime, Structured Logging và cấu trúc Service Shell.</em></p>
+                    <div class="table-wrapper">
+                        <table class="md-table">
+                            <thead>
+                                <tr><th>Ngày</th><th>Nội dung Syllabus</th><th>Tài liệu &amp; Bài tập Thực hành</th><th>Ghi chú Trọng tâm</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>Day 22</strong></td>
+                                    <td><code class="inline-code">Arc</code>, <code class="inline-code">Mutex</code>, Shared Ownership</td>
+                                    <td>• Rustlings: <code class="inline-code">19_smart_pointers</code>, <code class="inline-code">20_threads</code><br>• Đọc: <a href="08_Smart_Pointers_Fearless_Concurrency.html" data-internal-doc="08_Smart_Pointers_Fearless_Concurrency" class="doc-internal-link">📄 08 Smart Pointers Fearless Concurrency</a></td>
+                                    <td>Trong Rust, <code class="inline-code">Mutex&lt;T&gt;</code> bọc lấy dữ liệu (<code class="inline-code">T</code>), ép phải lock mới truy cập được — compiler chặn data race.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Day 23</strong></td>
+                                    <td>Tokio Basics</td>
+                                    <td>• <code class="inline-code">#[tokio::main]</code>, <code class="inline-code">Future</code> lazy execution, <code class="inline-code">tokio::spawn</code>, lưu ý không giữ <code class="inline-code">std::sync::MutexGuard</code> qua điểm <code class="inline-code">.await</code>.</td>
+                                    <td>Khi async task có <code class="inline-code">.await</code> trong lúc giữ lock, dùng <code class="inline-code">tokio::sync::Mutex</code> hoặc giới hạn scope lock trước <code class="inline-code">.await</code>.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Day 24</strong></td>
+                                    <td><code class="inline-code">tracing</code> (Structured Logging)</td>
+                                    <td>• Tích hợp <code class="inline-code">tracing</code> + <code class="inline-code">tracing-subscriber</code>. Dùng <code class="inline-code">#[tracing::instrument]</code>, <code class="inline-code">info!</code>, <code class="inline-code">error!</code>, spans theo request.</td>
+                                    <td>Thay thế <code class="inline-code">println!</code>/<code class="inline-code">log</code> truyền thống bằng structured fields (<code class="inline-code">order_id = %id</code>).</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Day 25</strong></td>
+                                    <td>Tokio Tasks &amp; Cancellation</td>
+                                    <td>• <code class="inline-code">tokio::time::timeout</code>, <code class="inline-code">tokio::select!</code>, <code class="inline-code">tokio_util::sync::CancellationToken</code>.</td>
+                                    <td>Cancellation trong Rust là <strong>cooperative</strong> (drop <code class="inline-code">Future</code> tại điểm <code class="inline-code">.await</code>).</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Day 26</strong></td>
+                                    <td>Organize Binaries (Ch. 12)</td>
+                                    <td>• Giữ <code class="inline-code">main.rs</code> mỏng: chỉ load config, init tracing, dựng dependencies (DI), và start service.</td>
+                                    <td>—</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Day 27</strong></td>
+                                    <td>Review &amp; Prep</td>
+                                    <td>• Chuẩn bị trait bounds cho async repository (nếu cần <code class="inline-code">async_trait</code> hoặc RPITIT trong Rust 1.75+).</td>
+                                    <td>—</td>
+                                </tr>
+                                <tr class="row-checkpoint">
+                                    <td><span class="pill pill-amber">Day 28</span></td>
+                                    <td><strong>Mock/Verify #4</strong></td>
+                                    <td>• Chạy service shell khởi tạo config, repo, use cases.<br>• Viết test spawn <strong>10 concurrent tasks</strong> gọi <code class="inline-code">CreateOrder</code> đồng thời, xác minh thread-safety.<br>• Log hiển thị rõ luồng xử lý từng request.</td>
+                                    <td>—</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </details>
+
+            <details class="doc-accordion week-accordion" open>
+                <summary>
+                    <span id="sec-week-5-capn-proto-schema-rust-codegen-mapping-layer-13h-8">Week 5: Cap&#x27;n Proto Schema + Rust Codegen + Mapping Layer (13h)</span>
+                    <span class="summary-meta"><span class="pill pill-purple">13h</span><span class="pill pill-amber">Mock/Verify #5</span><span class="summary-chevron">▾</span></span>
+                </summary>
+                <div class="doc-accordion-body">
+                    <p><em>Mục tiêu: Thiết lập pipeline sinh code Cap&#x27;n Proto tự động khi <code class="inline-code">cargo build</code> và xây dựng Anti-Corruption Layer.</em></p>
+                    <div class="table-wrapper">
+                        <table class="md-table">
+                            <thead>
+                                <tr><th>Ngày</th><th>Nội dung Syllabus</th><th>Tài liệu &amp; Bài tập Thực hành</th><th>Ghi chú Trọng tâm</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>Day 29</strong></td>
+                                    <td>Cap&#x27;n Proto Overview</td>
+                                    <td>• Cấu trúc <code class="inline-code">.capnp</code>: <code class="inline-code">@0x...</code> file ID, <code class="inline-code">struct</code>, <code class="inline-code">enum</code>, <code class="inline-code">interface</code>, đánh số field <code class="inline-code">@0</code>, <code class="inline-code">@1</code>...</td>
+                                    <td>Cap&#x27;n Proto không có bước parse/unpack như Protobuf; wire format là memory layout trực tiếp (zero-copy).</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Day 30</strong></td>
+                                    <td><code class="inline-code">capnp</code> crate &amp; Codegen</td>
+                                    <td>• Cài đặt <code class="inline-code">capnpc</code> compiler CLI trên OS.<br>• Viết <code class="inline-code">build.rs</code> dùng <code class="inline-code">capnpc::CompilerCommand</code> biên dịch <code class="inline-code">schema/*.capnp</code>.</td>
+                                    <td>Kết nối code sinh ra trong <code class="inline-code">adapters/inbound/</code> bằng <code class="inline-code">include!(concat!(env!(&quot;OUT_DIR&quot;), &quot;/...&quot;))</code>.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Day 31</strong></td>
+                                    <td>Anti-Corruption Layer (ACL)</td>
+                                    <td>• Viết mapper chuyển đổi từ Cap&#x27;n Proto <code class="inline-code">Reader</code>/<code class="inline-code">Builder</code> sang <code class="inline-code">domain/</code>/<code class="inline-code">app/</code> structs và ngược lại.</td>
+                                    <td>Tuyệt đối không truyền kiểu sinh ra từ <code class="inline-code">capnp</code> vào <code class="inline-code">domain/</code> hay <code class="inline-code">app/</code>.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Day 32</strong></td>
+                                    <td>Error Mapping Patterns</td>
+                                    <td>• Ánh xạ <code class="inline-code">DomainError</code> / <code class="inline-code">AppError</code> → mã lỗi ổn định (<code class="inline-code">ErrorCode</code> enum trong <code class="inline-code">.capnp</code>) trả về client.</td>
+                                    <td>Không leak internal error message/stack trace ra ngoài transport layer.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Day 33</strong></td>
+                                    <td>Schema Evolution</td>
+                                    <td>• Quy tắc tương thích ngược: chỉ thêm field mới với số thứ tự tăng dần, không đổi số <code class="inline-code">@N</code>, không đổi type field cũ.</td>
+                                    <td>—</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Day 34</strong></td>
+                                    <td><code class="inline-code">capnp-rpc</code> Overview</td>
+                                    <td>• Tìm hiểu mô hình <code class="inline-code">VatNetwork</code>, <code class="inline-code">RpcSystem</code>, <code class="inline-code">Client</code>/<code class="inline-code">Server</code> capability-based của <code class="inline-code">capnp-rpc</code>.</td>
+                                    <td><strong>Cảnh báo kỹ thuật:</strong> <code class="inline-code">capnp-rpc</code> dùng <code class="inline-code">Rc</code>/<code class="inline-code">RefCell</code> (<code class="inline-code">!Send</code>), nên chạy trên <code class="inline-code">tokio::task::LocalSet</code> (single-threaded async executor cho RPC loop).</td>
+                                </tr>
+                                <tr class="row-checkpoint">
+                                    <td><span class="pill pill-amber">Day 35</span></td>
+                                    <td><strong>Mock/Verify #5</strong></td>
+                                    <td>• <code class="inline-code">cargo clean &amp;&amp; cargo build</code> chạy codegen thành công.<br>• Unit test đầy đủ cho các hàm mapping DTO ↔ Domain.<br>• Schema compile sạch và có ghi chú version/compatibility.</td>
+                                    <td>—</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </details>
+
+            <details class="doc-accordion week-accordion" open>
+                <summary>
+                    <span id="sec-week-6-implement-capn-proto-rpc-server-15h-9">Week 6: Implement Cap&#x27;n Proto RPC Server (15h)</span>
+                    <span class="summary-meta"><span class="pill pill-purple">15h</span><span class="pill pill-amber">Mock/Verify #6</span><span class="summary-chevron">▾</span></span>
+                </summary>
+                <div class="doc-accordion-body">
+                    <p><em>Mục tiêu: Expose 4 RPC methods của Order Service qua Cap&#x27;n Proto RPC, có correlation ID và integration tests.</em></p>
+                    <div class="table-wrapper">
+                        <table class="md-table">
+                            <thead>
+                                <tr><th>Ngày</th><th>Nội dung Syllabus</th><th>Tài liệu &amp; Bài tập Thực hành</th><th>Ghi chú Trọng tâm</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>Day 36</strong></td>
+                                    <td><code class="inline-code">capnp-rpc</code> Server</td>
+                                    <td>• Implement trait <code class="inline-code">Server</code> sinh từ <code class="inline-code">.capnp</code> interface.<br>• Giữ handler mỏng: đọc request → map sang command → gọi <code class="inline-code">app/</code> use case → map response.</td>
+                                    <td>—</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Day 37</strong></td>
+                                    <td>Request/Response Handling</td>
+                                    <td>• Xử lý <code class="inline-code">Promise::ok</code> / <code class="inline-code">pry!</code> macro của <code class="inline-code">capnp-rpc</code>, chuyển <code class="inline-code">async</code> Rust <code class="inline-code">Future</code> vào <code class="inline-code">Promise::from_future</code>.</td>
+                                    <td>—</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Day 38</strong></td>
+                                    <td>Collections &amp; Pagination</td>
+                                    <td>• Đọc/ghi <code class="inline-code">List</code> trong Cap&#x27;n Proto (<code class="inline-code">init_items(len)</code>), thiết kế <code class="inline-code">limit</code>/<code class="inline-code">offset</code> hoặc cursor pagination.</td>
+                                    <td>—</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Day 39</strong></td>
+                                    <td>Domain Invariants</td>
+                                    <td>• Đảm bảo mọi ràng buộc nghiệp vụ (ví dụ: tổng tiền &gt; 0, trạng thái hợp lệ) nằm trong <code class="inline-code">domain/</code>, không nằm ở RPC handler.</td>
+                                    <td>—</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Day 40</strong></td>
+                                    <td>Correlation / Request IDs</td>
+                                    <td>• Trích xuất hoặc sinh <code class="inline-code">request_id</code> ở tầng RPC inbound, gắn vào <code class="inline-code">tracing::info_span!(&quot;rpc_request&quot;, %request_id)</code>.</td>
+                                    <td>—</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Day 41</strong></td>
+                                    <td>Integration Testing RPC</td>
+                                    <td>• Trong <code class="inline-code">tests/</code>, bind TCP listener <code class="inline-code">127.0.0.1:0</code> (ephemeral port), chạy <code class="inline-code">RpcSystem</code> server trong <code class="inline-code">LocalSet</code> và gọi bằng client thật.</td>
+                                    <td>—</td>
+                                </tr>
+                                <tr class="row-checkpoint">
+                                    <td><span class="pill pill-amber">Day 42</span></td>
+                                    <td><strong>Mock/Verify #6</strong></td>
+                                    <td>• Cả 4 RPC methods hoạt động qua automated integration test.<br>• Kiểm tra <code class="inline-code">domain/</code> và <code class="inline-code">app/</code> không có <code class="inline-code">capnp</code> imports.<br>• <code class="inline-code">README.md</code> có hướng dẫn chạy server và test client.</td>
+                                    <td>—</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </details>
+
+            <details class="doc-accordion week-accordion" open>
+                <summary>
+                    <span id="sec-week-7-outbound-c-service-adapter-mocking-135h-10">Week 7: Outbound C++ Service Adapter &amp; Mocking (13.5h)</span>
+                    <span class="summary-meta"><span class="pill pill-amber">13.5h</span><span class="pill pill-amber">Mock/Verify #7</span><span class="summary-chevron">▾</span></span>
+                </summary>
+                <div class="doc-accordion-body">
+                    <p><em>Mục tiêu: Giao tiếp với C++ Payment Service qua Cap&#x27;n Proto RPC Client, đảm bảo độ tin cậy ở biên adapter.</em></p>
+                    <div class="table-wrapper">
+                        <table class="md-table">
+                            <thead>
+                                <tr><th>Ngày</th><th>Nội dung Syllabus</th><th>Tài liệu &amp; Bài tập Thực hành</th><th>Ghi chú Trọng tâm</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>Day 43</strong></td>
+                                    <td>Dependency Inversion</td>
+                                    <td>• Định nghĩa <code class="inline-code">PaymentClient</code> trait ở <code class="inline-code">app/ports.rs</code>. <code class="inline-code">app/</code> chỉ gọi trait này.</td>
+                                    <td>—</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Day 44</strong></td>
+                                    <td>Mocking Downstream</td>
+                                    <td>• Tạo <code class="inline-code">MockPaymentClient</code> để test kịch bản C++ service chậm, lỗi mạng, hoặc từ chối thanh toán.</td>
+                                    <td>—</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Day 45</strong></td>
+                                    <td><code class="inline-code">capnp-rpc</code> Client Adapter</td>
+                                    <td>• Tạo <code class="inline-code">CapnpPaymentAdapter</code> trong <code class="inline-code">adapters/outbound/</code> dùng client stub sinh từ <code class="inline-code">payment.capnp</code>.</td>
+                                    <td>—</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Day 46</strong></td>
+                                    <td>Timeout &amp; Retry Policy</td>
+                                    <td>• Bọc lời gọi outbound bằng <code class="inline-code">tokio::time::timeout</code> và cơ chế retry (chỉ retry lỗi transient như timeout/connection reset, không retry lỗi nghiệp vụ).</td>
+                                    <td>—</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Day 47</strong></td>
+                                    <td>Idempotency</td>
+                                    <td>• Truyền <code class="inline-code">idempotency_key</code> (ví dụ <code class="inline-code">order_id</code> hoặc UUID) trong request tạo thanh toán để retry phía C++ không gây trừ tiền 2 lần.</td>
+                                    <td>—</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Day 48</strong></td>
+                                    <td>Downstream Config</td>
+                                    <td>• Đọc <code class="inline-code">PAYMENT_ENDPOINT</code>, <code class="inline-code">PAYMENT_TIMEOUT_MS</code>, <code class="inline-code">MAX_RETRIES</code> từ <code class="inline-code">Config</code>.</td>
+                                    <td>—</td>
+                                </tr>
+                                <tr class="row-checkpoint">
+                                    <td><span class="pill pill-amber">Day 49</span></td>
+                                    <td><strong>Mock/Verify #7</strong></td>
+                                    <td>• Test thành công với <code class="inline-code">MockPaymentClient</code>.<br>• Viết <code class="inline-code">docs/cpp-contract.md</code> mô tả schema Cap&#x27;n Proto, error codes, idempotency contract giữa Rust và C++.<br>• Xác nhận schema không dùng tính năng đặc thù riêng ngôn ngữ; chạy thử với C++ service thực tế (nếu sẵn sàng).</td>
+                                    <td>—</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </details>
+
+            <details class="doc-accordion week-accordion" open>
+                <summary>
+                    <span id="sec-week-8-hardening-final-capstone-145h-11">Week 8: Hardening &amp; Final Capstone (14.5h)</span>
+                    <span class="summary-meta"><span class="pill pill-emerald">14.5h</span><span class="pill pill-emerald">Final Mock/Verify #8 · v0.1-capstone</span><span class="summary-chevron">▾</span></span>
+                </summary>
+                <div class="doc-accordion-body">
+                    <p><em>Mục tiêu: Tối ưu hóa, bảo vệ biên đầu vào, tắt dịch vụ an toàn và hoàn thiện sản phẩm.</em></p>
+                    <div class="table-wrapper">
+                        <table class="md-table">
+                            <thead>
+                                <tr><th>Ngày</th><th>Nội dung Syllabus</th><th>Tài liệu &amp; Bài tập Thực hành</th><th>Ghi chú Trọng tâm</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>Day 50</strong></td>
+                                    <td>Rust API Guidelines</td>
+                                    <td>• Rà soát naming (<code class="inline-code">as_</code>, <code class="inline-code">to_</code>, <code class="inline-code">into_</code>), visibility (<code class="inline-code">pub(crate)</code>), module exports.</td>
+                                    <td>—</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Day 51</strong></td>
+                                    <td>Error Mapping Audit</td>
+                                    <td>• Kiểm tra toàn bộ bảng mã lỗi giữa <code class="inline-code">DomainError</code> ↔ <code class="inline-code">Cap&#x27;n Proto ErrorCode</code> ↔ <code class="inline-code">C++ Downstream Error</code>.</td>
+                                    <td>—</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Day 52</strong></td>
+                                    <td>Integration Test Coverage</td>
+                                    <td>• Bổ sung test cho edge cases: payload rỗng, downstream timeout, concurrent requests.</td>
+                                    <td>—</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Day 53</strong></td>
+                                    <td>Performance Basics</td>
+                                    <td>• Rà soát các chỗ <code class="inline-code">.clone()</code> không cần thiết ở tầng ACL / vòng lặp; ưu tiên truyền <code class="inline-code">&amp;str</code> / slice ở hàm nội bộ.</td>
+                                    <td>—</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Day 54</strong></td>
+                                    <td>Input Validation &amp; Limits</td>
+                                    <td>• Giới hạn kích thước string, độ dài list tối đa (tránh cấp phát bộ nhớ khổng lồ khi client gửi request độc hại) trước khi đưa vào <code class="inline-code">domain/</code>.</td>
+                                    <td>—</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Day 55</strong></td>
+                                    <td>Graceful Shutdown</td>
+                                    <td>• Lắng nghe <code class="inline-code">tokio::signal::ctrl_c()</code> (và SIGTERM trên Linux), ngừng nhận kết nối mới, đợi các request đang chạy hoàn tất trong ngưỡng timeout trước khi thoát.</td>
+                                    <td>—</td>
+                                </tr>
+                                <tr class="row-checkpoint">
+                                    <td><span class="pill pill-emerald">Day 56</span></td>
+                                    <td><strong>Final Mock/Verify #8</strong></td>
+                                    <td>• Demo toàn bộ RPC methods.<br>• <code class="inline-code">cargo test</code> pass 100%.<br>• <code class="inline-code">cargo fmt --check</code> &amp; <code class="inline-code">cargo clippy -- -D warnings</code> pass.<br>• <code class="inline-code">README.md</code> hoàn chỉnh (Architecture, Codegen, Run steps, Schema evolution).<br>• Tạo git tag <code class="inline-code">v0.1-capstone</code>.</td>
+                                    <td>—</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </details>
+            <hr>
+
+            <h2 id="sec-4-lưu-ý-chuyển-đổi-tư-duy-cho-kỹ-sư-c-android-12">4. Lưu ý Chuyển đổi Tư duy cho Kỹ sư C++ / Android</h2>
+            <div class="svg-card">
+                <div class="svg-card-header">
+                    <span>🔀 CẦU NỐI CONCURRENCY: capnp-rpc (!Send LocalSet) ↔ Tokio (Send Worker)</span>
+                    <span class="pill pill-amber">Pattern Bắt buộc cho Production RPC</span>
+                </div>
+                <div class="diagram-scroll">
+                    <svg viewBox="0 0 740 165" width="740" height="165" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Cầu nối LocalSet của capnp-rpc với Tokio Send workers qua mpsc và oneshot">
+                        <defs>
+                            <marker id="arrow-chan" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-blue)" />
+                            </marker>
+                            <marker id="arrow-reply" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-emerald)" />
+                            </marker>
+                        </defs>
+                        <!-- LocalSet Box -->
+                        <rect x="16" y="18" width="236" height="128" rx="8" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.8" />
+                        <text x="134" y="42" text-anchor="middle" fill="var(--accent-amber)" font-family="var(--font-mono)" font-size="11.5" font-weight="800">tokio::task::LocalSet</text>
+                        <text x="134" y="62" text-anchor="middle" fill="var(--text-primary)" font-size="12" font-weight="700">capnp-rpc Loop (Single-Thread)</text>
+                        <text x="134" y="84" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10.5">Rc / RefCell (!Send)</text>
+                        <text x="134" y="104" text-anchor="middle" fill="var(--text-secondary)" font-size="10.5">VatNetwork · RpcSystem · Client/Server</text>
+                        <text x="134" y="128" text-anchor="middle" fill="var(--accent-amber)" font-family="var(--font-mono)" font-size="10">Owned Command (OrderId, ...)</text>
+
+                        <!-- Channels -->
+                        <line x1="252" y1="64" x2="454" y2="64" stroke="var(--accent-blue)" stroke-width="2" marker-end="url(#arrow-chan)" />
+                        <text x="353" y="54" text-anchor="middle" fill="var(--accent-blue)" font-family="var(--font-mono)" font-size="10.5" font-weight="800">tokio::sync::mpsc</text>
+
+                        <line x1="454" y1="106" x2="252" y2="106" stroke="var(--accent-emerald)" stroke-width="2" marker-end="url(#arrow-reply)" />
+                        <text x="353" y="126" text-anchor="middle" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="10.5" font-weight="800">tokio::sync::oneshot</text>
+
+                        <!-- Tokio Send Workers -->
+                        <rect x="456" y="18" width="268" height="128" rx="8" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.8" />
+                        <text x="590" y="42" text-anchor="middle" fill="var(--accent-blue)" font-family="var(--font-mono)" font-size="11.5" font-weight="800">Tokio Multi-Thread Pool</text>
+                        <text x="590" y="62" text-anchor="middle" fill="var(--text-primary)" font-size="12" font-weight="700">Send + Sync Worker Tasks</text>
+                        <text x="590" y="84" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10.5">tokio::spawn (Send + 'static)</text>
+                        <text x="590" y="104" text-anchor="middle" fill="var(--text-secondary)" font-size="10.5">app/ Use Cases · Domain · Storage</text>
+                        <text x="590" y="128" text-anchor="middle" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="10">Result&lt;T, AppError&gt; (0 unwrap)</text>
+                    </svg>
+                </div>
+            </div>
+
+            <ol class="md-ol">
+                <li><strong><code class="inline-code">capnp-rpc</code> và <code class="inline-code">LocalSet</code>:</strong> Khác với gRPC (<code class="inline-code">tonic</code>) vốn <code class="inline-code">Send + Sync</code>, <code class="inline-code">capnp-rpc</code> trên Rust dùng <code class="inline-code">Rc</code> nội bộ nên các client/server handle là <code class="inline-code">!Send</code>. Khi kết hợp với <code class="inline-code">tokio</code>, cần chạy RPC loop bên trong <code class="inline-code">tokio::task::LocalSet</code> và giao tiếp với các <code class="inline-code">Send</code> worker tasks (nếu có) qua <code class="inline-code">tokio::sync::mpsc</code> hoặc <code class="inline-code">oneshot</code> channels.</li>
+                <li><strong>Không dùng <code class="inline-code">unwrap()</code> ở Production Code:</strong> Mọi <code class="inline-code">Option</code>/<code class="inline-code">Result</code> ở <code class="inline-code">domain/</code> và <code class="inline-code">app/</code> phải được xử lý qua <code class="inline-code">?</code>, <code class="inline-code">ok_or(...)</code>, hoặc <code class="inline-code">match</code>. Bật <code class="inline-code">#![deny(clippy::unwrap_used)]</code> ở cấp crate (trừ test) để ép kỷ luật ngay từ Week 2.</li>
+                <li><strong>Lifetimes qua Async Boundary:</strong> Trong các hàm <code class="inline-code">async</code>, trình biên dịch giữ toàn bộ tham số tham chiếu trong state machine của <code class="inline-code">Future</code>. Do đó ở tầng <code class="inline-code">app/</code> và <code class="inline-code">adapters/</code>, ưu tiên truyền owned types (<code class="inline-code">OrderId</code>, <code class="inline-code">CreateOrderCmd</code>) thay vì <code class="inline-code">&amp;&#x27;a str</code> để tránh lỗi lifetime phức tạp khi <code class="inline-code">tokio::spawn</code>.</li>
+            </ol>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    function toggleAllWeeks(expand)
+    {
+        document.querySelectorAll('.week-accordion').forEach((el) =>
+        {
+            if (expand) { el.setAttribute('open', ''); }
+            else { el.removeAttribute('open'); }
+        });
+    }
+
+    (function initInteractiveSvgs()
+    {
+        const details = {
+            roadmap: {
+                w12: { pill: 'pill-emerald', tag: 'W1–W2 (~12.5h còn lại)', title: 'Đóng lỗ hổng Rustlings &amp; Dựng khung domain/ + app/', desc: 'Hoàn thành <code class="inline-code">09_strings</code>, Mock/Verify #1, chuyển thẳng Day 9–14 (<code class="inline-code">10_modules</code> → <code class="inline-code">13_error_handling</code>, <code class="inline-code">thiserror</code>) và dựng <code class="inline-code">order-service</code> tại Mock/Verify #2.' },
+                w3: { pill: 'pill-blue', tag: 'Week 3 (11.5h)', title: 'Generics, Testing &amp; Practical Lifetimes', desc: 'Own data at boundaries, Newtype pattern (<code class="inline-code">OrderId</code>), phân tách Error Taxonomy và đạt 0 <code class="inline-code">unwrap()</code> ở <code class="inline-code">domain/</code> + <code class="inline-code">app/</code> tại Mock/Verify #3.' },
+                w4: { pill: 'pill-blue', tag: 'Week 4 (11h)', title: 'Concurrency + Tokio Async + Tracing', desc: '<code class="inline-code">Arc</code>/<code class="inline-code">Mutex</code>, tránh giữ <code class="inline-code">std::sync::MutexGuard</code> qua <code class="inline-code">.await</code>, structured logging với <code class="inline-code">tracing</code>, kiểm chứng 10 concurrent tasks ở Mock/Verify #4.' },
+                w5: { pill: 'pill-purple', tag: 'Week 5 (13h)', title: 'Cap&#x27;n Proto Schema + Codegen + ACL', desc: 'Biên dịch <code class="inline-code">.capnp</code> trong <code class="inline-code">build.rs</code> bằng <code class="inline-code">capnpc</code>, xây dựng Anti-Corruption Layer và Error Mapping tại Mock/Verify #5.' },
+                w6: { pill: 'pill-purple', tag: 'Week 6 (15h)', title: 'Implement Cap&#x27;n Proto RPC Server', desc: 'Expose 4 RPC methods trong <code class="inline-code">tokio::task::LocalSet</code>, gắn <code class="inline-code">request_id</code> span và integration test trên <code class="inline-code">127.0.0.1:0</code> tại Mock/Verify #6.' },
+                w7: { pill: 'pill-amber', tag: 'Week 7 (13.5h)', title: 'Outbound C++ Service Adapter &amp; Mocking', desc: 'Định nghĩa <code class="inline-code">PaymentClient</code> port, <code class="inline-code">MockPaymentClient</code>, timeout/retry + <code class="inline-code">idempotency_key</code> và tài liệu <code class="inline-code">docs/cpp-contract.md</code> tại Mock/Verify #7.' },
+                w8: { pill: 'pill-emerald', tag: 'Week 8 (14.5h)', title: 'Hardening &amp; Final Capstone (v0.1-capstone)', desc: 'Rà soát API guidelines, input validation &amp; limits, graceful shutdown (<code class="inline-code">ctrl_c</code>/SIGTERM), <code class="inline-code">cargo test</code> + <code class="inline-code">clippy -D warnings</code> pass 100%.' }
+            },
+            hex: {
+                root: { pill: 'pill-blue', tag: 'Composition Root', title: 'src/main.rs + src/config.rs + build.rs', desc: 'Nơi duy nhất nối các tầng: đọc cấu hình từ env/defaults, khởi tạo <code class="inline-code">tracing</code>, tiêm dependency (DI) vào use cases và chạy <code class="inline-code">LocalSet</code>/Tokio.' },
+                inbound: { pill: 'pill-blue', tag: 'adapters/inbound/', title: 'Cap&#x27;n Proto RPC Server + ACL Mapping', desc: 'Nhận request từ <code class="inline-code">schema/order.capnp</code>, kiểm tra giới hạn payload và ánh xạ DTO ↔ Domain types trước khi gọi <code class="inline-code">app/</code>.' },
+                app: { pill: 'pill-purple', tag: 'app/', title: 'Use Cases &amp; Ports (Traits)', desc: 'Chỉ phụ thuộc <code class="inline-code">domain/</code>. Chứa <code class="inline-code">ports.rs</code> (<code class="inline-code">OrderRepository</code>, <code class="inline-code">PaymentClient</code>), use case <code class="inline-code">create_order.rs</code> và <code class="inline-code">AppError</code>.' },
+                domain: { pill: 'pill-emerald', tag: 'domain/ (Pure Rust)', title: 'Trái tim bất biến của kiến trúc', desc: 'Không phụ thuộc bất kỳ tầng nào (<code class="inline-code">app/</code>, <code class="inline-code">adapters/</code>, <code class="inline-code">capnp</code>, <code class="inline-code">tokio</code>). Chứa Entities, Value Objects, Business Invariants và <code class="inline-code">DomainError</code>.' },
+                persistence: { pill: 'pill-amber', tag: 'adapters/persistence/', title: 'Storage Adapter (in_memory.rs)', desc: 'Thực thi trait <code class="inline-code">OrderRepository</code> bằng <code class="inline-code">Arc&lt;Mutex&lt;HashMap&lt;...&gt;&gt;&gt;</code> hoặc <code class="inline-code">MockOrderRepository</code> cho unit/integration tests.' },
+                outbound: { pill: 'pill-red', tag: 'adapters/outbound/', title: 'C++ Payment Client &amp; Mock Adapter', desc: 'Chứa <code class="inline-code">capnp_payment.rs</code> (gọi C++ qua <code class="inline-code">payment.capnp</code> kèm timeout/retry/idempotency) và <code class="inline-code">mock_payment.rs</code>.' }
+            }
+        };
+
+        document.querySelectorAll('.svg-node[data-inspector]').forEach((node) =>
+        {
+            node.addEventListener('click', () =>
+            {
+                const group = node.getAttribute('data-inspector');
+                const key = node.getAttribute('data-node');
+                const item = details[group] && details[group][key];
+                const panel = document.getElementById('inspector-' + group);
+                if (!item || !panel) { return; }
+
+                document.querySelectorAll('.svg-node[data-inspector="' + group + '"]').forEach((n) => n.classList.remove('active'));
+                node.classList.add('active');
+                panel.innerHTML =
+                    '<div class="node-inspector-title"><span class="pill ' + item.pill + '">' + item.tag + '</span> ' + item.title + '</div>' +
+                    '<div>' + item.desc + '</div>';
+            });
+        });
+    })();
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    </script>
+</body>
+</html>

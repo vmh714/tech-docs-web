@@ -1,16 +1,406 @@
 <!DOCTYPE html>
-<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<html lang="vi" data-theme="dark" data-techdocs-scalable="true">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bài giảng C++ Nâng cao: Khuôn mẫu (Template)</title>
-    <meta name="doc-title" content="Bài giảng C++ Nâng cao: Khuôn mẫu (Template)">
+    <title>Khuôn mẫu (Template)</title>
+    <meta name="doc-title" content="Khuôn mẫu (Template)">
     <meta name="doc-tag" content="C++ Slide">
     <meta name="source-md-sha256" content="9f0923c08e703ef5">
+    <meta name="description" content="Bài giảng C++ Nâng cao về Khuôn mẫu (Template): Lập trình tổng quát (Generic Programming), Function Template, Class Template, suy luận kiểu, Non-type Parameter, Partial và Full Specialization.">
+    <meta name="keywords" content="C++, Template, Generic Programming, Function Template, Class Template, typename, Non-type Parameter, Partial Specialization, Full Specialization, Compile-time Polymorphism">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../../css/doc_base.css">
+    <style>
+        html, body
+        {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        .svg-card
+        {
+            background: var(--bg-card-subtle);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            margin: 22px 0;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.14);
+        }
+
+        .svg-card-header
+        {
+            background: var(--code-header-bg);
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 10px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            letter-spacing: 0.04em;
+        }
+
+        .svg-header-left
+        {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .pill
+        {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            border-radius: var(--radius-sm);
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            border: 1px solid transparent;
+            white-space: nowrap;
+        }
+
+        .pill-blue
+        {
+            background: var(--accent-blue-bg);
+            color: var(--accent-blue);
+            border-color: var(--accent-blue);
+        }
+
+        .pill-emerald
+        {
+            background: var(--accent-emerald-bg);
+            color: var(--accent-emerald);
+            border-color: var(--accent-emerald);
+        }
+
+        .pill-amber
+        {
+            background: var(--accent-amber-bg);
+            color: var(--accent-amber);
+            border-color: var(--accent-amber);
+        }
+
+        .pill-red
+        {
+            background: var(--accent-red-bg);
+            color: var(--accent-red);
+            border-color: var(--accent-red);
+        }
+
+        .pill-purple
+        {
+            background: var(--accent-purple-bg);
+            color: var(--accent-purple);
+            border-color: var(--accent-purple);
+        }
+
+        .diagram-tabs
+        {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            padding: 10px 16px;
+            background: var(--bg-card-subtle);
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .diagram-tab-btn
+        {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-medium);
+            color: var(--text-secondary);
+            font-family: var(--font-mono);
+            font-size: 0.74rem;
+            font-weight: 700;
+            padding: 5px 11px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .diagram-tab-btn:hover
+        {
+            border-color: var(--accent-blue);
+            color: var(--text-primary);
+        }
+
+        .diagram-tab-btn.active
+        {
+            background: var(--accent-blue-bg);
+            border-color: var(--accent-blue);
+            color: var(--accent-blue);
+        }
+
+        .diagram-scroll
+        {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 18px 14px;
+            background: var(--code-bg);
+        }
+
+        .diagram-scroll svg
+        {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .svg-node
+        {
+            cursor: pointer;
+            transition: opacity 0.16s ease, filter 0.16s ease;
+        }
+
+        .svg-node:hover rect.node-box,
+        .svg-node:focus-visible rect.node-box
+        {
+            stroke-width: 2.5;
+            filter: drop-shadow(0 0 6px var(--accent-blue-bg));
+        }
+
+        .svg-node.active rect.node-box
+        {
+            stroke-width: 2.6;
+        }
+
+        .svg-node:focus
+        {
+            outline: none;
+        }
+
+        .node-inspector
+        {
+            background: var(--bg-surface);
+            border-top: 1px solid var(--border-subtle);
+            padding: 14px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .inspector-head
+        {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .inspector-title
+        {
+            font-family: var(--font-mono);
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .inspector-body
+        {
+            font-size: 0.88rem;
+            line-height: 1.6;
+            color: var(--text-secondary);
+        }
+
+        .inspector-hint
+        {
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            color: var(--text-tertiary);
+        }
+
+        .compare-grid
+        {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 14px;
+            margin: 18px 0;
+        }
+
+        .info-card
+        {
+            background: var(--bg-card);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-md);
+            padding: 14px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .info-card-head
+        {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .info-card-title
+        {
+            font-size: 0.92rem;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+
+        .info-card p
+        {
+            margin: 0 !important;
+            font-size: 0.86rem;
+            line-height: 1.6;
+            text-align: left !important;
+        }
+
+        .mem-map
+        {
+            background: var(--code-bg);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-md);
+            padding: 14px 16px;
+            margin: 18px 0;
+        }
+
+        .mem-map-title
+        {
+            font-family: var(--font-mono);
+            font-size: 0.76rem;
+            font-weight: 800;
+            color: var(--accent-purple);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .mem-cells
+        {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(74px, 1fr));
+            gap: 6px;
+        }
+
+        .mem-cell
+        {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-sm);
+            padding: 6px 8px;
+            text-align: center;
+            font-family: var(--font-mono);
+        }
+
+        .mem-cell.active-cell
+        {
+            border-color: var(--accent-emerald);
+            background: var(--accent-emerald-bg);
+        }
+
+        .mem-cell-idx
+        {
+            font-size: 0.68rem;
+            color: var(--text-tertiary);
+            display: block;
+        }
+
+        .mem-cell-val
+        {
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .md-table tbody tr:hover
+        {
+            background: var(--bg-card-subtle);
+        }
+
+        .md-table td:first-child
+        {
+            color: var(--text-primary);
+            font-weight: 700;
+        }
+
+        .doc-accordion
+        {
+            background: var(--bg-card-subtle);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-md);
+            margin: 18px 0;
+            overflow: hidden;
+        }
+
+        .doc-accordion summary
+        {
+            padding: 12px 16px;
+            font-weight: 800;
+            font-size: 0.9rem;
+            color: var(--text-primary);
+            cursor: pointer;
+            background: var(--bg-card);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            list-style: none;
+        }
+
+        .doc-accordion summary::-webkit-details-marker
+        {
+            display: none;
+        }
+
+        .doc-accordion summary::after
+        {
+            content: '▸';
+            font-family: var(--font-mono);
+            color: var(--accent-blue);
+            transition: transform 0.16s ease;
+        }
+
+        .doc-accordion[open] summary::after
+        {
+            transform: rotate(90deg);
+        }
+
+        .doc-accordion-body
+        {
+            padding: 14px 16px;
+            border-top: 1px solid var(--border-subtle);
+        }
+
+        @media (max-width: 640px)
+        {
+            .diagram-scroll
+            {
+                padding: 12px 8px;
+            }
+
+            .node-inspector
+            {
+                padding: 12px 14px;
+            }
+        }
+    </style>
 </head>
 <body>
     <main class="doc-page">
@@ -19,7 +409,7 @@
                 <span class="doc-tag">C++ Slide</span>
                 <span class="doc-read-time">⏱️ ~11 phút đọc (1,856 từ)</span>
             </div>
-            <h1 class="doc-main-title">Bài giảng C++ Nâng cao: Khuôn mẫu (Template)</h1>
+            <h1 class="doc-main-title">Khuôn mẫu (Template)</h1>
         </header>
         <article class="doc-body">
 <h1 id="sec-bài-giảng-c-nâng-cao-khuôn-mẫu-template-1">Bài giảng C++ Nâng cao: Khuôn mẫu (Template)</h1>
@@ -38,6 +428,24 @@
 <li><strong>Function Template</strong> (Khuôn mẫu hàm)</li>
 <li><strong>Class Template</strong> (Khuôn mẫu lớp)</li>
 </ol>
+
+<div class="compare-grid">
+    <div class="info-card">
+        <div class="info-card-head">
+            <span class="info-card-title">1. Function Template</span>
+            <span class="pill pill-blue">Khuôn mẫu hàm</span>
+        </div>
+        <p>Định nghĩa một hàm tổng quát hoạt động với nhiều kiểu dữ liệu khác nhau (ví dụ: <code class="inline-code">getMax&lt;T&gt;</code>, <code class="inline-code">std::sort</code>). Hỗ trợ suy luận kiểu tự động và chỉ hỗ trợ <strong>Full Specialization</strong>.</p>
+    </div>
+    <div class="info-card">
+        <div class="info-card-head">
+            <span class="info-card-title">2. Class Template</span>
+            <span class="pill pill-purple">Khuôn mẫu lớp</span>
+        </div>
+        <p>Định nghĩa cấu trúc dữ liệu tổng quát độc lập kiểu phần tử (ví dụ: <code class="inline-code">std::vector&lt;T&gt;</code>, <code class="inline-code">MyArray&lt;T, size&gt;</code>). Hỗ trợ cả <strong>Partial</strong> và <strong>Full Specialization</strong>.</p>
+    </div>
+</div>
+
 <hr>
 <h2 id="sec-2-function-template-mục-đích-sử-dụng-3">2. Function Template: Mục đích sử dụng</h2>
 <h3 id="sec-bối-cảnh-4">Bối cảnh</h3>
@@ -61,6 +469,31 @@
 T getMax(T a, T b) {
     <span class="tok-kw">return</span> (a &gt; b) ? a : b;
 }</code></pre></div>
+
+<div class="compare-grid">
+    <div class="info-card">
+        <div class="info-card-head">
+            <span class="info-card-title">Macro (#define)</span>
+            <span class="pill pill-red">Tiền xử lý (Mù kiểu)</span>
+        </div>
+        <p>Thay thế văn bản thô trước khi biên dịch, <strong>không kiểm tra kiểu dữ liệu</strong>, dễ gặp lỗi bẫy tính toán kép (ví dụ <code class="inline-code">MAX(i++, j++)</code>).</p>
+    </div>
+    <div class="info-card">
+        <div class="info-card-head">
+            <span class="info-card-title">Function Overloading</span>
+            <span class="pill pill-amber">Thủ công (Lặp mã)</span>
+        </div>
+        <p>An toàn kiểu nhưng phải viết tay từng bản sao cho mỗi kiểu dữ liệu (<code class="inline-code">int</code>, <code class="inline-code">double</code>, <code class="inline-code">long</code>), khó bảo trì khi sửa logic.</p>
+    </div>
+    <div class="info-card">
+        <div class="info-card-head">
+            <span class="info-card-title">Template</span>
+            <span class="pill pill-emerald">Compile-time + Type-safe</span>
+        </div>
+        <p>Chỉ viết <strong>một định nghĩa</strong> duy nhất; trình biên dịch tự kiểm tra kiểu và sinh mã chuyên biệt cho đúng các kiểu được gọi.</p>
+    </div>
+</div>
+
 <hr>
 <h2 id="sec-4-function-template-nguyên-lý-hoạt-động-8">4. Function Template: Nguyên lý hoạt động</h2>
 <ul class="md-list">
@@ -71,6 +504,85 @@ T getMax(T a, T b) {
 <li>Mã nguồn của bạn chỉ chứa <strong>một</strong> định nghĩa hàm/lớp duy nhất.</li>
 <li>Mã máy sau khi biên dịch có thể chứa <strong>nhiều phiên bản (bản sao)</strong> của hàm/lớp đó cho từng kiểu dữ liệu được gọi trong chương trình.</li>
 </ul>
+
+<div class="svg-card" data-diagram="template-instantiation">
+    <div class="svg-card-header">
+        <div class="svg-header-left">
+            <span>⚙️ CƠ CHẾ SINH MÃ TEMPLATE TẠI THỜI ĐIỂM BIÊN DỊCH (INSTANTIATION)</span>
+        </div>
+        <span class="pill pill-blue">Interactive SVG</span>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 760 250" width="760" height="250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Quy trình sinh mã Template từ một định nghĩa nguồn thành nhiều bản sao hàm tại thời điểm biên dịch">
+            <defs>
+                <marker id="tpl-arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-blue)" />
+                </marker>
+                <marker id="tpl-arrow-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-emerald)" />
+                </marker>
+            </defs>
+
+            <!-- Connectors -->
+            <line x1="206" y1="125" x2="262" y2="125" stroke="var(--accent-blue)" stroke-width="2" marker-end="url(#tpl-arrow-blue)" />
+            <path d="M 468 95 L 510 95 L 510 48 L 542 48" fill="none" stroke="var(--accent-emerald)" stroke-width="1.8" marker-end="url(#tpl-arrow-emerald)" />
+            <line x1="468" y1="125" x2="542" y2="125" stroke="var(--accent-emerald)" stroke-width="1.8" marker-end="url(#tpl-arrow-emerald)" />
+            <path d="M 468 155 L 510 155 L 510 202 L 542 202" fill="none" stroke="var(--accent-emerald)" stroke-width="1.8" marker-end="url(#tpl-arrow-emerald)" />
+
+            <text x="234" y="114" text-anchor="middle" fill="var(--accent-blue)" font-size="10" font-weight="700" font-family="var(--font-mono)">Call sites</text>
+
+            <!-- Node 1: Source Template -->
+            <g class="svg-node active" data-node="source-tpl" tabindex="0" role="button" aria-label="Mã nguồn Template duy nhất">
+                <rect class="node-box" x="18" y="64" width="188" height="122" rx="8" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.8" />
+                <text x="112" y="88" text-anchor="middle" fill="var(--accent-amber)" font-size="11.5" font-weight="800" font-family="var(--font-mono)">1. MÃ NGUỒN (.cpp)</text>
+                <text x="112" y="110" text-anchor="middle" fill="var(--text-primary)" font-size="12" font-weight="700" font-family="var(--font-mono)">template&lt;typename T&gt;</text>
+                <text x="112" y="130" text-anchor="middle" fill="var(--text-secondary)" font-size="11" font-family="var(--font-mono)">T getMax(T a, T b)</text>
+                <text x="112" y="156" text-anchor="middle" fill="var(--text-tertiary)" font-size="10" font-family="var(--font-sans)">Chỉ viết 1 bản khuôn mẫu</text>
+                <text x="112" y="172" text-anchor="middle" fill="var(--text-tertiary)" font-size="10" font-family="var(--font-mono)">Chưa sinh mã máy nếu chưa gọi</text>
+            </g>
+
+            <!-- Node 2: Compiler Deduction & Type Check -->
+            <g class="svg-node" data-node="compiler-phase" tabindex="0" role="button" aria-label="Kiểm tra kiểu và suy luận tại Compile-time">
+                <rect class="node-box" x="268" y="52" width="200" height="146" rx="8" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.8" />
+                <text x="368" y="77" text-anchor="middle" fill="var(--accent-blue)" font-size="11.5" font-weight="800" font-family="var(--font-mono)">2. TRÌNH BIÊN DỊCH</text>
+                <text x="368" y="99" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="700" font-family="var(--font-sans)">Type Deduction &amp; Check</text>
+                <text x="368" y="122" text-anchor="middle" fill="var(--text-secondary)" font-size="10.5" font-family="var(--font-mono)">getMax(5, 6) ➔ T=int</text>
+                <text x="368" y="140" text-anchor="middle" fill="var(--text-secondary)" font-size="10.5" font-family="var(--font-mono)">getMax(1.2, 3.4) ➔ double</text>
+                <text x="368" y="158" text-anchor="middle" fill="var(--text-secondary)" font-size="10.5" font-family="var(--font-mono)">getMax&lt;long&gt;(l, m) ➔ long</text>
+                <text x="368" y="180" text-anchor="middle" fill="var(--accent-emerald)" font-size="10" font-weight="700" font-family="var(--font-sans)">✔ Kiểm tra toán tử &gt; hợp lệ</text>
+            </g>
+
+            <!-- Node 3: Generated Copies -->
+            <g class="svg-node" data-node="inst-int" tabindex="0" role="button" aria-label="Bản sao getMax cho kiểu int">
+                <rect class="node-box" x="548" y="18" width="194" height="58" rx="7" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.6" />
+                <text x="645" y="42" text-anchor="middle" fill="var(--accent-emerald)" font-size="11.5" font-weight="800" font-family="var(--font-mono)">int getMax(int, int)</text>
+                <text x="645" y="60" text-anchor="middle" fill="var(--text-tertiary)" font-size="10" font-family="var(--font-sans)">Bản sao mã máy #1 (T = int)</text>
+            </g>
+
+            <g class="svg-node" data-node="inst-double" tabindex="0" role="button" aria-label="Bản sao getMax cho kiểu double">
+                <rect class="node-box" x="548" y="96" width="194" height="58" rx="7" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.6" />
+                <text x="645" y="120" text-anchor="middle" fill="var(--accent-emerald)" font-size="11.5" font-weight="800" font-family="var(--font-mono)">double getMax(double...)</text>
+                <text x="645" y="138" text-anchor="middle" fill="var(--text-tertiary)" font-size="10" font-family="var(--font-sans)">Bản sao mã máy #2 (T = double)</text>
+            </g>
+
+            <g class="svg-node" data-node="inst-long" tabindex="0" role="button" aria-label="Bản sao getMax cho kiểu long">
+                <rect class="node-box" x="548" y="174" width="194" height="58" rx="7" fill="var(--bg-card)" stroke="var(--accent-purple)" stroke-width="1.6" />
+                <text x="645" y="198" text-anchor="middle" fill="var(--accent-purple)" font-size="11.5" font-weight="800" font-family="var(--font-mono)">long getMax(long, long)</text>
+                <text x="645" y="216" text-anchor="middle" fill="var(--text-tertiary)" font-size="10" font-family="var(--font-sans)">Bản sao mã máy #3 (T = long)</text>
+            </g>
+        </svg>
+    </div>
+    <div class="node-inspector">
+        <div class="inspector-head">
+            <span class="inspector-title" data-inspector-title>1. Mã nguồn (.cpp) — Khuôn mẫu duy nhất</span>
+            <span class="inspector-hint">Nhấn vào từng khối trong sơ đồ để xem chi tiết</span>
+        </div>
+        <div class="inspector-body" data-inspector-body>
+            Trong mã nguồn chỉ tồn tại đúng một định nghĩa <code>template &lt;typename T&gt;</code>. Nếu hàm không được gọi ở bất kỳ đâu, trình biên dịch thậm chí không tạo ra mã máy nào cho hàm đó.
+        </div>
+    </div>
+</div>
+
 <hr>
 <h2 id="sec-5-function-template-nguyên-lý-và-vấn-đề-suy-luận-kiểu-9">5. Function Template: Nguyên lý và Vấn đề suy luận kiểu</h2>
 <h3 id="sec-thắc-mắc-10">Thắc mắc</h3>
@@ -93,6 +605,66 @@ T getMax(T a, T b) {
 <li>Ép kiểu tham số: <code class="inline-code">getMax(double(5), 4.5)</code></li>
 <li>Chỉ định rõ kiểu dữ liệu khi gọi: <code class="inline-code">getMax&lt;double&gt;(5, 4.5)</code></li>
 </ol>
+
+<div class="svg-card" data-diagram="type-deduction-conflict">
+    <div class="svg-card-header">
+        <div class="svg-header-left">
+            <span>🔍 BẪY SUY LUẬN KIỂU (TYPE DEDUCTION CONFLICT)</span>
+        </div>
+        <span class="pill pill-amber">Interactive SVG</span>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 740 205" width="740" height="205" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="So sánh xung đột suy luận kiểu getMax(5, 4.5) và cách khắc phục getMax<double>(5, 4.5)">
+            <defs>
+                <marker id="ded-arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-red)" />
+                </marker>
+                <marker id="ded-arrow-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-emerald)" />
+                </marker>
+            </defs>
+
+            <!-- Left: Conflict Case -->
+            <g class="svg-node active" data-node="ded-fail" tabindex="0" role="button" aria-label="Xung đột suy luận kiểu getMax(5, 4.5)">
+                <rect class="node-box" x="18" y="20" width="335" height="165" rx="8" fill="var(--bg-card)" stroke="var(--accent-red)" stroke-width="1.8" />
+                <text x="185" y="45" text-anchor="middle" fill="var(--accent-red)" font-size="12" font-weight="800" font-family="var(--font-mono)">✖ LỖI: getMax(5, 4.5)</text>
+                <rect x="38" y="62" width="128" height="44" rx="5" fill="var(--code-bg)" stroke="var(--border-medium)" />
+                <text x="102" y="81" text-anchor="middle" fill="var(--text-primary)" font-size="11" font-weight="700" font-family="var(--font-mono)">arg1 = 5</text>
+                <text x="102" y="98" text-anchor="middle" fill="var(--accent-amber)" font-size="10.5" font-family="var(--font-mono)">suy ra T = int</text>
+
+                <rect x="204" y="62" width="128" height="44" rx="5" fill="var(--code-bg)" stroke="var(--border-medium)" />
+                <text x="268" y="81" text-anchor="middle" fill="var(--text-primary)" font-size="11" font-weight="700" font-family="var(--font-mono)">arg2 = 4.5</text>
+                <text x="268" y="98" text-anchor="middle" fill="var(--accent-blue)" font-size="10.5" font-family="var(--font-mono)">suy ra T = double</text>
+
+                <line x1="166" y1="84" x2="200" y2="84" stroke="var(--accent-red)" stroke-width="2" />
+                <text x="185" y="135" text-anchor="middle" fill="var(--accent-red)" font-size="11" font-weight="800" font-family="var(--font-sans)">Xung đột kiểu T (Ambiguous)!</text>
+                <text x="185" y="156" text-anchor="middle" fill="var(--text-tertiary)" font-size="10" font-family="var(--font-sans)">Template không tự ép kiểu ngầm định khi suy luận</text>
+            </g>
+
+            <!-- Right: Fixed Case -->
+            <g class="svg-node" data-node="ded-pass" tabindex="0" role="button" aria-label="Khắc phục bằng chỉ định kiểu rõ ràng hoặc ép kiểu">
+                <rect class="node-box" x="387" y="20" width="335" height="165" rx="8" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.8" />
+                <text x="554" y="45" text-anchor="middle" fill="var(--accent-emerald)" font-size="12" font-weight="800" font-family="var(--font-mono)">✔ HỢP LỆ: getMax&lt;double&gt;(5, 4.5)</text>
+                <rect x="407" y="62" width="295" height="44" rx="5" fill="var(--code-bg)" stroke="var(--accent-emerald)" />
+                <text x="554" y="81" text-anchor="middle" fill="var(--accent-emerald)" font-size="11" font-weight="700" font-family="var(--font-mono)">T được khóa cứng = double</text>
+                <text x="554" y="98" text-anchor="middle" fill="var(--text-secondary)" font-size="10.5" font-family="var(--font-mono)">5 (int) ➔ ép ngầm thành 5.0 (double)</text>
+
+                <text x="554" y="135" text-anchor="middle" fill="var(--text-primary)" font-size="11" font-weight="700" font-family="var(--font-mono)">Hoặc: getMax(double(5), 4.5)</text>
+                <text x="554" y="156" text-anchor="middle" fill="var(--text-tertiary)" font-size="10" font-family="var(--font-sans)">Cả hai đối số đều là double ➔ suy luận thành công</text>
+            </g>
+        </svg>
+    </div>
+    <div class="node-inspector">
+        <div class="inspector-head">
+            <span class="inspector-title" data-inspector-title>Xung đột suy luận kiểu: getMax(5, 4.5)</span>
+            <span class="inspector-hint">Nhấn vào từng thẻ để so sánh cơ chế</span>
+        </div>
+        <div class="inspector-body" data-inspector-body>
+            Khi thực hiện Template Argument Deduction, trình biên dịch không tự ép kiểu ngầm (implicit conversion) giữa <code>int</code> và <code>double</code>. Vì tham số <code>a</code> và <code>b</code> dùng chung một kiểu <code>T</code>, trình biên dịch thấy hai kết quả mâu thuẫn nhau nên báo lỗi biên dịch.
+        </div>
+    </div>
+</div>
+
 <hr>
 <h2 id="sec-6-function-template-cú-pháp-và-ví-dụ-11">6. Function Template: Cú pháp và Ví dụ</h2>
 <h3 id="sec-cú-pháp-chung-12">Cú pháp chung</h3>
@@ -142,7 +714,7 @@ T getMax(T a, T b)
 T multiple(T a, U b) 
 { 
     T result = a * b;
-    <span class="tok-kw">return</span> result;
+    <span class="tok-kw">return</span> result; 
 } 
 
 <span class="tok-kw">int</span> main() 
@@ -166,6 +738,10 @@ T process(T a) {
     <span class="tok-comment">// ...</span>
     <span class="tok-kw">return</span> a;
 }</code></pre></div>
+<div class="callout-box callout-warning">
+    <div class="callout-header">⚠️ Cảnh báo thiết kế: Tham số khuôn mẫu không suy luận được</div>
+    Gọi <code>process(10)</code> sẽ lỗi vì không thể suy ra <code>U</code> từ đối số truyền vào; bắt buộc phải viết tường minh <code>process&lt;int, double&gt;(10)</code>. Nên tránh khai báo tham số kiểu chỉ dùng làm biến cục bộ nếu không thực sự cần chỉ định từ bên ngoài.
+</div>
 <hr>
 <h2 id="sec-9-function-template-các-lỗi-thiết-kế-thường-gặp-phần-2-17">9. Function Template: Các lỗi thiết kế thường gặp (Phần 2)</h2>
 <p>Xét trường hợp trả về con trỏ/tham chiếu hoặc xung đột kiểu dữ liệu:</p>
@@ -174,6 +750,10 @@ T process(T a) {
 T add(T a, U b) {
     <span class="tok-kw">return</span> a + b; <span class="tok-comment">// Có thể gây mất mát dữ liệu nếu U có kích thước lớn hơn T</span>
 }</code></pre></div>
+<div class="callout-box callout-important">
+    <div class="callout-header">💡 Lưu ý kỹ thuật: Ép kiểu hẹp (Narrowing Conversion)</div>
+    Nếu gọi <code>add(3, 4.75)</code> (<code>T = int</code>, <code>U = double</code>), biểu thức <code>a + b</code> cho ra <code>7.75</code> kiểu <code>double</code> nhưng bị cắt cụt phần thập phân thành <code>7</code> khi trả về kiểu <code>T</code> (<code>int</code>). Từ C++11/C++14 có thể dùng <code>auto</code> hoặc <code>decltype(a + b)</code> để suy diễn kiểu trả về chính xác.
+</div>
 <hr>
 <h2 id="sec-10-class-template-cú-pháp-18">10. Class Template: Cú pháp</h2>
 <p>Chúng ta cũng có thể định nghĩa các <strong>Class Template</strong>, đây được xem như các lớp &quot;khái quát hóa&quot; (generalized classes).</p>
@@ -289,6 +869,22 @@ T MyClass::add(T first, T second)
     <span class="tok-kw">int</span> value = obj[<span class="tok-num">0</span>];
     <span class="tok-kw">return</span> <span class="tok-num">0</span>;
 }</code></pre></div>
+
+<div class="mem-map">
+    <div class="mem-map-title">
+        <span>🧱 Bố cục bộ nhớ tĩnh của MyArray&lt;int, 20&gt; obj (Stack Footprint: 20 × 4B = 80 Bytes)</span>
+        <span class="pill pill-purple">Compile-time Size = 20</span>
+    </div>
+    <div class="mem-cells">
+        <div class="mem-cell active-cell"><span class="mem-cell-idx">data[0]</span><span class="mem-cell-val">100</span></div>
+        <div class="mem-cell"><span class="mem-cell-idx">data[1]</span><span class="mem-cell-val">...</span></div>
+        <div class="mem-cell"><span class="mem-cell-idx">data[2]</span><span class="mem-cell-val">...</span></div>
+        <div class="mem-cell"><span class="mem-cell-idx">data[3]</span><span class="mem-cell-val">...</span></div>
+        <div class="mem-cell"><span class="mem-cell-idx">data[4..18]</span><span class="mem-cell-val">15 × int</span></div>
+        <div class="mem-cell"><span class="mem-cell-idx">data[19]</span><span class="mem-cell-val">...</span></div>
+    </div>
+</div>
+
 <hr>
 <h2 id="sec-16-template-chuyên-biệt-hóa-một-phần-partial-specialization-28">16. Template: Chuyên biệt hóa một phần (Partial Specialization)</h2>
 <ul class="md-list">
@@ -320,6 +916,88 @@ T MyClass::add(T first, T second)
     mypair&lt;<span class="tok-kw">double</span>, <span class="tok-kw">int</span>&gt; b;    <span class="tok-comment">// Gọi Partial Specialization</span>
     <span class="tok-kw">return</span> <span class="tok-num">0</span>;
 }</code></pre></div>
+
+<div class="svg-card" data-diagram="specialization-resolution">
+    <div class="svg-card-header">
+        <div class="svg-header-left">
+            <span>🎯 THỨ TỰ ƯU TIÊN CHỌN CHUYÊN BIỆT HÓA (SPECIALIZATION RESOLUTION)</span>
+        </div>
+        <span class="pill pill-purple">Interactive SVG</span>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 740 235" width="740" height="235" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Cây quyết định chọn Primary Template, Partial Specialization và Full Specialization">
+            <defs>
+                <marker id="spec-arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-blue)" />
+                </marker>
+                <marker id="spec-arrow-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-emerald)" />
+                </marker>
+                <marker id="spec-arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-purple)" />
+                </marker>
+            </defs>
+
+            <!-- Connectors -->
+            <path d="M 192 118 L 245 118 L 245 48 L 292 48" fill="none" stroke="var(--accent-emerald)" stroke-width="1.8" marker-end="url(#spec-arrow-emerald)" />
+            <line x1="192" y1="118" x2="292" y2="118" stroke="var(--accent-purple)" stroke-width="1.8" marker-end="url(#spec-arrow-purple)" />
+            <path d="M 192 118 L 245 118 L 245 188 L 292 188" fill="none" stroke="var(--accent-blue)" stroke-width="1.8" marker-end="url(#spec-arrow-blue)" />
+
+            <line x1="518" y1="48" x2="555" y2="48" stroke="var(--accent-emerald)" stroke-width="1.8" marker-end="url(#spec-arrow-emerald)" />
+            <line x1="518" y1="118" x2="555" y2="118" stroke="var(--accent-purple)" stroke-width="1.8" marker-end="url(#spec-arrow-purple)" />
+            <line x1="518" y1="188" x2="555" y2="188" stroke="var(--accent-blue)" stroke-width="1.8" marker-end="url(#spec-arrow-blue)" />
+
+            <!-- Left Root -->
+            <g class="svg-node active" data-node="spec-root" tabindex="0" role="button" aria-label="Điểm khởi tạo Template">
+                <rect class="node-box" x="18" y="68" width="174" height="100" rx="8" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.8" />
+                <text x="105" y="96" text-anchor="middle" fill="var(--accent-amber)" font-size="11.5" font-weight="800" font-family="var(--font-mono)">KHỞI TẠO ĐỐI TƯỢNG</text>
+                <text x="105" y="118" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="700" font-family="var(--font-mono)">mypair&lt;T, U&gt;</text>
+                <text x="105" y="138" text-anchor="middle" fill="var(--text-tertiary)" font-size="10" font-family="var(--font-sans)">Trình biên dịch so khớp</text>
+                <text x="105" y="153" text-anchor="middle" fill="var(--text-tertiary)" font-size="10" font-family="var(--font-sans)">từ cụ thể ➔ tổng quát</text>
+            </g>
+
+            <!-- Priority 1: Full -->
+            <g class="svg-node" data-node="spec-full" tabindex="0" role="button" aria-label="Full Specialization ưu tiên 1">
+                <rect class="node-box" x="298" y="18" width="220" height="58" rx="7" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.7" />
+                <text x="408" y="40" text-anchor="middle" fill="var(--accent-emerald)" font-size="11" font-weight="800" font-family="var(--font-mono)">1. Full Specialization</text>
+                <text x="408" y="59" text-anchor="middle" fill="var(--text-secondary)" font-size="10.5" font-family="var(--font-mono)">template&lt;&gt; class C&lt;int, int&gt;</text>
+            </g>
+            <rect x="560" y="26" width="162" height="42" rx="6" fill="var(--accent-emerald-bg)" stroke="var(--accent-emerald)" />
+            <text x="641" y="45" text-anchor="middle" fill="var(--accent-emerald)" font-size="10.5" font-weight="800" font-family="var(--font-mono)">Class ✔ | Function ✔</text>
+            <text x="641" y="60" text-anchor="middle" fill="var(--text-secondary)" font-size="9.5" font-family="var(--font-sans)">Ưu tiên cao nhất</text>
+
+            <!-- Priority 2: Partial -->
+            <g class="svg-node" data-node="spec-partial" tabindex="0" role="button" aria-label="Partial Specialization ưu tiên 2">
+                <rect class="node-box" x="298" y="89" width="220" height="58" rx="7" fill="var(--bg-card)" stroke="var(--accent-purple)" stroke-width="1.7" />
+                <text x="408" y="111" text-anchor="middle" fill="var(--accent-purple)" font-size="11" font-weight="800" font-family="var(--font-mono)">2. Partial Specialization</text>
+                <text x="408" y="130" text-anchor="middle" fill="var(--text-secondary)" font-size="10.5" font-family="var(--font-mono)">mypair&lt;T, int&gt; (Cố định U)</text>
+            </g>
+            <rect x="560" y="97" width="162" height="42" rx="6" fill="var(--accent-purple-bg)" stroke="var(--accent-purple)" />
+            <text x="641" y="116" text-anchor="middle" fill="var(--accent-purple)" font-size="10.5" font-weight="800" font-family="var(--font-mono)">Class ✔ | Function ✖</text>
+            <text x="641" y="131" text-anchor="middle" fill="var(--text-secondary)" font-size="9.5" font-family="var(--font-sans)">Ưu tiên nhì (chỉ Class)</text>
+
+            <!-- Priority 3: Primary -->
+            <g class="svg-node" data-node="spec-primary" tabindex="0" role="button" aria-label="Primary Template ưu tiên 3">
+                <rect class="node-box" x="298" y="160" width="220" height="58" rx="7" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.7" />
+                <text x="408" y="182" text-anchor="middle" fill="var(--accent-blue)" font-size="11" font-weight="800" font-family="var(--font-mono)">3. Primary Template</text>
+                <text x="408" y="201" text-anchor="middle" fill="var(--text-secondary)" font-size="10.5" font-family="var(--font-mono)">mypair&lt;double, double&gt;</text>
+            </g>
+            <rect x="560" y="168" width="162" height="42" rx="6" fill="var(--accent-blue-bg)" stroke="var(--accent-blue)" />
+            <text x="641" y="187" text-anchor="middle" fill="var(--accent-blue)" font-size="10.5" font-weight="800" font-family="var(--font-mono)">Class ✔ | Function ✔</text>
+            <text x="641" y="202" text-anchor="middle" fill="var(--text-secondary)" font-size="9.5" font-family="var(--font-sans)">Phương án dự phòng mặc định</text>
+        </svg>
+    </div>
+    <div class="node-inspector">
+        <div class="inspector-head">
+            <span class="inspector-title" data-inspector-title>Thứ tự ưu tiên khớp Template (Most Specialized Match)</span>
+            <span class="inspector-hint">Nhấn vào từng nhánh ưu tiên để xem giải thích</span>
+        </div>
+        <div class="inspector-body" data-inspector-body>
+            Khi khởi tạo <code>mypair&lt;double, int&gt; b</code>, trình biên dịch tìm kiếm theo thứ tự từ phiên bản chuyên biệt nhất (Full ➔ Partial ➔ Primary). Vì <code>mypair&lt;T, int&gt;</code> khớp chính xác hơn <code>mypair&lt;T, U&gt;</code>, bản Partial Specialization được chọn.
+        </div>
+    </div>
+</div>
+
 <hr>
 <h2 id="sec-18-template-chuyên-biệt-hóa-hàm-function-template-specialization-30">18. Template: Chuyên biệt hóa Hàm (Function Template Specialization)</h2>
 <ul class="md-list">
@@ -345,6 +1023,41 @@ T MyClass::add(T first, T second)
     print("Hello C++");   <span class="tok-comment">// Gọi phiên bản full specialization</span>
     <span class="tok-kw">return</span> <span class="tok-num">0</span>;
 }</code></pre></div>
+
+<div class="table-wrapper">
+    <table class="md-table">
+        <thead>
+            <tr>
+                <th>Đặc điểm</th>
+                <th>Function Template</th>
+                <th>Class Template</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>Suy luận kiểu (Type Deduction)</td>
+                <td><span class="pill pill-emerald">Tự động qua đối số</span></td>
+                <td><span class="pill pill-amber">Thường chỉ định &lt;Type&gt;</span></td>
+            </tr>
+            <tr>
+                <td>Non-type Parameter</td>
+                <td><span class="pill pill-emerald">Hỗ trợ</span></td>
+                <td><span class="pill pill-emerald">Hỗ trợ (vd: MyArray&lt;T, 20&gt;)</span></td>
+            </tr>
+            <tr>
+                <td>Full Specialization</td>
+                <td><span class="pill pill-emerald">Hỗ trợ (template&lt;&gt;)</span></td>
+                <td><span class="pill pill-emerald">Hỗ trợ (template&lt;&gt;)</span></td>
+            </tr>
+            <tr>
+                <td>Partial Specialization</td>
+                <td><span class="pill pill-red">KHÔNG hỗ trợ</span></td>
+                <td><span class="pill pill-emerald">Hỗ trợ (vd: mypair&lt;T, int&gt;)</span></td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
 <hr>
 <h2 id="sec-tổng-kết-31">Tổng kết</h2>
 <ol class="md-ol">
@@ -354,6 +1067,20 @@ T MyClass::add(T first, T second)
 <li>Template hỗ trợ truyền <strong>Non-type Parameters</strong> (hằng số compile-time).</li>
 <li>Class Template hỗ trợ cả <strong>Full</strong> và <strong>Partial Specialization</strong>, trong khi Function Template chỉ hỗ trợ <strong>Full Specialization</strong>.</li>
 </ol>
+
+<details class="doc-accordion">
+    <summary>📌 Bảng tra nhanh cú pháp Template C++ (Quick Reference)</summary>
+    <div class="doc-accordion-body">
+        <ul class="md-list">
+            <li><strong>Khai báo Function Template:</strong> <code class="inline-code">template &lt;typename T&gt; T func(T a, T b);</code></li>
+            <li><strong>Gọi chỉ định kiểu rõ ràng:</strong> <code class="inline-code">getMax&lt;double&gt;(5, 4.5);</code> (tránh lỗi suy luận xung đột).</li>
+            <li><strong>Khai báo Class Template:</strong> <code class="inline-code">template &lt;class T&gt; class Box { ... };</code> ➔ Khởi tạo: <code class="inline-code">Box&lt;int&gt; b;</code></li>
+            <li><strong>Non-type Parameter:</strong> <code class="inline-code">template &lt;class T, int size&gt; class MyArray { T data[size]; };</code></li>
+            <li><strong>Partial Specialization (chỉ Class):</strong> <code class="inline-code">template &lt;class T&gt; class mypair&lt;T, int&gt; { ... };</code></li>
+            <li><strong>Full Specialization:</strong> <code class="inline-code">template &lt;&gt; void print&lt;const char*&gt;(const char* val) { ... }</code></li>
+        </ul>
+    </div>
+</details>
         </article>
     </main>
     <script>
@@ -374,6 +1101,85 @@ T MyClass::add(T first, T second)
             }
         }
         catch (e) {}
+
+        const nodeData = {
+            'source-tpl': {
+                title: '1. Mã nguồn (.cpp) — Khuôn mẫu duy nhất',
+                body: 'Trong mã nguồn chỉ tồn tại đúng một định nghĩa <code>template &lt;typename T&gt;</code>. Nếu hàm không được gọi ở bất kỳ đâu, trình biên dịch thậm chí không tạo ra mã máy nào cho hàm đó.'
+            },
+            'compiler-phase': {
+                title: '2. Trình biên dịch — Suy luận & Kiểm tra kiểu (Compile-time)',
+                body: 'Tại mỗi vị trí gọi hàm, trình biên dịch suy luận kiểu <code>T</code> (hoặc nhận kiểu chỉ định trong <code>&lt;...&gt;</code>), kiểm tra xem các phép toán bên trong (như <code>a &gt; b</code>) có hợp lệ với kiểu <code>T</code> đó không trước khi sinh mã.'
+            },
+            'inst-int': {
+                title: '3a. Bản sao sinh mã #1: int getMax(int, int)',
+                body: 'Được sinh ra tự động tại compile-time khi mã nguồn gọi <code>getMax(5, 6)</code> hoặc <code>getMax&lt;int&gt;(i, j)</code>. Không tốn chi phí kiểm tra kiểu khi chạy (Zero runtime overhead).'
+            },
+            'inst-double': {
+                title: '3b. Bản sao sinh mã #2: double getMax(double, double)',
+                body: 'Được sinh ra riêng cho kiểu <code>double</code>. Mỗi kiểu dữ liệu khác nhau sẽ tạo thành một hàm độc lập trong tệp nhị phân cuối cùng.'
+            },
+            'inst-long': {
+                title: '3c. Bản sao sinh mã #3: long getMax(long, long)',
+                body: 'Được sinh ra khi gọi <code>getMax&lt;long&gt;(l, m)</code>. Đảm bảo tính đa hình tĩnh (Compile-time Polymorphism) mà không cần nạp chồng thủ công.'
+            },
+            'ded-fail': {
+                title: 'Xung đột suy luận kiểu: getMax(5, 4.5)',
+                body: 'Khi thực hiện Template Argument Deduction, trình biên dịch không tự ép kiểu ngầm (implicit conversion) giữa <code>int</code> và <code>double</code>. Vì tham số <code>a</code> và <code>b</code> dùng chung một kiểu <code>T</code>, trình biên dịch thấy hai kết quả mâu thuẫn nhau nên báo lỗi biên dịch.'
+            },
+            'ded-pass': {
+                title: 'Khắc phục xung đột: getMax<double>(5, 4.5)',
+                body: 'Khi chỉ định rõ <code>&lt;double&gt;</code> hoặc ép kiểu <code>double(5)</code>, trình biên dịch không phải đoán kiểu <code>T</code> nữa. Khi <code>T</code> đã cố định là <code>double</code>, phép ép kiểu ngầm chuẩn C++ từ <code>int</code> sang <code>double</code> mới được phép áp dụng cho tham số thứ nhất.'
+            },
+            'spec-root': {
+                title: 'Điểm khởi tạo đối tượng: mypair<T, U>',
+                body: 'Khi khởi tạo <code>mypair&lt;double, int&gt; b</code>, trình biên dịch tìm kiếm theo thứ tự từ phiên bản chuyên biệt nhất (Full ➔ Partial ➔ Primary). Vì <code>mypair&lt;T, int&gt;</code> khớp chính xác hơn <code>mypair&lt;T, U&gt;</code>, bản Partial Specialization được chọn.'
+            },
+            'spec-full': {
+                title: 'Ưu tiên 1: Full Specialization (template<>)',
+                body: 'Toàn bộ tham số template đều được cố định thành kiểu cụ thể. Hỗ trợ cho cả <strong>Class Template</strong> và <strong>Function Template</strong>, luôn được ưu tiên chọn đầu tiên nếu khớp hoàn toàn.'
+            },
+            'spec-partial': {
+                title: 'Ưu tiên 2: Partial Specialization (mypair<T, int>)',
+                body: 'Chỉ cố định một phần danh sách tham số (giữ lại <code>T</code> tự do, cố định <code>U = int</code>). <strong>Chỉ áp dụng cho Class Template</strong>; Function Template không hỗ trợ cú pháp này.'
+            },
+            'spec-primary': {
+                title: 'Ưu tiên 3: Primary Template (mypair<T, U>)',
+                body: 'Phiên bản tổng quát ban đầu. Được sử dụng khi không có bản Full hoặc Partial Specialization nào khớp hơn (ví dụ: <code>mypair&lt;double, double&gt; a</code>).'
+            }
+        };
+
+        document.querySelectorAll('.svg-card').forEach((card) =>
+        {
+            const nodes = card.querySelectorAll('.svg-node');
+            const titleEl = card.querySelector('[data-inspector-title]');
+            const bodyEl = card.querySelector('[data-inspector-body]');
+            if (!nodes.length || !titleEl || !bodyEl) { return; }
+
+            const selectNode = (node) =>
+            {
+                const key = node.getAttribute('data-node');
+                const info = nodeData[key];
+                if (!info) { return; }
+                nodes.forEach((n) => n.classList.remove('active'));
+                node.classList.add('active');
+                titleEl.textContent = info.title;
+                bodyEl.innerHTML = info.body;
+            };
+
+            nodes.forEach((node) =>
+            {
+                node.addEventListener('click', () => selectNode(node));
+                node.addEventListener('keydown', (ev) =>
+                {
+                    if (ev.key === 'Enter' || ev.key === ' ')
+                    {
+                        ev.preventDefault();
+                        selectNode(node);
+                    }
+                });
+            });
+        });
     })();
 
     function copyCode(elemId, btn)
@@ -414,7 +1220,6 @@ T MyClass::add(T first, T second)
             document.documentElement.style.fontSize = data.fontSize;
         }
     });
-    
     </script>
 </body>
 </html>

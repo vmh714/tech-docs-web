@@ -162,7 +162,7 @@ PlayingState&amp; PlayingState::Instance() <span class="tok-kw">noexcept</span>
 <li><strong><code class="inline-code">Publish</code> trong <code class="inline-code">OnEnter</code>:</strong> làm HMI thấy trạng thái trung gian. Chỉ publish sau khi trampoline kết thúc.</li>
 <li><strong>Subscriber tự hủy mà không <code class="inline-code">Unsubscribe</code>:</strong> dangling <code class="inline-code">void*</code>. <code class="inline-code">CliHarness</code> và <code class="inline-code">PlayerViewModel</code> đều <code class="inline-code">Unsubscribe</code> trong destructor — đây là RAII bắt buộc, phải có test (<code class="inline-code">TestEventBusAndCliHarness</code>).</li>
 <li><strong>Modulo wrap trên <code class="inline-code">size_t</code>:</strong> xem hộp ASCII ở §2. Luôn <code class="inline-code">+cap</code> trước khi <code class="inline-code">-1</code>.</li>
-<li><strong>Bus đầy trả <code class="inline-code">false</code> bị bỏ qua:</strong> <code class="inline-code">Subscribe</code> là <code class="inline-code">[[nodiscard]]</code>; nếu bỏ qua, subscriber im lặng không nhận sự kiện. Luôn <code class="inline-code">(void)</code> có ý thức hoặc assert.</li>
+<li><strong>Bus đầy trả <code class="inline-code">false</code> bị bỏ qua:</strong> <code class="inline-code">Subscribe</code> là <code class="inline-code">nodiscard</code>; nếu bỏ qua, subscriber im lặng không nhận sự kiện. Luôn <code class="inline-code">(void)</code> có ý thức hoặc assert.</li>
 <li><strong>State singleton có trạng thái mutable:</strong> vì dùng chung mọi <code class="inline-code">PlayerContext</code>, state <strong>phải stateless</strong>; mọi dữ liệu nằm trong <code class="inline-code">ctx</code>.</li>
 </ol>
 <h2 id="sec-6-ảnh-hưởng-ô-tô-7">6. Ảnh hưởng ô tô</h2>

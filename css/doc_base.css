@@ -917,9 +917,9 @@ pre code
 .index-doc-card
 {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     gap: 14px;
-    padding: 14px 16px;
+    padding: 12px 16px;
     background: var(--bg-card);
     border: 1.5px solid var(--border-medium);
     border-radius: var(--radius-md);
@@ -935,36 +935,46 @@ pre code
 
 .index-doc-num
 {
-    min-width: 44px;
-    height: 36px;
+    min-width: 48px;
+    padding: 0 8px;
+    height: 34px;
     border-radius: var(--radius-sm);
     background: var(--bg-surface);
     border: 1.5px solid var(--border-medium);
     color: var(--accent-blue);
     font-family: var(--font-mono);
-    font-size: 0.88rem;
+    font-size: 0.84rem;
     font-weight: 800;
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+    white-space: nowrap;
 }
 
-.index-doc-info
+.index-doc-card .index-doc-title
 {
     flex: 1;
     min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.4;
 }
 
-.index-doc-title
+.index-doc-arrow
 {
-    font-size: 0.98rem;
-    font-weight: 800;
-    color: var(--text-primary);
-    line-height: 1.38;
+    color: var(--text-tertiary);
+    font-size: 1.2rem;
+    font-weight: 700;
+    flex-shrink: 0;
+    transition: transform 0.15s ease, color 0.15s ease;
+}
+
+.index-doc-card:hover .index-doc-arrow
+{
+    color: var(--accent-blue);
+    transform: translateX(3px);
 }
 
 .index-doc-keywords

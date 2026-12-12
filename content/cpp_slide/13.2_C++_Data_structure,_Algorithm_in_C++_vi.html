@@ -1,16 +1,341 @@
 <!DOCTYPE html>
-<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<html lang="vi" data-theme="dark" data-techdocs-scalable="true">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>C++ Training Course: Cấu trúc dữ liệu và Thuật toán trong C++</title>
-    <meta name="doc-title" content="C++ Training Course: Cấu trúc dữ liệu và Thuật toán trong C++">
+    <title>Cấu trúc dữ liệu và Thuật toán trong C++</title>
+    <meta name="doc-title" content="Cấu trúc dữ liệu và Thuật toán trong C++">
     <meta name="doc-tag" content="C++ Slide">
     <meta name="source-md-sha256" content="1356ed0b58bd9e60">
+    <meta name="description" content="Tổng quan cấu trúc dữ liệu cơ bản (Mảng, Vector, Linked List, Stack, Queue, Hash Table, Tree, BST) và triển khai chuẩn STL trong C++ (std::vector, std::stack, std::queue, std::forward_list, std::unordered_map).">
+    <meta name="keywords" content="C++, Data Structures, STL, Vector, Linked List, Stack, Queue, Hash Table, Binary Search Tree, Tree Traversal">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../../css/doc_base.css">
+    <style>
+        html, body
+        {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        .svg-card
+        {
+            background: var(--bg-card-subtle);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            margin: 22px 0;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.14);
+        }
+
+        .svg-card-header
+        {
+            background: var(--code-header-bg);
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 10px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            letter-spacing: 0.04em;
+        }
+
+        .svg-header-left
+        {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .pill
+        {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            border-radius: var(--radius-sm);
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            border: 1px solid transparent;
+            white-space: nowrap;
+        }
+
+        .pill-blue
+        {
+            background: var(--accent-blue-bg);
+            color: var(--accent-blue);
+            border-color: var(--accent-blue);
+        }
+
+        .pill-emerald
+        {
+            background: var(--accent-emerald-bg);
+            color: var(--accent-emerald);
+            border-color: var(--accent-emerald);
+        }
+
+        .pill-amber
+        {
+            background: var(--accent-amber-bg);
+            color: var(--accent-amber);
+            border-color: var(--accent-amber);
+        }
+
+        .pill-red
+        {
+            background: var(--accent-red-bg);
+            color: var(--accent-red);
+            border-color: var(--accent-red);
+        }
+
+        .pill-purple
+        {
+            background: var(--accent-purple-bg);
+            color: var(--accent-purple);
+            border-color: var(--accent-purple);
+        }
+
+        .diagram-scroll
+        {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 18px 14px;
+            background: var(--code-bg);
+        }
+
+        .diagram-scroll svg
+        {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .svg-node
+        {
+            cursor: pointer;
+            transition: opacity 0.16s ease, filter 0.16s ease;
+        }
+
+        .svg-node:hover rect.node-box,
+        .svg-node:focus-visible rect.node-box,
+        .svg-node:hover circle.node-box,
+        .svg-node:focus-visible circle.node-box
+        {
+            stroke-width: 2.5;
+            filter: drop-shadow(0 0 6px var(--accent-blue-bg));
+        }
+
+        .svg-node.active rect.node-box,
+        .svg-node.active circle.node-box
+        {
+            stroke-width: 2.6;
+        }
+
+        .svg-node:focus
+        {
+            outline: none;
+        }
+
+        .node-inspector
+        {
+            background: var(--bg-surface);
+            border-top: 1px solid var(--border-subtle);
+            padding: 14px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .inspector-head
+        {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .inspector-title
+        {
+            font-family: var(--font-mono);
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .inspector-body
+        {
+            font-size: 0.88rem;
+            line-height: 1.6;
+            color: var(--text-secondary);
+        }
+
+        .inspector-hint
+        {
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            color: var(--text-tertiary);
+        }
+
+        .diagram-tabs
+        {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            padding: 10px 16px;
+            background: var(--bg-card-subtle);
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .diagram-tab-btn
+        {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-medium);
+            color: var(--text-secondary);
+            font-family: var(--font-mono);
+            font-size: 0.74rem;
+            font-weight: 700;
+            padding: 5px 11px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .diagram-tab-btn:hover
+        {
+            border-color: var(--accent-blue);
+            color: var(--text-primary);
+        }
+
+        .diagram-tab-btn.active
+        {
+            background: var(--accent-blue-bg);
+            border-color: var(--accent-blue);
+            color: var(--accent-blue);
+        }
+
+        .compare-grid
+        {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+            gap: 14px;
+            margin: 18px 0;
+        }
+
+        .info-card
+        {
+            background: var(--bg-card);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-md);
+            padding: 14px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .info-card-head
+        {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .info-card-title
+        {
+            font-size: 0.92rem;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+
+        .info-card p
+        {
+            margin: 0 !important;
+            font-size: 0.86rem;
+            line-height: 1.6;
+            text-align: left !important;
+        }
+
+        .doc-accordion
+        {
+            background: var(--bg-card-subtle);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-md);
+            margin: 18px 0;
+            overflow: hidden;
+        }
+
+        .doc-accordion summary
+        {
+            padding: 12px 16px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 0.92rem;
+            color: var(--text-primary);
+            background: var(--bg-card);
+            list-style: none;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .doc-accordion summary::-webkit-details-marker
+        {
+            display: none;
+        }
+
+        .doc-accordion summary::after
+        {
+            content: '▸';
+            font-family: var(--font-mono);
+            color: var(--accent-blue);
+            transition: transform 0.16s ease;
+        }
+
+        .doc-accordion[open] summary::after
+        {
+            transform: rotate(90deg);
+        }
+
+        .doc-accordion-body
+        {
+            padding: 12px 18px 16px 18px;
+            border-top: 1px solid var(--border-subtle);
+        }
+
+        .doc-accordion-body .md-list
+        {
+            margin: 4px 0;
+        }
+
+        @media (max-width: 640px)
+        {
+            .diagram-scroll
+            {
+                padding: 12px 8px;
+            }
+
+            .node-inspector
+            {
+                padding: 12px 14px;
+            }
+        }
+    </style>
 </head>
 <body>
     <main class="doc-page">
@@ -19,7 +344,7 @@
                 <span class="doc-tag">C++ Slide</span>
                 <span class="doc-read-time">⏱️ ~12 phút đọc (2,160 từ)</span>
             </div>
-            <h1 class="doc-main-title">C++ Training Course: Cấu trúc dữ liệu và Thuật toán trong C++</h1>
+            <h1 class="doc-main-title">Cấu trúc dữ liệu và Thuật toán trong C++</h1>
         </header>
         <article class="doc-body">
 <p>Dưới đây là nội dung slide giảng dạy đã được chuyển đổi toàn bộ sang định dạng Markdown chuẩn đẹp, chuẩn xác về mặt thuật ngữ chuyên ngành C/C++ và được diễn đạt lại dưới góc độ sư phạm.</p>
@@ -41,10 +366,22 @@
 <h2 id="sec-giới-thiệu-về-cấu-trúc-dữ-liệu-5">Giới thiệu về Cấu trúc dữ liệu</h2>
 <p><strong>Cấu trúc dữ liệu (Data Structure)</strong> là một phương pháp tổ chức và lưu trữ dữ liệu chuyên biệt trong máy tính sao cho chúng ta có thể thực hiện các thao tác trên dữ liệu đó một cách hiệu quả nhất.</p>
 <p>Các thao tác cơ bản trên cấu trúc dữ liệu bao gồm:</p>
-<ul class="md-list">
-<li><strong>Thao tác truy xuất / đọc (Access / Read):</strong> Lấy phần tử theo chỉ số (index) hoặc ID, duyệt qua các phần tử (traverse), tìm kiếm (search)...</li>
-<li><strong>Thao tác thay đổi / ghi (Modification / Write):</strong> Cập nhật (update), thêm (add), chèn (insert), xóa (delete)...</li>
-</ul>
+<div class="compare-grid">
+    <div class="info-card">
+        <div class="info-card-head">
+            <span class="info-card-title">Thao tác truy xuất / đọc</span>
+            <span class="pill pill-blue">Access / Read</span>
+        </div>
+        <p>Lấy phần tử theo chỉ số (index) hoặc ID, duyệt qua các phần tử (traverse), tìm kiếm (search)...</p>
+    </div>
+    <div class="info-card">
+        <div class="info-card-head">
+            <span class="info-card-title">Thao tác thay đổi / ghi</span>
+            <span class="pill pill-emerald">Modification / Write</span>
+        </div>
+        <p>Cập nhật (update), thêm (add), chèn (insert), xóa (delete)...</p>
+    </div>
+</div>
 <hr>
 <h2 id="sec-các-cấu-trúc-dữ-liệu-phổ-biến-6">Các cấu trúc dữ liệu phổ biến</h2>
 <ol class="md-ol">
@@ -63,13 +400,93 @@
 <li><strong>Array (Mảng tĩnh):</strong> Là cấu trúc dữ liệu lưu trữ một tập hợp các phần tử có cùng kiểu dữ liệu theo thứ tự liên tiếp với kích thước cố định. Các phần tử được đánh chỉ số (index), do đó hỗ trợ <strong>truy cập ngẫu nhiên (random access)</strong> rất nhanh.</li>
 <li><strong>Vector (Mảng động):</strong> Là một mảng có thể thay đổi kích thước linh hoạt, cho phép thêm, chèn, xóa các phần tử mà không cần phải lo lắng về việc quản lý dung lượng bộ nhớ thủ công.</li>
 </ul>
-<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-1">[Mảng tĩnh] 
-Index:    0    1    2
-Value:  [ 2 ][ 1 ][ 3 ]   (Kích thước cố định = 3)
 
-[Vector - Mảng động]
-Index:    0    1    2    ...
-Value:  [ 2 ][ 1 ][ 3 ] [   ] [   ]  (Có thể mở rộng Capacity)</code></pre></div>
+<div class="svg-card" data-diagram="array-vector">
+    <div class="svg-card-header">
+        <div class="svg-header-left">
+            <span>📐 SƠ ĐỒ BỘ NHỚ: MẢNG TĨNH (ARRAY) VS VECTOR (MẢNG ĐỘNG)</span>
+        </div>
+        <span class="pill pill-blue">Interactive SVG</span>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 720 265" width="720" height="265" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="So sánh bố cục bộ nhớ của Mảng tĩnh và Vector động">
+            <defs>
+                <marker id="av-arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-blue)" />
+                </marker>
+                <marker id="av-arrow-emerald" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-emerald)" />
+                </marker>
+            </defs>
+
+            <!-- Static Array Group -->
+            <g class="svg-node active" data-node="static-arr" tabindex="0">
+                <rect class="node-box" x="18" y="16" width="684" height="104" rx="8" fill="var(--bg-card-subtle)" stroke="var(--accent-blue)" stroke-width="1.6" />
+                <text x="34" y="38" fill="var(--accent-blue)" font-family="var(--font-mono)" font-size="12" font-weight="800">[Mảng tĩnh - Static Array]</text>
+                <text x="270" y="38" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="11">Kích thước cố định = 3 | Liên tiếp trong RAM</text>
+
+                <!-- Cells -->
+                <text x="84" y="64" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10">Index: 0</text>
+                <rect x="44" y="70" width="80" height="36" rx="5" fill="var(--code-bg)" stroke="var(--accent-blue)" stroke-width="1.5" />
+                <text x="84" y="93" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="14" font-weight="700">2</text>
+
+                <text x="172" y="64" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10">Index: 1</text>
+                <rect x="132" y="70" width="80" height="36" rx="5" fill="var(--code-bg)" stroke="var(--accent-blue)" stroke-width="1.5" />
+                <text x="172" y="93" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="14" font-weight="700">1</text>
+
+                <text x="260" y="64" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10">Index: 2</text>
+                <rect x="220" y="70" width="80" height="36" rx="5" fill="var(--code-bg)" stroke="var(--accent-blue)" stroke-width="1.5" />
+                <text x="260" y="93" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="14" font-weight="700">3</text>
+
+                <!-- Lock badge -->
+                <rect x="330" y="72" width="230" height="32" rx="5" fill="var(--bg-card)" stroke="var(--border-medium)" stroke-dasharray="4 3" />
+                <text x="445" y="92" text-anchor="middle" fill="var(--accent-amber)" font-family="var(--font-mono)" font-size="11" font-weight="700">Random Access O(1) • Fixed Size</text>
+            </g>
+
+            <!-- Dynamic Vector Group -->
+            <g class="svg-node" data-node="dynamic-vec" tabindex="0">
+                <rect class="node-box" x="18" y="138" width="684" height="112" rx="8" fill="var(--bg-card-subtle)" stroke="var(--accent-emerald)" stroke-width="1.6" />
+                <text x="34" y="160" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="12" font-weight="800">[Vector - Mảng động]</text>
+                <text x="240" y="160" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="11">Size = 3 | Capacity = 5 (Có thể mở rộng Capacity)</text>
+
+                <!-- Active cells -->
+                <text x="84" y="186" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10">Index: 0</text>
+                <rect x="44" y="192" width="80" height="36" rx="5" fill="var(--code-bg)" stroke="var(--accent-emerald)" stroke-width="1.5" />
+                <text x="84" y="215" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="14" font-weight="700">2</text>
+
+                <text x="172" y="186" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10">Index: 1</text>
+                <rect x="132" y="192" width="80" height="36" rx="5" fill="var(--code-bg)" stroke="var(--accent-emerald)" stroke-width="1.5" />
+                <text x="172" y="215" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="14" font-weight="700">1</text>
+
+                <text x="260" y="186" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10">Index: 2</text>
+                <rect x="220" y="192" width="80" height="36" rx="5" fill="var(--code-bg)" stroke="var(--accent-emerald)" stroke-width="1.5" />
+                <text x="260" y="215" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="14" font-weight="700">3</text>
+
+                <!-- Spare capacity cells -->
+                <text x="348" y="186" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10">Slot 3</text>
+                <rect x="308" y="192" width="80" height="36" rx="5" fill="var(--bg-card)" stroke="var(--border-medium)" stroke-dasharray="4 3" />
+                <text x="348" y="214" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="11">[trống]</text>
+
+                <text x="436" y="186" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10">Slot 4</text>
+                <rect x="396" y="192" width="80" height="36" rx="5" fill="var(--bg-card)" stroke="var(--border-medium)" stroke-dasharray="4 3" />
+                <text x="436" y="214" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="11">[trống]</text>
+
+                <!-- Expand arrow -->
+                <line x1="486" y1="210" x2="528" y2="210" stroke="var(--accent-emerald)" stroke-width="1.8" marker-end="url(#av-arrow-emerald)" />
+                <rect x="536" y="192" width="146" height="36" rx="5" fill="var(--accent-emerald-bg)" stroke="var(--accent-emerald)" stroke-width="1.2" />
+                <text x="609" y="214" text-anchor="middle" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="11" font-weight="700">push_back() / grow</text>
+            </g>
+        </svg>
+    </div>
+    <div class="node-inspector" id="inspector-av">
+        <div class="inspector-head">
+            <span class="inspector-title">Mảng tĩnh (Static Array) — Truy cập O(1), kích thước cố định</span>
+            <span class="inspector-hint">Nhấn vào từng khối trên sơ đồ để xem chi tiết</span>
+        </div>
+        <div class="inspector-body">Các phần tử được cấp phát liên tiếp với số lượng cố định ngay từ đầu (= 3). Địa chỉ phần tử thứ i tính trực tiếp theo công thức <code>base + i * sizeof(T)</code> nên truy cập ngẫu nhiên đạt O(1).</div>
+    </div>
+</div>
+
 <hr>
 <h2 id="sec-danh-sách-liên-kết-linked-list-8">Danh sách liên kết (Linked List)</h2>
 <ul class="md-list">
@@ -94,9 +511,164 @@ Value:  [ 2 ][ 1 ][ 3 ] [   ] [   ]  (Có thể mở rộng Capacity)</code></pr
 <p>Tạo nút mới, liên kết con trỏ <code class="inline-code">next</code> của nút mới tới nút tiếp theo, và cập nhật con trỏ <code class="inline-code">next</code> của nút đứng trước.</p>
 <h3 id="sec-thao-tác-xóa-deletion-operation-12">Thao tác Xóa (Deletion Operation)</h3>
 <p>Cập nhật con trỏ <code class="inline-code">next</code> của nút đứng trước bỏ qua nút cần xóa để trỏ thẳng tới nút phía sau, sau đó giải phóng bộ nhớ của nút bị xóa.</p>
+
+<div class="svg-card" data-diagram="linked-list">
+    <div class="svg-card-header">
+        <div class="svg-header-left">
+            <span>🔗 CẤU TRÚC &amp; THAO TÁC DANH SÁCH LIÊN KẾT (LINKED LIST)</span>
+        </div>
+        <span class="pill pill-purple">Interactive SVG</span>
+    </div>
+    <div class="diagram-tabs" role="tablist" aria-label="Chế độ Linked List">
+        <button type="button" class="diagram-tab-btn active" data-ll-mode="singly">1. Singly Linked List</button>
+        <button type="button" class="diagram-tab-btn" data-ll-mode="doubly">2. Doubly Linked List</button>
+        <button type="button" class="diagram-tab-btn" data-ll-mode="circular">3. Circular Linked List</button>
+        <button type="button" class="diagram-tab-btn" data-ll-mode="insert">4. Chèn (Insert)</button>
+        <button type="button" class="diagram-tab-btn" data-ll-mode="delete">5. Xóa (Delete)</button>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 740 205" width="740" height="205" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sơ đồ các biến thể và thao tác chèn xóa trên Linked List">
+            <defs>
+                <marker id="ll-arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-blue)" />
+                </marker>
+                <marker id="ll-arrow-emerald" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-emerald)" />
+                </marker>
+                <marker id="ll-arrow-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-amber)" />
+                </marker>
+                <marker id="ll-arrow-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-purple)" />
+                </marker>
+            </defs>
+
+            <!-- HEAD pointer -->
+            <rect x="20" y="54" width="66" height="34" rx="5" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.5" />
+            <text x="53" y="75" text-anchor="middle" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="11" font-weight="800">head</text>
+            <line x1="86" y1="71" x2="122" y2="71" stroke="var(--accent-emerald)" stroke-width="1.8" marker-end="url(#ll-arrow-emerald)" />
+
+            <!-- Node 1 -->
+            <g id="ll-n1">
+                <rect x="128" y="42" width="128" height="58" rx="6" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.6" />
+                <text x="164" y="64" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="9">Data</text>
+                <text x="164" y="84" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="13" font-weight="700">10</text>
+                <line x1="202" y1="42" x2="202" y2="100" stroke="var(--border-subtle)" />
+                <text x="229" y="64" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="9">next</text>
+                <circle cx="229" cy="80" r="4" fill="var(--accent-blue)" />
+            </g>
+
+            <!-- Link 1 -> 2 -->
+            <line id="ll-fwd-12" x1="234" y1="80" x2="306" y2="80" stroke="var(--accent-blue)" stroke-width="1.8" marker-end="url(#ll-arrow-blue)" />
+            <!-- Back link 2 -> 1 (doubly) -->
+            <line id="ll-bwd-21" x1="312" y1="92" x2="258" y2="92" stroke="var(--accent-purple)" stroke-width="1.6" marker-end="url(#ll-arrow-purple)" opacity="0" />
+
+            <!-- Node 2 (target for delete or mid) -->
+            <g id="ll-n2">
+                <rect id="ll-n2-box" x="312" y="42" width="128" height="58" rx="6" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.6" />
+                <text x="348" y="64" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="9">Data</text>
+                <text x="348" y="84" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="13" font-weight="700">20</text>
+                <line x1="386" y1="42" x2="386" y2="100" stroke="var(--border-subtle)" />
+                <text x="413" y="64" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="9">next</text>
+                <circle cx="413" cy="80" r="4" fill="var(--accent-blue)" />
+            </g>
+
+            <!-- Link 2 -> 3 -->
+            <line id="ll-fwd-23" x1="418" y1="80" x2="490" y2="80" stroke="var(--accent-blue)" stroke-width="1.8" marker-end="url(#ll-arrow-blue)" />
+            <!-- Back link 3 -> 2 (doubly) -->
+            <line id="ll-bwd-32" x1="496" y1="92" x2="442" y2="92" stroke="var(--accent-purple)" stroke-width="1.6" marker-end="url(#ll-arrow-purple)" opacity="0" />
+
+            <!-- Node 3 (tail) -->
+            <g id="ll-n3">
+                <rect x="496" y="42" width="128" height="58" rx="6" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.6" />
+                <text x="532" y="64" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="9">Data</text>
+                <text x="532" y="84" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="13" font-weight="700">30</text>
+                <line x1="570" y1="42" x2="570" y2="100" stroke="var(--border-subtle)" />
+                <text x="597" y="64" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="9">next</text>
+                <circle cx="597" cy="80" r="4" fill="var(--accent-blue)" />
+                <text x="560" y="28" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10" font-weight="700">tail</text>
+            </g>
+
+            <!-- NULL terminal -->
+            <g id="ll-null-group">
+                <line x1="602" y1="80" x2="652" y2="80" stroke="var(--accent-blue)" stroke-width="1.8" marker-end="url(#ll-arrow-blue)" />
+                <rect x="658" y="62" width="60" height="34" rx="5" fill="var(--code-bg)" stroke="var(--border-medium)" stroke-dasharray="4 3" />
+                <text x="688" y="83" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="11" font-weight="700">NULL</text>
+            </g>
+
+            <!-- Circular return arc -->
+            <path id="ll-circ-arc" d="M 597 84 L 597 152 L 192 152 L 192 104" fill="none" stroke="var(--accent-amber)" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#ll-arrow-amber)" opacity="0" />
+            <text id="ll-circ-label" x="395" y="170" text-anchor="middle" fill="var(--accent-amber)" font-family="var(--font-mono)" font-size="10.5" font-weight="700" opacity="0">tail-&gt;next trỏ ngược về head</text>
+
+            <!-- Insert New Node group -->
+            <g id="ll-insert-group" opacity="0">
+                <rect x="220" y="128" width="128" height="54" rx="6" fill="var(--accent-emerald-bg)" stroke="var(--accent-emerald)" stroke-width="1.8" />
+                <text x="256" y="149" text-anchor="middle" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="9" font-weight="700">New Node</text>
+                <text x="256" y="169" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="13" font-weight="800">15</text>
+                <line x1="294" y1="128" x2="294" y2="182" stroke="var(--accent-emerald)" stroke-opacity="0.4" />
+                <text x="321" y="149" text-anchor="middle" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="9">next</text>
+                <circle cx="321" cy="165" r="4" fill="var(--accent-emerald)" />
+                <path d="M 229 84 L 229 124" fill="none" stroke="var(--accent-emerald)" stroke-width="1.8" marker-end="url(#ll-arrow-emerald)" />
+                <path d="M 326 165 L 368 165 L 368 104" fill="none" stroke="var(--accent-emerald)" stroke-width="1.8" marker-end="url(#ll-arrow-emerald)" />
+            </g>
+
+            <!-- Delete bypass arc -->
+            <g id="ll-delete-group" opacity="0">
+                <path d="M 229 76 C 275 14, 465 14, 496 64" fill="none" stroke="var(--accent-amber)" stroke-width="2" marker-end="url(#ll-arrow-amber)" />
+                <text x="375" y="18" text-anchor="middle" fill="var(--accent-amber)" font-family="var(--font-mono)" font-size="10.5" font-weight="700">1. Cập nhật prev-&gt;next bỏ qua Node(20)</text>
+                <text x="376" y="124" text-anchor="middle" fill="var(--accent-red)" font-family="var(--font-mono)" font-size="10.5" font-weight="700">2. Giải phóng bộ nhớ (delete)</text>
+            </g>
+        </svg>
+    </div>
+    <div class="node-inspector" id="inspector-ll">
+        <div class="inspector-head">
+            <span class="inspector-title" id="ll-insp-title">Singly Linked List — Duyệt một chiều</span>
+            <span class="inspector-hint">Chọn tab phía trên để xem từng loại và thao tác</span>
+        </div>
+        <div class="inspector-body" id="ll-insp-body">Mỗi node gồm Data và con trỏ <code>next</code>. Bắt đầu từ <code>head</code> và kết thúc tại <code>tail</code> có <code>next == NULL</code>. Chỉ hỗ trợ duyệt tuần tự O(n).</div>
+    </div>
+</div>
+
 <hr>
 <h2 id="sec-so-sánh-vector-vs-danh-sách-liên-kết-linked-list-13">So sánh Vector vs Danh sách liên kết (Linked List)</h2>
-<div class="table-wrapper"><table class="md-table"><thead><tr><th>Thao tác (Operation)</th><th>Vector</th><th>Danh sách liên kết (Linked List)</th></tr></thead><tbody><tr><td><strong>Truy xuất (Access)</strong></td><td>Ngẫu nhiên $\rightarrow$ <strong>Nhanh</strong> <span class="complexity-badge">O(1)</span></td><td>Tuần tự $\rightarrow$ <strong>Chậm</strong> <span class="complexity-badge">O(n)</span></td></tr><tr><td><strong>Cập nhật (Update)</strong></td><td>Ngẫu nhiên $\rightarrow$ <strong>Nhanh</strong> <span class="complexity-badge">O(1)</span></td><td>Tuần tự $\rightarrow$ <strong>Chậm</strong> <span class="complexity-badge">O(n)</span></td></tr><tr><td><strong>Chèn (Insert)</strong></td><td>Phải dịch chuyển các phần tử $\rightarrow$ <strong>Chậm</strong> <span class="complexity-badge">O(n)</span></td><td>Chỉ cần cập nhật con trỏ $\rightarrow$ <strong>Nhanh</strong> <span class="complexity-badge">O(1)</span></td></tr><tr><td><strong>Xóa (Delete)</strong></td><td>Phải dịch chuyển các phần tử $\rightarrow$ <strong>Chậm</strong> <span class="complexity-badge">O(n)</span></td><td>Chỉ cần cập nhật con trỏ $\rightarrow$ <strong>Nhanh</strong> <span class="complexity-badge">O(1)</span></td></tr><tr><td><strong>Thêm vào cuối (Add)</strong></td><td>Nếu vượt quá <code class="inline-code">max_size</code>, phải cấp phát và sao chép sang vùng nhớ mới $\rightarrow$ <strong>Chậm</strong> (Amortized <span class="complexity-badge">O(1)</span>)</td><td>Không quan tâm đến <code class="inline-code">max_size</code> $\rightarrow$ <strong>Nhanh</strong> <span class="complexity-badge">O(1)</span></td></tr></tbody></table></div>
+<div class="table-wrapper">
+    <table class="md-table">
+        <thead>
+            <tr>
+                <th>Thao tác (Operation)</th>
+                <th>Vector</th>
+                <th>Danh sách liên kết (Linked List)</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><strong>Truy xuất (Access)</strong></td>
+                <td>Ngẫu nhiên → <span class="pill pill-emerald">Nhanh O(1)</span></td>
+                <td>Tuần tự → <span class="pill pill-red">Chậm O(n)</span></td>
+            </tr>
+            <tr>
+                <td><strong>Cập nhật (Update)</strong></td>
+                <td>Ngẫu nhiên → <span class="pill pill-emerald">Nhanh O(1)</span></td>
+                <td>Tuần tự → <span class="pill pill-red">Chậm O(n)</span></td>
+            </tr>
+            <tr>
+                <td><strong>Chèn (Insert)</strong></td>
+                <td>Phải dịch chuyển các phần tử → <span class="pill pill-red">Chậm O(n)</span></td>
+                <td>Chỉ cần cập nhật con trỏ → <span class="pill pill-emerald">Nhanh O(1)</span></td>
+            </tr>
+            <tr>
+                <td><strong>Xóa (Delete)</strong></td>
+                <td>Phải dịch chuyển các phần tử → <span class="pill pill-red">Chậm O(n)</span></td>
+                <td>Chỉ cần cập nhật con trỏ → <span class="pill pill-emerald">Nhanh O(1)</span></td>
+            </tr>
+            <tr>
+                <td><strong>Thêm vào cuối (Add)</strong></td>
+                <td>Nếu vượt quá <code class="inline-code">max_size</code>, phải cấp phát và sao chép sang vùng nhớ mới → <span class="pill pill-amber">Chậm (Amortized O(1))</span></td>
+                <td>Không quan tâm đến <code class="inline-code">max_size</code> → <span class="pill pill-emerald">Nhanh O(1)</span></td>
+            </tr>
+        </tbody>
+    </table>
+</div>
 <hr>
 <h2 id="sec-ngăn-xếp-stack-14">Ngăn xếp (Stack)</h2>
 <ul class="md-list">
@@ -121,14 +693,152 @@ Value:  [ 2 ][ 1 ][ 3 ] [   ] [   ]  (Có thể mở rộng Capacity)</code></pr
 <li><code class="inline-code">isEmpty</code>: Kiểm tra hàng đợi có rỗng hay không.</li>
 <li><code class="inline-code">isFull</code>: Kiểm tra hàng đợi đã đầy hay chưa.</li>
 </ul>
+
+<div class="svg-card" data-diagram="stack-queue">
+    <div class="svg-card-header">
+        <div class="svg-header-left">
+            <span>🧱 NGUYÊN LÝ HOẠT ĐỘNG: STACK (LIFO) VS QUEUE (FIFO)</span>
+        </div>
+        <span class="pill pill-emerald">Interactive SVG</span>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 720 225" width="720" height="225" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="So sánh Stack LIFO và Queue FIFO">
+            <defs>
+                <marker id="sq-arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-blue)" />
+                </marker>
+                <marker id="sq-arrow-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-amber)" />
+                </marker>
+                <marker id="sq-arrow-emerald" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-emerald)" />
+                </marker>
+            </defs>
+
+            <!-- Stack Panel -->
+            <g class="svg-node active" data-node="stack" tabindex="0">
+                <rect class="node-box" x="18" y="16" width="320" height="192" rx="8" fill="var(--bg-card-subtle)" stroke="var(--accent-blue)" stroke-width="1.6" />
+                <text x="34" y="38" fill="var(--accent-blue)" font-family="var(--font-mono)" font-size="12" font-weight="800">STACK — LIFO (Last In First Out)</text>
+
+                <!-- Stack container -->
+                <path d="M 118 76 L 118 192 L 238 192 L 238 76" fill="none" stroke="var(--border-medium)" stroke-width="2" />
+                <rect x="128" y="84" width="100" height="30" rx="4" fill="var(--accent-blue-bg)" stroke="var(--accent-blue)" stroke-width="1.4" />
+                <text x="178" y="104" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="12" font-weight="700">1 (top)</text>
+
+                <rect x="128" y="120" width="100" height="30" rx="4" fill="var(--code-bg)" stroke="var(--border-medium)" />
+                <text x="178" y="140" text-anchor="middle" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="12">30</text>
+
+                <rect x="128" y="156" width="100" height="30" rx="4" fill="var(--code-bg)" stroke="var(--border-medium)" />
+                <text x="178" y="176" text-anchor="middle" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="12">10 (đáy)</text>
+
+                <!-- push / pop arrows -->
+                <path d="M 74 58 C 122 52, 146 60, 152 80" fill="none" stroke="var(--accent-emerald)" stroke-width="1.7" marker-end="url(#sq-arrow-emerald)" />
+                <text x="42" y="64" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="10.5" font-weight="700">push()</text>
+
+                <path d="M 204 80 C 212 58, 240 52, 274 58" fill="none" stroke="var(--accent-amber)" stroke-width="1.7" marker-end="url(#sq-arrow-amber)" />
+                <text x="278" y="64" fill="var(--accent-amber)" font-family="var(--font-mono)" font-size="10.5" font-weight="700">pop()</text>
+            </g>
+
+            <!-- Queue Panel -->
+            <g class="svg-node" data-node="queue" tabindex="0">
+                <rect class="node-box" x="358" y="16" width="344" height="192" rx="8" fill="var(--bg-card-subtle)" stroke="var(--accent-emerald)" stroke-width="1.6" />
+                <text x="374" y="38" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="12" font-weight="800">QUEUE — FIFO (First In First Out)</text>
+
+                <!-- Queue corridor -->
+                <line x1="428" y1="88" x2="634" y2="88" stroke="var(--border-medium)" stroke-width="2" />
+                <line x1="428" y1="142" x2="634" y2="142" stroke="var(--border-medium)" stroke-width="2" />
+
+                <rect x="434" y="96" width="58" height="38" rx="4" fill="var(--accent-emerald-bg)" stroke="var(--accent-emerald)" stroke-width="1.4" />
+                <text x="463" y="119" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="12" font-weight="700">10</text>
+                <text x="463" y="160" text-anchor="middle" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="10" font-weight="700">front</text>
+
+                <rect x="502" y="96" width="58" height="38" rx="4" fill="var(--code-bg)" stroke="var(--border-medium)" />
+                <text x="531" y="119" text-anchor="middle" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="12">20</text>
+
+                <rect x="570" y="96" width="58" height="38" rx="4" fill="var(--code-bg)" stroke="var(--border-medium)" />
+                <text x="599" y="119" text-anchor="middle" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="12">30</text>
+                <text x="599" y="160" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10" font-weight="700">back</text>
+
+                <!-- dequeue / enqueue -->
+                <line x1="430" y1="115" x2="378" y2="115" stroke="var(--accent-amber)" stroke-width="1.8" marker-end="url(#sq-arrow-amber)" />
+                <text x="372" y="102" fill="var(--accent-amber)" font-family="var(--font-mono)" font-size="10" font-weight="700">dequeue</text>
+
+                <line x1="686" y1="115" x2="636" y2="115" stroke="var(--accent-blue)" stroke-width="1.8" marker-end="url(#sq-arrow-blue)" />
+                <text x="642" y="102" fill="var(--accent-blue)" font-family="var(--font-mono)" font-size="10" font-weight="700">enqueue</text>
+            </g>
+        </svg>
+    </div>
+    <div class="node-inspector" id="inspector-sq">
+        <div class="inspector-head">
+            <span class="inspector-title">Stack (LIFO) — Vào sau, Ra trước</span>
+            <span class="inspector-hint">Nhấn vào Stack hoặc Queue để đối chiếu</span>
+        </div>
+        <div class="inspector-body">Mọi thao tác <code>push</code>, <code>pop</code> và <code>top/peek</code> đều diễn ra tại một đầu duy nhất gọi là đỉnh ngăn xếp (top).</div>
+    </div>
+</div>
+
 <hr>
 <h2 id="sec-bảng-băm-hash-table-16">Bảng băm (Hash Table)</h2>
 <ul class="md-list">
 <li><strong>Hash Table</strong> là cấu trúc dữ liệu lưu trữ các giá trị đi kèm với một khóa (<strong>Key-Value</strong>).</li>
 <li>Hỗ trợ tra cứu cực kỳ hiệu quả khi biết khóa. Tốc độ chèn và tìm kiếm rất nhanh (<span class="complexity-badge">O(1)</span> trung bình), không phụ thuộc vào kích thước dữ liệu.</li>
 <li>Bảng băm sử dụng một <strong>Hàm băm (Hash Function)</strong> để tính toán vị trí chỉ số (slot/index) lưu trữ cho từng giá trị.</li>
-<li><em>Ví dụ hàm băm đơn giản:</em> $h(k) = k \pmod m$ (với $k$ là key, $m$ là kích thước bảng).</li>
+<li><em>Ví dụ hàm băm đơn giản:</em> <code class="inline-code">h(k) = k mod m</code> (với <code class="inline-code">k</code> là key, <code class="inline-code">m</code> là kích thước bảng).</li>
 </ul>
+
+<div class="svg-card" data-diagram="hash-table">
+    <div class="svg-card-header">
+        <div class="svg-header-left">
+            <span>#️⃣ CƠ CHẾ ÁNH XẠ BẢNG BĂM (HASH TABLE)</span>
+        </div>
+        <span class="pill pill-amber">O(1) Average Lookup</span>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 720 175" width="720" height="175" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Minh họa ánh xạ Key qua hàm băm h(k) = k mod m vào slot của Hash Table">
+            <defs>
+                <marker id="ht-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-amber)" />
+                </marker>
+            </defs>
+
+            <!-- Keys -->
+            <rect x="24" y="24" width="120" height="36" rx="5" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.5" />
+            <text x="84" y="47" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="12" font-weight="700">k = 23</text>
+
+            <rect x="24" y="108" width="120" height="36" rx="5" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.5" />
+            <text x="84" y="131" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="12" font-weight="700">k = 10</text>
+
+            <!-- Hash Function -->
+            <rect x="224" y="48" width="190" height="78" rx="8" fill="var(--accent-amber-bg)" stroke="var(--accent-amber)" stroke-width="1.6" />
+            <text x="319" y="76" text-anchor="middle" fill="var(--accent-amber)" font-family="var(--font-mono)" font-size="12" font-weight="800">Hash Function</text>
+            <text x="319" y="98" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="12" font-weight="700">h(k) = k mod 10</text>
+            <text x="319" y="116" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10">m = 10 slots</text>
+
+            <!-- Arrows to Hash Function -->
+            <line x1="144" y1="42" x2="218" y2="74" stroke="var(--accent-amber)" stroke-width="1.6" marker-end="url(#ht-arrow)" />
+            <line x1="144" y1="126" x2="218" y2="100" stroke="var(--accent-amber)" stroke-width="1.6" marker-end="url(#ht-arrow)" />
+
+            <!-- Arrows to Slots -->
+            <line x1="414" y1="74" x2="498" y2="122" stroke="var(--accent-amber)" stroke-width="1.6" marker-end="url(#ht-arrow)" />
+            <line x1="414" y1="100" x2="498" y2="42" stroke="var(--accent-amber)" stroke-width="1.6" marker-end="url(#ht-arrow)" />
+
+            <!-- Buckets -->
+            <rect x="504" y="22" width="190" height="36" rx="5" fill="var(--code-bg)" stroke="var(--accent-emerald)" stroke-width="1.5" />
+            <text x="536" y="45" text-anchor="middle" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="11" font-weight="800">[0]</text>
+            <line x1="564" y1="22" x2="564" y2="58" stroke="var(--border-subtle)" />
+            <text x="628" y="45" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="11">Key 10 → Val</text>
+
+            <rect x="504" y="64" width="190" height="32" rx="5" fill="var(--bg-card-subtle)" stroke="var(--border-subtle)" />
+            <text x="599" y="84" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="11">[1] ... [2] (trống)</text>
+
+            <rect x="504" y="102" width="190" height="36" rx="5" fill="var(--code-bg)" stroke="var(--accent-emerald)" stroke-width="1.5" />
+            <text x="536" y="125" text-anchor="middle" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="11" font-weight="800">[3]</text>
+            <line x1="564" y1="102" x2="564" y2="138" stroke="var(--border-subtle)" />
+            <text x="628" y="125" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="11">Key 23 → Val</text>
+        </svg>
+    </div>
+</div>
+
 <hr>
 <h2 id="sec-cây-tree-và-cây-nhị-phân-tìm-kiếm-bst-17">Cây (Tree) và Cây nhị phân tìm kiếm (BST)</h2>
 <ul class="md-list">
@@ -149,22 +859,111 @@ Value:  [ 2 ][ 1 ][ 3 ] [   ] [   ]  (Có thể mở rộng Capacity)</code></pr
 <p>Xét cây nhị phân với các đỉnh được sắp xếp, chúng ta có 3 phương pháp duyệt cơ bản:</p>
 <h3 id="sec-1-duyệt-trung-thứ-in-order-traversal-20">1. Duyệt trung thứ (In-order Traversal)</h3>
 <ul class="md-list">
-<li><strong>Thứ tự duyệt:</strong> Cây con trái $\rightarrow$ Gốc $\rightarrow$ Cây con phải.</li>
+<li><strong>Thứ tự duyệt:</strong> Cây con trái → Gốc → Cây con phải.</li>
 <li><strong>Kết quả ví dụ:</strong> <code class="inline-code">D → B → E → A → F → C → G</code></li>
 <li><strong>Ứng dụng:</strong> Xuất dữ liệu của BST theo thứ tự tăng dần.</li>
 </ul>
 <h3 id="sec-2-duyệt-tiền-thứ-pre-order-traversal-21">2. Duyệt tiền thứ (Pre-order Traversal)</h3>
 <ul class="md-list">
-<li><strong>Thứ tự duyệt:</strong> Gốc $\rightarrow$ Cây con trái $\rightarrow$ Cây con phải.</li>
+<li><strong>Thứ tự duyệt:</strong> Gốc → Cây con trái → Cây con phải.</li>
 <li><strong>Kết quả ví dụ:</strong> <code class="inline-code">A → B → D → E → C → F → G</code></li>
 <li><strong>Ứng dụng:</strong> Tạo bản sao của cây, biểu diễn biểu thức tiền tố.</li>
 </ul>
 <h3 id="sec-3-duyệt-hậu-thứ-post-order-traversal-22">3. Duyệt hậu thứ (Post-order Traversal)</h3>
 <ul class="md-list">
-<li><strong>Thứ tự duyệt:</strong> Cây con trái $\rightarrow$ Cây con phải $\rightarrow$ Gốc.</li>
+<li><strong>Thứ tự duyệt:</strong> Cây con trái → Cây con phải → Gốc.</li>
 <li><strong>Kết quả ví dụ:</strong> <code class="inline-code">D → E → B → F → G → C → A</code></li>
 <li><strong>Ứng dụng:</strong> Giải phóng bộ nhớ cây (xóa cây từ lá lên gốc).</li>
 </ul>
+
+<div class="svg-card" data-diagram="tree-traversal">
+    <div class="svg-card-header">
+        <div class="svg-header-left">
+            <span>🌳 MÔ PHỎNG THỨ TỰ DUYỆT CÂY NHỊ PHÂN (A–G)</span>
+        </div>
+        <span class="pill pill-purple">Interactive SVG</span>
+    </div>
+    <div class="diagram-tabs" role="tablist" aria-label="Phương pháp duyệt cây">
+        <button type="button" class="diagram-tab-btn active" data-trav-mode="inorder">1. In-order (Trái-Gốc-Phải)</button>
+        <button type="button" class="diagram-tab-btn" data-trav-mode="preorder">2. Pre-order (Gốc-Trái-Phải)</button>
+        <button type="button" class="diagram-tab-btn" data-trav-mode="postorder">3. Post-order (Trái-Phải-Gốc)</button>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 680 245" width="680" height="245" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Cây nhị phân gồm các nút A, B, C, D, E, F, G với thứ tự duyệt">
+            <!-- Edges -->
+            <line x1="340" y1="44" x2="190" y2="114" stroke="var(--border-medium)" stroke-width="2" />
+            <line x1="340" y1="44" x2="490" y2="114" stroke="var(--border-medium)" stroke-width="2" />
+            <line x1="190" y1="114" x2="115" y2="190" stroke="var(--border-medium)" stroke-width="2" />
+            <line x1="190" y1="114" x2="265" y2="190" stroke="var(--border-medium)" stroke-width="2" />
+            <line x1="490" y1="114" x2="415" y2="190" stroke="var(--border-medium)" stroke-width="2" />
+            <line x1="490" y1="114" x2="565" y2="190" stroke="var(--border-medium)" stroke-width="2" />
+
+            <!-- Node A -->
+            <g class="svg-node" data-node="A">
+                <circle class="node-box" cx="340" cy="44" r="24" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.8" />
+                <text x="340" y="49" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="15" font-weight="800">A</text>
+                <rect x="356" y="18" width="22" height="18" rx="4" fill="var(--accent-amber-bg)" stroke="var(--accent-amber)" />
+                <text id="ord-A" x="367" y="31" text-anchor="middle" fill="var(--accent-amber)" font-family="var(--font-mono)" font-size="11" font-weight="800">4</text>
+            </g>
+
+            <!-- Node B -->
+            <g class="svg-node" data-node="B">
+                <circle class="node-box" cx="190" cy="114" r="24" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.8" />
+                <text x="190" y="119" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="15" font-weight="800">B</text>
+                <rect x="206" y="88" width="22" height="18" rx="4" fill="var(--accent-amber-bg)" stroke="var(--accent-amber)" />
+                <text id="ord-B" x="217" y="101" text-anchor="middle" fill="var(--accent-amber)" font-family="var(--font-mono)" font-size="11" font-weight="800">2</text>
+            </g>
+
+            <!-- Node C -->
+            <g class="svg-node" data-node="C">
+                <circle class="node-box" cx="490" cy="114" r="24" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.8" />
+                <text x="490" y="119" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="15" font-weight="800">C</text>
+                <rect x="506" y="88" width="22" height="18" rx="4" fill="var(--accent-amber-bg)" stroke="var(--accent-amber)" />
+                <text id="ord-C" x="517" y="101" text-anchor="middle" fill="var(--accent-amber)" font-family="var(--font-mono)" font-size="11" font-weight="800">6</text>
+            </g>
+
+            <!-- Node D -->
+            <g class="svg-node" data-node="D">
+                <circle class="node-box" cx="115" cy="190" r="24" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.8" />
+                <text x="115" y="195" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="15" font-weight="800">D</text>
+                <rect x="131" y="164" width="22" height="18" rx="4" fill="var(--accent-amber-bg)" stroke="var(--accent-amber)" />
+                <text id="ord-D" x="142" y="177" text-anchor="middle" fill="var(--accent-amber)" font-family="var(--font-mono)" font-size="11" font-weight="800">1</text>
+            </g>
+
+            <!-- Node E -->
+            <g class="svg-node" data-node="E">
+                <circle class="node-box" cx="265" cy="190" r="24" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.8" />
+                <text x="265" y="195" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="15" font-weight="800">E</text>
+                <rect x="281" y="164" width="22" height="18" rx="4" fill="var(--accent-amber-bg)" stroke="var(--accent-amber)" />
+                <text id="ord-E" x="292" y="177" text-anchor="middle" fill="var(--accent-amber)" font-family="var(--font-mono)" font-size="11" font-weight="800">3</text>
+            </g>
+
+            <!-- Node F -->
+            <g class="svg-node" data-node="F">
+                <circle class="node-box" cx="415" cy="190" r="24" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.8" />
+                <text x="415" y="195" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="15" font-weight="800">F</text>
+                <rect x="431" y="164" width="22" height="18" rx="4" fill="var(--accent-amber-bg)" stroke="var(--accent-amber)" />
+                <text id="ord-F" x="442" y="177" text-anchor="middle" fill="var(--accent-amber)" font-family="var(--font-mono)" font-size="11" font-weight="800">5</text>
+            </g>
+
+            <!-- Node G -->
+            <g class="svg-node" data-node="G">
+                <circle class="node-box" cx="565" cy="190" r="24" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.8" />
+                <text x="565" y="195" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="15" font-weight="800">G</text>
+                <rect x="581" y="164" width="22" height="18" rx="4" fill="var(--accent-amber-bg)" stroke="var(--accent-amber)" />
+                <text id="ord-G" x="592" y="177" text-anchor="middle" fill="var(--accent-amber)" font-family="var(--font-mono)" font-size="11" font-weight="800">7</text>
+            </g>
+        </svg>
+    </div>
+    <div class="node-inspector" id="inspector-trav">
+        <div class="inspector-head">
+            <span class="inspector-title" id="trav-insp-title">In-order: D → B → E → A → F → C → G</span>
+            <span class="inspector-hint">Số thứ tự màu vàng thể hiện bước thăm từng nút</span>
+        </div>
+        <div class="inspector-body" id="trav-insp-body">Thứ tự: Cây con trái → Gốc → Cây con phải. Ứng dụng xuất dữ liệu của BST theo thứ tự tăng dần.</div>
+    </div>
+</div>
+
 <hr>
 <h2 id="sec-phần-2-cấu-trúc-dữ-liệu-trong-stl-c-23">Phần 2: Cấu trúc dữ liệu trong STL C++</h2>
 <h3 id="sec-nội-dung-chính-agenda-24">Nội dung chính (Agenda)</h3>
@@ -333,17 +1132,22 @@ Value:  [ 2 ][ 1 ][ 3 ] [   ] [   ]  (Có thể mở rộng Capacity)</code></pr
 }</code></pre></div>
 <hr>
 <h2 id="sec-tài-liệu-tham-khảo-references-30">Tài liệu tham khảo (References)</h2>
-<ul class="md-list">
-<li><a href="https://www.tutorialspoint.com/data_structures_algorithms/stack_algorithm.htm" target="_blank" rel="noopener noreferrer">TutorialsPoint - Stack Algorithm</a></li>
-<li><a href="https://www.tutorialspoint.com/data_structures_algorithms/dsa_queue.htm" target="_blank" rel="noopener noreferrer">TutorialsPoint - Queue Data Structure</a></li>
-<li><a href="https://www.tutorialspoint.com/data_structures_algorithms/linked_list_algorithms.htm" target="_blank" rel="noopener noreferrer">TutorialsPoint - Linked List Algorithms</a></li>
-<li><a href="https://www.tutorialspoint.com/data_structures_algorithms/doubly_linked_list_algorithm.htm" target="_blank" rel="noopener noreferrer">TutorialsPoint - Doubly Linked List Algorithm</a></li>
-<li><a href="https://www.tutorialspoint.com/data_structures_algorithms/circular_linked_list_algorithm.htm" target="_blank" rel="noopener noreferrer">TutorialsPoint - Circular Linked List Algorithm</a></li>
-<li><a href="https://www.tutorialspoint.com/data_structures_algorithms/tree_data_structure.htm" target="_blank" rel="noopener noreferrer">TutorialsPoint - Tree Data Structure</a></li>
-<li><a href="https://www.tutorialspoint.com/data_structures_algorithms/tree_traversal.htm" target="_blank" rel="noopener noreferrer">TutorialsPoint - Tree Traversal</a></li>
-<li><a href="https://www.tutorialspoint.com/data_structures_algorithms/binary_search_tree.htm" target="_blank" rel="noopener noreferrer">TutorialsPoint - Binary Search Tree</a></li>
-<li><a href="https://towardsdatascience.com/8-common-data-structures-every-programmer-must-know-171acf6a1a42" target="_blank" rel="noopener noreferrer">Towards Data Science - 8 Common Data Structures Every Programmer Must Know</a></li>
-</ul>
+<details class="doc-accordion" open>
+    <summary>📚 Danh sách 9 nguồn tham khảo mở rộng</summary>
+    <div class="doc-accordion-body">
+        <ul class="md-list">
+        <li><a href="https://www.tutorialspoint.com/data_structures_algorithms/stack_algorithm.htm" target="_blank" rel="noopener noreferrer">TutorialsPoint - Stack Algorithm</a></li>
+        <li><a href="https://www.tutorialspoint.com/data_structures_algorithms/dsa_queue.htm" target="_blank" rel="noopener noreferrer">TutorialsPoint - Queue Data Structure</a></li>
+        <li><a href="https://www.tutorialspoint.com/data_structures_algorithms/linked_list_algorithms.htm" target="_blank" rel="noopener noreferrer">TutorialsPoint - Linked List Algorithms</a></li>
+        <li><a href="https://www.tutorialspoint.com/data_structures_algorithms/doubly_linked_list_algorithm.htm" target="_blank" rel="noopener noreferrer">TutorialsPoint - Doubly Linked List Algorithm</a></li>
+        <li><a href="https://www.tutorialspoint.com/data_structures_algorithms/circular_linked_list_algorithm.htm" target="_blank" rel="noopener noreferrer">TutorialsPoint - Circular Linked List Algorithm</a></li>
+        <li><a href="https://www.tutorialspoint.com/data_structures_algorithms/tree_data_structure.htm" target="_blank" rel="noopener noreferrer">TutorialsPoint - Tree Data Structure</a></li>
+        <li><a href="https://www.tutorialspoint.com/data_structures_algorithms/tree_traversal.htm" target="_blank" rel="noopener noreferrer">TutorialsPoint - Tree Traversal</a></li>
+        <li><a href="https://www.tutorialspoint.com/data_structures_algorithms/binary_search_tree.htm" target="_blank" rel="noopener noreferrer">TutorialsPoint - Binary Search Tree</a></li>
+        <li><a href="https://towardsdatascience.com/8-common-data-structures-every-programmer-must-know-171acf6a1a42" target="_blank" rel="noopener noreferrer">Towards Data Science - 8 Common Data Structures Every Programmer Must Know</a></li>
+        </ul>
+    </div>
+</details>
 <hr>
 <h2 id="sec-tóm-tắt-bài-học-31">Tóm tắt bài học</h2>
 <ol class="md-ol">
@@ -402,17 +1206,208 @@ Value:  [ 2 ][ 1 ][ 3 ] [   ] [   ]  (Có thể mở rộng Capacity)</code></pr
         if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
         {
             document.documentElement.setAttribute('data-theme', data.theme);
-            if (typeof renderAllMermaidDiagrams === 'function')
-            {
-                renderAllMermaidDiagrams();
-            }
         }
         else if (data.type === 'techdocs:fontsize' && data.fontSize)
         {
             document.documentElement.style.fontSize = data.fontSize;
         }
     });
-    
+
+    (function initDiagrams()
+    {
+        /* 1. Array vs Vector inspector */
+        const avCard = document.querySelector('[data-diagram="array-vector"]');
+        if (avCard)
+        {
+            const avInfo = {
+                'static-arr': {
+                    title: 'Mảng tĩnh (Static Array) — Truy cập O(1), kích thước cố định',
+                    body: 'Các phần tử được cấp phát liên tiếp với số lượng cố định ngay từ đầu (= 3). Địa chỉ phần tử thứ i tính trực tiếp theo công thức base + i * sizeof(T) nên truy cập ngẫu nhiên đạt O(1).'
+                },
+                'dynamic-vec': {
+                    title: 'Vector (Mảng động) — Linh hoạt mở rộng Capacity',
+                    body: 'Vẫn giữ bộ nhớ liên tiếp để truy cập ngẫu nhiên O(1), đồng thời dự trữ thêm capacity trống phía sau. Khi đầy, vector cấp phát vùng nhớ mới lớn hơn và sao chép phần tử sang.'
+                }
+            };
+            const nodes = avCard.querySelectorAll('.svg-node');
+            const titleEl = avCard.querySelector('.inspector-title');
+            const bodyEl = avCard.querySelector('.inspector-body');
+            nodes.forEach((node) =>
+            {
+                const activate = () =>
+                {
+                    nodes.forEach((n) => n.classList.remove('active'));
+                    node.classList.add('active');
+                    const data = avInfo[node.dataset.node];
+                    if (data)
+                    {
+                        titleEl.textContent = data.title;
+                        bodyEl.textContent = data.body;
+                    }
+                };
+                node.addEventListener('click', activate);
+                node.addEventListener('keydown', (ev) =>
+                {
+                    if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); activate(); }
+                });
+            });
+        }
+
+        /* 2. Linked List mode switcher */
+        const llCard = document.querySelector('[data-diagram="linked-list"]');
+        if (llCard)
+        {
+            const llModes = {
+                singly: {
+                    title: 'Singly Linked List — Duyệt một chiều',
+                    body: 'Mỗi node gồm Data và con trỏ next. Bắt đầu từ head và kết thúc tại tail có next == NULL. Chỉ hỗ trợ duyệt tuần tự O(n).'
+                },
+                doubly: {
+                    title: 'Doubly Linked List — Duyệt hai chiều (tiến & lùi)',
+                    body: 'Mỗi node bổ sung thêm con trỏ prev trỏ về node phía trước (mũi tên tím), cho phép duyệt linh hoạt cả hai chiều.'
+                },
+                circular: {
+                    title: 'Circular Linked List — Danh sách liên kết vòng',
+                    body: 'Con trỏ next của phần tử cuối (tail) trỏ ngược về phần tử đầu (head), tạo thành vòng khép kín không có điểm kết thúc NULL.'
+                },
+                insert: {
+                    title: 'Thao tác Chèn (Insertion) — O(1) khi đã có vị trí',
+                    body: 'Tạo nút mới (15), trỏ next của nút mới tới nút tiếp theo (20), sau đó cập nhật next của nút đứng trước (10) trỏ tới nút mới.'
+                },
+                delete: {
+                    title: 'Thao tác Xóa (Deletion) — O(1) cập nhật con trỏ',
+                    body: 'Cập nhật con trỏ next của nút đứng trước (10) bỏ qua nút cần xóa (20) để trỏ thẳng tới nút phía sau (30), sau đó giải phóng bộ nhớ của nút bị xóa.'
+                }
+            };
+            const btns = llCard.querySelectorAll('[data-ll-mode]');
+            const titleEl = document.getElementById('ll-insp-title');
+            const bodyEl = document.getElementById('ll-insp-body');
+            const bwd21 = document.getElementById('ll-bwd-21');
+            const bwd32 = document.getElementById('ll-bwd-32');
+            const nullGrp = document.getElementById('ll-null-group');
+            const circArc = document.getElementById('ll-circ-arc');
+            const circLbl = document.getElementById('ll-circ-label');
+            const insGrp = document.getElementById('ll-insert-group');
+            const delGrp = document.getElementById('ll-delete-group');
+            const n2 = document.getElementById('ll-n2');
+            const n2Box = document.getElementById('ll-n2-box');
+            const fwd12 = document.getElementById('ll-fwd-12');
+            const fwd23 = document.getElementById('ll-fwd-23');
+
+            btns.forEach((btn) =>
+            {
+                btn.addEventListener('click', () =>
+                {
+                    btns.forEach((b) => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    const m = btn.dataset.llMode;
+
+                    bwd21.setAttribute('opacity', m === 'doubly' ? '1' : '0');
+                    bwd32.setAttribute('opacity', m === 'doubly' ? '1' : '0');
+                    nullGrp.setAttribute('opacity', m === 'circular' ? '0.18' : '1');
+                    circArc.setAttribute('opacity', m === 'circular' ? '1' : '0');
+                    circLbl.setAttribute('opacity', m === 'circular' ? '1' : '0');
+                    insGrp.setAttribute('opacity', m === 'insert' ? '1' : '0');
+                    delGrp.setAttribute('opacity', m === 'delete' ? '1' : '0');
+
+                    n2.setAttribute('opacity', m === 'delete' ? '0.35' : '1');
+                    n2Box.setAttribute('stroke', m === 'delete' ? 'var(--accent-red)' : 'var(--accent-blue)');
+                    fwd12.setAttribute('opacity', (m === 'insert' || m === 'delete') ? '0.2' : '1');
+                    fwd23.setAttribute('opacity', m === 'delete' ? '0.2' : '1');
+
+                    const info = llModes[m];
+                    if (info)
+                    {
+                        titleEl.textContent = info.title;
+                        bodyEl.textContent = info.body;
+                    }
+                });
+            });
+        }
+
+        /* 3. Stack vs Queue inspector */
+        const sqCard = document.querySelector('[data-diagram="stack-queue"]');
+        if (sqCard)
+        {
+            const sqInfo = {
+                stack: {
+                    title: 'Stack (LIFO) — Vào sau, Ra trước',
+                    body: 'Mọi thao tác push, pop và top/peek đều diễn ra tại một đầu duy nhất gọi là đỉnh ngăn xếp (top). Phần tử 1 vào sau cùng sẽ ra đầu tiên.'
+                },
+                queue: {
+                    title: 'Queue (FIFO) — Vào trước, Ra trước',
+                    body: 'Phần tử mới được enqueue (push) vào cuối hàng (back) và được dequeue (pop) lấy ra ở đầu hàng (front). Phần tử 10 vào trước sẽ ra trước.'
+                }
+            };
+            const nodes = sqCard.querySelectorAll('.svg-node');
+            const titleEl = sqCard.querySelector('.inspector-title');
+            const bodyEl = sqCard.querySelector('.inspector-body');
+            nodes.forEach((node) =>
+            {
+                const activate = () =>
+                {
+                    nodes.forEach((n) => n.classList.remove('active'));
+                    node.classList.add('active');
+                    const data = sqInfo[node.dataset.node];
+                    if (data)
+                    {
+                        titleEl.textContent = data.title;
+                        bodyEl.textContent = data.body;
+                    }
+                };
+                node.addEventListener('click', activate);
+                node.addEventListener('keydown', (ev) =>
+                {
+                    if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); activate(); }
+                });
+            });
+        }
+
+        /* 4. Tree Traversal mode switcher */
+        const travCard = document.querySelector('[data-diagram="tree-traversal"]');
+        if (travCard)
+        {
+            const orders = {
+                inorder: {
+                    map: { D: 1, B: 2, E: 3, A: 4, F: 5, C: 6, G: 7 },
+                    title: 'In-order: D → B → E → A → F → C → G',
+                    body: 'Thứ tự: Cây con trái → Gốc → Cây con phải. Ứng dụng xuất dữ liệu của BST theo thứ tự tăng dần.'
+                },
+                preorder: {
+                    map: { A: 1, B: 2, D: 3, E: 4, C: 5, F: 6, G: 7 },
+                    title: 'Pre-order: A → B → D → E → C → F → G',
+                    body: 'Thứ tự: Gốc → Cây con trái → Cây con phải. Ứng dụng tạo bản sao của cây, biểu diễn biểu thức tiền tố.'
+                },
+                postorder: {
+                    map: { D: 1, E: 2, B: 3, F: 4, G: 5, C: 6, A: 7 },
+                    title: 'Post-order: D → E → B → F → G → C → A',
+                    body: 'Thứ tự: Cây con trái → Cây con phải → Gốc. Ứng dụng giải phóng bộ nhớ cây (xóa cây từ lá lên gốc).'
+                }
+            };
+            const btns = travCard.querySelectorAll('[data-trav-mode]');
+            const titleEl = document.getElementById('trav-insp-title');
+            const bodyEl = document.getElementById('trav-insp-body');
+            btns.forEach((btn) =>
+            {
+                btn.addEventListener('click', () =>
+                {
+                    btns.forEach((b) => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    const cfg = orders[btn.dataset.travMode];
+                    if (cfg)
+                    {
+                        Object.keys(cfg.map).forEach((k) =>
+                        {
+                            const el = document.getElementById('ord-' + k);
+                            if (el) { el.textContent = String(cfg.map[k]); }
+                        });
+                        titleEl.textContent = cfg.title;
+                        bodyEl.textContent = cfg.body;
+                    }
+                });
+            });
+        }
+    })();
     </script>
 </body>
 </html>

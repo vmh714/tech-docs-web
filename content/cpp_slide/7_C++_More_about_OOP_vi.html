@@ -1,16 +1,296 @@
 <!DOCTYPE html>
-<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<html lang="vi" data-theme="dark" data-techdocs-scalable="true">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bài học C++: Tìm hiểu sâu hơn về Lập trình hướng đối tượng (OOP)</title>
-    <meta name="doc-title" content="Bài học C++: Tìm hiểu sâu hơn về Lập trình hướng đối tượng (OOP)">
+    <title>Tìm hiểu sâu hơn về Lập trình hướng đối tượng (OOP)</title>
+    <meta name="doc-title" content="Tìm hiểu sâu hơn về Lập trình hướng đối tượng (OOP)">
     <meta name="doc-tag" content="C++ Slide">
     <meta name="source-md-sha256" content="dcdd4c1fb85e70ef">
+    <meta name="description" content="Kiến thức nâng cao về OOP trong C++: Tách biệt file Header (.h) và Source (.cpp), cơ chế con trỏ ẩn this và Method Chaining, thành viên Static, đối tượng và hàm Const, cùng Hàm bạn / Lớp bạn (Friend).">
+    <meta name="keywords" content="C++, OOP, Header file, Source file, this pointer, Method Chaining, static member, const object, const member function, friend function, friend class">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../../css/doc_base.css">
+    <style>
+        html, body
+        {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        .svg-card
+        {
+            background: var(--bg-card-subtle);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            margin: 22px 0;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.14);
+        }
+
+        .svg-card-header
+        {
+            background: var(--code-header-bg);
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 10px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            letter-spacing: 0.04em;
+        }
+
+        .svg-header-left
+        {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .pill
+        {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            border-radius: var(--radius-sm);
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            border: 1px solid transparent;
+            white-space: nowrap;
+        }
+
+        .pill-blue
+        {
+            background: var(--accent-blue-bg);
+            color: var(--accent-blue);
+            border-color: var(--accent-blue);
+        }
+
+        .pill-emerald
+        {
+            background: var(--accent-emerald-bg);
+            color: var(--accent-emerald);
+            border-color: var(--accent-emerald);
+        }
+
+        .pill-amber
+        {
+            background: var(--accent-amber-bg);
+            color: var(--accent-amber);
+            border-color: var(--accent-amber);
+        }
+
+        .pill-red
+        {
+            background: var(--accent-red-bg);
+            color: var(--accent-red);
+            border-color: var(--accent-red);
+        }
+
+        .pill-purple
+        {
+            background: var(--accent-purple-bg);
+            color: var(--accent-purple);
+            border-color: var(--accent-purple);
+        }
+
+        .diagram-tabs
+        {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            padding: 10px 16px;
+            background: var(--bg-card-subtle);
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .diagram-tab-btn
+        {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-medium);
+            color: var(--text-secondary);
+            font-family: var(--font-mono);
+            font-size: 0.74rem;
+            font-weight: 700;
+            padding: 5px 11px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .diagram-tab-btn:hover
+        {
+            border-color: var(--accent-blue);
+            color: var(--text-primary);
+        }
+
+        .diagram-tab-btn.active
+        {
+            background: var(--accent-blue-bg);
+            border-color: var(--accent-blue);
+            color: var(--accent-blue);
+        }
+
+        .diagram-scroll
+        {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 18px 14px;
+            background: var(--code-bg);
+        }
+
+        .diagram-scroll svg
+        {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .svg-node
+        {
+            cursor: pointer;
+            transition: opacity 0.16s ease, filter 0.16s ease;
+        }
+
+        .svg-node:hover rect.node-box,
+        .svg-node:focus-visible rect.node-box
+        {
+            stroke-width: 2.5;
+            filter: drop-shadow(0 0 6px var(--accent-blue-bg));
+        }
+
+        .svg-node.active rect.node-box
+        {
+            stroke-width: 2.5;
+        }
+
+        .svg-node:focus
+        {
+            outline: none;
+        }
+
+        .node-inspector
+        {
+            background: var(--bg-surface);
+            border-top: 1px solid var(--border-subtle);
+            padding: 14px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .inspector-head
+        {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .inspector-title
+        {
+            font-family: var(--font-mono);
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .inspector-body
+        {
+            font-size: 0.88rem;
+            line-height: 1.6;
+            color: var(--text-secondary);
+        }
+
+        .inspector-hint
+        {
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            color: var(--text-tertiary);
+        }
+
+        .compare-grid
+        {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 14px;
+            margin: 18px 0;
+        }
+
+        .info-card
+        {
+            background: var(--bg-card);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-md);
+            padding: 14px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .info-card-head
+        {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .info-card-title
+        {
+            font-size: 0.92rem;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+
+        .info-card p
+        {
+            margin: 0 !important;
+            font-size: 0.86rem;
+            line-height: 1.6;
+            text-align: left !important;
+        }
+
+        .md-table tbody tr:hover
+        {
+            background: var(--bg-card-subtle);
+        }
+
+        .md-table td:first-child
+        {
+            color: var(--text-primary);
+            white-space: nowrap;
+        }
+
+        @media (max-width: 640px)
+        {
+            .diagram-scroll
+            {
+                padding: 12px 8px;
+            }
+
+            .node-inspector
+            {
+                padding: 12px 14px;
+            }
+        }
+    </style>
 </head>
 <body>
     <main class="doc-page">
@@ -19,7 +299,7 @@
                 <span class="doc-tag">C++ Slide</span>
                 <span class="doc-read-time">⏱️ ~12 phút đọc (2,126 từ)</span>
             </div>
-            <h1 class="doc-main-title">Bài học C++: Tìm hiểu sâu hơn về Lập trình hướng đối tượng (OOP)</h1>
+            <h1 class="doc-main-title">Tìm hiểu sâu hơn về Lập trình hướng đối tượng (OOP)</h1>
         </header>
         <article class="doc-body">
 <p>Dưới đây là toàn bộ nội dung slide giảng dạy đã được chuyển đổi sang định dạng Markdown chuẩn đẹp, kèm theo bản dịch tiếng Việt chính xác, chuyên nghiệp và giàu tính sư phạm.</p>
@@ -55,6 +335,78 @@
 <li>Viết mã chi tiết (thân hàm) cho các hàm thành viên đã được khai báo trước đó.</li>
 <li>Được đặt <strong>bên ngoài phần định nghĩa lớp</strong> (thường nằm trong file Source <code class="inline-code">.cpp</code>).</li>
 </ul>
+
+<div class="svg-card" data-diagram="header-cpp-split">
+    <div class="svg-card-header">
+        <div class="svg-header-left">
+            <span>📐 KIẾN TRÚC TÁCH FILE HEADER (.h) &amp; SOURCE (.cpp)</span>
+        </div>
+        <span class="pill pill-blue">Interactive SVG</span>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 740 245" width="740" height="245" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Luồng tách biệt file Header .h và file Source .cpp trong quá trình biên dịch và liên kết">
+            <defs>
+                <marker id="oop-arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-blue)" />
+                </marker>
+                <marker id="oop-arrow-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-emerald)" />
+                </marker>
+            </defs>
+
+            <!-- Arrows -->
+            <path d="M 215 95 L 255 95 L 255 62 L 285 62" fill="none" stroke="var(--accent-blue)" stroke-width="1.7" stroke-dasharray="5 3" marker-end="url(#oop-arrow-blue)" />
+            <path d="M 215 135 L 255 135 L 255 170 L 285 170" fill="none" stroke="var(--accent-blue)" stroke-width="1.7" stroke-dasharray="5 3" marker-end="url(#oop-arrow-blue)" />
+            <text x="253" y="47" text-anchor="middle" fill="var(--accent-blue)" font-size="10" font-weight="700" font-family="var(--font-mono)">#include</text>
+            <text x="253" y="190" text-anchor="middle" fill="var(--accent-blue)" font-size="10" font-weight="700" font-family="var(--font-mono)">#include</text>
+
+            <line x1="485" y1="62" x2="538" y2="95" stroke="var(--accent-emerald)" stroke-width="1.8" marker-end="url(#oop-arrow-emerald)" />
+            <line x1="485" y1="170" x2="538" y2="136" stroke="var(--accent-emerald)" stroke-width="1.8" marker-end="url(#oop-arrow-emerald)" />
+
+            <!-- Header Node -->
+            <g class="svg-node active" data-node="header" tabindex="0" role="button" aria-label="File Header .h">
+                <rect class="node-box" x="18" y="64" width="197" height="106" rx="8" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.8" />
+                <text x="116" y="88" text-anchor="middle" fill="var(--accent-amber)" font-size="12.5" font-weight="800" font-family="var(--font-mono)">MyClass.h (Header)</text>
+                <text x="116" y="109" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="700" font-family="var(--font-sans)">Khai báo &amp; Public Interface</text>
+                <text x="116" y="128" text-anchor="middle" fill="var(--text-secondary)" font-size="10.5" font-family="var(--font-mono)">Biến thành viên + Prototype</text>
+                <text x="116" y="148" text-anchor="middle" fill="var(--text-tertiary)" font-size="10" font-family="var(--font-mono)">Sửa file .h ➔ recompile tất cả</text>
+            </g>
+
+            <!-- Class CPP Node -->
+            <g class="svg-node" data-node="impl" tabindex="0" role="button" aria-label="File Source cài đặt lớp .cpp">
+                <rect class="node-box" x="290" y="20" width="195" height="84" rx="8" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.6" />
+                <text x="387" y="44" text-anchor="middle" fill="var(--accent-blue)" font-size="12.5" font-weight="800" font-family="var(--font-mono)">MyClass.cpp (Source)</text>
+                <text x="387" y="65" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="700" font-family="var(--font-sans)">Cài đặt thân hàm thành viên</text>
+                <text x="387" y="84" text-anchor="middle" fill="var(--text-tertiary)" font-size="10" font-family="var(--font-mono)">Sửa .cpp ➔ chỉ compile file này</text>
+            </g>
+
+            <!-- Main CPP Node -->
+            <g class="svg-node" data-node="caller" tabindex="0" role="button" aria-label="File sử dụng lớp main.cpp">
+                <rect class="node-box" x="290" y="128" width="195" height="84" rx="8" fill="var(--bg-card)" stroke="var(--accent-purple)" stroke-width="1.6" />
+                <text x="387" y="152" text-anchor="middle" fill="var(--accent-purple)" font-size="12.5" font-weight="800" font-family="var(--font-mono)">main.cpp (Caller)</text>
+                <text x="387" y="173" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="700" font-family="var(--font-sans)">Chỉ thấy Public Interface</text>
+                <text x="387" y="192" text-anchor="middle" fill="var(--text-tertiary)" font-size="10" font-family="var(--font-mono)">Ẩn chi tiết cài đặt bên trong</text>
+            </g>
+
+            <!-- Linker / Output Node -->
+            <g class="svg-node" data-node="linker" tabindex="0" role="button" aria-label="Linker và Precompiled Library">
+                <rect class="node-box" x="542" y="64" width="180" height="106" rx="8" fill="var(--bg-surface)" stroke="var(--accent-emerald)" stroke-width="1.8" />
+                <text x="632" y="90" text-anchor="middle" fill="var(--accent-emerald)" font-size="12.5" font-weight="800" font-family="var(--font-mono)">Linker / Library</text>
+                <text x="632" y="112" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="700" font-family="var(--font-sans)">.obj / Precompiled Lib</text>
+                <text x="632" y="132" text-anchor="middle" fill="var(--text-secondary)" font-size="10.5" font-family="var(--font-mono)">Build nhanh hơn</text>
+                <text x="632" y="150" text-anchor="middle" fill="var(--text-tertiary)" font-size="10" font-family="var(--font-mono)">Bảo vệ bản quyền mã nguồn</text>
+            </g>
+        </svg>
+    </div>
+    <div class="node-inspector">
+        <div class="inspector-head">
+            <span class="inspector-title" data-inspector-title>MyClass.h (File Header — Khai báo lớp)</span>
+            <span class="inspector-hint">Nhấp từng khối để xem tác động biên dịch và phân tách mã nguồn</span>
+        </div>
+        <div class="inspector-body" data-inspector-body>Chứa tên lớp, biến thành viên và prototype các hàm thành viên. Lưu ý: nếu sửa file <code class="inline-code">.h</code>, mọi file <code class="inline-code">.cpp</code> có <code class="inline-code">#include</code> nó đều phải biên dịch lại.</div>
+    </div>
+</div>
+
 <hr>
 <h2 id="sec-tại-sao-cần-tách-biệt-giữa-khai-báo-và-cài-đặt-8">Tại sao cần tách biệt giữa Khai báo và Cài đặt?</h2>
 <ol class="md-ol">
@@ -118,6 +470,78 @@
 <li>Bên trong hàm <code class="inline-code">setID()</code>, con trỏ ẩn <code class="inline-code">this</code> sẽ nắm giữ địa chỉ của đối tượng <code class="inline-code">simple</code>.</li>
 <li>Mọi biến thành viên bên trong <code class="inline-code">setID()</code> đều tự động được thêm tiền tố <code class="inline-code">this ➔ </code>. Do đó, câu lệnh <code class="inline-code">m_id = id;</code> thực chất là <code class="inline-code">this ➔ m_id = id;</code>. Trong trường hợp này, nó cập nhật giá trị <code class="inline-code">simple.m_id</code> thành <code class="inline-code">id</code>.</li>
 </ol>
+
+<div class="svg-card" data-diagram="this-pointer-flow">
+    <div class="svg-card-header">
+        <div class="svg-header-left">
+            <span>📐 CƠ CHẾ CON TRỎ ẨN this &amp; METHOD CHAINING</span>
+        </div>
+        <span class="pill pill-purple">Interactive SVG</span>
+    </div>
+    <div class="diagram-tabs" role="tablist" aria-label="Chế độ minh họa con trỏ this">
+        <button type="button" class="diagram-tab-btn active" data-mode="single">1. simple.setID(2)</button>
+        <button type="button" class="diagram-tab-btn" data-mode="chain">2. calc.add(5).sub(3)</button>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 740 220" width="740" height="220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sơ đồ minh họa cách trình biên dịch truyền địa chỉ đối tượng qua con trỏ ẩn this và trả về *this">
+            <defs>
+                <marker id="this-arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-blue)" />
+                </marker>
+                <marker id="this-arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-amber)" />
+                </marker>
+                <marker id="this-arrow-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-emerald)" />
+                </marker>
+            </defs>
+
+            <!-- Forward arrows -->
+            <line x1="214" y1="88" x2="262" y2="88" stroke="var(--accent-blue)" stroke-width="1.8" marker-end="url(#this-arrow-blue)" />
+            <line x1="478" y1="88" x2="526" y2="88" stroke="var(--accent-amber)" stroke-width="1.8" marker-end="url(#this-arrow-amber)" />
+
+            <!-- Return *this arc (visible in chain mode) -->
+            <path id="this-return-arc" d="M 624 148 C 624 198, 120 198, 120 148" fill="none" stroke="var(--accent-emerald)" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#this-arrow-emerald)" opacity="0.22" />
+            <text id="this-return-label" x="372" y="203" text-anchor="middle" fill="var(--accent-emerald)" font-size="11" font-weight="700" font-family="var(--font-mono)" opacity="0.3">return *this; ➔ Trả về tham chiếu Calc&amp; để gọi nối tiếp .sub(3)</text>
+
+            <!-- Node 1: Caller -->
+            <g class="svg-node active" data-node="caller" tabindex="0" role="button" aria-label="Lời gọi từ hàm main">
+                <rect class="node-box" x="18" y="34" width="196" height="110" rx="8" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.7" />
+                <text x="116" y="58" text-anchor="middle" fill="var(--accent-blue)" font-size="11.5" font-weight="800" font-family="var(--font-mono)">LỆNH TRONG main()</text>
+                <text id="this-caller-code" x="116" y="84" text-anchor="middle" fill="var(--text-primary)" font-size="13" font-weight="800" font-family="var(--font-mono)">simple.setID(2);</text>
+                <text id="this-caller-sub1" x="116" y="106" text-anchor="middle" fill="var(--text-secondary)" font-size="10.5" font-family="var(--font-mono)">Compiler viết lại:</text>
+                <text id="this-caller-sub2" x="116" y="124" text-anchor="middle" fill="var(--accent-emerald)" font-size="11" font-weight="700" font-family="var(--font-mono)">setID(&amp;simple, 2);</text>
+            </g>
+
+            <!-- Node 2: Hidden this -->
+            <g class="svg-node" data-node="hidden" tabindex="0" role="button" aria-label="Tham số ẩn this bên trong hàm">
+                <rect class="node-box" x="266" y="34" width="212" height="110" rx="8" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.6" />
+                <text x="372" y="58" text-anchor="middle" fill="var(--accent-amber)" font-size="11.5" font-weight="800" font-family="var(--font-mono)">BÊN TRONG HÀM THÀNH VIÊN</text>
+                <text id="this-fn-sig" x="372" y="84" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="700" font-family="var(--font-mono)">setID(Simple* const this, int id)</text>
+                <text id="this-fn-body" x="372" y="106" text-anchor="middle" fill="var(--text-secondary)" font-size="11" font-family="var(--font-mono)">this-&gt;m_id = id;</text>
+                <text id="this-fn-note" x="372" y="125" text-anchor="middle" fill="var(--text-tertiary)" font-size="10" font-family="var(--font-mono)">this giữ địa chỉ &amp;simple</text>
+            </g>
+
+            <!-- Node 3: Object Memory -->
+            <g class="svg-node" data-node="object" tabindex="0" role="button" aria-label="Vùng nhớ đối tượng được cập nhật">
+                <rect class="node-box" x="530" y="34" width="192" height="110" rx="8" fill="var(--bg-surface)" stroke="var(--accent-emerald)" stroke-width="1.7" />
+                <text id="this-obj-title" x="626" y="58" text-anchor="middle" fill="var(--accent-emerald)" font-size="11.5" font-weight="800" font-family="var(--font-mono)">ĐỐI TƯỢNG simple</text>
+                <rect x="550" y="72" width="152" height="46" rx="5" fill="var(--code-bg)" stroke="var(--border-medium)" stroke-width="1" />
+                <text id="this-obj-field" x="626" y="92" text-anchor="middle" fill="var(--text-primary)" font-size="12" font-weight="700" font-family="var(--font-mono)">m_id: 0 ➔ 2</text>
+                <text id="this-obj-addr" x="626" y="109" text-anchor="middle" fill="var(--text-tertiary)" font-size="10" font-family="var(--font-mono)">addr: 0x7ff...10</text>
+                <text id="this-obj-ret" x="626" y="134" text-anchor="middle" fill="var(--text-secondary)" font-size="10" font-family="var(--font-mono)">Cập nhật trực tiếp bộ nhớ</text>
+            </g>
+        </svg>
+    </div>
+    <div class="node-inspector">
+        <div class="inspector-head">
+            <span class="inspector-title" data-inspector-title>Lời gọi hàm thành viên: simple.setID(2);</span>
+            <span class="inspector-hint">Chuyển tab phía trên hoặc nhấp từng khối để xem chi tiết</span>
+        </div>
+        <div class="inspector-body" data-inspector-body>Trình biên dịch tự động chèn địa chỉ <code class="inline-code">&amp;simple</code> làm đối số ẩn đầu tiên: <code class="inline-code">setID(&amp;simple, 2);</code> để hàm biết cần thao tác trên đối tượng nào.</div>
+    </div>
+</div>
+
 <hr>
 <h2 id="sec-tham-chiếu-tường-minh-tới-this-13">Tham chiếu tường minh tới &quot;this&quot;</h2>
 <ul class="md-list">
@@ -184,10 +608,75 @@
 </ul>
 <hr>
 <h2 id="sec-biến-thành-viên-tĩnh-vs-biến-thành-viên-thông-thường-17">Biến thành viên tĩnh vs Biến thành viên thông thường</h2>
-<div class="table-wrapper"><table class="md-table"><thead><tr><th>Đặc điểm</th><th>Biến thành viên tĩnh (Static)</th><th>Biến thành viên thông thường</th></tr></thead><tbody><tr><td><strong>Sở hữu</strong></td><td>Thuộc về <strong>Lớp</strong> (Class).</td><td>Thuộc về một <strong>đối tượng cụ thể</strong> (Instance/Object).</td></tr><tr><td><strong>Tỉnh chia sẻ</strong></td><td>Dùng chung cho tất cả các đối tượng $\rightarrow$ Có cùng giá trị với mọi đối tượng.</td><td>Mỗi đối tượng sở hữu một bản sao riêng biệt $\rightarrow$ Giá trị độc lập giữa các đối tượng.</td></tr><tr><td><strong>Vòng đời</strong></td><td>Tồn tại ngay cả khi chưa có đối tượng nào được khởi tạo. Tạo ra khi chương trình bắt đầu và hủy khi chương trình kết thúc.</td><td>Được tạo ra khi đối tượng khởi tạo và bị hủy khi đối tượng bị giải phóng.</td></tr></tbody></table></div>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Đặc điểm</th><th>Biến thành viên tĩnh <span class="pill pill-purple">Static</span></th><th>Biến thành viên thông thường <span class="pill pill-blue">Instance</span></th></tr></thead><tbody><tr><td><strong>Sở hữu</strong></td><td>Thuộc về <strong>Lớp</strong> (Class).</td><td>Thuộc về một <strong>đối tượng cụ thể</strong> (Instance/Object).</td></tr><tr><td><strong>Tính chia sẻ</strong></td><td>Dùng chung cho tất cả các đối tượng ➔ Có cùng giá trị với mọi đối tượng.</td><td>Mỗi đối tượng sở hữu một bản sao riêng biệt ➔ Giá trị độc lập giữa các đối tượng.</td></tr><tr><td><strong>Vòng đời</strong></td><td>Tồn tại ngay cả khi chưa có đối tượng nào được khởi tạo. Tạo ra khi chương trình bắt đầu và hủy khi chương trình kết thúc.</td><td>Được tạo ra khi đối tượng khởi tạo và bị hủy khi đối tượng bị giải phóng.</td></tr></tbody></table></div>
 <hr>
 <h2 id="sec-hàm-thành-viên-tĩnh-vs-hàm-thành-viên-thông-thường-18">Hàm thành viên tĩnh vs Hàm thành viên thông thường</h2>
-<div class="table-wrapper"><table class="md-table"><thead><tr><th>Đặc điểm</th><th>Hàm thành viên tĩnh (Static)</th><th>Hàm thành viên thông thường</th></tr></thead><tbody><tr><td><strong>Gắn kết</strong></td><td>Thuộc về <strong>Lớp</strong>, không gắn liền với bất kỳ đối tượng nào.</td><td>Gắn liền với một <strong>đối tượng cụ thể</strong>.</td></tr><tr><td><strong>Cách gọi</strong></td><td>Có thể gọi ngay cả khi chưa có đối tượng nào của lớp được tạo ra (gọi qua tên lớp <code class="inline-code">Class::Func()</code>).</td><td>Chỉ có thể gọi thông qua một đối tượng đã được khởi tạo.</td></tr><tr><td><strong>Quyền truy cập</strong></td><td><strong>Chỉ có thể</strong> truy cập các biến/hàm thành viên tĩnh khác.</td><td>Có thể truy cập cả thành viên tĩnh và thành viên thông thường.</td></tr><tr><td><strong>Con trỏ <code class="inline-code">this</code></strong></td><td><strong>Không có</strong> con trỏ <code class="inline-code">this</code>.</td><td>Có con trỏ <code class="inline-code">this</code> trỏ tới đối tượng gọi hàm.</td></tr></tbody></table></div>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Đặc điểm</th><th>Hàm thành viên tĩnh <span class="pill pill-purple">Static</span></th><th>Hàm thành viên thông thường <span class="pill pill-blue">Non-static</span></th></tr></thead><tbody><tr><td><strong>Gắn kết</strong></td><td>Thuộc về <strong>Lớp</strong>, không gắn liền với bất kỳ đối tượng nào.</td><td>Gắn liền với một <strong>đối tượng cụ thể</strong>.</td></tr><tr><td><strong>Cách gọi</strong></td><td>Có thể gọi ngay cả khi chưa có đối tượng nào của lớp được tạo ra (gọi qua tên lớp <code class="inline-code">Class::Func()</code>).</td><td>Chỉ có thể gọi thông qua một đối tượng đã được khởi tạo.</td></tr><tr><td><strong>Quyền truy cập</strong></td><td><strong>Chỉ có thể</strong> truy cập các biến/hàm thành viên tĩnh khác.</td><td>Có thể truy cập cả thành viên tĩnh và thành viên thông thường.</td></tr><tr><td><strong>Con trỏ <code class="inline-code">this</code></strong></td><td><strong>Không có</strong> con trỏ <code class="inline-code">this</code>.</td><td>Có con trỏ <code class="inline-code">this</code> trỏ tới đối tượng gọi hàm.</td></tr></tbody></table></div>
+
+<div class="svg-card" data-diagram="static-memory-layout">
+    <div class="svg-card-header">
+        <div class="svg-header-left">
+            <span>📐 MÔ HÌNH BỘ NHỚ: THÀNH VIÊN STATIC VS THÀNH VIÊN THƯỜNG</span>
+        </div>
+        <span class="pill pill-purple">Interactive SVG</span>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 740 240" width="740" height="240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sơ đồ phân biệt vùng nhớ dùng chung của biến static thuộc Class và bản sao riêng của từng đối tượng">
+            <defs>
+                <marker id="st-arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-purple)" />
+                </marker>
+            </defs>
+
+            <!-- Shared access arrows -->
+            <path d="M 190 120 C 190 75, 250 75, 280 75" fill="none" stroke="var(--accent-purple)" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#st-arrow-purple)" />
+            <path d="M 550 120 C 550 75, 490 75, 460 75" fill="none" stroke="var(--accent-purple)" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#st-arrow-purple)" />
+
+            <!-- Static Segment -->
+            <g class="svg-node active" data-node="static-var" tabindex="0" role="button" aria-label="Vùng nhớ Static của Lớp">
+                <rect class="node-box" x="284" y="24" width="172" height="106" rx="8" fill="var(--bg-card)" stroke="var(--accent-purple)" stroke-width="1.8" />
+                <text x="370" y="48" text-anchor="middle" fill="var(--accent-purple)" font-size="11.5" font-weight="800" font-family="var(--font-mono)">VÙNG NHỚ LỚP (STATIC)</text>
+                <rect x="302" y="60" width="136" height="36" rx="5" fill="var(--code-bg)" stroke="var(--accent-purple)" stroke-width="1" />
+                <text x="370" y="82" text-anchor="middle" fill="var(--text-primary)" font-size="12" font-weight="700" font-family="var(--font-mono)">s_sharedCount</text>
+                <text x="370" y="114" text-anchor="middle" fill="var(--text-tertiary)" font-size="10" font-family="var(--font-mono)">1 bản sao duy nhất • Cả chương trình</text>
+            </g>
+
+            <!-- Static Function -->
+            <g class="svg-node" data-node="static-fn" tabindex="0" role="button" aria-label="Hàm thành viên Static">
+                <rect class="node-box" x="260" y="150" width="220" height="72" rx="8" fill="var(--bg-surface)" stroke="var(--accent-amber)" stroke-width="1.5" />
+                <text x="370" y="174" text-anchor="middle" fill="var(--accent-amber)" font-size="12" font-weight="800" font-family="var(--font-mono)">Class::staticFunc()</text>
+                <text x="370" y="194" text-anchor="middle" fill="var(--text-secondary)" font-size="10.5" font-family="var(--font-mono)">Không có con trỏ this</text>
+                <text x="370" y="210" text-anchor="middle" fill="var(--text-tertiary)" font-size="10" font-family="var(--font-mono)">Chỉ truy cập được thành viên static</text>
+            </g>
+
+            <!-- Object 1 -->
+            <g class="svg-node" data-node="obj1" tabindex="0" role="button" aria-label="Đối tượng obj1">
+                <rect class="node-box" x="20" y="124" width="192" height="96" rx="8" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.6" />
+                <text x="116" y="148" text-anchor="middle" fill="var(--accent-blue)" font-size="12" font-weight="800" font-family="var(--font-mono)">Đối tượng obj1</text>
+                <rect x="38" y="158" width="156" height="32" rx="5" fill="var(--code-bg)" stroke="var(--border-medium)" stroke-width="1" />
+                <text x="116" y="178" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="700" font-family="var(--font-mono)">m_id = 101 (Riêng)</text>
+                <text x="116" y="206" text-anchor="middle" fill="var(--text-tertiary)" font-size="10" font-family="var(--font-mono)">Hủy khi obj1 ra khỏi scope</text>
+            </g>
+
+            <!-- Object 2 -->
+            <g class="svg-node" data-node="obj2" tabindex="0" role="button" aria-label="Đối tượng obj2">
+                <rect class="node-box" x="528" y="124" width="192" height="96" rx="8" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.6" />
+                <text x="624" y="148" text-anchor="middle" fill="var(--accent-blue)" font-size="12" font-weight="800" font-family="var(--font-mono)">Đối tượng obj2</text>
+                <rect x="546" y="158" width="156" height="32" rx="5" fill="var(--code-bg)" stroke="var(--border-medium)" stroke-width="1" />
+                <text x="624" y="178" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="700" font-family="var(--font-mono)">m_id = 202 (Riêng)</text>
+                <text x="624" y="206" text-anchor="middle" fill="var(--text-tertiary)" font-size="10" font-family="var(--font-mono)">Có con trỏ this riêng khi gọi hàm</text>
+            </g>
+        </svg>
+    </div>
+    <div class="node-inspector">
+        <div class="inspector-head">
+            <span class="inspector-title" data-inspector-title>Biến thành viên tĩnh (Static Member Variable)</span>
+            <span class="inspector-hint">Nhấp vào từng thành phần để so sánh sở hữu và vòng đời</span>
+        </div>
+        <div class="inspector-body" data-inspector-body>Thuộc về <strong>Lớp</strong> và dùng chung cho mọi đối tượng (<code class="inline-code">obj1</code> và <code class="inline-code">obj2</code> thấy cùng một giá trị). Tồn tại từ khi chương trình bắt đầu cho tới khi kết thúc.</div>
+    </div>
+</div>
+
 <hr>
 <h2 id="sec-phần-4-đối-tượng-hằng-và-hàm-thành-viên-hằng-const-19">Phần 4: Đối tượng Hằng và Hàm thành viên Hằng (Const)</h2>
 <hr>
@@ -293,6 +782,86 @@
         <span class="tok-type">std::cout</span> &lt;&lt; storage.m_nValue &lt;&lt; <span class="tok-string">'\n'</span>; 
     }
 };</code></pre></div>
+
+<div class="svg-card" data-diagram="const-friend-access">
+    <div class="svg-card-header">
+        <div class="svg-header-left">
+            <span>📐 RANH GIỚI TRUY CẬP: CONST &amp; FRIEND TRONG C++</span>
+        </div>
+        <span class="pill pill-emerald">Interactive SVG</span>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 740 230" width="740" height="230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sơ đồ ranh giới kiểm soát truy cập đối với đối tượng const và hàm/lớp friend">
+            <defs>
+                <marker id="cf-arrow-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-emerald)" />
+                </marker>
+                <marker id="cf-arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-red)" />
+                </marker>
+                <marker id="cf-arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-amber)" />
+                </marker>
+            </defs>
+
+            <!-- Left half: CONST -->
+            <line x1="175" y1="90" x2="215" y2="62" stroke="var(--accent-emerald)" stroke-width="1.8" marker-end="url(#cf-arrow-emerald)" />
+            <line x1="175" y1="125" x2="215" y2="152" stroke="var(--accent-red)" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#cf-arrow-red)" />
+
+            <g class="svg-node active" data-node="const-obj" tabindex="0" role="button" aria-label="Đối tượng const">
+                <rect class="node-box" x="16" y="54" width="158" height="106" rx="8" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.7" />
+                <text x="95" y="82" text-anchor="middle" fill="var(--accent-blue)" font-size="11.5" font-weight="800" font-family="var(--font-mono)">const Something</text>
+                <text x="95" y="106" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="700" font-family="var(--font-sans)">Đối tượng Hằng</text>
+                <text x="95" y="128" text-anchor="middle" fill="var(--text-tertiary)" font-size="10" font-family="var(--font-mono)">Cấm mọi thay đổi</text>
+                <text x="95" y="144" text-anchor="middle" fill="var(--text-tertiary)" font-size="10" font-family="var(--font-mono)">sau khi khởi tạo</text>
+            </g>
+
+            <g class="svg-node" data-node="const-fn" tabindex="0" role="button" aria-label="Hàm const và non-const">
+                <rect class="node-box" x="220" y="24" width="150" height="72" rx="8" fill="var(--bg-surface)" stroke="var(--accent-emerald)" stroke-width="1.6" />
+                <text x="295" y="48" text-anchor="middle" fill="var(--accent-emerald)" font-size="11.5" font-weight="800" font-family="var(--font-mono)">✔ getValue() const</text>
+                <text x="295" y="68" text-anchor="middle" fill="var(--text-secondary)" font-size="10.5" font-family="var(--font-mono)">Chỉ đọc dữ liệu</text>
+                <text x="295" y="84" text-anchor="middle" fill="var(--accent-emerald)" font-size="10" font-family="var(--font-mono)">Hợp lệ với const</text>
+
+                <rect x="220" y="118" width="150" height="72" rx="8" fill="var(--bg-surface)" stroke="var(--accent-red)" stroke-width="1.5" />
+                <text x="295" y="142" text-anchor="middle" fill="var(--accent-red)" font-size="11.5" font-weight="800" font-family="var(--font-mono)">✕ setValue(5)</text>
+                <text x="295" y="162" text-anchor="middle" fill="var(--text-secondary)" font-size="10.5" font-family="var(--font-mono)">Sửa biến thành viên</text>
+                <text x="295" y="178" text-anchor="middle" fill="var(--accent-red)" font-size="10" font-family="var(--font-mono)">Lỗi biên dịch</text>
+            </g>
+
+            <!-- Divider -->
+            <line x1="386" y1="20" x2="386" y2="210" stroke="var(--border-medium)" stroke-width="1.2" stroke-dasharray="4 4" />
+
+            <!-- Right half: FRIEND -->
+            <line x1="538" y1="108" x2="578" y2="108" stroke="var(--accent-amber)" stroke-width="2" marker-end="url(#cf-arrow-amber)" />
+
+            <g class="svg-node" data-node="friend-caller" tabindex="0" role="button" aria-label="Hàm bạn và Lớp bạn">
+                <rect class="node-box" x="402" y="44" width="136" height="126" rx="8" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.7" />
+                <text x="470" y="70" text-anchor="middle" fill="var(--accent-amber)" font-size="11.5" font-weight="800" font-family="var(--font-mono)">FRIEND</text>
+                <text x="470" y="92" text-anchor="middle" fill="var(--text-primary)" font-size="11" font-weight="700" font-family="var(--font-mono)">reset(...)</text>
+                <text x="470" y="112" text-anchor="middle" fill="var(--text-primary)" font-size="11" font-weight="700" font-family="var(--font-mono)">class Display</text>
+                <text x="470" y="136" text-anchor="middle" fill="var(--text-secondary)" font-size="10" font-family="var(--font-mono)">Hợp tác chặt chẽ</text>
+                <text x="470" y="152" text-anchor="middle" fill="var(--text-tertiary)" font-size="9.5" font-family="var(--font-mono)">Không public rộng rãi</text>
+            </g>
+
+            <g class="svg-node" data-node="private-vault" tabindex="0" role="button" aria-label="Thành viên private của lớp">
+                <rect class="node-box" x="582" y="44" width="144" height="126" rx="8" fill="var(--bg-surface)" stroke="var(--accent-purple)" stroke-width="1.7" />
+                <text x="654" y="70" text-anchor="middle" fill="var(--accent-purple)" font-size="11.5" font-weight="800" font-family="var(--font-mono)">PRIVATE / PROTECTED</text>
+                <rect x="598" y="84" width="112" height="46" rx="5" fill="var(--code-bg)" stroke="var(--border-medium)" stroke-width="1" />
+                <text x="654" y="104" text-anchor="middle" fill="var(--text-primary)" font-size="11" font-weight="700" font-family="var(--font-mono)">m_value</text>
+                <text x="654" y="121" text-anchor="middle" fill="var(--text-primary)" font-size="11" font-weight="700" font-family="var(--font-mono)">m_nValue</text>
+                <text x="654" y="152" text-anchor="middle" fill="var(--text-tertiary)" font-size="9.5" font-family="var(--font-mono)">Bị khóa với bên ngoài</text>
+            </g>
+        </svg>
+    </div>
+    <div class="node-inspector">
+        <div class="inspector-head">
+            <span class="inspector-title" data-inspector-title>Đối tượng Hằng (const Class Objects)</span>
+            <span class="inspector-hint">Nhấp vào từng khối để xem quy tắc kiểm tra của Compiler</span>
+        </div>
+        <div class="inspector-body" data-inspector-body>Sau khi khởi tạo, đối tượng <code class="inline-code">const</code> bị khóa hoàn toàn thao tác ghi và chỉ được phép gọi các hàm thành viên có hậu tố <code class="inline-code">const</code>.</div>
+    </div>
+</div>
+
 <hr>
 <h2 id="sec-khi-nào-nên-sử-dụng-friend-27">Khi nào nên sử dụng &quot;Friend&quot;?</h2>
 <ol class="md-ol">
@@ -341,6 +910,165 @@
             }
         }
         catch (e) {}
+
+        const inspectors = {
+            'header-cpp-split': {
+                header: {
+                    title: 'MyClass.h (File Header — Khai báo lớp)',
+                    body: 'Chứa tên lớp, biến thành viên và prototype các hàm thành viên. Lưu ý: nếu sửa file <code class="inline-code">.h</code>, mọi file <code class="inline-code">.cpp</code> có <code class="inline-code">#include</code> nó đều phải biên dịch lại.'
+                },
+                impl: {
+                    title: 'MyClass.cpp (File Source — Cài đặt lớp)',
+                    body: 'Chứa định nghĩa thân hàm chi tiết (đặc biệt với non-trivial functions). Khi chỉ sửa logic trong <code class="inline-code">.cpp</code>, trình biên dịch chỉ cần biên dịch lại duy nhất file này.'
+                },
+                caller: {
+                    title: 'main.cpp (Mã nguồn sử dụng lớp)',
+                    body: 'Chỉ cần đọc <strong>public interface</strong> từ file Header <code class="inline-code">.h</code> mà không cần quan tâm cách hàm thành viên được cài đặt bên trong <code class="inline-code">.cpp</code>.'
+                },
+                linker: {
+                    title: 'Linker & Precompiled Library',
+                    body: 'Ghép nối các object file (<code class="inline-code">.obj</code> / <code class="inline-code">.o</code>) thành chương trình hoặc thư viện biên dịch trước (precompiled library), giúp build nhanh và bảo vệ bản quyền mã nguồn.'
+                }
+            },
+            'this-pointer-flow': {
+                caller: {
+                    title: 'Lời gọi hàm thành viên: simple.setID(2);',
+                    body: 'Trình biên dịch tự động chèn địa chỉ <code class="inline-code">&amp;simple</code> làm đối số ẩn đầu tiên: <code class="inline-code">setID(&amp;simple, 2);</code> để hàm biết cần thao tác trên đối tượng nào.'
+                },
+                hidden: {
+                    title: 'Con trỏ ẩn this bên trong hàm thành viên',
+                    body: 'Mọi truy cập biến thành viên như <code class="inline-code">m_id = id;</code> đều được trình biên dịch diễn giải ngầm thành <code class="inline-code">this-&gt;m_id = id;</code>. Khi tham số trùng tên (như <code class="inline-code">data</code>), cần viết tường minh <code class="inline-code">this-&gt;data = data;</code>.'
+                },
+                object: {
+                    title: 'Vùng nhớ của đối tượng simple / calc',
+                    body: 'Giá trị <code class="inline-code">m_id</code> của đối tượng mục tiêu được cập nhật trực tiếp qua con trỏ <code class="inline-code">this</code>. Khi hàm trả về <code class="inline-code">*this</code> theo kiểu tham chiếu (<code class="inline-code">Calc&amp;</code>), lời gọi tiếp theo như <code class="inline-code">.sub(3)</code> tiếp tục chạy trên chính đối tượng đó.'
+                }
+            },
+            'static-memory-layout': {
+                'static-var': {
+                    title: 'Biến thành viên tĩnh (Static Member Variable)',
+                    body: 'Thuộc về <strong>Lớp</strong> và dùng chung cho mọi đối tượng (<code class="inline-code">obj1</code> và <code class="inline-code">obj2</code> thấy cùng một giá trị). Tồn tại từ khi chương trình bắt đầu cho tới khi kết thúc.'
+                },
+                'static-fn': {
+                    title: 'Hàm thành viên tĩnh (Static Member Function)',
+                    body: 'Gọi trực tiếp qua tên lớp <code class="inline-code">Class::Func()</code> ngay cả khi chưa tạo đối tượng nào. Vì <strong>không có con trỏ <code class="inline-code">this</code></strong> nên chỉ truy cập được các biến/hàm tĩnh khác.'
+                },
+                obj1: {
+                    title: 'Đối tượng obj1 (Biến thành viên thông thường)',
+                    body: 'Sở hữu bản sao <code class="inline-code">m_id</code> độc lập; vòng đời gắn chặt với thời điểm khởi tạo và giải phóng của riêng <code class="inline-code">obj1</code>.'
+                },
+                obj2: {
+                    title: 'Đối tượng obj2 (Biến thành viên thông thường)',
+                    body: 'Sở hữu bản sao <code class="inline-code">m_id</code> độc lập với <code class="inline-code">obj1</code>. Khi gọi hàm thành viên thường, trình biên dịch truyền <code class="inline-code">&amp;obj2</code> vào con trỏ <code class="inline-code">this</code>.'
+                }
+            },
+            'const-friend-access': {
+                'const-obj': {
+                    title: 'Đối tượng Hằng (const Class Objects)',
+                    body: 'Sau khi khởi tạo, đối tượng <code class="inline-code">const</code> bị khóa hoàn toàn thao tác ghi và chỉ được phép gọi các hàm thành viên có hậu tố <code class="inline-code">const</code>.'
+                },
+                'const-fn': {
+                    title: 'Hàm thành viên Hằng vs Hàm thường',
+                    body: '<code class="inline-code">getValue() const</code> cam kết không sửa đổi biến thành viên và không gọi hàm non-const, nên hợp lệ với đối tượng <code class="inline-code">const</code>; ngược lại <code class="inline-code">setValue(5)</code> bị trình biên dịch từ chối.'
+                },
+                'friend-caller': {
+                    title: 'Hàm Bạn & Lớp Bạn (Friend Function / Friend Class)',
+                    body: 'Hàm độc lập (như <code class="inline-code">reset()</code>) hoặc toàn bộ hàm thành viên của lớp bạn (như <code class="inline-code">Display</code>) được cấp đặc quyền truy cập <code class="inline-code">private</code> / <code class="inline-code">protected</code> khi hai bên cần hợp tác chặt chẽ.'
+                },
+                'private-vault': {
+                    title: 'Dữ liệu Private được bảo vệ',
+                    body: 'Các biến thành viên <code class="inline-code">m_value</code>, <code class="inline-code">m_nValue</code> vẫn giữ tính đóng gói (<code class="inline-code">private</code>) đối với phần còn lại của chương trình, chỉ mở cho đối tượng được khai báo <code class="inline-code">friend</code>.'
+                }
+            }
+        };
+
+        document.querySelectorAll('.svg-card').forEach((card) =>
+        {
+            const key = card.getAttribute('data-diagram');
+            const map = inspectors[key];
+            if (!map) { return; }
+
+            const titleEl = card.querySelector('[data-inspector-title]');
+            const bodyEl = card.querySelector('[data-inspector-body]');
+            const nodes = card.querySelectorAll('.svg-node');
+
+            function selectNode(node)
+            {
+                const nodeKey = node.getAttribute('data-node');
+                const info = map[nodeKey];
+                if (!info) { return; }
+                nodes.forEach((n) => n.classList.remove('active'));
+                node.classList.add('active');
+                if (titleEl) { titleEl.textContent = info.title; }
+                if (bodyEl) { bodyEl.innerHTML = info.body; }
+            }
+
+            nodes.forEach((node) =>
+            {
+                node.addEventListener('click', () => selectNode(node));
+                node.addEventListener('keydown', (e) =>
+                {
+                    if (e.key === 'Enter' || e.key === ' ')
+                    {
+                        e.preventDefault();
+                        selectNode(node);
+                    }
+                });
+            });
+
+            if (key === 'this-pointer-flow')
+            {
+                const tabBtns = card.querySelectorAll('.diagram-tab-btn');
+                const callerCode = card.querySelector('#this-caller-code');
+                const callerSub2 = card.querySelector('#this-caller-sub2');
+                const fnSig = card.querySelector('#this-fn-sig');
+                const fnBody = card.querySelector('#this-fn-body');
+                const fnNote = card.querySelector('#this-fn-note');
+                const objTitle = card.querySelector('#this-obj-title');
+                const objField = card.querySelector('#this-obj-field');
+                const objRet = card.querySelector('#this-obj-ret');
+                const retArc = card.querySelector('#this-return-arc');
+                const retLabel = card.querySelector('#this-return-label');
+
+                function setThisMode(mode)
+                {
+                    tabBtns.forEach((b) => b.classList.toggle('active', b.getAttribute('data-mode') === mode));
+                    if (mode === 'single')
+                    {
+                        callerCode.textContent = 'simple.setID(2);';
+                        callerSub2.textContent = 'setID(&simple, 2);';
+                        fnSig.textContent = 'setID(Simple* const this, int id)';
+                        fnBody.textContent = 'this->m_id = id;';
+                        fnNote.textContent = 'this giữ địa chỉ &simple';
+                        objTitle.textContent = 'ĐỐI TƯỢNG simple';
+                        objField.textContent = 'm_id: 0 ➔ 2';
+                        objRet.textContent = 'Cập nhật trực tiếp bộ nhớ';
+                        retArc.setAttribute('opacity', '0.22');
+                        retLabel.setAttribute('opacity', '0.3');
+                        selectNode(card.querySelector('[data-node="caller"]'));
+                    }
+                    else
+                    {
+                        callerCode.textContent = 'calc.add(5).sub(3);';
+                        callerSub2.textContent = 'sub(&add(&calc, 5), 3);';
+                        fnSig.textContent = 'Calc& add(Calc* const this, int v)';
+                        fnBody.textContent = 'this->m_value += v; return *this;';
+                        fnNote.textContent = 'Trả về tham chiếu tới chính calc';
+                        objTitle.textContent = 'ĐỐI TƯỢNG calc';
+                        objField.textContent = 'm_value: 0 ➔ 5 ➔ 2';
+                        objRet.textContent = 'Chuỗi lệnh trên cùng 1 đối tượng';
+                        retArc.setAttribute('opacity', '1');
+                        retLabel.setAttribute('opacity', '1');
+                        selectNode(card.querySelector('[data-node="object"]'));
+                    }
+                }
+
+                tabBtns.forEach((btn) =>
+                {
+                    btn.addEventListener('click', () => setThisMode(btn.getAttribute('data-mode')));
+                });
+            }
+        });
     })();
 
     function copyCode(elemId, btn)
@@ -381,7 +1109,6 @@
             document.documentElement.style.fontSize = data.fontSize;
         }
     });
-    
     </script>
 </body>
 </html>

@@ -1,0 +1,1104 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-scalable="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Căn Bản Về Lập Trình Hướng Đối Tượng (OOP)</title>
+    <meta name="doc-title" content="Căn Bản Về Lập Trình Hướng Đối Tượng (OOP)">
+    <meta name="doc-tag" content="C++ Slide">
+    <meta name="source-md-sha256" content="f429a3e4e262503c">
+    <meta name="description" content="Kiến thức căn bản về Lập trình Hướng đối tượng (OOP) trong C++: 4 trụ cột (Đóng gói, Kế thừa, Đa hình, Trừu tượng), Class vs Object, tách file .h/.cpp, Access Modifiers (public, private, protected), Constructor, Copy Constructor, Destructor và Member Initializer List.">
+    <meta name="keywords" content="C++, OOP, Encapsulation, Inheritance, Polymorphism, Abstraction, Class, Object, public, private, protected, Constructor, Copy Constructor, Destructor, Member Initializer List">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+    <style>
+        html, body
+        {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        .svg-card
+        {
+            background: var(--bg-card-subtle);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            margin: 22px 0;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.14);
+        }
+
+        .svg-card-header
+        {
+            background: var(--code-header-bg);
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 10px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            letter-spacing: 0.04em;
+        }
+
+        .svg-header-left
+        {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .pill
+        {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            border-radius: var(--radius-sm);
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            border: 1px solid transparent;
+            white-space: nowrap;
+        }
+
+        .pill-blue
+        {
+            background: var(--accent-blue-bg);
+            color: var(--accent-blue);
+            border-color: var(--accent-blue);
+        }
+
+        .pill-emerald
+        {
+            background: var(--accent-emerald-bg);
+            color: var(--accent-emerald);
+            border-color: var(--accent-emerald);
+        }
+
+        .pill-amber
+        {
+            background: var(--accent-amber-bg);
+            color: var(--accent-amber);
+            border-color: var(--accent-amber);
+        }
+
+        .pill-red
+        {
+            background: var(--accent-red-bg);
+            color: var(--accent-red);
+            border-color: var(--accent-red);
+        }
+
+        .pill-purple
+        {
+            background: var(--accent-purple-bg);
+            color: var(--accent-purple);
+            border-color: var(--accent-purple);
+        }
+
+        .diagram-tabs
+        {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            padding: 10px 16px;
+            background: var(--bg-card-subtle);
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .diagram-tab-btn
+        {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-medium);
+            color: var(--text-secondary);
+            font-family: var(--font-mono);
+            font-size: 0.74rem;
+            font-weight: 700;
+            padding: 5px 11px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .diagram-tab-btn:hover
+        {
+            border-color: var(--accent-blue);
+            color: var(--text-primary);
+        }
+
+        .diagram-tab-btn.active
+        {
+            background: var(--accent-blue-bg);
+            border-color: var(--accent-blue);
+            color: var(--accent-blue);
+        }
+
+        .diagram-scroll
+        {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 18px 14px;
+            background: var(--code-bg);
+        }
+
+        .diagram-scroll svg
+        {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .svg-node
+        {
+            cursor: pointer;
+            transition: opacity 0.16s ease, filter 0.16s ease;
+        }
+
+        .svg-node:hover rect.node-box,
+        .svg-node:focus-visible rect.node-box
+        {
+            stroke-width: 2.5;
+            filter: drop-shadow(0 0 6px var(--accent-blue-bg));
+        }
+
+        .svg-node.active rect.node-box
+        {
+            stroke-width: 2.6;
+        }
+
+        .svg-node:focus
+        {
+            outline: none;
+        }
+
+        .node-inspector
+        {
+            background: var(--bg-surface);
+            border-top: 1px solid var(--border-subtle);
+            padding: 14px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .inspector-head
+        {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .inspector-title
+        {
+            font-family: var(--font-mono);
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .inspector-body
+        {
+            font-size: 0.88rem;
+            line-height: 1.6;
+            color: var(--text-secondary);
+        }
+
+        .inspector-hint
+        {
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            color: var(--text-tertiary);
+        }
+
+        .formula-banner
+        {
+            background: var(--bg-card);
+            border: 1.5px solid var(--accent-blue);
+            border-radius: var(--radius-md);
+            padding: 14px 18px;
+            margin: 18px 0;
+            text-align: center;
+            font-family: var(--font-mono);
+            font-size: 0.96rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            box-shadow: 0 3px 14px rgba(0, 0, 0, 0.12);
+        }
+
+        .formula-banner .formula-op
+        {
+            color: var(--accent-blue);
+            margin: 0 6px;
+        }
+
+        .compare-grid
+        {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 14px;
+            margin: 18px 0;
+        }
+
+        .info-card
+        {
+            background: var(--bg-card);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-md);
+            padding: 14px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .info-card-head
+        {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .info-card-title
+        {
+            font-size: 0.92rem;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+
+        .info-card p
+        {
+            margin: 0 !important;
+            font-size: 0.86rem;
+            line-height: 1.6;
+            text-align: left !important;
+        }
+
+        .md-table tbody tr:hover
+        {
+            background: var(--bg-card-subtle);
+        }
+
+        .md-table td:first-child
+        {
+            color: var(--text-primary);
+            white-space: nowrap;
+        }
+
+        @media (max-width: 640px)
+        {
+            .diagram-scroll
+            {
+                padding: 12px 8px;
+            }
+
+            .node-inspector
+            {
+                padding: 12px 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">C++ Slide</span>
+                <span class="doc-read-time">⏱️ ~10 phút đọc (1,682 từ)</span>
+            </div>
+            <h1 class="doc-main-title">Căn Bản Về Lập Trình Hướng Đối Tượng (OOP)</h1>
+        </header>
+        <article class="doc-body">
+<p>Dưới đây là nội dung bài giảng C++ đã được chuyển đổi sang định dạng Markdown chuẩn xác, sư phạm và trình bày đẹp mắt.</p>
+<hr>
+<h1 id="sec-c-basic-căn-bản-về-lập-trình-hướng-đối-tượng-oop-1">C++ Basic: Căn Bản Về Lập Trình Hướng Đối Tượng (OOP)</h1>
+<h2 id="sec-mục-tiêu-bài-học-2">Mục Tiêu Bài Học</h2>
+<p>Sau khi hoàn thành bài học này, bạn sẽ:</p>
+<ul class="md-list">
+<li><strong>Hiểu</strong> được các đặc tính cốt lõi của Lập trình Hướng đối tượng (OOP).</li>
+<li><strong>Hiểu</strong> về khái niệm Lớp (Class) và Đối tượng (Object).</li>
+<li><strong>Hiểu</strong> về Tính đóng gói dữ liệu (Data Encapsulation).</li>
+<li><strong>Hiểu</strong> và sử dụng được các Từ khóa chỉ định quyền truy cập (Access Modifiers).</li>
+<li><strong>Hiểu</strong> và vận dụng được Hàm khởi tạo (Constructor), Hàm khởi tạo sao chép (Copy Constructor) và Hàm hủy (Destructor).</li>
+</ul>
+<hr>
+<h2 id="sec-phần-1-các-đặc-tính-của-lập-trình-hướng-đối-tượng-oop-3">Phần 1: Các Đặc Tính Của Lập Trình Hướng Đối Tượng (OOP)</h2>
+<p>Lập trình hướng đối tượng dựa trên 4 trụ cột chính:</p>
+<ol class="md-ol">
+<li><strong>Tính đóng gói (Encapsulation)</strong></li>
+</ol>
+<p>Lưu trữ dữ liệu và bảo vệ dữ liệu đó một cách an toàn, tránh bị truy cập trái phép từ các giao diện bên ngoài.</p>
+<ol class="md-ol">
+<li><strong>Tính kế thừa (Inheritance)</strong></li>
+</ol>
+<p>Quá trình một lớp mới (lớp con/dẫn xuất) có thể được tạo ra từ một lớp đã có (lớp cơ sở/lớp cha), kế thừa toàn bộ thuộc tính, phương thức của lớp cha và có thể bổ sung các tính năng riêng. Điều này giúp tăng khả năng tái sử dụng mã nguồn (<em>code reusability</em>).</p>
+<ol class="md-ol">
+<li><strong>Tính đa hình (Polymorphism)</strong></li>
+</ol>
+<p>Khả năng một đối tượng hoặc phương thức có thể tồn tại dưới nhiều hình thái khác nhau.</p>
+<p><em>Ví dụ:</em> Nạp chồng toán tử (<em>operator overloading</em>) cho phép dùng dấu <code class="inline-code">+</code> để cộng hai số nguyên hoặc cộng hai số thực.</p>
+<ol class="md-ol">
+<li><strong>Tính trừu tượng (Abstraction)</strong></li>
+</ol>
+<p>Khả năng biểu diễn dữ liệu ở mức khái niệm trừu tượng mà không cần quan tâm đến các chi tiết cài đặt phức tạp bên dưới.</p>
+
+<div class="svg-card" data-diagram="oop-four-pillars">
+    <div class="svg-card-header">
+        <div class="svg-header-left">
+            <span>🏛️ 4 TRỤ CỘT CỦA LẬP TRÌNH HƯỚNG ĐỐI TƯỢNG (OOP)</span>
+        </div>
+        <span class="pill pill-blue">Interactive SVG</span>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 760 225" width="760" height="225" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="4 trụ cột của lập trình hướng đối tượng: Đóng gói, Kế thừa, Đa hình, Trừu tượng">
+            <defs>
+                <marker id="oop-p-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--border-medium)" />
+                </marker>
+            </defs>
+
+            <!-- Top Hub -->
+            <rect x="275" y="14" width="210" height="44" rx="6" fill="var(--bg-surface)" stroke="var(--accent-blue)" stroke-width="1.6" />
+            <text x="380" y="34" text-anchor="middle" fill="var(--accent-blue)" font-size="11" font-weight="800" font-family="JetBrains Mono, monospace">OOP PARADIGM</text>
+            <text x="380" y="50" text-anchor="middle" fill="var(--text-tertiary)" font-size="10.5">4 Trụ cột thiết kế phần mềm</text>
+
+            <!-- Connectors -->
+            <path d="M 310 58 L 104 92" stroke="var(--border-medium)" stroke-width="1.5" marker-end="url(#oop-p-arrow)" />
+            <path d="M 355 58 L 288 92" stroke="var(--border-medium)" stroke-width="1.5" marker-end="url(#oop-p-arrow)" />
+            <path d="M 405 58 L 472 92" stroke="var(--border-medium)" stroke-width="1.5" marker-end="url(#oop-p-arrow)" />
+            <path d="M 450 58 L 656 92" stroke="var(--border-medium)" stroke-width="1.5" marker-end="url(#oop-p-arrow)" />
+
+            <g class="svg-node active" data-node="encap" tabindex="0" role="button" aria-label="Tính đóng gói Encapsulation">
+                <rect class="node-box" x="18" y="96" width="172" height="110" rx="6" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.8" />
+                <text x="104" y="120" text-anchor="middle" fill="var(--accent-emerald)" font-size="11" font-weight="800" font-family="JetBrains Mono, monospace">1. ENCAPSULATION</text>
+                <text x="104" y="142" text-anchor="middle" fill="var(--text-primary)" font-size="12.5" font-weight="700">Tính đóng gói</text>
+                <text x="104" y="164" text-anchor="middle" fill="var(--text-secondary)" font-size="10.5">Ẩn dữ liệu private</text>
+                <text x="104" y="184" text-anchor="middle" fill="var(--text-tertiary)" font-size="10.5" font-family="JetBrains Mono, monospace">Giao diện public</text>
+            </g>
+
+            <g class="svg-node" data-node="inherit" tabindex="0" role="button" aria-label="Tính kế thừa Inheritance">
+                <rect class="node-box" x="202" y="96" width="172" height="110" rx="6" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.6" />
+                <text x="288" y="120" text-anchor="middle" fill="var(--accent-blue)" font-size="11" font-weight="800" font-family="JetBrains Mono, monospace">2. INHERITANCE</text>
+                <text x="288" y="142" text-anchor="middle" fill="var(--text-primary)" font-size="12.5" font-weight="700">Tính kế thừa</text>
+                <text x="288" y="164" text-anchor="middle" fill="var(--text-secondary)" font-size="10.5">Lớp con kế thừa lớp cha</text>
+                <text x="288" y="184" text-anchor="middle" fill="var(--text-tertiary)" font-size="10.5" font-family="JetBrains Mono, monospace">Tái sử dụng mã nguồn</text>
+            </g>
+
+            <g class="svg-node" data-node="poly" tabindex="0" role="button" aria-label="Tính đa hình Polymorphism">
+                <rect class="node-box" x="386" y="96" width="172" height="110" rx="6" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.6" />
+                <text x="472" y="120" text-anchor="middle" fill="var(--accent-amber)" font-size="11" font-weight="800" font-family="JetBrains Mono, monospace">3. POLYMORPHISM</text>
+                <text x="472" y="142" text-anchor="middle" fill="var(--text-primary)" font-size="12.5" font-weight="700">Tính đa hình</text>
+                <text x="472" y="164" text-anchor="middle" fill="var(--text-secondary)" font-size="10.5">Nhiều hình thái hành vi</text>
+                <text x="472" y="184" text-anchor="middle" fill="var(--text-tertiary)" font-size="10.5" font-family="JetBrains Mono, monospace">VD: Nạp chồng toán tử +</text>
+            </g>
+
+            <g class="svg-node" data-node="abstract" tabindex="0" role="button" aria-label="Tính trừu tượng Abstraction">
+                <rect class="node-box" x="570" y="96" width="172" height="110" rx="6" fill="var(--bg-card)" stroke="var(--accent-purple)" stroke-width="1.6" />
+                <text x="656" y="120" text-anchor="middle" fill="var(--accent-purple)" font-size="11" font-weight="800" font-family="JetBrains Mono, monospace">4. ABSTRACTION</text>
+                <text x="656" y="142" text-anchor="middle" fill="var(--text-primary)" font-size="12.5" font-weight="700">Tính trừu tượng</text>
+                <text x="656" y="164" text-anchor="middle" fill="var(--text-secondary)" font-size="10.5">Biểu diễn khái niệm tổng</text>
+                <text x="656" y="184" text-anchor="middle" fill="var(--text-tertiary)" font-size="10.5" font-family="JetBrains Mono, monospace">Ẩn chi tiết phức tạp</text>
+            </g>
+        </svg>
+    </div>
+    <div class="node-inspector" aria-live="polite">
+        <div class="inspector-head">
+            <span class="inspector-title" data-inspector-title>1. Tính đóng gói (Encapsulation)</span>
+            <span class="inspector-hint">Nhấp vào từng trụ cột để xem cơ chế chi tiết</span>
+        </div>
+        <div class="inspector-body" data-inspector-body>
+            Lưu trữ dữ liệu (<code class="inline-code">private</code>) và bảo vệ dữ liệu đó an toàn trước truy cập trái phép từ bên ngoài, chỉ cho phép tương tác qua các phương thức <code class="inline-code">public</code> có kiểm soát.
+        </div>
+    </div>
+</div>
+
+<hr>
+<h2 id="sec-phần-2-khái-niệm-về-lớp-class-và-đối-tượng-object-4">Phần 2: Khái Niệm Về Lớp (Class) Và Đối Tượng (Object)</h2>
+<h3 id="sec-nội-dung-chính-agenda-5">Nội Dung Chính (Agenda)</h3>
+<ol class="md-ol">
+<li>Lớp (Class) là gì?</li>
+<li>Đối tượng (Object) là gì?</li>
+<li>Cách khai báo một Lớp.</li>
+<li>Cách cài đặt (Implement) một Lớp.</li>
+</ol>
+<hr>
+<h3 id="sec-lớp-class-là-gì-6">Lớp (Class) Là Gì?</h3>
+<p><strong>Lớp (Class)</strong> là sự mở rộng của khái niệm cấu trúc dữ liệu (<code class="inline-code">struct</code>):</p>
+<ul class="md-list">
+<li>Giống như <code class="inline-code">struct</code>, Lớp có thể chứa các thành viên dữ liệu (được gọi là <strong>Thuộc tính</strong> / <em>Properties</em> hoặc <em>Attributes</em>).</li>
+<li>Điểm khác biệt là Lớp còn có thể chứa các hàm thành viên (được gọi là <strong>Phương thức</strong> / <em>Methods</em> hoặc <em>Activities</em>).</li>
+</ul>
+<div class="formula-banner" role="note" aria-label="Công thức cấu tạo Class">
+    Class <span class="formula-op">=</span> Dữ liệu (Thuộc tính) <span class="formula-op">+</span> Hàm (Phương thức)
+</div>
+<hr>
+<h3 id="sec-ví-dụ-trực-quan-về-lớp-7">Ví Dụ Trực Quan Về Lớp</h3>
+<p>Hãy xem xét đối tượng thế giới thực: <strong>Con chó (Dog)</strong></p>
+<ul class="md-list">
+<li><strong>Thuộc tính (Properties):</strong></li>
+<li>Tên (<code class="inline-code">Name</code>)</li>
+<li>Tuổi (<code class="inline-code">Age</code>)</li>
+<li>Màu sắc (<code class="inline-code">Color</code>)</li>
+<li>Cân nặng (<code class="inline-code">Weight</code>)</li>
+<li><strong>Hành vi / Phương thức (Activities):</strong></li>
+<li>Ăn (<code class="inline-code">eat()</code>)</li>
+<li>Ngủ (<code class="inline-code">sleep()</code>)</li>
+<li>Chạy (<code class="inline-code">run()</code>)</li>
+<li>Sủa (<code class="inline-code">bark()</code>)</li>
+</ul>
+<h4 id="sec-khai-báo-lớp-dog-trong-c-8">Khai báo Lớp <code class="inline-code">Dog</code> trong C++:</h4>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-1"><span class="tok-preproc">#include &lt;string&gt;</span>
+<span class="tok-kw">using</span> <span class="tok-kw">namespace</span> std;
+
+<span class="tok-kw">class</span> Dog {
+<span class="tok-kw">public</span>:
+    <span class="tok-kw">void</span> eat();
+    <span class="tok-kw">void</span> sleep();
+    <span class="tok-kw">void</span> run();
+    <span class="tok-kw">void</span> bark();
+
+<span class="tok-kw">private</span>:
+    string mName;
+    <span class="tok-kw">int</span> mAge;
+    string mColor;
+    <span class="tok-kw">int</span> mWeight;
+};</code></pre></div>
+<hr>
+<h3 id="sec-đối-tượng-object-là-gì-9">Đối Tượng (Object) Là Gì?</h3>
+<p><strong>Đối tượng (Object)</strong> là một thể hiện cụ thể (<em>instantiation</em>) của một Lớp.</p>
+<ul class="md-list">
+<li><strong>Lớp (Class)</strong> đóng vai trò là một <strong>Kiểu dữ liệu</strong> (<em>Data type</em>).</li>
+<li><strong>Đối tượng (Object)</strong> đóng vai trò là một <strong>Biến</strong> (<em>Variable</em>) thuộc kiểu dữ liệu đó.</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-2">Dog dog; <span class="tok-comment">// 'dog' là một đối tượng thuộc lớp Dog</span></code></pre></div>
+
+<div class="svg-card" data-diagram="class-vs-object">
+    <div class="svg-card-header">
+        <div class="svg-header-left">
+            <span>🧩 BẢN THIẾT KẾ CLASS VS THỂ HIỆN OBJECT &amp; CẤU TRÚC FILE</span>
+        </div>
+        <span class="pill pill-emerald">Interactive SVG</span>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 760 250" width="760" height="250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Quan hệ giữa Class Dog (kiểu dữ liệu) và Object dog (biến thể hiện), cùng tách file Rectangle.h và Rectangle.cpp">
+            <defs>
+                <marker id="cls-arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-blue)" />
+                </marker>
+                <marker id="cls-arrow-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-emerald)" />
+                </marker>
+            </defs>
+
+            <!-- Class Blueprint -->
+            <g class="svg-node active" data-node="blueprint" tabindex="0" role="button" aria-label="Class Dog Blueprint">
+                <rect class="node-box" x="18" y="20" width="228" height="210" rx="6" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.8" />
+                <text x="132" y="42" text-anchor="middle" fill="var(--accent-blue)" font-size="11" font-weight="800" font-family="JetBrains Mono, monospace">CLASS (KIỂU DỮ LIỆU)</text>
+                <text x="132" y="62" text-anchor="middle" fill="var(--text-primary)" font-size="13" font-weight="800" font-family="JetBrains Mono, monospace">class Dog</text>
+
+                <rect x="32" y="74" width="200" height="66" rx="4" fill="var(--bg-surface)" stroke="var(--accent-emerald)" stroke-width="1.2" />
+                <text x="132" y="92" text-anchor="middle" fill="var(--accent-emerald)" font-size="10.5" font-weight="700" font-family="JetBrains Mono, monospace">public: (Phương thức)</text>
+                <text x="132" y="112" text-anchor="middle" fill="var(--text-primary)" font-size="11" font-family="JetBrains Mono, monospace">eat(), sleep(), run(), bark()</text>
+                <text x="132" y="130" text-anchor="middle" fill="var(--text-tertiary)" font-size="10">Giao diện tương tác công khai</text>
+
+                <rect x="32" y="150" width="200" height="66" rx="4" fill="var(--bg-surface)" stroke="var(--accent-red)" stroke-width="1.2" />
+                <text x="132" y="168" text-anchor="middle" fill="var(--accent-red)" font-size="10.5" font-weight="700" font-family="JetBrains Mono, monospace">private: (Thuộc tính)</text>
+                <text x="132" y="188" text-anchor="middle" fill="var(--text-primary)" font-size="11" font-family="JetBrains Mono, monospace">mName, mAge, mColor, mWeight</text>
+                <text x="132" y="206" text-anchor="middle" fill="var(--text-tertiary)" font-size="10">Dữ liệu được đóng gói kín</text>
+            </g>
+
+            <!-- Instantiation Arrow -->
+            <line x1="246" y1="125" x2="292" y2="125" stroke="var(--accent-emerald)" stroke-width="2" marker-end="url(#cls-arrow-emerald)" />
+            <text x="269" y="112" text-anchor="middle" fill="var(--accent-emerald)" font-size="10" font-weight="700" font-family="JetBrains Mono, monospace">tạo</text>
+
+            <!-- Object Instances -->
+            <g class="svg-node" data-node="instance" tabindex="0" role="button" aria-label="Object Instance dog">
+                <rect class="node-box" x="298" y="20" width="210" height="210" rx="6" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.8" />
+                <text x="403" y="42" text-anchor="middle" fill="var(--accent-emerald)" font-size="11" font-weight="800" font-family="JetBrains Mono, monospace">OBJECT (BIẾN THỂ HIỆN)</text>
+                <rect x="314" y="58" width="178" height="72" rx="5" fill="var(--bg-surface)" stroke="var(--accent-emerald)" stroke-width="1.2" />
+                <text x="403" y="78" text-anchor="middle" fill="var(--text-primary)" font-size="12" font-weight="700" font-family="JetBrains Mono, monospace">Dog dog;</text>
+                <text x="403" y="98" text-anchor="middle" fill="var(--text-secondary)" font-size="10.5" font-family="JetBrains Mono, monospace">mName, mAge, mColor, mWeight</text>
+                <text x="403" y="116" text-anchor="middle" fill="var(--text-tertiary)" font-size="10">Cấp phát vùng nhớ riêng</text>
+
+                <rect x="314" y="142" width="178" height="72" rx="5" fill="var(--bg-surface)" stroke="var(--border-medium)" stroke-dasharray="4 3" stroke-width="1.2" />
+                <text x="403" y="164" text-anchor="middle" fill="var(--text-primary)" font-size="12" font-weight="700" font-family="JetBrains Mono, monospace">Rectangle rect;</text>
+                <text x="403" y="184" text-anchor="middle" fill="var(--accent-emerald)" font-size="10.5" font-family="JetBrains Mono, monospace">rect.setValues(3, 4);</text>
+                <text x="403" y="202" text-anchor="middle" fill="var(--text-tertiary)" font-size="10.5" font-family="JetBrains Mono, monospace">rect.getArea() ➔ 12</text>
+            </g>
+
+            <!-- Arrow to File Split -->
+            <line x1="508" y1="125" x2="546" y2="125" stroke="var(--accent-blue)" stroke-width="2" marker-end="url(#cls-arrow-blue)" />
+
+            <!-- Multi-file Structure -->
+            <g class="svg-node" data-node="filesplit" tabindex="0" role="button" aria-label="Tách tệp Header và Source">
+                <rect class="node-box" x="552" y="20" width="190" height="210" rx="6" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.6" />
+                <text x="647" y="42" text-anchor="middle" fill="var(--accent-amber)" font-size="11" font-weight="800" font-family="JetBrains Mono, monospace">PHÂN TÁCH MÃ NGUỒN</text>
+
+                <rect x="566" y="56" width="162" height="50" rx="4" fill="var(--bg-surface)" stroke="var(--accent-blue)" stroke-width="1.2" />
+                <text x="647" y="76" text-anchor="middle" fill="var(--accent-blue)" font-size="11.5" font-weight="700" font-family="JetBrains Mono, monospace">Rectangle.h</text>
+                <text x="647" y="94" text-anchor="middle" fill="var(--text-tertiary)" font-size="10">Khai báo lớp + Include Guard</text>
+
+                <rect x="566" y="114" width="162" height="50" rx="4" fill="var(--bg-surface)" stroke="var(--accent-amber)" stroke-width="1.2" />
+                <text x="647" y="134" text-anchor="middle" fill="var(--accent-amber)" font-size="11.5" font-weight="700" font-family="JetBrains Mono, monospace">Rectangle.cpp</text>
+                <text x="647" y="152" text-anchor="middle" fill="var(--text-tertiary)" font-size="10">Cài đặt Rectangle::method()</text>
+
+                <rect x="566" y="172" width="162" height="44" rx="4" fill="var(--bg-surface)" stroke="var(--accent-emerald)" stroke-width="1.2" />
+                <text x="647" y="191" text-anchor="middle" fill="var(--accent-emerald)" font-size="11.5" font-weight="700" font-family="JetBrains Mono, monospace">main.cpp</text>
+                <text x="647" y="207" text-anchor="middle" fill="var(--text-tertiary)" font-size="10">#include "Rectangle.h"</text>
+            </g>
+        </svg>
+    </div>
+    <div class="node-inspector" aria-live="polite">
+        <div class="inspector-head">
+            <span class="inspector-title" data-inspector-title>Class — Bản thiết kế kiểu dữ liệu</span>
+            <span class="inspector-hint">Nhấp vào từng khối (Class / Object / Phân tách tệp)</span>
+        </div>
+        <div class="inspector-body" data-inspector-body>
+            Lớp (<code class="inline-code">class Dog</code>) đóng vai trò là bản thiết kế định nghĩa các thuộc tính (<code class="inline-code">private</code>) và phương thức (<code class="inline-code">public</code>). Bản thân khai báo lớp chưa chiếm bộ nhớ cho dữ liệu đối tượng.
+        </div>
+    </div>
+</div>
+
+<hr>
+<h3 id="sec-khai-báo-và-cài-đặt-lớp-class-declaration-implementation-10">Khai Báo Và Cài Đặt Lớp (Class Declaration &amp; Implementation)</h3>
+<p>Một cấu trúc chương trình C++ chuẩn thường phân tách thành các tệp <code class="inline-code">.h</code> (khai báo) và <code class="inline-code">.cpp</code> (cài đặt):</p>
+<h4 id="sec-1-tệp-header-rectangleh-11">1. Tệp Header: <code class="inline-code">Rectangle.h</code></h4>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-3"><span class="tok-preproc">#ifndef RECTANGLE_H</span>
+<span class="tok-preproc">#define RECTANGLE_H</span>
+
+<span class="tok-kw">class</span> Rectangle {
+<span class="tok-kw">private</span>:
+    <span class="tok-kw">int</span> mWidth;
+    <span class="tok-kw">int</span> mHeight;
+
+<span class="tok-kw">public</span>:
+    <span class="tok-kw">void</span> setValues(<span class="tok-kw">int</span> x, <span class="tok-kw">int</span> y);
+    <span class="tok-kw">int</span> getArea(<span class="tok-kw">void</span>);
+};
+
+<span class="tok-preproc">#endif</span></code></pre></div>
+<h4 id="sec-2-tệp-cài-đặt-rectanglecpp-12">2. Tệp Cài Đặt: <code class="inline-code">Rectangle.cpp</code></h4>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-4', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-4"><span class="tok-preproc">#include "Rectangle.h"</span>
+
+<span class="tok-kw">void</span> Rectangle::setValues(<span class="tok-kw">int</span> x, <span class="tok-kw">int</span> y) {
+    mWidth = x;
+    mHeight = y;
+}
+
+<span class="tok-kw">int</span> Rectangle::getArea() {
+    <span class="tok-kw">return</span> mWidth * mHeight;
+}</code></pre></div>
+<h4 id="sec-3-tệp-chương-trình-chính-maincpp-13">3. Tệp Chương Trình Chính: <code class="inline-code">main.cpp</code></h4>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-5', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-5"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-preproc">#include "Rectangle.h"</span>
+<span class="tok-kw">using</span> <span class="tok-kw">namespace</span> std;
+
+<span class="tok-kw">int</span> main() {
+    Rectangle rect;
+    rect.setValues(<span class="tok-num">3</span>, <span class="tok-num">4</span>);
+    cout &lt;&lt; "Area = " &lt;&lt; rect.getArea() &lt;&lt; endl;
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>;
+}</code></pre></div>
+<hr>
+<h2 id="sec-phần-3-tính-đóng-gói-dữ-liệu-data-encapsulation-14">Phần 3: Tính Đóng Gói Dữ Liệu (Data Encapsulation)</h2>
+<h3 id="sec-khái-niệm-đóng-gói-15">Khái Niệm Đóng Gói</h3>
+<ul class="md-list">
+<li><strong>Tính đóng gói</strong> (hay còn gọi là <em>Che giấu thông tin - Information Hiding</em>) là quá trình ẩn đi toàn bộ chi tiết cài đặt bên trong của một đối tượng đối với người dùng bên ngoài.</li>
+<li>Người dùng tương tác với đối tượng thông qua một <strong>Giao diện công khai (Public Interface)</strong>. Nhờ đó, người dùng có thể sử dụng đối tượng mà không cần quan tâm nó được cài đặt chi tiết như thế nào.</li>
+<li><strong>Quy tắc thực hành:</strong></li>
+<li>Tất cả các <strong>biến thành viên</strong> đều chuyển thành <code class="inline-code">private</code> (che giấu chi tiết cài đặt).</li>
+<li>Hầu hết các <strong>hàm thành viên</strong> tương tác được chuyển thành <code class="inline-code">public</code> (bộc lộ giao diện cho người dùng).</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-6', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-6"><span class="tok-kw">class</span> Rectangle {
+<span class="tok-kw">private</span>:
+    <span class="tok-kw">int</span> mWidth;   <span class="tok-comment">// Chi tiết cài đặt được ẩn đi</span>
+    <span class="tok-kw">int</span> mHeight;
+
+<span class="tok-kw">public</span>:
+    <span class="tok-kw">void</span> setValues(<span class="tok-kw">int</span>, <span class="tok-kw">int</span>); <span class="tok-comment">// Giao diện công khai</span>
+    <span class="tok-kw">int</span> getArea(<span class="tok-kw">void</span>);
+};</code></pre></div>
+<h3 id="sec-lợi-ích-của-tính-đóng-gói-16">Lợi Ích Của Tính Đóng Gói</h3>
+<ol class="md-ol">
+<li><strong>Giảm độ phức tạp:</strong> Lớp đóng gói dễ sử dụng hơn cho người phát triển khác.</li>
+<li><strong>Bảo vệ dữ liệu:</strong> Tránh việc dữ liệu bị can thiệp và thay đổi sai quy cách từ bên ngoài.</li>
+<li><strong>Dễ bảo trì:</strong> Dễ dàng thay đổi chi tiết cài đặt bên trong mà không làm ảnh hưởng đến mã nguồn sử dụng bên ngoài.</li>
+<li><strong>Dễ kiểm thử:</strong> Dễ tìm vết và sửa lỗi (<em>debug</em>) hơn.</li>
+</ol>
+<div class="compare-grid">
+    <div class="info-card">
+        <div class="info-card-head">
+            <span class="info-card-title">1. Giảm độ phức tạp</span>
+            <span class="pill pill-blue">API gọn nhẹ</span>
+        </div>
+        <p>Người dùng chỉ cần gọi giao diện <code class="inline-code">public</code> mà không cần hiểu cấu trúc bên trong.</p>
+    </div>
+    <div class="info-card">
+        <div class="info-card-head">
+            <span class="info-card-title">2. Bảo vệ dữ liệu</span>
+            <span class="pill pill-red">An toàn</span>
+        </div>
+        <p>Ngăn tác động trực tiếp làm sai lệch trạng thái của biến <code class="inline-code">private</code>.</p>
+    </div>
+    <div class="info-card">
+        <div class="info-card-head">
+            <span class="info-card-title">3. Dễ bảo trì</span>
+            <span class="pill pill-emerald">Linh hoạt</span>
+        </div>
+        <p>Đổi cách cài đặt bên trong mà không làm vỡ code gọi bên ngoài.</p>
+    </div>
+    <div class="info-card">
+        <div class="info-card-head">
+            <span class="info-card-title">4. Dễ kiểm thử</span>
+            <span class="pill pill-amber">Debug nhanh</span>
+        </div>
+        <p>Khoanh vùng lỗi theo từng phương thức đóng gói rõ ràng.</p>
+    </div>
+</div>
+<hr>
+<h2 id="sec-phần-4-quy-định-quyền-truy-cập-access-modifiers-17">Phần 4: Quy Định Quyền Truy Cập (Access Modifiers)</h2>
+<p>C++ cung cấp 3 từ khóa kiểm soát quyền truy cập:</p>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Phạm vi truy cập</th><th>Mức độ</th><th>Mô tả</th></tr></thead><tbody><tr><td><strong><code class="inline-code">public</code></strong></td><td><span class="pill pill-emerald">Công khai</span></td><td>Các thành viên (dữ liệu &amp; hàm) có thể được <strong>truy cập từ bất kỳ đâu</strong> trong chương trình.</td></tr><tr><td><strong><code class="inline-code">private</code></strong></td><td><span class="pill pill-red">Riêng tư</span></td><td>Các thành viên chỉ có thể được <strong>truy cập bên trong chính lớp đó</strong>. <em>(Ngoại lệ: Lớp bạn <code class="inline-code">friend class</code> hoặc Hàm bạn <code class="inline-code">friend function</code> có thể truy cập).</em></td></tr><tr><td><strong><code class="inline-code">protected</code></strong></td><td><span class="pill pill-amber">Kế thừa</span></td><td>Các thành viên có thể được truy cập <strong>bên trong chính lớp đó</strong> và <strong>bởi các lớp con (lớp dẫn xuất)</strong> kế thừa từ nó.</td></tr></tbody></table></div>
+
+<div class="svg-card" data-diagram="access-modifiers-matrix">
+    <div class="svg-card-header">
+        <div class="svg-header-left">
+            <span>🔐 MA TRẬN QUYỀN TRUY CẬP (PUBLIC / PROTECTED / PRIVATE)</span>
+        </div>
+        <span class="pill pill-amber">Interactive SVG</span>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 760 220" width="760" height="220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ma trận kiểm soát quyền truy cập public, protected, private trong C++">
+            <g class="svg-node active" data-node="pub" tabindex="0" role="button" aria-label="Quyền truy cập public">
+                <rect class="node-box" x="18" y="20" width="228" height="180" rx="6" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.8" />
+                <text x="132" y="46" text-anchor="middle" fill="var(--accent-emerald)" font-size="13" font-weight="800" font-family="JetBrains Mono, monospace">public:</text>
+                <rect x="34" y="62" width="196" height="36" rx="4" fill="var(--bg-surface)" stroke="var(--accent-emerald)" />
+                <text x="132" y="85" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="600">Chính lớp đó ➔ ✔ Được phép</text>
+                <rect x="34" y="106" width="196" height="36" rx="4" fill="var(--bg-surface)" stroke="var(--accent-emerald)" />
+                <text x="132" y="129" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="600">Lớp con (Derived) ➔ ✔ Được phép</text>
+                <rect x="34" y="150" width="196" height="36" rx="4" fill="var(--bg-surface)" stroke="var(--accent-emerald)" />
+                <text x="132" y="173" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="600">Bên ngoài (main) ➔ ✔ Được phép</text>
+            </g>
+
+            <g class="svg-node" data-node="prot" tabindex="0" role="button" aria-label="Quyền truy cập protected">
+                <rect class="node-box" x="266" y="20" width="228" height="180" rx="6" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.6" />
+                <text x="380" y="46" text-anchor="middle" fill="var(--accent-amber)" font-size="13" font-weight="800" font-family="JetBrains Mono, monospace">protected:</text>
+                <rect x="282" y="62" width="196" height="36" rx="4" fill="var(--bg-surface)" stroke="var(--accent-emerald)" />
+                <text x="380" y="85" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="600">Chính lớp đó ➔ ✔ Được phép</text>
+                <rect x="282" y="106" width="196" height="36" rx="4" fill="var(--bg-surface)" stroke="var(--accent-emerald)" />
+                <text x="380" y="129" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="600">Lớp con (Derived) ➔ ✔ Được phép</text>
+                <rect x="282" y="150" width="196" height="36" rx="4" fill="var(--bg-surface)" stroke="var(--accent-red)" />
+                <text x="380" y="173" text-anchor="middle" fill="var(--accent-red)" font-size="11.5" font-weight="700">Bên ngoài (main) ➔ ✖ Bị chặn</text>
+            </g>
+
+            <g class="svg-node" data-node="priv" tabindex="0" role="button" aria-label="Quyền truy cập private">
+                <rect class="node-box" x="514" y="20" width="228" height="180" rx="6" fill="var(--bg-card)" stroke="var(--accent-red)" stroke-width="1.6" />
+                <text x="628" y="46" text-anchor="middle" fill="var(--accent-red)" font-size="13" font-weight="800" font-family="JetBrains Mono, monospace">private:</text>
+                <rect x="530" y="62" width="196" height="36" rx="4" fill="var(--bg-surface)" stroke="var(--accent-emerald)" />
+                <text x="628" y="85" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="600">Chính lớp đó ➔ ✔ Được phép</text>
+                <rect x="530" y="106" width="196" height="36" rx="4" fill="var(--bg-surface)" stroke="var(--accent-red)" />
+                <text x="628" y="129" text-anchor="middle" fill="var(--accent-red)" font-size="11.5" font-weight="700">Lớp con (Derived) ➔ ✖ Bị chặn</text>
+                <rect x="530" y="150" width="196" height="36" rx="4" fill="var(--bg-surface)" stroke="var(--accent-red)" />
+                <text x="628" y="173" text-anchor="middle" fill="var(--accent-red)" font-size="11.5" font-weight="700">Bên ngoài ➔ ✖ (Trừ friend)</text>
+            </g>
+        </svg>
+    </div>
+    <div class="node-inspector" aria-live="polite">
+        <div class="inspector-head">
+            <span class="inspector-title" data-inspector-title>public — Giao diện công khai toàn chương trình</span>
+            <span class="inspector-hint">Nhấp vào cột public / protected / private để xem chi tiết</span>
+        </div>
+        <div class="inspector-body" data-inspector-body>
+            Mọi thành phần khai báo dưới <code class="inline-code">public:</code> đều có thể truy cập từ bên trong lớp, lớp dẫn xuất và hàm bên ngoài như <code class="inline-code">main()</code>.
+        </div>
+    </div>
+</div>
+
+<hr>
+<h2 id="sec-phần-5-hàm-khởi-tạo-constructor-hàm-khởi-tạo-sao-chép-copy-constructor-và-hàm-hủy-destructor-18">Phần 5: Hàm Khởi Tạo (Constructor), Hàm Khởi Tạo Sao Chép (Copy Constructor) Và Hàm Hủy (Destructor)</h2>
+<h3 id="sec-1-hàm-khởi-tạo-constructor-19">1. Hàm Khởi Tạo (Constructor)</h3>
+<ul class="md-list">
+<li>Là một hàm thành viên đặc biệt, tự động được gọi ngay khi một đối tượng của lớp được tạo ra (<em>instantiated</em>).</li>
+<li>Thường dùng để khởi tạo giá trị cho các biến thành viên hoặc thực hiện các bước chuẩn bị (như mở tệp, kết nối CSDL,...).</li>
+<li><strong>Quy tắc đặt tên:</strong></li>
+<li>Bắt buộc phải <strong>trùng tên với Lớp</strong> (phân biệt cả chữ hoa/thường).</li>
+<li><strong>Không có kiểu trả về</strong> (kể cả kiểu <code class="inline-code">void</code>).</li>
+</ul>
+<h4 id="sec-a-hàm-khởi-tạo-mặc-định-default-constructor-20">A. Hàm Khởi Tạo Mặc Định (Default Constructor)</h4>
+<p>Là hàm khởi tạo <strong>không nhận bất kỳ tham số nào</strong>.</p>
+<h4 id="sec-b-hàm-khởi-tạo-có-tham-số-parameterized-constructor-21">B. Hàm Khởi Tạo Có Tham Số (Parameterized Constructor)</h4>
+<p>Cho phép truyền tham số vào khi khởi tạo đối tượng để gán giá trị ban đầu cho các thuộc tính.</p>
+<hr>
+<h3 id="sec-2-hàm-khởi-tạo-sao-chép-copy-constructor-22">2. Hàm Khởi Tạo Sao Chép (Copy Constructor)</h3>
+<ul class="md-list">
+<li>Là hàm khởi tạo đặc biệt dùng để tạo ra một đối tượng mới bằng cách <strong>sao chép nội dung từ một đối tượng đã tồn tại</strong>.</li>
+<li>Nếu chúng ta không định nghĩa Copy Constructor, trình biên dịch C++ sẽ <strong>tự động tạo ra một Copy Constructor mặc định</strong> ở dạng <code class="inline-code">public</code>.</li>
+</ul>
+<hr>
+<h3 id="sec-3-hàm-hủy-destructor-23">3. Hàm Hủy (Destructor)</h3>
+<ul class="md-list">
+<li>Là hàm thành viên đặc biệt tự động được thi hành khi một đối tượng bị <strong>tiêu hủy</strong> (ví dụ: đối tượng đi ra khỏi phạm vi biến hoặc bị dọn dẹp bộ nhớ).</li>
+<li><strong>Quy tắc đặt tên:</strong></li>
+<li>Trùng tên với Lớp nhưng có dấu ngã (<code class="inline-code">~</code>) ở phía trước.</li>
+<li>Không nhận tham số đầu vào.</li>
+<li>Không có kiểu trả về.</li>
+</ul>
+
+<div class="svg-card" data-diagram="object-lifecycle">
+    <div class="svg-card-header">
+        <div class="svg-header-left">
+            <span>♻️ VÒNG ĐỜI ĐỐI TƯỢNG &amp; MEMBER INITIALIZER LIST</span>
+        </div>
+        <span class="pill pill-purple">Interactive SVG</span>
+    </div>
+    <div class="diagram-tabs" role="tablist" aria-label="Cách khởi tạo thành viên trong Constructor">
+        <button type="button" class="diagram-tab-btn active" data-init="initlist">Member Initializer List (Tối ưu)</button>
+        <button type="button" class="diagram-tab-btn" data-init="bodyassign">Gán trong thân hàm</button>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 760 225" width="760" height="225" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Vòng đời đối tượng Rectangle từ Constructor đến Copy Constructor và Destructor">
+            <defs>
+                <marker id="life-arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-blue)" />
+                </marker>
+                <marker id="life-arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-red)" />
+                </marker>
+            </defs>
+
+            <g class="svg-node active" data-node="default-ctor" tabindex="0" role="button" aria-label="Default Constructor">
+                <rect class="node-box" x="16" y="24" width="160" height="92" rx="6" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.8" />
+                <text x="96" y="46" text-anchor="middle" fill="var(--accent-blue)" font-size="10.5" font-weight="800" font-family="JetBrains Mono, monospace">1. DEFAULT CTOR</text>
+                <text x="96" y="68" text-anchor="middle" fill="var(--text-primary)" font-size="12" font-weight="700" font-family="JetBrains Mono, monospace">Rectangle()</text>
+                <text x="96" y="88" text-anchor="middle" fill="var(--text-secondary)" font-size="10.5">Không tham số</text>
+                <text x="96" y="105" text-anchor="middle" fill="var(--text-tertiary)" font-size="10">mWidth=0, mHeight=0</text>
+            </g>
+
+            <g class="svg-node" data-node="param-ctor" tabindex="0" role="button" aria-label="Parameterized Constructor">
+                <rect class="node-box" x="196" y="24" width="184" height="92" rx="6" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.6" />
+                <text x="288" y="46" text-anchor="middle" fill="var(--accent-emerald)" font-size="10.5" font-weight="800" font-family="JetBrains Mono, monospace">2. PARAMETERIZED CTOR</text>
+                <text x="288" y="68" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="700" font-family="JetBrains Mono, monospace">Rectangle(int w, int h)</text>
+                <text id="life-init-code" x="288" y="88" text-anchor="middle" fill="var(--accent-emerald)" font-size="10.5" font-weight="700" font-family="JetBrains Mono, monospace">: mWidth(w), mHeight(h)</text>
+                <text id="life-init-note" x="288" y="105" text-anchor="middle" fill="var(--text-tertiary)" font-size="10">Khởi tạo trực tiếp tối ưu</text>
+            </g>
+
+            <line x1="380" y1="70" x2="404" y2="70" stroke="var(--accent-blue)" stroke-width="1.8" marker-end="url(#life-arrow-blue)" />
+
+            <g class="svg-node" data-node="copy-ctor" tabindex="0" role="button" aria-label="Copy Constructor">
+                <rect class="node-box" x="410" y="24" width="154" height="92" rx="6" fill="var(--bg-card)" stroke="var(--accent-purple)" stroke-width="1.6" />
+                <text x="487" y="46" text-anchor="middle" fill="var(--accent-purple)" font-size="10.5" font-weight="800" font-family="JetBrains Mono, monospace">3. COPY CTOR</text>
+                <text x="487" y="68" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="700" font-family="JetBrains Mono, monospace">Sao chép đối tượng</text>
+                <text x="487" y="88" text-anchor="middle" fill="var(--text-secondary)" font-size="10.5">Trình biên dịch tạo sẵn</text>
+                <text x="487" y="105" text-anchor="middle" fill="var(--text-tertiary)" font-size="10">ở dạng public nếu thiếu</text>
+            </g>
+
+            <line x1="564" y1="70" x2="588" y2="70" stroke="var(--accent-red)" stroke-width="1.8" marker-end="url(#life-arrow-red)" />
+
+            <g class="svg-node" data-node="dtor" tabindex="0" role="button" aria-label="Destructor">
+                <rect class="node-box" x="594" y="24" width="150" height="92" rx="6" fill="var(--bg-card)" stroke="var(--accent-red)" stroke-width="1.6" />
+                <text x="669" y="46" text-anchor="middle" fill="var(--accent-red)" font-size="10.5" font-weight="800" font-family="JetBrains Mono, monospace">4. DESTRUCTOR</text>
+                <text x="669" y="68" text-anchor="middle" fill="var(--text-primary)" font-size="12" font-weight="700" font-family="JetBrains Mono, monospace">~Rectangle()</text>
+                <text x="669" y="88" text-anchor="middle" fill="var(--text-secondary)" font-size="10.5">Không tham số / trả về</text>
+                <text x="669" y="105" text-anchor="middle" fill="var(--text-tertiary)" font-size="10">Gọi khi rời scope / xóa</text>
+            </g>
+
+            <!-- Initializer vs Body comparison bar -->
+            <rect x="16" y="136" width="728" height="72" rx="6" fill="var(--bg-surface)" stroke="var(--border-medium)" stroke-width="1.4" />
+            <text id="life-bar-title" x="380" y="160" text-anchor="middle" fill="var(--accent-emerald)" font-size="12" font-weight="800" font-family="JetBrains Mono, monospace">MEMBER INITIALIZER LIST: Rectangle(int w, int h) : mWidth(w), mHeight(h) {}</text>
+            <text id="life-bar-desc" x="380" y="186" text-anchor="middle" fill="var(--text-secondary)" font-size="11.5">Khởi tạo trực tiếp giá trị cho các thành viên ngay lúc tạo đối tượng ➔ tối ưu hiệu năng hơn gán trong thân hàm.</text>
+        </svg>
+    </div>
+    <div class="node-inspector" aria-live="polite">
+        <div class="inspector-head">
+            <span class="inspector-title" data-inspector-title>1. Default Constructor — Hàm khởi tạo mặc định</span>
+            <span class="inspector-hint">Nhấp từng giai đoạn hoặc chuyển tab so sánh Initializer List</span>
+        </div>
+        <div class="inspector-body" data-inspector-body>
+            Trùng tên với Lớp, không có kiểu trả về (kể cả <code class="inline-code">void</code>) và không nhận tham số. Tự động chạy khi khởi tạo đối tượng không truyền đối số.
+        </div>
+    </div>
+</div>
+
+<h4 id="sec-ví-dụ-tổng-hợp-24">Ví Dụ Tổng Hợp:</h4>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-7', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-7"><span class="tok-preproc">#include &lt;iostream&gt;</span>
+<span class="tok-kw">using</span> <span class="tok-kw">namespace</span> std;
+
+<span class="tok-kw">class</span> Rectangle {
+<span class="tok-kw">private</span>:
+    <span class="tok-kw">int</span> mWidth;
+    <span class="tok-kw">int</span> mHeight;
+
+<span class="tok-kw">public</span>:
+    <span class="tok-comment">// 1. Hàm khởi tạo mặc định</span>
+    Rectangle() {
+        mWidth = <span class="tok-num">0</span>;
+        mHeight = <span class="tok-num">0</span>;
+        cout &lt;&lt; "Default Constructor được gọi!" &lt;&lt; endl;
+    }
+
+    <span class="tok-comment">// 2. Hàm khởi tạo có tham số (Sử dụng Member Initializer List)</span>
+    Rectangle(<span class="tok-kw">int</span> w, <span class="tok-kw">int</span> h) : mWidth(w), mHeight(h) {
+        cout &lt;&lt; "Parameterized Constructor được gọi!" &lt;&lt; endl;
+    }
+
+    <span class="tok-comment">// 3. Hàm hủy</span>
+    ~Rectangle() {
+        cout &lt;&lt; "Destructor: Đối tượng đang bị xóa!" &lt;&lt; endl;
+    }
+
+    <span class="tok-kw">void</span> setValues(<span class="tok-kw">int</span> x, <span class="tok-kw">int</span> y) {
+        mWidth = x;
+        mHeight = y;
+    }
+
+    <span class="tok-kw">int</span> getArea() {
+        <span class="tok-kw">return</span> mWidth * mHeight;
+    }
+};</code></pre></div>
+<hr>
+<h3 id="sec-danh-sách-khởi-tạo-thành-viên-member-initializer-list-25">Danh Sách Khởi Tạo Thành Viên (Member Initializer List)</h3>
+<p>Thay vì gán giá trị bên trong thân của Constructor:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-8', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-8">Rectangle::Rectangle(<span class="tok-kw">int</span> w, <span class="tok-kw">int</span> h) {
+    mWidth = w;
+    mHeight = h;
+}</code></pre></div>
+<p>Ta nên dùng <strong>Member Initializer List</strong> để tăng hiệu năng tối ưu:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-9', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-9">Rectangle::Rectangle(<span class="tok-kw">int</span> w, <span class="tok-kw">int</span> h) : mWidth(w), mHeight(h) {
+    <span class="tok-comment">// Thân hàm có thể để trống</span>
+}</code></pre></div>
+<hr>
+<h2 id="sec-tài-liệu-tham-khảo-references-26">Tài Liệu Tham Khảo (References)</h2>
+<ol class="md-ol">
+<li><a href="https://www.tutorialspoint.com" target="_blank" rel="noopener noreferrer">TutorialsPoint - C++ OOP Concepts</a></li>
+<li><a href="https://www.learncpp.com/" target="_blank" rel="noopener noreferrer">Learn C++ - Object-oriented programming</a></li>
+</ol>
+<hr>
+<h2 id="sec-tóm-tắt-bài-học-summary-27">Tóm Tắt Bài Học (Summary)</h2>
+<p>Qua bài học này, chúng ta đã nắm vững các kiến thức cốt lõi:</p>
+<ol class="md-ol">
+<li><strong>4 đặc tính chính của OOP:</strong> Tính đóng gói, Kế thừa, Đa hình và Trừu tượng.</li>
+<li><strong>Khái niệm Lớp (Class) và Đối tượng (Object):</strong> Class là kiểu dữ liệu, Object là biến thực thể.</li>
+<li><strong>Đóng gói dữ liệu (Data Encapsulation):</strong> Ẩn dữ liệu <code class="inline-code">private</code>, bộc lộ giao diện <code class="inline-code">public</code>.</li>
+<li><strong>Từ khóa quyền truy cập:</strong> <code class="inline-code">public</code>, <code class="inline-code">private</code>, <code class="inline-code">protected</code>.</li>
+<li><strong>Các hàm quản lý vòng đời đối tượng:</strong> Constructor, Copy Constructor và Destructor.</li>
+</ol>
+<hr>
+<blockquote class="md-quote"><strong>Cảm ơn các bạn đã theo dõi bài học!</strong></blockquote>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+
+        const inspectors = {
+            'oop-four-pillars': {
+                encap: {
+                    title: '1. Tính đóng gói (Encapsulation)',
+                    body: 'Lưu trữ dữ liệu (<code class="inline-code">private</code>) và bảo vệ dữ liệu đó an toàn trước truy cập trái phép từ bên ngoài, chỉ cho phép tương tác qua các phương thức <code class="inline-code">public</code> có kiểm soát.'
+                },
+                inherit: {
+                    title: '2. Tính kế thừa (Inheritance)',
+                    body: 'Cho phép lớp con (dẫn xuất) kế thừa thuộc tính và phương thức từ lớp cha (cơ sở) rồi mở rộng thêm tính năng riêng, giúp tăng khả năng tái sử dụng mã nguồn.'
+                },
+                poly: {
+                    title: '3. Tính đa hình (Polymorphism)',
+                    body: 'Một đối tượng hoặc phương thức có thể tồn tại dưới nhiều hình thái khác nhau — ví dụ nạp chồng toán tử <code class="inline-code">+</code> để cộng số nguyên hoặc cộng số thực.'
+                },
+                abstract: {
+                    title: '4. Tính trừu tượng (Abstraction)',
+                    body: 'Biểu diễn thực thể ở mức khái niệm và giao diện thiết yếu mà không buộc người dùng quan tâm đến các chi tiết cài đặt phức tạp bên dưới.'
+                }
+            },
+            'class-vs-object': {
+                blueprint: {
+                    title: 'Class — Bản thiết kế kiểu dữ liệu',
+                    body: 'Lớp (<code class="inline-code">class Dog</code>) đóng vai trò là bản thiết kế định nghĩa các thuộc tính (<code class="inline-code">private</code>) và phương thức (<code class="inline-code">public</code>). Bản thân khai báo lớp chưa chiếm bộ nhớ cho dữ liệu đối tượng.'
+                },
+                instance: {
+                    title: 'Object — Thể hiện cụ thể (Instantiation)',
+                    body: 'Đối tượng (<code class="inline-code">Dog dog;</code> hoặc <code class="inline-code">Rectangle rect;</code>) là biến thực thể được cấp phát từ kiểu dữ liệu Lớp, cho phép gọi <code class="inline-code">rect.setValues(3, 4)</code> và <code class="inline-code">rect.getArea()</code>.'
+                },
+                filesplit: {
+                    title: 'Tách biệt Header (.h) và Source (.cpp)',
+                    body: '<code class="inline-code">Rectangle.h</code> chứa khai báo lớp (kèm <code class="inline-code">#ifndef</code> guard), <code class="inline-code">Rectangle.cpp</code> cài đặt thân hàm qua <code class="inline-code">Rectangle::</code>, còn <code class="inline-code">main.cpp</code> chỉ cần <code class="inline-code">#include "Rectangle.h"</code>.'
+                }
+            },
+            'access-modifiers-matrix': {
+                pub: {
+                    title: 'public — Giao diện công khai toàn chương trình',
+                    body: 'Mọi thành phần khai báo dưới <code class="inline-code">public:</code> đều có thể truy cập từ bên trong lớp, lớp dẫn xuất và hàm bên ngoài như <code class="inline-code">main()</code>.'
+                },
+                prot: {
+                    title: 'protected — Dành riêng cho nội bộ & kế thừa',
+                    body: 'Thành viên <code class="inline-code">protected</code> truy cập được bên trong chính lớp đó và các lớp con kế thừa từ nó, nhưng bị chặn đối với hàm bên ngoài.'
+                },
+                priv: {
+                    title: 'private — Che giấu hoàn toàn (Mặc định bảo vệ)',
+                    body: 'Chỉ truy cập được bên trong chính lớp định nghĩa (kể cả lớp con cũng bị chặn). Ngoại lệ duy nhất là hàm bạn (<code class="inline-code">friend function</code>) hoặc lớp bạn (<code class="inline-code">friend class</code>).'
+                }
+            },
+            'object-lifecycle': {
+                'default-ctor': {
+                    title: '1. Default Constructor — Hàm khởi tạo mặc định',
+                    body: 'Trùng tên với Lớp, không có kiểu trả về (kể cả <code class="inline-code">void</code>) và không nhận tham số. Tự động chạy khi khởi tạo đối tượng không truyền đối số.'
+                },
+                'param-ctor': {
+                    title: '2. Parameterized Constructor & Initializer List',
+                    body: 'Nhận tham số khởi tạo ban đầu. Dùng <code class="inline-code">: mWidth(w), mHeight(h)</code> giúp khởi tạo trực tiếp biến thành viên và tối ưu hiệu năng hơn gán lại bên trong thân hàm.'
+                },
+                'copy-ctor': {
+                    title: '3. Copy Constructor — Hàm khởi tạo sao chép',
+                    body: 'Tạo đối tượng mới bằng cách sao chép nội dung từ một đối tượng đã tồn tại. Nếu không tự định nghĩa, trình biên dịch C++ tự động sinh bản mặc định dạng <code class="inline-code">public</code>.'
+                },
+                dtor: {
+                    title: '4. Destructor (~Rectangle) — Hàm hủy',
+                    body: 'Trùng tên Lớp với tiền tố <code class="inline-code">~</code>, không tham số, không kiểu trả về. Tự động thực thi khi đối tượng đi ra khỏi phạm vi hoặc bị thu hồi bộ nhớ.'
+                }
+            }
+        };
+
+        document.querySelectorAll('.svg-card').forEach((card) =>
+        {
+            const key = card.getAttribute('data-diagram');
+            const map = inspectors[key];
+            if (!map) { return; }
+
+            const titleEl = card.querySelector('[data-inspector-title]');
+            const bodyEl = card.querySelector('[data-inspector-body]');
+            const nodes = card.querySelectorAll('.svg-node');
+
+            function selectNode(node)
+            {
+                if (!node) { return; }
+                const nodeKey = node.getAttribute('data-node');
+                const info = map[nodeKey];
+                if (!info) { return; }
+                nodes.forEach((n) => n.classList.remove('active'));
+                node.classList.add('active');
+                if (titleEl) { titleEl.textContent = info.title; }
+                if (bodyEl) { bodyEl.innerHTML = info.body; }
+            }
+
+            nodes.forEach((node) =>
+            {
+                node.addEventListener('click', () => selectNode(node));
+                node.addEventListener('keydown', (e) =>
+                {
+                    if (e.key === 'Enter' || e.key === ' ')
+                    {
+                        e.preventDefault();
+                        selectNode(node);
+                    }
+                });
+            });
+
+            if (key === 'object-lifecycle')
+            {
+                const tabBtns = card.querySelectorAll('.diagram-tab-btn');
+                const initCode = card.querySelector('#life-init-code');
+                const initNote = card.querySelector('#life-init-note');
+                const barTitle = card.querySelector('#life-bar-title');
+                const barDesc = card.querySelector('#life-bar-desc');
+
+                function setInitMode(mode)
+                {
+                    tabBtns.forEach((b) => b.classList.toggle('active', b.getAttribute('data-init') === mode));
+                    if (mode === 'initlist')
+                    {
+                        initCode.textContent = ': mWidth(w), mHeight(h)';
+                        initCode.setAttribute('fill', 'var(--accent-emerald)');
+                        initNote.textContent = 'Khởi tạo trực tiếp tối ưu';
+                        barTitle.textContent = 'MEMBER INITIALIZER LIST: Rectangle(int w, int h) : mWidth(w), mHeight(h) {}';
+                        barTitle.setAttribute('fill', 'var(--accent-emerald)');
+                        barDesc.textContent = 'Khởi tạo trực tiếp giá trị cho các thành viên ngay lúc tạo đối tượng ➔ tối ưu hiệu năng hơn gán trong thân hàm.';
+                    }
+                    else
+                    {
+                        initCode.textContent = '{ mWidth = w; mHeight = h; }';
+                        initCode.setAttribute('fill', 'var(--accent-amber)');
+                        initNote.textContent = 'Gán giá trị sau khi tạo';
+                        barTitle.textContent = 'GÁN TRONG THÂN HÀM: Rectangle(int w, int h) { mWidth = w; mHeight = h; }';
+                        barTitle.setAttribute('fill', 'var(--accent-amber)');
+                        barDesc.textContent = 'Thành viên được khởi tạo mặc định trước rồi mới gán đè giá trị trong thân Constructor (kém tối ưu hơn Initializer List).';
+                    }
+                    selectNode(card.querySelector('[data-node="param-ctor"]'));
+                }
+
+                tabBtns.forEach((btn) =>
+                {
+                    btn.addEventListener('click', () => setInitMode(btn.getAttribute('data-init')));
+                });
+            }
+        });
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    </script>
+</body>
+</html>

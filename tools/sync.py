@@ -13,7 +13,12 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 if SCRIPT_DIR not in sys.path:
     sys.path.insert(0, SCRIPT_DIR)
 
-from md_compiler import build_collection_index_html, compile_markdown_to_html, estimate_read_stats
+from md_compiler import (
+    build_collection_index_html,
+    compile_markdown_to_html,
+    estimate_read_stats,
+    strip_yaml_frontmatter,
+)
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -122,32 +127,98 @@ def prettify_folder_name(folder_name):
     return cleaned.title() if cleaned else folder_name
 
 
-def extract_md_title(content, filename, book_code=""):
-    if filename.lower() == "index.md":
-        return f"Mục Lục & Lộ Trình Sách ({book_code} Index)"
-    if "frontmatter" in filename.lower():
-        return f"Lời Nói Đầu & Giới Thiệu ({book_code} Frontmatter)"
+_TITLE_ACRONYMS = {
+    "C++", "OOP", "STL", "CPU", "MCU", "FFI", "IPC", "POSIX", "TCP/IP", "TCP", "IP",
+    "USB", "PCI", "I2C", "TTY", "MTD", "CLI", "API", "HTML", "SVG", "DMA", "IRQ",
+    "UART", "V4L2", "ECU", "QML", "MVVM", "PMR", "RTTI", "TMP", "ELF", "GCC", "GDB",
+    "TLPI", "ELDD", "LDD3", "ACL", "FIFO", "PTY", "RAM", "ROM", "ABI", "ODR", "RAII",
+    "SFINAE", "UB", "WCET", "SIMD", "UID", "GID", "PID", "I/O", "OS", "UI", "RX", "TX",
+    "STM32", "ESP32", "PPPoS", "MQTT", "HEX", "CORE", "MASTER", "IO", "SDK", "HAL",
+}
 
-    lines = [line.strip() for line in content.splitlines() if line.strip()]
+
+def _smart_title_case_if_allcaps(text):
+    letters = [ch for ch in text if ch.isalpha()]
+    if not letters:
+        return text
+    upper_ratio = sum(1 for ch in letters if ch.isupper()) / len(letters)
+    if upper_ratio <= 0.75:
+        return text
+
+    code_spans = []
+
+    def _save_code(m):
+        code_spans.append(m.group(1))
+        return f"__CODE_SPAN_{len(code_spans) - 1}__"
+
+    working = re.sub(r"`([^`]+)`", _save_code, text)
+
+    def _convert_token(m):
+        tok = m.group(0)
+        if tok.startswith("__CODE_SPAN_"):
+            return tok
+        upper_tok = tok.upper()
+        if upper_tok in _TITLE_ACRONYMS:
+            return upper_tok
+        if "/" in tok:
+            return "/".join(
+                p.upper() if p.upper() in _TITLE_ACRONYMS else (p[0].upper() + p[1:].lower() if p else "")
+                for p in tok.split("/")
+            )
+        return tok[0].upper() + tok[1:].lower()
+
+    converted = re.sub(r"__CODE_SPAN_\d+__|[^\s()\[\],;—–\-]+", _convert_token, working)
+    for idx, span in enumerate(code_spans):
+        converted = converted.replace(f"__CODE_SPAN_{idx}__", span)
+    return converted
+
+
+def normalize_doc_title(raw_title):
+    cleaned = (raw_title or "").strip()
+    if not cleaned:
+        return cleaned
+
+    cleaned = re.sub(r"^[\U0001F300-\U0001FAFF\u2600-\u27BF\uFE0F]+\s*", "", cleaned).strip()
+
+    course_prefix_patterns = [
+        r"^(?:Khóa\s+học\s+(?:lập\s+trình|đào\s+tạo)\s+C\+\+|Khóa\s+học\s+C\+\+|C\+\+\s+Training\s+Course|C\+\+\s+Basic|Bài\s+giảng\s+C\+\+\s+Nâng\s+cao|Bài\s+giảng\s+C\+\+|Bài\s+học\s+C\+\+)\s*[:\-–—]\s*",
+        r"^(?:BÀI\s+HỌC|BÀI\s+GIẢNG|BÀI|PHẦN|MỞ\s+RỘNG)\s+\d+(?:\.\d+)?\s*[:\-–—]\s*",
+    ]
+    for pat in course_prefix_patterns:
+        cleaned = re.sub(pat, "", cleaned, flags=re.IGNORECASE).strip()
+
+    cleaned = _smart_title_case_if_allcaps(cleaned)
+    cleaned = cleaned.replace("`", "").strip()
+    return cleaned
+
+
+def extract_md_title(content, filename, book_code=""):
+    clean_content = strip_yaml_frontmatter(content)
+    if filename.lower() == "index.md":
+        return "Mục Lục & Lộ Trình"
+    if "frontmatter" in filename.lower():
+        return "Lời Nói Đầu & Giới Thiệu"
+
+    lines = [line.strip() for line in clean_content.splitlines() if line.strip()]
     if not lines:
         base = os.path.splitext(filename)[0]
-        return base.replace("_", " ").title()
+        return normalize_doc_title(base.replace("_", " ").title())
 
     if len(lines) >= 2 and lines[0].lower().startswith("## chương"):
         ch_prefix = lines[0].replace("#", "").strip()
         sub_title = lines[1].replace("#", "").replace("*", "").strip()
-        return f"{ch_prefix}: {sub_title}"
+        return normalize_doc_title(f"{ch_prefix}: {sub_title}")
 
-    for line in lines[:8]:
+    for line in lines[:12]:
         if line.startswith("#"):
             cleaned = re.sub(r"^#+\s*", "", line)
             cleaned = cleaned.replace("*", "").strip()
             cleaned = re.sub(r"^(Chương\s+\d+)\.", r"\1:", cleaned, flags=re.IGNORECASE)
             if cleaned:
-                return cleaned
+                return normalize_doc_title(cleaned)
 
     base = os.path.splitext(filename)[0]
-    return base.replace("_", " ").title()
+    return normalize_doc_title(base.replace("_", " ").title())
 
 
 def extract_html_metadata(content, filename, default_tag):
@@ -440,7 +511,7 @@ def process_collection(vault_root, col_cfg):
             entry["stale"] = bool(p_sha and rec["src_sha256"] and p_sha != rec["src_sha256"])
         else:
             css_rel = os.path.relpath(doc_base_css, os.path.dirname(dst_doc)).replace("\\", "/")
-            is_index_page = entry["id"].endswith("_INDEX") or entry["id"] == "cpp_summary"
+            is_index_page = entry["id"].endswith("_INDEX")
             compiled_html, word_count, read_minutes = compile_markdown_to_html(
                 md_text=rec["raw_text"],
                 title=entry["title"],
@@ -456,29 +527,29 @@ def process_collection(vault_root, col_cfg):
             with open(dst_doc, "w", encoding="utf-8") as fp:
                 fp.write(compiled_html)
 
-    has_index = any(
-        e["id"].endswith("_INDEX")
-        or e["id"] == "cpp_summary"
-        or os.path.basename(e["file"]).lower() in ("index.html", "_index.html")
-        for e in all_entries
-    )
-    if not has_index:
-        index_dst = os.path.join(dst_dir, "_index.html")
-        css_rel = os.path.relpath(doc_base_css, dst_dir).replace("\\", "/")
-        index_html, idx_words, idx_minutes = build_collection_index_html(col_cfg, all_entries, css_rel)
-        with open(index_dst, "w", encoding="utf-8") as fp:
-            fp.write(index_html)
-        all_entries.insert(0, {
-            "id": f"{col_id}_INDEX",
-            "title": f"Mục Lục — {col_cfg['category']}",
-            "file": os.path.relpath(index_dst, WEB_ROOT).replace("\\", "/"),
-            "tag": default_tag,
-            "format": "html",
-            "origin": "generated-index",
-            "keywords": "mục lục index tổng quan",
-            "wordCount": idx_words,
-            "readMinutes": idx_minutes,
-        })
+    index_dst = os.path.join(dst_dir, "_index.html")
+    css_rel = os.path.relpath(doc_base_css, dst_dir).replace("\\", "/")
+    index_html, idx_words, idx_minutes = build_collection_index_html(col_cfg, all_entries, css_rel)
+    with open(index_dst, "w", encoding="utf-8") as fp:
+        fp.write(index_html)
+
+    clean_cat = col_cfg["category"]
+    col_icon = (col_cfg.get("icon") or "").strip()
+    if col_icon and clean_cat.startswith(col_icon):
+        clean_cat = clean_cat[len(col_icon):].strip()
+    clean_cat_no_num = re.sub(r"^\d+\.\s*", "", clean_cat).strip() or clean_cat
+
+    all_entries.insert(0, {
+        "id": f"{col_id}_INDEX",
+        "title": f"Mục Lục — {clean_cat_no_num}",
+        "file": os.path.relpath(index_dst, WEB_ROOT).replace("\\", "/"),
+        "tag": default_tag,
+        "format": "html",
+        "origin": "generated-index",
+        "keywords": "mục lục index tổng quan",
+        "wordCount": idx_words,
+        "readMinutes": idx_minutes,
+    })
 
     return {
         "id": col_id,
@@ -507,10 +578,10 @@ def discover_knowledge_collections(vault_root, auto_cfg, existing_ids):
     def_col["id"] = def_id
     def_col["source_dir"] = root_rel
     def_col["recursive"] = False
-    def_col.setdefault("category", "🧠 Tri Thức Kỹ Thuật (HTML/SVG)")
+    def_col.setdefault("category", "7. Tri Thức Kỹ Thuật")
     def_col.setdefault("icon", "🧠")
-    def_col.setdefault("tag", "HTML/SVG")
-    def_col.setdefault("desc", "Kho tri thức chuyên sâu HTML + Inline SVG từ Obsidian Vault")
+    def_col.setdefault("tag", "Tri Thức")
+    def_col.setdefault("desc", "Kho ghi chú và kiến trúc kỹ thuật đồng bộ từ Obsidian Vault")
     def_col.setdefault("sort", "numeric")
 
     root_cat = process_collection(vault_root, def_col)

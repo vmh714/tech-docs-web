@@ -5,10 +5,10 @@
     "root": "00_Knowledge_Web",
     "default_collection": {
       "id": "knowledge_notes",
-      "category": "🧠 Tri Thức Kỹ Thuật (HTML/SVG)",
+      "category": "7. Tri Thức Kỹ Thuật",
       "icon": "🧠",
-      "tag": "HTML/SVG",
-      "desc": "Kho tri thức chuyên sâu định dạng HTML + Inline SVG tự động đồng bộ từ Vault",
+      "tag": "Tri Thức",
+      "desc": "Kho ghi chú và kiến trúc kỹ thuật đồng bộ từ Obsidian Vault",
       "sort": "numeric"
     }
   },
@@ -22,7 +22,9 @@
       "source_dir": "10_Embedded_Systems/Embedded_Linux/linux_programming_interface_book",
       "sort": "chapter",
       "recursive": false,
-      "skip_files": []
+      "skip_files": [
+        "INDEX.md"
+      ]
     },
     {
       "id": "eldd",
@@ -34,7 +36,8 @@
       "sort": "chapter",
       "recursive": false,
       "skip_files": [
-        "EssentialLinuxDeviceDrivers.md"
+        "EssentialLinuxDeviceDrivers.md",
+        "INDEX.md"
       ]
     },
     {
@@ -46,7 +49,9 @@
       "source_dir": "10_Embedded_Systems/Embedded_Linux/linux_device_drivers_3rd_book",
       "sort": "chapter",
       "recursive": false,
-      "skip_files": []
+      "skip_files": [
+        "INDEX.md"
+      ]
     },
     {
       "id": "cpp",

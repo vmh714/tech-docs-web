@@ -63,42 +63,41 @@
 <hr>
 <h2 id="sec-case-study-asan-bắt-buffer-overflow-trong-bài-tập-array-10">Case Study: ASan Bắt Buffer Overflow Trong Bài Tập Array</h2>
 <div class="callout-box callout-caution"><div class="callout-header">⚠️ CẢNH BÁO BẪY / CAUTION</div><div class="callout-content"><p><strong>Bối cảnh:</strong> Bài tập xử lý mảng — hàm <code class="inline-code">fillPlaylist()</code> ghi 11 phần tử vào mảng cố định 10 phần tử. Compile bình thường, chạy bình thường trên x86 (vì ghi đè padding/alignment bytes → &quot;tình cờ không crash&quot;).</p><p><strong>Triệu chứng:</strong> Không crash trên host. Nhưng trên ARM embedded, ghi đè return address → jump to garbage → Hard Fault. ASan phát hiện ngay trên host.</p></div></div>
-<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">BASH</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-2"></code></pre></div>
-<h1 id="sec-compile-với-asan-11">Compile với ASan:</h1>
-<p>g++ -std=c++17 -g -O0 -fsanitize=address -fno-omit-frame-pointer main.cpp -o app</p>
-<h1 id="sec-chạy-12">Chạy:</h1>
-<p>./app</p>
-<h1 id="sec-section-13">=================================================================</h1>
-<h1 id="sec-12345error-addresssanitizer-stack-buffer-overflow-on-address-0x7ffc12345678-14">==12345==ERROR: AddressSanitizer: stack-buffer-overflow on address 0x7ffc12345678</h1>
-<h1 id="sec-write-of-size-4-at-0x7ffc12345678-thread-t0-15">WRITE of size 4 at 0x7ffc12345678 thread T0</h1>
-<h1 id="sec-0-0x401234-in-fillplaylist-maincpp15-chính-xác-dòng-gây-lỗi-16">#0 0x401234 in fillPlaylist() main.cpp:15    ← CHÍNH XÁC dòng gây lỗi</h1>
-<h1 id="sec-1-0x401567-in-main-maincpp28-17">#1 0x401567 in main main.cpp:28</h1>
-<h1 id="sec-address-0x7ffc12345678-is-located-in-stack-of-thread-t0-at-offset-44-in-frame-18">Address 0x7ffc12345678 is located in stack of thread T0 at offset 44 in frame</h1>
-<h1 id="sec-0-0x401200-in-fillplaylist-maincpp10-19">#0 0x401200 in fillPlaylist() main.cpp:10</h1>
-<h1 id="sec-this-frame-has-1-objects-20">This frame has 1 object(s):</h1>
-<h1 id="sec-32-72-playlist-line-11-memory-access-at-offset-72-overflows-this-variable-21">[32, 72) &#x27;playlist&#x27; (line 11) &lt;== Memory access at offset 72 overflows this variable</h1>
-<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-3"></code></pre></div>
-<p>// ❌ Code gây lỗi:</p>
-<p>void fillPlaylist()</p>
-<p>{</p>
-<p>int playlist[10];</p>
-<p>for (int i = 0; i &lt;= 10; i++) // ← off-by-one: i=10 ghi ngoài mảng</p>
-<p>playlist[i] = i;</p>
-<p>}</p>
-<p>// ✅ Fix:</p>
-<p>void fillPlaylist()</p>
-<p>{</p>
-<p>std::array&lt;int, 10&gt; playlist;</p>
-<p>for (int i = 0; i &lt; static_cast&lt;int&gt;(playlist.size()); i++)</p>
-<p>playlist[i] = i; // std::array::operator[] + ASan = double protection</p>
-<p>}</p>
-<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-4', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-4"></code></pre></div>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">BASH</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-2"><span class="tok-comment"># Compile với ASan:</span>
+g++<span class="tok-type"> -std</span>=c++17<span class="tok-type"> -g</span><span class="tok-type"> -O0</span><span class="tok-type"> -fsanitize</span>=address<span class="tok-type"> -fno-omit-frame-pointer</span> main.cpp<span class="tok-type"> -o</span> app
+
+<span class="tok-comment"># Chạy:</span>
+./app
+<span class="tok-comment"># =================================================================</span>
+<span class="tok-comment"># ==12345==ERROR: AddressSanitizer: stack-buffer-overflow on address 0x7ffc12345678</span>
+<span class="tok-comment">#   WRITE of size 4 at 0x7ffc12345678 thread T0</span>
+<span class="tok-comment">#     #0 0x401234 in fillPlaylist() main.cpp:15    ← CHÍNH XÁC dòng gây lỗi</span>
+<span class="tok-comment">#     #1 0x401567 in main main.cpp:28</span>
+<span class="tok-comment"># Address 0x7ffc12345678 is located in stack of thread T0 at offset 44 in frame</span>
+<span class="tok-comment">#     #0 0x401200 in fillPlaylist() main.cpp:10</span>
+<span class="tok-comment">#   This frame has 1 object(s):</span>
+<span class="tok-comment">#     [32, 72) 'playlist' (line 11) &lt;== Memory access at offset 72 overflows this variable</span></code></pre></div>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-3"><span class="tok-comment">// ❌ Code gây lỗi:</span>
+<span class="tok-kw">void</span> fillPlaylist()
+{
+    <span class="tok-kw">int</span> playlist[<span class="tok-num">10</span>];
+    <span class="tok-kw">for</span> (<span class="tok-kw">int</span> i = <span class="tok-num">0</span>; i &lt;= <span class="tok-num">10</span>; i++) <span class="tok-comment">// ← off-by-one: i=10 ghi ngoài mảng</span>
+        playlist[i] = i;
+}
+
+<span class="tok-comment">// ✅ Fix:</span>
+<span class="tok-kw">void</span> fillPlaylist()
+{
+    <span class="tok-type">std::array</span>&lt;<span class="tok-kw">int</span>, <span class="tok-num">10</span>&gt; playlist;
+    <span class="tok-kw">for</span> (<span class="tok-kw">int</span> i = <span class="tok-num">0</span>; i &lt; <span class="tok-kw">static_cast</span>&lt;<span class="tok-kw">int</span>&gt;(playlist.size()); i++)
+        playlist[i] = i; <span class="tok-comment">// std::array::operator[] + ASan = double protection</span>
+}</code></pre></div>
 <div class="callout-box callout-tip"><div class="callout-header">💡 MẸO THỰC CHIẾN / TIP</div><div class="callout-content"><p>- ASan thêm <strong>shadow memory</strong> (1 byte shadow cho 8 bytes app memory) để detect mọi out-of-bounds access. Overhead: ~2x chậm, ~3x RAM → <strong>chỉ dùng cho dev/CI, KHÔNG production</strong>.</p><p>- Kết hợp <code class="inline-code">-fsanitize=undefined</code> (UBSan) để bắt thêm signed overflow, null deref, alignment violations.</p></div></div>
 <hr>
-<h2 id="sec-tài-liệu-tham-khảo-22">Tài Liệu Tham Khảo</h2>
+<h2 id="sec-tài-liệu-tham-khảo-11">Tài Liệu Tham Khảo</h2>
 <div class="table-wrapper"><table class="md-table"><thead><tr><th>Nguồn</th><th>Nội dung tham chiếu</th></tr></thead><tbody><tr><td><a href="https://gcc.gnu.org/onlinedocs/gcc/C_002b_002b-Dialect-Options.html" target="_blank" rel="noopener noreferrer">GCC Online Documentation: Options Controlling C++ Dialect</a></td><td><code class="inline-code">-std=c++14/17/20</code>, standard conformance</td></tr><tr><td><a href="https://gcc.gnu.org/onlinedocs/gcc/Warning-Options.html" target="_blank" rel="noopener noreferrer">GCC Online Documentation: Options to Request or Suppress Warnings</a></td><td><code class="inline-code">-Wall</code>, <code class="inline-code">-Wextra</code>, <code class="inline-code">-Wpedantic</code>, <code class="inline-code">-Wshadow</code>, <code class="inline-code">-Wconversion</code>, <code class="inline-code">-Werror</code></td></tr><tr><td><a href="https://gcc.gnu.org/onlinedocs/gcc/Code-Gen-Options.html" target="_blank" rel="noopener noreferrer">GCC Online Documentation: Options for Code Generation Conventions</a></td><td><code class="inline-code">-fPIC</code>, <code class="inline-code">-fvisibility</code>, <code class="inline-code">-ffunction-sections</code>, <code class="inline-code">-fdata-sections</code></td></tr><tr><td><a href="https://gcc.gnu.org/onlinedocs/gcc/Directory-Options.html" target="_blank" rel="noopener noreferrer">GCC Online Documentation: Options for Directory Search</a></td><td><code class="inline-code">-I&lt;dir&gt;</code>, <code class="inline-code">-L&lt;dir&gt;</code>, <code class="inline-code">-B&lt;prefix&gt;</code></td></tr><tr><td><a href="https://gcc.gnu.org/onlinedocs/gcc/Link-Options.html" target="_blank" rel="noopener noreferrer">GCC Online Documentation: Options for Linking</a></td><td><code class="inline-code">-shared</code>, <code class="inline-code">-static</code>, <code class="inline-code">-Wl,option</code>, <code class="inline-code">--gc-sections</code></td></tr><tr><td><a href="https://man7.org/linux/man-pages/man1/ld.1.html" target="_blank" rel="noopener noreferrer">man7.org: ld(1)</a></td><td>GNU Linker flags, <code class="inline-code">-rpath</code>, <code class="inline-code">--out-implib</code></td></tr></tbody></table></div>
 <hr>
-<h3 id="sec-bảng-tóm-tắt-tra-cứu-nhanh-cheatsheet-23">Bảng Tóm Tắt Tra Cứu Nhanh (Cheatsheet)</h3>
+<h3 id="sec-bảng-tóm-tắt-tra-cứu-nhanh-cheatsheet-12">Bảng Tóm Tắt Tra Cứu Nhanh (Cheatsheet)</h3>
 <div class="table-wrapper"><table class="md-table"><thead><tr><th>Nhu Cầu</th><th>Lệnh / Cờ Khuyên Dùng</th></tr></thead><tbody><tr><td>Biên dịch Debug an toàn (khuyên dùng)</td><td><code class="inline-code">g++ -std=c++17 -g3 -Wall -Wextra -Wpedantic -Wshadow -O0 main.cpp -o main</code></td></tr><tr><td>Debug + ASan (phát hiện memory bug)</td><td><code class="inline-code">g++ -std=c++17 -g -fsanitize=address,undefined -fno-omit-frame-pointer -O1 main.cpp -o main</code></td></tr><tr><td>Debug + TSan (phát hiện data race)</td><td><code class="inline-code">g++ -std=c++17 -g -fsanitize=thread -O1 main.cpp -o main</code></td></tr><tr><td>Biên dịch Sản phẩm (Release)</td><td><code class="inline-code">g++ -std=c++17 -O2 -Wall -DNDEBUG main.cpp -o main</code></td></tr><tr><td>Release tối ưu size (Embedded)</td><td><code class="inline-code">g++ -std=c++17 -Os -flto -ffunction-sections -fdata-sections -Wl,--gc-sections main.cpp -o main</code></td></tr><tr><td>Biên dịch CV/Embedded AI tốc độ cao</td><td><code class="inline-code">g++ -std=c++17 -O3 -march=native -flto main.cpp -o main</code></td></tr><tr><td>Tạo Shared Object (.so)</td><td><code class="inline-code">g++ -std=c++17 -fPIC -fvisibility=hidden -shared interger.cpp -o libinterger.so</code></td></tr><tr><td>Link Shared Object có Rpath</td><td><code class="inline-code">g++ main.cpp -L. -l:libinterger.so -Wl,-rpath,. -o main_app</code></td></tr><tr><td>Cross-compile cho ARM64</td><td><code class="inline-code">aarch64-linux-gnu-g++ -std=c++17 -O2 -march=armv8-a main.cpp -o main_arm</code></td></tr><tr><td>Giữ file trung gian debug pipeline</td><td><code class="inline-code">g++ -save-temps -std=c++17 main.cpp -o main</code></td></tr></tbody></table></div>
         </article>
     </main>

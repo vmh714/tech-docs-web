@@ -1,44 +1,313 @@
 <!DOCTYPE html>
-<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<html lang="vi" data-theme="dark" data-techdocs-scalable="true">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>03 Structs Enums Pattern Matching</title>
-    <meta name="doc-title" content="03 Structs Enums Pattern Matching">
+    <title>Tổ Chức Dữ Liệu &amp; Pattern Matching (Chương 5 – 6)</title>
+    <meta name="doc-title" content="Tổ Chức Dữ Liệu &amp; Pattern Matching (Chương 5 – 6)">
     <meta name="doc-tag" content="Rust">
     <meta name="source-md-sha256" content="d731bf3655904ea2">
+    <meta name="description" content="Phân tích Structs (Named-Field, Tuple/Newtype, Unit-Like ZST), khối impl và receiver (&amp;self, &amp;mut self, self), Tagged Union Enums, Null Pointer Optimization của Option&lt;T&gt; và Exhaustiveness Check với match, if let, let...else.">
+    <meta name="keywords" content="Rust, Struct, Newtype, Unit Struct, ZST, impl, Tagged Union, Enum, Option, Null Pointer Optimization, NPO, Pattern Matching, match, if let, let else">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../../css/doc_base.css">
+    <style>
+        html, body
+        {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        .svg-card
+        {
+            background: var(--bg-card-subtle);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            margin: 22px 0;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.14);
+        }
+
+        .svg-card-header
+        {
+            background: var(--code-header-bg);
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 10px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            letter-spacing: 0.04em;
+        }
+
+        .svg-header-left
+        {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .pill
+        {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            border-radius: var(--radius-sm);
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            border: 1px solid transparent;
+            white-space: nowrap;
+        }
+
+        .pill-blue
+        {
+            background: var(--accent-blue-bg);
+            color: var(--accent-blue);
+            border-color: var(--accent-blue);
+        }
+
+        .pill-emerald
+        {
+            background: var(--accent-emerald-bg);
+            color: var(--accent-emerald);
+            border-color: var(--accent-emerald);
+        }
+
+        .pill-amber
+        {
+            background: var(--accent-amber-bg);
+            color: var(--accent-amber);
+            border-color: var(--accent-amber);
+        }
+
+        .pill-red
+        {
+            background: var(--accent-red-bg);
+            color: var(--accent-red);
+            border-color: var(--accent-red);
+        }
+
+        .pill-purple
+        {
+            background: var(--accent-purple-bg);
+            color: var(--accent-purple);
+            border-color: var(--accent-purple);
+        }
+
+        .diagram-tabs
+        {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            padding: 10px 16px;
+            background: var(--bg-card-subtle);
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .diagram-tab-btn
+        {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-medium);
+            color: var(--text-secondary);
+            font-family: var(--font-mono);
+            font-size: 0.74rem;
+            font-weight: 700;
+            padding: 5px 11px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .diagram-tab-btn:hover
+        {
+            border-color: var(--accent-blue);
+            color: var(--text-primary);
+        }
+
+        .diagram-tab-btn.active
+        {
+            background: var(--accent-blue-bg);
+            border-color: var(--accent-blue);
+            color: var(--accent-blue);
+        }
+
+        .diagram-scroll
+        {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 18px 14px;
+            background: var(--code-bg);
+        }
+
+        .diagram-scroll svg
+        {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .svg-node
+        {
+            cursor: pointer;
+            transition: opacity 0.16s ease, filter 0.16s ease;
+        }
+
+        .svg-node:hover rect.node-box,
+        .svg-node:focus-visible rect.node-box
+        {
+            stroke-width: 2.5;
+            filter: drop-shadow(0 0 6px var(--accent-blue-bg));
+        }
+
+        .svg-node.active rect.node-box
+        {
+            stroke-width: 2.5;
+        }
+
+        .svg-node:focus
+        {
+            outline: none;
+        }
+
+        .node-inspector
+        {
+            background: var(--bg-surface);
+            border-top: 1px solid var(--border-subtle);
+            padding: 14px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .inspector-head
+        {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .inspector-title
+        {
+            font-family: var(--font-mono);
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .inspector-body
+        {
+            font-size: 0.88rem;
+            line-height: 1.6;
+            color: var(--text-secondary);
+        }
+
+        .inspector-hint
+        {
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            color: var(--text-tertiary);
+        }
+
+        .compare-grid
+        {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+            gap: 14px;
+            margin: 18px 0;
+        }
+
+        .info-card
+        {
+            background: var(--bg-card);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-md);
+            padding: 14px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+        }
+
+        .info-card-head
+        {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .info-card-title
+        {
+            font-size: 0.92rem;
+            font-weight: 800;
+            color: var(--text-primary);
+            font-family: var(--font-mono);
+        }
+
+        .info-kv
+        {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            font-size: 0.85rem;
+            line-height: 1.55;
+            color: var(--text-secondary);
+        }
+
+        .info-kv-label
+        {
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--text-tertiary);
+        }
+
+        @media (max-width: 640px)
+        {
+            .diagram-scroll
+            {
+                padding: 12px 8px;
+            }
+
+            .node-inspector
+            {
+                padding: 12px 14px;
+            }
+        }
+    </style>
 </head>
 <body>
     <main class="doc-page">
         <header class="doc-header-card">
             <div class="doc-tag-row">
                 <span class="doc-tag">Rust</span>
-                <span class="doc-read-time">⏱️ ~5 phút đọc (748 từ)</span>
+                <span class="doc-read-time">⏱️ ~5 phút đọc (725 từ)</span>
             </div>
-            <h1 class="doc-main-title">03 Structs Enums Pattern Matching</h1>
+            <h1 class="doc-main-title">Tổ Chức Dữ Liệu &amp; Pattern Matching (Chương 5 – 6)</h1>
         </header>
         <article class="doc-body">
-<hr>
-<p>tags:</p>
-<ul class="md-list">
-<li>rust</li>
-<li>structs</li>
-<li>enums</li>
-<li>pattern-matching</li>
-<li>option</li>
-</ul>
-<p>aliases:</p>
-<ul class="md-list">
-<li>Phần 3 - Structs, Enums &amp; Pattern Matching</li>
-</ul>
-<hr>
 <h1 id="sec-phần-3-tổ-chức-dữ-liệu-pattern-matching-chương-5-6-1">PHẦN 3: TỔ CHỨC DỮ LIỆU &amp; PATTERN MATCHING (CHƯƠNG 5 – 6)</h1>
-<blockquote class="md-quote">[!INFO] Liên kết Lộ trình</blockquote>
-<blockquote class="md-quote">Trước: [[02_Ownership_Borrowing_Slices]] | Mục lục: [[00_Rust_Master_Roadmap]] | Tiếp theo: [[04_Project_Architecture_Modules]]</blockquote>
+<div class="callout-box callout-info"><div class="callout-header">ℹ️ THÔNG TIN / INFO</div><div class="callout-content"><p>Liên kết Lộ trình</p><p>Trước: <a href="02_Ownership_Borrowing_Slices.html" data-internal-doc="02_Ownership_Borrowing_Slices" class="doc-internal-link">📄 02 Ownership Borrowing Slices</a> | Mục lục: <a href="00_Rust_Master_Roadmap.html" data-internal-doc="00_Rust_Master_Roadmap" class="doc-internal-link">📄 00 Rust Master Roadmap</a> | Tiếp theo: <a href="04_Project_Architecture_Modules.html" data-internal-doc="04_Project_Architecture_Modules" class="doc-internal-link">📄 04 Project Architecture Modules</a></p></div></div>
 <hr>
 <h2 id="sec-1-structs-impl-blocks-2">1. Structs &amp; <code class="inline-code">impl</code> Blocks</h2>
 <h3 id="sec-11-ba-dạng-struct-3">1.1 Ba Dạng Struct</h3>
@@ -52,9 +321,144 @@
 <ol class="md-ol">
 <li><strong>Unit-Like Struct</strong>: Kích thước <code class="inline-code">0</code> bytes (<code class="inline-code">size_of == 0</code>), dùng làm <strong>Type-State marker</strong> (vd: <code class="inline-code">struct Enabled;</code>, <code class="inline-code">struct Disabled;</code> cho chân GPIO lúc biên dịch) hoặc implement trait không cần dữ liệu.</li>
 </ol>
+
+<div class="svg-card" data-diagram="struct-layout">
+    <div class="svg-card-header">
+        <div class="svg-header-left">
+            <span>📐 BỐ CỤC BỘ NHỚ STRUCT: #[repr(Rust)] vs #[repr(C)] &amp; ZERO-COST TYPES</span>
+        </div>
+        <span class="pill pill-blue">Interactive SVG</span>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 740 225" width="740" height="225" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="So sánh padding giữa repr(C) và repr(Rust) cùng Newtype và Unit-Like Struct">
+            <!-- Row 1: #[repr(C)] -->
+            <g class="svg-node" data-node="repr-c" tabindex="0">
+                <rect class="node-box" x="16" y="16" width="708" height="62" rx="6" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.6" />
+                <text x="28" y="36" fill="var(--accent-amber)" font-family="var(--font-mono)" font-size="11" font-weight="800">#[repr(C)] struct RawReg { a: u8, b: u32, c: u8 } ➔ 12 bytes (giữ nguyên thứ tự cho C/MMIO)</text>
+
+                <rect x="28" y="45" width="44" height="24" rx="3" fill="var(--code-bg)" stroke="var(--accent-blue)" />
+                <text x="50" y="61" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="10">a: 1B</text>
+
+                <rect x="76" y="45" width="132" height="24" rx="3" fill="var(--accent-red-bg)" stroke="var(--accent-red)" stroke-dasharray="3 2" />
+                <text x="142" y="61" text-anchor="middle" fill="var(--accent-red)" font-family="var(--font-mono)" font-size="10">pad (3B)</text>
+
+                <rect x="212" y="45" width="176" height="24" rx="3" fill="var(--code-bg)" stroke="var(--accent-blue)" />
+                <text x="300" y="61" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="10">b: u32 (4B)</text>
+
+                <rect x="392" y="45" width="44" height="24" rx="3" fill="var(--code-bg)" stroke="var(--accent-blue)" />
+                <text x="414" y="61" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="10">c: 1B</text>
+
+                <rect x="440" y="45" width="132" height="24" rx="3" fill="var(--accent-red-bg)" stroke="var(--accent-red)" stroke-dasharray="3 2" />
+                <text x="506" y="61" text-anchor="middle" fill="var(--accent-red)" font-family="var(--font-mono)" font-size="10">tail pad (3B)</text>
+
+                <text x="645" y="61" text-anchor="middle" fill="var(--accent-amber)" font-family="var(--font-mono)" font-size="11" font-weight="700">Total: 12B</text>
+            </g>
+
+            <!-- Row 2: #[repr(Rust)] -->
+            <g class="svg-node active" data-node="repr-rust" tabindex="0">
+                <rect class="node-box" x="16" y="90" width="708" height="62" rx="6" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.8" />
+                <text x="28" y="110" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="11" font-weight="800">#[repr(Rust)] (Mặc định) — Reorder field { b: u32, a: u8, c: u8 } ➔ 8 bytes</text>
+
+                <rect x="28" y="119" width="176" height="24" rx="3" fill="var(--code-bg)" stroke="var(--accent-emerald)" />
+                <text x="116" y="135" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="10">b: u32 (4B)</text>
+
+                <rect x="208" y="119" width="44" height="24" rx="3" fill="var(--code-bg)" stroke="var(--accent-emerald)" />
+                <text x="230" y="135" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="10">a: 1B</text>
+
+                <rect x="256" y="119" width="44" height="24" rx="3" fill="var(--code-bg)" stroke="var(--accent-emerald)" />
+                <text x="278" y="135" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="10">c: 1B</text>
+
+                <rect x="304" y="119" width="88" height="24" rx="3" fill="var(--bg-card-subtle)" stroke="var(--border-medium)" stroke-dasharray="3 2" />
+                <text x="348" y="135" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10">pad (2B)</text>
+
+                <text x="645" y="135" text-anchor="middle" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="11" font-weight="700">Tiết kiệm 33%</text>
+            </g>
+
+            <!-- Row 3: Tuple Struct & Unit-Like Struct -->
+            <g class="svg-node" data-node="newtype" tabindex="0">
+                <rect class="node-box" x="16" y="164" width="346" height="48" rx="6" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.5" />
+                <text x="28" y="184" fill="var(--accent-blue)" font-family="var(--font-mono)" font-size="11" font-weight="800">Tuple Struct: Milliseconds(u32)</text>
+                <text x="28" y="201" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="10">size_of == 4B (0B overhead so với u32, tách biệt kiểu)</text>
+            </g>
+
+            <g class="svg-node" data-node="unit-zst" tabindex="0">
+                <rect class="node-box" x="378" y="164" width="346" height="48" rx="6" fill="var(--bg-card)" stroke="var(--accent-purple)" stroke-width="1.5" />
+                <text x="390" y="184" fill="var(--accent-purple)" font-family="var(--font-mono)" font-size="11" font-weight="800">Unit-Like Struct: struct Enabled;</text>
+                <text x="390" y="201" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="10">size_of == 0B (ZST — Type-State marker lúc biên dịch)</text>
+            </g>
+        </svg>
+    </div>
+    <div class="node-inspector" id="inspector-struct">
+        <div class="inspector-head">
+            <span class="inspector-title" data-inspector-title>#[repr(Rust)] (Mặc định)</span>
+            <span class="inspector-hint">Nhấp từng khối trên SVG để xem chi tiết bố cục và kích thước</span>
+        </div>
+        <div class="inspector-body" data-inspector-body>
+            Compiler tự động sắp xếp lại các field (<code class="inline-code">b</code> trước, rồi <code class="inline-code">a, c</code>) để giảm padding xuống tối thiểu. Khi ánh xạ thanh ghi MMIO hoặc FFI với C, bắt buộc gắn <code class="inline-code">#[repr(C)]</code> để khóa thứ tự bộ nhớ.
+        </div>
+    </div>
+</div>
+
 <h3 id="sec-12-methods-receiver-self-mut-self-self-4">1.2 Methods &amp; Receiver (<code class="inline-code">&amp;self</code>, <code class="inline-code">&amp;mut self</code>, <code class="inline-code">self</code>)</h3>
 <p>Khối <code class="inline-code">impl</code> tách biệt hoàn toàn <strong>dữ liệu (data layout)</strong> khỏi <strong>hành vi (behavior)</strong>.</p>
-<div class="table-wrapper"><table class="md-table"><thead><tr><th>Receiver</th><th>Ý nghĩa Ownership</th><th>Trường hợp Sử dụng</th></tr></thead><tbody><tr><td><code class="inline-code">&amp;self</code></td><td>Mượn bất biến (<code class="inline-code">self: &amp;Self</code>)</td><td>Đọc thuộc tính, tính toán, kiểm tra trạng thái</td></tr><tr><td><code class="inline-code">&amp;mut self</code></td><td>Mượn khả biến (<code class="inline-code">self: &amp;mut Self</code>)</td><td>Thay đổi trạng thái nội bộ (ghi thanh ghi, push buffer)</td></tr><tr><td><code class="inline-code">self</code></td><td>Chiếm quyền sở hữu (Move)</td><td>Tiêu thụ object (consume), chuyển đổi sang type khác (Builder / Type-state transition)</td></tr><tr><td>Không có <code class="inline-code">self</code></td><td>Associated Function (như <code class="inline-code">static</code> method C++)</td><td>Constructor quy ước tên <code class="inline-code">new(...)</code>, <code class="inline-code">from_bytes(...)</code></td></tr></tbody></table></div>
+<div class="compare-grid">
+    <div class="info-card">
+        <div class="info-card-head">
+            <span class="info-card-title">&amp;self</span>
+            <span class="pill pill-blue">Immutable Borrow</span>
+        </div>
+        <div class="info-kv">
+            <span class="info-kv-label">Ý nghĩa Ownership</span>
+            <span>Mượn bất biến (<code class="inline-code">self: &amp;Self</code>)</span>
+        </div>
+        <div class="info-kv">
+            <span class="info-kv-label">Trường hợp Sử dụng</span>
+            <span>Đọc thuộc tính, tính toán, kiểm tra trạng thái</span>
+        </div>
+    </div>
+    <div class="info-card">
+        <div class="info-card-head">
+            <span class="info-card-title">&amp;mut self</span>
+            <span class="pill pill-amber">Mutable Borrow</span>
+        </div>
+        <div class="info-kv">
+            <span class="info-kv-label">Ý nghĩa Ownership</span>
+            <span>Mượn khả biến (<code class="inline-code">self: &amp;mut Self</code>)</span>
+        </div>
+        <div class="info-kv">
+            <span class="info-kv-label">Trường hợp Sử dụng</span>
+            <span>Thay đổi trạng thái nội bộ (ghi thanh ghi, push buffer)</span>
+        </div>
+    </div>
+    <div class="info-card">
+        <div class="info-card-head">
+            <span class="info-card-title">self</span>
+            <span class="pill pill-red">Move / Consume</span>
+        </div>
+        <div class="info-kv">
+            <span class="info-kv-label">Ý nghĩa Ownership</span>
+            <span>Chiếm quyền sở hữu (Move)</span>
+        </div>
+        <div class="info-kv">
+            <span class="info-kv-label">Trường hợp Sử dụng</span>
+            <span>Tiêu thụ object (consume), chuyển đổi sang type khác (Builder / Type-state transition)</span>
+        </div>
+    </div>
+    <div class="info-card">
+        <div class="info-card-head">
+            <span class="info-card-title">Không có self</span>
+            <span class="pill pill-purple">Associated Fn</span>
+        </div>
+        <div class="info-kv">
+            <span class="info-kv-label">Ý nghĩa Ownership</span>
+            <span>Associated Function (như <code class="inline-code">static</code> method C++)</span>
+        </div>
+        <div class="info-kv">
+            <span class="info-kv-label">Trường hợp Sử dụng</span>
+            <span>Constructor quy ước tên <code class="inline-code">new(...)</code>, <code class="inline-code">from_bytes(...)</code></span>
+        </div>
+    </div>
+</div>
 <div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-2"><span class="tok-kw">struct</span> RingBuffer&lt;<span class="tok-kw">const</span> N: <span class="tok-type">usize</span>&gt;
 {
     data: [<span class="tok-type">u8</span>; N],
@@ -83,6 +487,57 @@
 <h2 id="sec-2-enums-algebraic-data-types-sum-types-5">2. Enums: Algebraic Data Types (Sum Types)</h2>
 <p>Trong C/C++, <code class="inline-code">enum</code> chỉ là các hằng số nguyên (<code class="inline-code">int</code>); muốn lưu dữ liệu đi kèm phải tự ghép <code class="inline-code">struct { enum Tag; union { ... }; }</code> (rất dễ đọc nhầm biến thể union không hoạt động).</p>
 <p><strong>Enum trong Rust là Tagged Union an toàn tuyệt đối</strong>: mỗi variant có thể mang kiểu dữ liệu và kích thước khác nhau; kích thước toàn bộ enum bằng <code class="inline-code">size(tag_discriminant) + max(size(variants)) + padding</code>.</p>
+
+<div class="svg-card" data-diagram="tagged-union">
+    <div class="svg-card-header">
+        <div class="svg-header-left">
+            <span>📐 TAGGED UNION LAYOUT: ENUM CANFRAME TRONG BỘ NHỚ</span>
+        </div>
+        <span class="pill pill-purple">Interactive SVG</span>
+    </div>
+    <div class="diagram-tabs" role="tablist" aria-label="Biến thể CanFrame">
+        <button type="button" class="diagram-tab-btn active" data-variant="data">1. CanFrame::Data</button>
+        <button type="button" class="diagram-tab-btn" data-variant="remote">2. CanFrame::Remote</button>
+        <button type="button" class="diagram-tab-btn" data-variant="error">3. CanFrame::BusOffError</button>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 740 165" width="740" height="165" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Bố cục bộ nhớ Tagged Union của enum CanFrame gồm Tag discriminant và vùng nhớ payload dùng chung">
+            <g class="svg-node active" data-node="tu-tag" tabindex="0">
+                <rect class="node-box" x="18" y="34" width="126" height="84" rx="6" fill="var(--bg-card)" stroke="var(--accent-purple)" stroke-width="1.8" />
+                <text x="81" y="57" text-anchor="middle" fill="var(--accent-purple)" font-family="var(--font-mono)" font-size="11" font-weight="800">Discriminant</text>
+                <rect x="30" y="68" width="102" height="24" rx="3" fill="var(--code-bg)" stroke="var(--accent-purple)" />
+                <text id="tu-tag-val" x="81" y="84" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="11" font-weight="700">Tag = 0 (Data)</text>
+                <text x="81" y="108" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="9">compiler quản lý</text>
+            </g>
+
+            <g class="svg-node" data-node="tu-payload" tabindex="0">
+                <rect class="node-box" x="158" y="34" width="564" height="84" rx="6" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.6" />
+                <text id="tu-payload-title" x="172" y="57" fill="var(--accent-blue)" font-family="var(--font-mono)" font-size="11" font-weight="800">Vùng Payload dùng chung — max(size(variants)) = Data { id, dlc, payload }</text>
+
+                <rect id="tu-slot1" x="172" y="68" width="146" height="34" rx="4" fill="var(--code-bg)" stroke="var(--accent-emerald)" />
+                <text id="tu-slot1-txt" x="245" y="89" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="11">id: u32 (4B)</text>
+
+                <rect id="tu-slot2" x="326" y="68" width="102" height="34" rx="4" fill="var(--code-bg)" stroke="var(--accent-emerald)" />
+                <text id="tu-slot2-txt" x="377" y="89" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="11">dlc: u8 (1B)</text>
+
+                <rect id="tu-slot3" x="436" y="68" width="272" height="34" rx="4" fill="var(--code-bg)" stroke="var(--accent-emerald)" />
+                <text id="tu-slot3-txt" x="572" y="89" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="11">payload: [u8; 8] (8B)</text>
+            </g>
+
+            <text x="370" y="145" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10">size_of::&lt;CanFrame&gt;() = size(tag_discriminant) + max(size(variants)) + alignment padding</text>
+        </svg>
+    </div>
+    <div class="node-inspector" id="inspector-tu">
+        <div class="inspector-head">
+            <span class="inspector-title" data-inspector-title>CanFrame::Data (Tag = 0)</span>
+            <span class="inspector-hint">Chuyển tab biến thể để thấy các field chia sẻ cùng vùng nhớ union an toàn</span>
+        </div>
+        <div class="inspector-body" data-inspector-body>
+            Mọi variant dùng chung một vùng nhớ có kích thước bằng variant lớn nhất (<code class="inline-code">Data</code>). Khác với C <code class="inline-code">union</code>, không thể truy cập nhầm field của variant khác nếu chưa kiểm tra Tag qua <code class="inline-code">match</code> / <code class="inline-code">if let</code>.
+        </div>
+    </div>
+</div>
+
 <div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-3"><span class="tok-kw">enum</span> CanFrame
 {
     Data { id: <span class="tok-type">u32</span>, dlc: <span class="tok-type">u8</span>, payload: [<span class="tok-type">u8</span>; <span class="tok-num">8</span>] },
@@ -102,6 +557,59 @@
 <li><strong>Null Pointer Optimization (NPO)</strong>: Với các kiểu có giá trị bit không hợp lệ (non-null pointer như <code class="inline-code">&amp;T</code>, <code class="inline-code">&amp;mut T</code>, <code class="inline-code">Box&lt;T&gt;</code>, <code class="inline-code">NonNull&lt;T&gt;</code>), compiler dùng chính mẫu bit <code class="inline-code">0x0000...0000</code> để biểu diễn <code class="inline-code">None</code>.</li>
 <li>Hệ quả: <code class="inline-code">size_of::&lt;Option&lt;&amp;u32&gt;&gt;() == size_of::&lt;&amp;u32&gt;()</code> (không tốn thêm bất kỳ byte tag nào!).</li>
 </ul>
+
+<div class="svg-card" data-diagram="npo-layout">
+    <div class="svg-card-header">
+        <div class="svg-header-left">
+            <span>📐 NULL POINTER OPTIMIZATION (NPO): OPTION&lt;u32&gt; vs OPTION&lt;&amp;u32&gt;</span>
+        </div>
+        <span class="pill pill-emerald">Interactive SVG</span>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 740 195" width="740" height="195" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="So sánh kích thước bộ nhớ giữa Option&lt;u32&gt; cần thêm tag và Option&lt;&amp;u32&gt; tối ưu NPO không tốn tag">
+            <!-- Option<u32> -->
+            <g class="svg-node" data-node="opt-u32" tabindex="0">
+                <rect class="node-box" x="18" y="18" width="704" height="72" rx="6" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.6" />
+                <text x="32" y="40" fill="var(--accent-amber)" font-family="var(--font-mono)" font-size="12" font-weight="800">Option&lt;u32&gt; ➔ Cần tag riêng (8 bytes) vì mọi mẫu bit 0..u32::MAX đều hợp lệ</text>
+
+                <rect x="32" y="50" width="90" height="28" rx="4" fill="var(--accent-amber-bg)" stroke="var(--accent-amber)" />
+                <text x="77" y="68" text-anchor="middle" fill="var(--accent-amber)" font-family="var(--font-mono)" font-size="11" font-weight="700">Tag (1B)</text>
+
+                <rect x="128" y="50" width="160" height="28" rx="4" fill="var(--bg-card-subtle)" stroke="var(--border-medium)" stroke-dasharray="3 2" />
+                <text x="208" y="68" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="11">Padding (3B)</text>
+
+                <rect x="294" y="50" width="260" height="28" rx="4" fill="var(--code-bg)" stroke="var(--accent-blue)" />
+                <text x="424" y="68" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="11">Payload: u32 (4B)</text>
+
+                <text x="642" y="68" text-anchor="middle" fill="var(--accent-amber)" font-family="var(--font-mono)" font-size="11" font-weight="700">Total: 8B</text>
+            </g>
+
+            <!-- Option<&u32> with NPO -->
+            <g class="svg-node active" data-node="opt-ref" tabindex="0">
+                <rect class="node-box" x="18" y="106" width="704" height="74" rx="6" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.8" />
+                <text x="32" y="128" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="12" font-weight="800">Option&lt;&amp;u32&gt; (NPO) ➔ 0 byte tag! Dùng bit 0x0000...0000 cho None</text>
+
+                <rect x="32" y="138" width="256" height="30" rx="4" fill="var(--accent-red-bg)" stroke="var(--accent-red)" />
+                <text x="160" y="157" text-anchor="middle" fill="var(--accent-red)" font-family="var(--font-mono)" font-size="11" font-weight="700">None == 0x0000_0000_0000_0000</text>
+
+                <rect x="298" y="138" width="256" height="30" rx="4" fill="var(--accent-emerald-bg)" stroke="var(--accent-emerald)" />
+                <text x="426" y="157" text-anchor="middle" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="11" font-weight="700">Some(&amp;u32) == Non-null Address</text>
+
+                <text x="642" y="157" text-anchor="middle" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="11" font-weight="700">size == &amp;u32</text>
+            </g>
+        </svg>
+    </div>
+    <div class="node-inspector" id="inspector-npo">
+        <div class="inspector-head">
+            <span class="inspector-title" data-inspector-title>Option&lt;&amp;u32&gt; — Null Pointer Optimization (NPO)</span>
+            <span class="inspector-hint">Nhấp từng khối trên SVG để xem cơ chế tối ưu tag bit</span>
+        </div>
+        <div class="inspector-body" data-inspector-body>
+            Với <code class="inline-code">&amp;T</code>, <code class="inline-code">&amp;mut T</code>, <code class="inline-code">Box&lt;T&gt;</code> hoặc <code class="inline-code">NonNull&lt;T&gt;</code>, địa chỉ <code class="inline-code">0x0</code> không bao giờ hợp lệ nên compiler tận dụng nó để mã hóa <code class="inline-code">None</code>, đạt <code class="inline-code">size_of::&lt;Option&lt;&amp;u32&gt;&gt;() == size_of::&lt;&amp;u32&gt;()</code>.
+        </div>
+    </div>
+</div>
+
 <hr>
 <h2 id="sec-4-match-if-let-let-else-7">4. <code class="inline-code">match</code>, <code class="inline-code">if let</code> &amp; <code class="inline-code">let else</code></h2>
 <h3 id="sec-41-exhaustiveness-check-của-match-8">4.1 Exhaustiveness Check của <code class="inline-code">match</code></h3>
@@ -175,6 +683,157 @@
         });
     }
 
+    (function initInteractiveDiagrams()
+    {
+        const nodeDetails = {
+            'repr-c': {
+                title: '#[repr(C)] — Khóa thứ tự bộ nhớ',
+                body: 'Giữ nguyên thứ tự khai báo field giống C nên phát sinh 3 bytes padding sau <code>a</code> và 3 bytes tail padding sau <code>c</code> (tổng 12 bytes). Bắt buộc dùng khi giao tiếp thanh ghi MMIO hoặc FFI với C.'
+            },
+            'repr-rust': {
+                title: '#[repr(Rust)] (Mặc định)',
+                body: 'Compiler tự động sắp xếp lại các field (<code>b</code> trước, rồi <code>a, c</code>) để giảm padding xuống tối thiểu. Khi ánh xạ thanh ghi MMIO hoặc FFI với C, bắt buộc gắn <code>#[repr(C)]</code> để khóa thứ tự bộ nhớ.'
+            },
+            'newtype': {
+                title: 'Tuple Struct — Newtype Pattern',
+                body: '<code>Milliseconds(u32)</code> và <code>Hertz(u32)</code> có bố cục bộ nhớ hệt <code>u32</code> (4 bytes, 0 overhead lúc chạy) nhưng compiler coi là hai kiểu hoàn toàn tách biệt, ngăn truyền nhầm đơn vị.'
+            },
+            'unit-zst': {
+                title: 'Unit-Like Struct (Zero-Sized Type)',
+                body: '<code>size_of == 0</code> bytes. Rất phổ biến để làm Type-State marker (ví dụ <code>struct Enabled;</code>, <code>struct Disabled;</code> cho chân GPIO) giúp kiểm tra trạng thái phần cứng ngay lúc biên dịch.'
+            },
+            'tu-tag': {
+                title: 'Discriminant Tag (Compiler-Managed)',
+                body: 'Compiler tự sinh trường tag ẩn để đánh dấu biến thể nào đang hoạt động. Không thể đọc sai field như C <code>union</code>.'
+            },
+            'tu-payload': {
+                title: 'Vùng Payload dùng chung (Union Space)',
+                body: 'Vùng nhớ dùng chung có kích thước bằng <code>max(size(variants))</code>. Các biến thể nhỏ hơn như <code>Remote</code> hoặc <code>BusOffError</code> chỉ dùng một phần vùng nhớ này.'
+            },
+            'opt-u32': {
+                title: 'Option<u32> — Cần Tag Discriminant',
+                body: 'Vì mọi giá trị 32-bit đều là một số <code>u32</code> hợp lệ, compiler không có mẫu bit dự phòng nên phải cấp thêm 1 byte tag (cộng 3 bytes padding căn chỉnh 4-byte) thành 8 bytes.'
+            },
+            'opt-ref': {
+                title: 'Option<&u32> — Null Pointer Optimization (NPO)',
+                body: 'Với <code>&amp;T</code>, <code>&amp;mut T</code>, <code>Box&lt;T&gt;</code> hoặc <code>NonNull&lt;T&gt;</code>, địa chỉ <code>0x0</code> không bao giờ hợp lệ nên compiler tận dụng nó để mã hóa <code>None</code>, đạt <code>size_of::&lt;Option&lt;&amp;u32&gt;&gt;() == size_of::&lt;&amp;u32&gt;()</code>.'
+            }
+        };
+
+        document.querySelectorAll('.svg-card').forEach((card) =>
+        {
+            const inspectorTitle = card.querySelector('[data-inspector-title]');
+            const inspectorBody = card.querySelector('[data-inspector-body]');
+            const nodes = card.querySelectorAll('.svg-node');
+
+            nodes.forEach((node) =>
+            {
+                const activate = () =>
+                {
+                    const key = node.getAttribute('data-node');
+                    const info = nodeDetails[key];
+                    if (!info || !inspectorTitle || !inspectorBody) { return; }
+                    nodes.forEach((n) => n.classList.remove('active'));
+                    node.classList.add('active');
+                    inspectorTitle.textContent = info.title;
+                    inspectorBody.innerHTML = info.body;
+                };
+                node.addEventListener('click', activate);
+                node.addEventListener('keydown', (e) =>
+                {
+                    if (e.key === 'Enter' || e.key === ' ')
+                    {
+                        e.preventDefault();
+                        activate();
+                    }
+                });
+            });
+        });
+
+        const tuCard = document.querySelector('[data-diagram="tagged-union"]');
+        if (tuCard)
+        {
+            const tabs = tuCard.querySelectorAll('.diagram-tab-btn');
+            const tagVal = document.getElementById('tu-tag-val');
+            const payloadTitle = document.getElementById('tu-payload-title');
+            const slot1 = document.getElementById('tu-slot1');
+            const slot1Txt = document.getElementById('tu-slot1-txt');
+            const slot2 = document.getElementById('tu-slot2');
+            const slot2Txt = document.getElementById('tu-slot2-txt');
+            const slot3 = document.getElementById('tu-slot3');
+            const slot3Txt = document.getElementById('tu-slot3-txt');
+            const titleEl = tuCard.querySelector('[data-inspector-title]');
+            const bodyEl = tuCard.querySelector('[data-inspector-body]');
+
+            tabs.forEach((btn) =>
+            {
+                btn.addEventListener('click', () =>
+                {
+                    tabs.forEach((b) => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    const variant = btn.getAttribute('data-variant');
+                    if (variant === 'remote')
+                    {
+                        tagVal.textContent = 'Tag = 1 (Remote)';
+                        payloadTitle.textContent = 'Vùng Payload dùng chung — Remote { id: u32 }';
+                        slot1.setAttribute('stroke', 'var(--accent-blue)');
+                        slot1.removeAttribute('stroke-dasharray');
+                        slot1Txt.textContent = 'id: u32 (4B)';
+                        slot1Txt.setAttribute('fill', 'var(--text-primary)');
+                        slot2.setAttribute('stroke', 'var(--border-medium)');
+                        slot2.setAttribute('stroke-dasharray', '3 3');
+                        slot2Txt.textContent = 'unused (1B)';
+                        slot2Txt.setAttribute('fill', 'var(--text-tertiary)');
+                        slot3.setAttribute('stroke', 'var(--border-medium)');
+                        slot3.setAttribute('stroke-dasharray', '3 3');
+                        slot3Txt.textContent = 'unused (8B)';
+                        slot3Txt.setAttribute('fill', 'var(--text-tertiary)');
+                        titleEl.textContent = 'CanFrame::Remote (Tag = 1)';
+                        bodyEl.innerHTML = 'Khi là biến thể <code>Remote</code>, chỉ 4 bytes chứa <code>id: u32</code> có nghĩa. Phần còn lại là không gian slack của union mà compiler không bao giờ cho phép đọc.';
+                    }
+                    else if (variant === 'error')
+                    {
+                        tagVal.textContent = 'Tag = 2 (BusOff)';
+                        payloadTitle.textContent = 'Vùng Payload dùng chung — BusOffError(u16)';
+                        slot1.setAttribute('stroke', 'var(--accent-red)');
+                        slot1.removeAttribute('stroke-dasharray');
+                        slot1Txt.textContent = 'tec: u16 (2B)';
+                        slot1Txt.setAttribute('fill', 'var(--accent-red)');
+                        slot2.setAttribute('stroke', 'var(--border-medium)');
+                        slot2.setAttribute('stroke-dasharray', '3 3');
+                        slot2Txt.textContent = 'unused';
+                        slot2Txt.setAttribute('fill', 'var(--text-tertiary)');
+                        slot3.setAttribute('stroke', 'var(--border-medium)');
+                        slot3.setAttribute('stroke-dasharray', '3 3');
+                        slot3Txt.textContent = 'unused (11B)';
+                        slot3Txt.setAttribute('fill', 'var(--text-tertiary)');
+                        titleEl.textContent = 'CanFrame::BusOffError(u16) (Tag = 2)';
+                        bodyEl.innerHTML = 'Tuple variant chỉ mang <code>u16</code> (Transmit Error Counter). Trong <code>match</code>, nhánh <code>CanFrame::BusOffError(tec)</code> chỉ giải nén đúng 2 bytes này một cách an toàn.';
+                    }
+                    else
+                    {
+                        tagVal.textContent = 'Tag = 0 (Data)';
+                        payloadTitle.textContent = 'Vùng Payload dùng chung — max(size(variants)) = Data { id, dlc, payload }';
+                        slot1.setAttribute('stroke', 'var(--accent-emerald)');
+                        slot1.removeAttribute('stroke-dasharray');
+                        slot1Txt.textContent = 'id: u32 (4B)';
+                        slot1Txt.setAttribute('fill', 'var(--text-primary)');
+                        slot2.setAttribute('stroke', 'var(--accent-emerald)');
+                        slot2.removeAttribute('stroke-dasharray');
+                        slot2Txt.textContent = 'dlc: u8 (1B)';
+                        slot2Txt.setAttribute('fill', 'var(--text-primary)');
+                        slot3.setAttribute('stroke', 'var(--accent-emerald)');
+                        slot3.removeAttribute('stroke-dasharray');
+                        slot3Txt.textContent = 'payload: [u8; 8] (8B)';
+                        slot3Txt.setAttribute('fill', 'var(--text-primary)');
+                        titleEl.textContent = 'CanFrame::Data (Tag = 0)';
+                        bodyEl.innerHTML = 'Mọi variant dùng chung một vùng nhớ có kích thước bằng variant lớn nhất (<code>Data</code>). Khác với C <code>union</code>, không thể truy cập nhầm field của variant khác nếu chưa kiểm tra Tag qua <code>match</code> / <code>if let</code>.';
+                    }
+                });
+            });
+        }
+    })();
+
     window.addEventListener('message', function(e)
     {
         const data = e.data;
@@ -192,7 +851,6 @@
             document.documentElement.style.fontSize = data.fontSize;
         }
     });
-    
     </script>
 </body>
 </html>

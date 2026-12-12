@@ -407,112 +407,132 @@ Tham số `mountflags` là một mặt nạ bit gồm các cờ làm thay đổi
 <div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">BASH</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-7', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-7">
 $ su <span class="tok-comment"># Cần có đặc quyền để mount một file system</span>
 Password:
-</code></pre></div>
-<h2 id="sec-mkdir-testfs-35">mkdir /testfs</h2>
-<h2 id="sec-t_mount-t-ext2-o-bsdgroups-devsda12-testfs-36">./t_mount -t ext2 -o bsdgroups /dev/sda12 /testfs</h2>
-<h2 id="sec-cat-procmounts-grep-sda12-xác-minh-thiết-lập-37">cat /proc/mounts | grep sda12 # Xác minh thiết lập</h2>
-<p>/dev/sda12 /testfs ext3 rw 0 0 # Không hiển thị bsdgroups</p>
-<h2 id="sec-grep-sda12-etcmtab-38">grep sda12 /etc/mtab</h2>
-<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-8', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-8">
-Chúng ta nhận thấy rằng lệnh `grep` trước đó không tạo ra đầu ra (output) nào vì chương trình của chúng ta không cập nhật tệp `/etc/mtab`. Chúng ta tiếp tục remount hệ thống tệp ở chế độ chỉ đọc (read-only):
-</code></pre></div>
-<h2 id="sec-t_mount-f-rr-devsda12-testfs-39">./t_mount -f Rr /dev/sda12 /testfs</h2>
-<h2 id="sec-cat-procmounts-grep-sda12-xác-minh-thay-đổi-40">cat /proc/mounts | grep sda12 # Xác minh thay đổi</h2>
-<p>/dev/sda12 /testfs ext3 ro 0 0</p>
-<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-9', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-9">
-Chuỗi `ro` trong dòng được hiển thị từ `/proc/mounts` chỉ ra rằng đây là một điểm mount chỉ đọc (read-only mount).
 
-Cuối cùng, chúng ta di chuyển điểm mount (mount point) đến một vị trí mới trong hệ thống phân cấp thư mục (directory hierarchy):
+<span class="tok-comment">## mkdir /testfs</span>
+
+<span class="tok-comment">## ./t_mount -t ext2 -o bsdgroups /dev/sda12 /testfs</span>
+
+<span class="tok-comment">## cat /proc/mounts | grep sda12 # Xác minh thiết lập</span>
+
+/dev/sda12 /testfs ext3 rw 0 0 <span class="tok-comment"># Không hiển thị bsdgroups</span>
+
+<span class="tok-comment">## grep sda12 /etc/mtab</span>
 </code></pre></div>
-<h2 id="sec-mkdir-demo-41">mkdir /demo</h2>
-<h2 id="sec-t_mount-f-m-testfs-demo-42">./t_mount -f m /testfs /demo</h2>
-<h2 id="sec-cat-procmounts-grep-sda12-xác-minh-thay-đổi-43">cat /proc/mounts | grep sda12 # Xác minh thay đổi</h2>
-<p>/dev/sda12 /demo ext3 ro 0</p>
-<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-10', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-10">
-Liệt kê 14-1: Sử dụng mount()
-––––––––––––––––––––––––––––––––––––––––––––––––––––––––– filesys/t_mount.c
+<p>Chúng ta nhận thấy rằng lệnh <code class="inline-code">grep</code> trước đó không tạo ra đầu ra (output) nào vì chương trình của chúng ta không cập nhật tệp <code class="inline-code">/etc/mtab</code>. Chúng ta tiếp tục remount hệ thống tệp ở chế độ chỉ đọc (read-only):</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">BASH</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-8', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-8">
+<span class="tok-comment">## ./t_mount -f Rr /dev/sda12 /testfs</span>
+
+<span class="tok-comment">## cat /proc/mounts | grep sda12 # Xác minh thay đổi</span>
+
+/dev/sda12 /testfs ext3 ro 0 0
 </code></pre></div>
-<h2 id="sec-include-sysmounth-44">include &lt;sys/mount.h&gt;</h2>
-<h2 id="sec-include-tlpi_hdrh-45">include &quot;tlpi_hdr.h&quot;</h2>
-<p>static void</p>
-<p>usageError(const char <em>progName, const char </em>msg)</p>
-<p>{</p>
-<p>if (msg != NULL)</p>
-<p>fprintf(stderr, &quot;%s&quot;, msg);</p>
-<p>fprintf(stderr, &quot;Usage: %s [options] source target\n\n&quot;, progName);</p>
-<p>fprintf(stderr, &quot;Available options:\n&quot;);</p>
-<h2 id="sec-define-fpestr-fprintfstderr-str-ngắn-gọn-hơn-46">define fpe(str) fprintf(stderr, &quot;    &quot; str) / Ngắn gọn hơn! /</h2>
-<p>fpe(&quot;-t fstype        [e.g., &#x27;ext2&#x27; or &#x27;reiserfs&#x27;]\n&quot;);</p>
-<p>fpe(&quot;-o data          [file system-dependent options,\n&quot;);</p>
-<p>fpe(&quot;                  e.g., &#x27;bsdgroups&#x27; for ext2]\n&quot;);</p>
-<p>fpe(&quot;-f mountflags    can include any of:\n&quot;);</p>
-<h2 id="sec-define-fpe2str-fprintfstderr-str-47">define fpe2(str) fprintf(stderr, &quot;        &quot; str)</h2>
-<p>fpe2(&quot;b - MS_BIND        create a bind mount\n&quot;);</p>
-<p>fpe2(&quot;d - MS_DIRSYNC     synchronous directory updates\n&quot;);</p>
-<p>fpe2(&quot;l - MS_MANDLOCK    permit mandatory locking\n&quot;);</p>
-<p>fpe2(&quot;m - MS_MOVE        atomically move subtree\n&quot;);</p>
-<p>fpe2(&quot;A - MS_NOATIME     don&#x27;t update atime (last access time)\n&quot;);</p>
-<p>fpe2(&quot;V - MS_NODEV       don&#x27;t permit device access\n&quot;);</p>
-<p>fpe2(&quot;D - MS_NODIRATIME  don&#x27;t update atime on directories\n&quot;);</p>
-<p>fpe2(&quot;E - MS_NOEXEC      don&#x27;t allow executables\n&quot;);</p>
-<p>fpe2(&quot;S - MS_NOSUID      disable set-user/group-ID programs\n&quot;);</p>
-<p>fpe2(&quot;r - MS_RDONLY      read-only mount\n&quot;);</p>
-<p>fpe2(&quot;c - MS_REC         recursive mount\n&quot;);</p>
-<p>fpe2(&quot;R - MS_REMOUNT     remount\n&quot;);</p>
-<p>fpe2(&quot;s - MS_SYNCHRONOUS make writes synchronous\n&quot;);</p>
-<p>exit(EXIT_FAILURE);</p>
-<p>}</p>
-<p>int</p>
-<p>main(int argc, char *argv[])</p>
-<p>{</p>
-<p>unsigned long flags;</p>
-<p>char <em>data, </em>fstype;</p>
-<p>int j, opt;</p>
-<p>flags = 0;</p>
-<p>data = NULL;</p>
-<p>fstype = NULL;</p>
-<p>while ((opt = getopt(argc, argv, &quot;o:t:f:&quot;)) != -1) {</p>
-<p>switch (opt) {</p>
-<p>case &#x27;o&#x27;:</p>
-<p>data = optarg;</p>
-<p>break;</p>
-<p>case &#x27;t&#x27;:</p>
-<p>fstype = optarg;</p>
-<p>break;</p>
-<p>case &#x27;f&#x27;:</p>
-<p>for (j = 0; j &lt; strlen(optarg); j++) {</p>
-<p>switch (optarg[j]) {</p>
-<p>case &#x27;b&#x27;: flags |= MS_BIND; break;</p>
-<p>case &#x27;d&#x27;: flags |= MS_DIRSYNC; break;</p>
-<p>case &#x27;l&#x27;: flags |= MS_MANDLOCK; break;</p>
-<p>case &#x27;m&#x27;: flags |= MS_MOVE; break;</p>
-<p>case &#x27;A&#x27;: flags |= MS_NOATIME; break;</p>
-<p>case &#x27;V&#x27;: flags |= MS_NODEV; break;</p>
-<p>case &#x27;D&#x27;: flags |= MS_NODIRATIME; break;</p>
-<p>case &#x27;E&#x27;: flags |= MS_NOEXEC; break;</p>
-<p>case &#x27;S&#x27;: flags |= MS_NOSUID; break;</p>
-<p>case &#x27;r&#x27;: flags |= MS_RDONLY; break;</p>
-<p>case &#x27;c&#x27;: flags |= MS_REC; break;</p>
-<p>case &#x27;R&#x27;: flags |= MS_REMOUNT; break;</p>
-<p>case &#x27;s&#x27;: flags |= MS_SYNCHRONOUS; break;</p>
-<p>default:  usageError(argv[0], NULL);</p>
-<p>}</p>
-<p>}</p>
-<p>break;</p>
-<p>default:</p>
-<p>usageError(argv[0], NULL);</p>
-<p>}</p>
-<p>}</p>
-<p>if (argc != optind + 2)</p>
-<p>usageError(argv[0], &quot;Sai số lượng đối số (Wrong number of arguments)\n&quot;);</p>
-<p>if (mount(argv[optind], argv[optind + 1], fstype, flags, data) == -1)</p>
-<p>errExit(&quot;mount&quot;);</p>
-<p>exit(EXIT_SUCCESS);</p>
-<p>}</p>
-<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-11', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-11">
-––––––––––––––––––––––––––––––––––––––––––––––––––––––––– filesys/t_mount.c
+<p>Chuỗi <code class="inline-code">ro</code> trong dòng được hiển thị từ <code class="inline-code">/proc/mounts</code> chỉ ra rằng đây là một điểm mount chỉ đọc (read-only mount).</p>
+<p>Cuối cùng, chúng ta di chuyển điểm mount (mount point) đến một vị trí mới trong hệ thống phân cấp thư mục (directory hierarchy):</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">BASH</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-9', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-9">
+<span class="tok-comment">## mkdir /demo</span>
+
+<span class="tok-comment">## ./t_mount -f m /testfs /demo</span>
+
+<span class="tok-comment">## cat /proc/mounts | grep sda12 # Xác minh thay đổi</span>
+
+/dev/sda12 /demo ext3 ro 0
 </code></pre></div>
-<h3 id="sec-1482-gỡ-gắn-kết-hệ-thống-tập-tin-unmounting-a-file-system-umount-và-umount2-48">14.8.2 Gỡ gắn kết Hệ thống Tập tin (Unmounting a File System): umount() và umount2()</h3>
+<p>Liệt kê 14-1: Sử dụng mount()</p>
+<p>––––––––––––––––––––––––––––––––––––––––––––––––––––––––– filesys/t_mount.c</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-10', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-10">
+<span class="tok-preproc">## include &lt;sys/mount.h&gt;</span>
+
+<span class="tok-preproc">## include "tlpi_hdr.h"</span>
+
+<span class="tok-kw">static</span> <span class="tok-kw">void</span>
+usageError(<span class="tok-kw">const</span> char *progName, <span class="tok-kw">const</span> char *msg)
+{
+<span class="tok-kw">if</span> (msg != NULL)
+fprintf(stderr, "%s", msg);
+fprintf(stderr, "Usage: %s [options] source target\n\n", progName);
+fprintf(stderr, "Available options:\n");
+
+<span class="tok-preproc">## define fpe(str) fprintf(stderr, "    " str) ___TOK_0___</span>
+
+fpe("-t fstype        [e.g., <span class="tok-string">'ext2'</span> or <span class="tok-string">'reiserfs'</span>]\n");
+fpe("-o data          [file system-dependent options,\n");
+fpe("                  e.g., <span class="tok-string">'bsdgroups'</span> <span class="tok-kw">for</span> ext2]\n");
+fpe("-f mountflags    can include any of:\n");
+
+<span class="tok-preproc">## define fpe2(str) fprintf(stderr, "        " str)</span>
+
+fpe2("b - MS_BIND        create a bind mount\n");
+fpe2("d - MS_DIRSYNC     synchronous directory updates\n");
+fpe2("l - MS_MANDLOCK    permit mandatory locking\n");
+fpe2("m - MS_MOVE        atomically move subtree\n");
+fpe2("A - MS_NOATIME     don<span class="tok-string">'t update atime (last access time)\n");
+fpe2("V - MS_NODEV       don'</span>t permit device access\n");
+fpe2("D - MS_NODIRATIME  don<span class="tok-string">'t update atime on directories\n");
+fpe2("E - MS_NOEXEC      don'</span>t allow executables\n");
+fpe2("S - MS_NOSUID      disable set-user/group-ID programs\n");
+fpe2("r - MS_RDONLY      read-only mount\n");
+fpe2("c - MS_REC         recursive mount\n");
+fpe2("R - MS_REMOUNT     remount\n");
+fpe2("s - MS_SYNCHRONOUS make writes synchronous\n");
+exit(EXIT_FAILURE);
+}
+
+<span class="tok-kw">int</span>
+main(<span class="tok-kw">int</span> argc, char *argv[])
+{
+<span class="tok-kw">unsigned</span> <span class="tok-kw">long</span> flags;
+char *data, *fstype;
+<span class="tok-kw">int</span> j, opt;
+
+flags = <span class="tok-num">0</span>;
+data = NULL;
+fstype = NULL;
+
+<span class="tok-kw">while</span> ((opt = getopt(argc, argv, "o:t:f:")) != -<span class="tok-num">1</span>) {
+<span class="tok-kw">switch</span> (opt) {
+<span class="tok-kw">case</span> <span class="tok-string">'o'</span>:
+data = optarg;
+<span class="tok-kw">break</span>;
+<span class="tok-kw">case</span> <span class="tok-string">'t'</span>:
+fstype = optarg;
+<span class="tok-kw">break</span>;
+<span class="tok-kw">case</span> <span class="tok-string">'f'</span>:
+<span class="tok-kw">for</span> (j = <span class="tok-num">0</span>; j &lt; strlen(optarg); j++) {
+<span class="tok-kw">switch</span> (optarg[j]) {
+<span class="tok-kw">case</span> <span class="tok-string">'b'</span>: flags |= MS_BIND; <span class="tok-kw">break</span>;
+<span class="tok-kw">case</span> <span class="tok-string">'d'</span>: flags |= MS_DIRSYNC; <span class="tok-kw">break</span>;
+<span class="tok-kw">case</span> <span class="tok-string">'l'</span>: flags |= MS_MANDLOCK; <span class="tok-kw">break</span>;
+<span class="tok-kw">case</span> <span class="tok-string">'m'</span>: flags |= MS_MOVE; <span class="tok-kw">break</span>;
+<span class="tok-kw">case</span> <span class="tok-string">'A'</span>: flags |= MS_NOATIME; <span class="tok-kw">break</span>;
+<span class="tok-kw">case</span> <span class="tok-string">'V'</span>: flags |= MS_NODEV; <span class="tok-kw">break</span>;
+<span class="tok-kw">case</span> <span class="tok-string">'D'</span>: flags |= MS_NODIRATIME; <span class="tok-kw">break</span>;
+<span class="tok-kw">case</span> <span class="tok-string">'E'</span>: flags |= MS_NOEXEC; <span class="tok-kw">break</span>;
+<span class="tok-kw">case</span> <span class="tok-string">'S'</span>: flags |= MS_NOSUID; <span class="tok-kw">break</span>;
+<span class="tok-kw">case</span> <span class="tok-string">'r'</span>: flags |= MS_RDONLY; <span class="tok-kw">break</span>;
+<span class="tok-kw">case</span> <span class="tok-string">'c'</span>: flags |= MS_REC; <span class="tok-kw">break</span>;
+<span class="tok-kw">case</span> <span class="tok-string">'R'</span>: flags |= MS_REMOUNT; <span class="tok-kw">break</span>;
+<span class="tok-kw">case</span> <span class="tok-string">'s'</span>: flags |= MS_SYNCHRONOUS; <span class="tok-kw">break</span>;
+<span class="tok-kw">default</span>:  usageError(argv[<span class="tok-num">0</span>], NULL);
+}
+}
+<span class="tok-kw">break</span>;
+<span class="tok-kw">default</span>:
+usageError(argv[<span class="tok-num">0</span>], NULL);
+}
+}
+
+<span class="tok-kw">if</span> (argc != optind + <span class="tok-num">2</span>)
+usageError(argv[<span class="tok-num">0</span>], "Sai số lượng đối số (Wrong number of arguments)\n");
+
+<span class="tok-kw">if</span> (mount(argv[optind], argv[optind + <span class="tok-num">1</span>], fstype, flags, data) == -<span class="tok-num">1</span>)
+errExit("mount");
+
+exit(EXIT_SUCCESS);
+}
+</code></pre></div>
+<p>––––––––––––––––––––––––––––––––––––––––––––––––––––––––– filesys/t_mount.c</p>
+<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-11', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-11"></code></pre></div>
+<h3 id="sec-1482-gỡ-gắn-kết-hệ-thống-tập-tin-unmounting-a-file-system-umount-và-umount2-35">14.8.2 Gỡ gắn kết Hệ thống Tập tin (Unmounting a File System): umount() và umount2()</h3>
 <p>System call <code class="inline-code">umount()</code> dùng để gỡ gắn kết (unmount) một hệ thống tập tin đã được gắn kết.</p>
 <div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-12', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-12">
 <span class="tok-preproc">## include &lt;sys/mount.h&gt;</span>
@@ -529,7 +549,7 @@ Không thể gỡ gắn kết một hệ thống tập tin đang bận (busy); n
 
 System call `umount2()` là một phiên bản mở rộng của `umount()`. Nó cho phép kiểm soát chi tiết hơn đối với thao tác gỡ gắn kết thông qua đối số `flags`.
 </code></pre></div>
-<h2 id="sec-include-sysmounth-49">include &lt;sys/mount.h&gt;</h2>
+<h2 id="sec-include-sysmounth-36">include &lt;sys/mount.h&gt;</h2>
 <p>int umount2(const char *target, int flags);</p>
 <p>/<em> Trả về 0 khi thành công, hoặc –1 khi lỗi </em>/</p>
 <div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-14', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-14"></code></pre></div>
@@ -538,29 +558,29 @@ System call `umount2()` là một phiên bản mở rộng của `umount()`. Nó
 MNT_DETACH (từ Linux 2.4.11)
 </code></pre></div>
 <p>Thực hiện gỡ gắn kết lười (lazy unmount). Điểm gắn kết được đánh dấu để không Process nào có thể tạo các truy cập mới vào nó, nhưng các Process đang sử dụng nó vẫn có thể tiếp tục làm như vậy. Hệ thống tập tin thực sự được gỡ gắn kết khi tất cả các Process ngừng sử dụng điểm gắn kết đó.</p>
-<h3 id="sec-mnt_expire-từ-linux-268-50">MNT\_EXPIRE (từ Linux 2.6.8)</h3>
+<h3 id="sec-mnt_expire-từ-linux-268-37">MNT\_EXPIRE (từ Linux 2.6.8)</h3>
 <p>Đánh dấu điểm gắn kết là hết hạn (expired). Nếu một lời gọi <code class="inline-code">umount2()</code> ban đầu được thực hiện với việc chỉ định cờ này và điểm gắn kết không bận, thì lời gọi sẽ thất bại với lỗi <code class="inline-code">EAGAIN</code>, nhưng điểm gắn kết được đánh dấu là hết hạn. (Nếu điểm gắn kết đang bận, thì lời gọi sẽ thất bại với lỗi <code class="inline-code">EBUSY</code>, và điểm gắn kết không được đánh dấu hết hạn). Điểm gắn kết vẫn ở trạng thái hết hạn chừng nào không có Process nào sau đó sử dụng nó. Lời gọi <code class="inline-code">umount2()</code> thứ hai chỉ định <code class="inline-code">MNT_EXPIRE</code> sẽ gỡ gắn kết một điểm gắn kết đã hết hạn. Điều này cung cấp một cơ chế để gỡ gắn kết một hệ thống tập tin không được sử dụng trong một khoảng thời gian. Cờ này không thể được chỉ định cùng với <code class="inline-code">MNT_DETACH</code> hoặc <code class="inline-code">MNT_FORCE</code>.</p>
-<h3 id="sec-mnt_force-51">MNT\_FORCE</h3>
+<h3 id="sec-mnt_force-38">MNT\_FORCE</h3>
 <p>Buộc gỡ gắn kết (force unmount) ngay cả khi thiết bị đang bận (chỉ áp dụng cho các điểm gắn kết NFS). Việc sử dụng tùy chọn này có thể gây mất dữ liệu.</p>
-<h3 id="sec-umount_nofollow-từ-linux-2634-52">UMOUNT\_NOFOLLOW (từ Linux 2.6.34)</h3>
+<h3 id="sec-umount_nofollow-từ-linux-2634-39">UMOUNT\_NOFOLLOW (từ Linux 2.6.34)</h3>
 <p>Không giải tham chiếu (dereference) <code class="inline-code">target</code> nếu nó là một liên kết tượng trưng (symbolic link). Cờ này được thiết kế để sử dụng trong một số chương trình set-user-ID-root cho phép người dùng không có đặc quyền (unprivileged users) thực hiện các thao tác gỡ gắn kết, nhằm tránh các vấn đề bảo mật có thể xảy ra nếu <code class="inline-code">target</code> là một liên kết tượng trưng bị thay đổi để trỏ đến một vị trí khác.</p>
-<h2 id="sec-149-các-tính-năng-gắn-kết-nâng-cao-advanced-mount-features-53">14.9 Các Tính năng Gắn kết Nâng cao (Advanced Mount Features)</h2>
+<h2 id="sec-149-các-tính-năng-gắn-kết-nâng-cao-advanced-mount-features-40">14.9 Các Tính năng Gắn kết Nâng cao (Advanced Mount Features)</h2>
 <p>Bây giờ chúng ta sẽ xem xét một số tính năng nâng cao hơn có thể được áp dụng khi gắn kết các hệ thống tập tin. Chúng tôi minh họa việc sử dụng hầu hết các tính năng này bằng lệnh <code class="inline-code">mount(8)</code>. Các hiệu ứng tương tự cũng có thể được thực hiện từ một chương trình thông qua các lời gọi tới <code class="inline-code">mount(2)</code>.</p>
-<h3 id="sec-1491-mount-gắn-kết-một-hệ-thống-tập-tin-tại-nhiều-điểm-mount-54">14.9.1 Mount (Gắn kết) một Hệ thống Tập tin tại Nhiều Điểm Mount</h3>
+<h3 id="sec-1491-mount-gắn-kết-một-hệ-thống-tập-tin-tại-nhiều-điểm-mount-41">14.9.1 Mount (Gắn kết) một Hệ thống Tập tin tại Nhiều Điểm Mount</h3>
 <p>Trong các phiên bản kernel trước 2.4, một hệ thống tập tin (file system) chỉ có thể được mount tại một điểm mount (mount point) duy nhất. Kể từ kernel 2.4 trở đi, một hệ thống tập tin có thể được mount tại nhiều vị trí trong hệ thống tập tin. Bởi vì mỗi điểm mount đều hiển thị cùng một cây thư mục con (subtree), các thay đổi được thực hiện thông qua một điểm mount sẽ có thể nhìn thấy được thông qua (các) điểm mount còn lại, như được minh họa trong phiên bản dòng lệnh (shell session) sau:</p>
 <div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-16', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-16">
 $ su Privilege is required to use mount(8)
 Password:
 </code></pre></div>
-<h2 id="sec-mkdir-testfs-create-two-directories-for-mount-points-55">mkdir /testfs Create two directories for mount points</h2>
-<h2 id="sec-mkdir-demo-56">mkdir /demo</h2>
-<h2 id="sec-mount-devsda12-testfs-mount-file-system-at-one-mount-point-57">mount /dev/sda12 /testfs Mount file system at one mount point</h2>
-<h2 id="sec-mount-devsda12-demo-mount-file-system-at-second-mount-point-58">mount /dev/sda12 /demo Mount file system at second mount point</h2>
-<h2 id="sec-mount-grep-sda12-verify-the-setup-59">mount | grep sda12 Verify the setup</h2>
+<h2 id="sec-mkdir-testfs-create-two-directories-for-mount-points-42">mkdir /testfs Create two directories for mount points</h2>
+<h2 id="sec-mkdir-demo-43">mkdir /demo</h2>
+<h2 id="sec-mount-devsda12-testfs-mount-file-system-at-one-mount-point-44">mount /dev/sda12 /testfs Mount file system at one mount point</h2>
+<h2 id="sec-mount-devsda12-demo-mount-file-system-at-second-mount-point-45">mount /dev/sda12 /demo Mount file system at second mount point</h2>
+<h2 id="sec-mount-grep-sda12-verify-the-setup-46">mount | grep sda12 Verify the setup</h2>
 <p>/dev/sda12 on /testfs type ext3 (rw)</p>
 <p>/dev/sda12 on /demo type ext3 (rw)</p>
-<h2 id="sec-touch-testfsmyfile-make-a-change-via-first-mount-point-60">touch /testfs/myfile Make a change via first mount point</h2>
-<h2 id="sec-ls-demo-view-files-at-second-mount-point-61">ls /demo View files at second mount point</h2>
+<h2 id="sec-touch-testfsmyfile-make-a-change-via-first-mount-point-47">touch /testfs/myfile Make a change via first mount point</h2>
+<h2 id="sec-ls-demo-view-files-at-second-mount-point-48">ls /demo View files at second mount point</h2>
 <p>lost+found myfile</p>
 <div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-17', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-17">
 Đầu ra của lệnh `ls` cho thấy rằng thay đổi được thực hiện thông qua điểm mount thứ nhất (`/testfs`) có thể nhìn thấy được thông qua điểm mount thứ hai (`/demo`).
@@ -568,46 +588,46 @@ Password:
 Chúng tôi trình bày một ví dụ về lý do tại sao việc mount một hệ thống tập tin tại nhiều điểm lại hữu ích khi chúng ta thảo luận về các mount liên kết (bind mount) ở Mục [14.9.4](#page-39-0).
 </code></pre></div>
 <div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Chính vì một thiết bị (device) có thể được mount tại nhiều điểm mà system call <code class="inline-code">umount()</code> không thể nhận tên thiết bị làm đối số của nó trong Linux 2.4 trở về sau.</p></div></div>
-<h3 id="sec-1492-xếp-chồng-nhiều-mount-trên-cùng-một-điểm-mount-62">14.9.2 Xếp chồng Nhiều Mount trên Cùng một Điểm Mount</h3>
+<h3 id="sec-1492-xếp-chồng-nhiều-mount-trên-cùng-một-điểm-mount-49">14.9.2 Xếp chồng Nhiều Mount trên Cùng một Điểm Mount</h3>
 <p>Trong các phiên bản kernel trước 2.4, một điểm mount chỉ có thể được sử dụng một lần. Kể từ kernel 2.4, Linux cho phép nhiều mount được xếp chồng (stack) lên nhau tại một điểm mount duy nhất. Mỗi mount mới sẽ ẩn đi cây thư mục con trước đó vốn hiển thị tại điểm mount đó. Khi mount ở trên cùng của ngăn xếp (stack) được unmount, mount bị ẩn trước đó sẽ hiển thị trở lại, như được minh họa trong phiên bản dòng lệnh sau:</p>
 <div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-18', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-18">$ su Privilege is required to use mount(8)
 Password:</code></pre></div>
-<h2 id="sec-mount-devsda12-testfs-create-first-mount-on-testfs-63">mount /dev/sda12 /testfs Create first mount on /testfs</h2>
-<h2 id="sec-touch-testfsmyfile-make-a-file-in-this-subtree-64">touch /testfs/myfile Make a file in this subtree</h2>
-<h2 id="sec-mount-devsda13-testfs-stack-a-second-mount-on-testfs-65">mount /dev/sda13 /testfs Stack a second mount on /testfs</h2>
-<h2 id="sec-mount-grep-testfs-verify-the-setup-66">mount | grep testfs Verify the setup</h2>
+<h2 id="sec-mount-devsda12-testfs-create-first-mount-on-testfs-50">mount /dev/sda12 /testfs Create first mount on /testfs</h2>
+<h2 id="sec-touch-testfsmyfile-make-a-file-in-this-subtree-51">touch /testfs/myfile Make a file in this subtree</h2>
+<h2 id="sec-mount-devsda13-testfs-stack-a-second-mount-on-testfs-52">mount /dev/sda13 /testfs Stack a second mount on /testfs</h2>
+<h2 id="sec-mount-grep-testfs-verify-the-setup-53">mount | grep testfs Verify the setup</h2>
 <p>/dev/sda12 on /testfs type ext3 (rw)</p>
 <p>/dev/sda13 on /testfs type reiserfs (rw)</p>
 <div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-19', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-19"></code></pre></div>
-<h2 id="sec-touch-testfsnewfile-create-a-file-in-this-subtree-67">touch /testfs/newfile Create a file in this subtree</h2>
-<h2 id="sec-ls-testfs-view-files-in-this-subtree-68">ls /testfs View files in this subtree</h2>
+<h2 id="sec-touch-testfsnewfile-create-a-file-in-this-subtree-54">touch /testfs/newfile Create a file in this subtree</h2>
+<h2 id="sec-ls-testfs-view-files-in-this-subtree-55">ls /testfs View files in this subtree</h2>
 <p>newfile</p>
-<h2 id="sec-umount-testfs-pop-a-mount-from-the-stack-69">umount /testfs Pop a mount from the stack</h2>
-<h2 id="sec-mount-grep-testfs-70">mount | grep testfs</h2>
+<h2 id="sec-umount-testfs-pop-a-mount-from-the-stack-56">umount /testfs Pop a mount from the stack</h2>
+<h2 id="sec-mount-grep-testfs-57">mount | grep testfs</h2>
 <p>/dev/sda12 on /testfs type ext3 (rw) Now only one mount on /testfs</p>
-<h2 id="sec-ls-testfs-previous-mount-is-now-visible-71">ls /testfs Previous mount is now visible</h2>
+<h2 id="sec-ls-testfs-previous-mount-is-now-visible-58">ls /testfs Previous mount is now visible</h2>
 <p>lost+found myfile</p>
 <div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-20', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-20">
 Một công dụng của việc xếp chồng mount (mount stacking) là để xếp chồng một mount mới lên một điểm mount hiện có đang bận (busy). Các tiến trình (process) đang giữ các bộ mô tả tập tin (file descriptor) mở, đang bị giam giữ trong môi trường `chroot()` (`chroot()`-jailed), hoặc có thư mục làm việc hiện tại (current working directory) nằm trong điểm mount cũ sẽ tiếp tục hoạt động dưới mount đó, nhưng các tiến trình thực hiện các truy cập mới vào điểm mount sẽ sử dụng mount mới. Kết hợp với việc unmount kiểu `MNT_DETACH`, điều này có thể giúp di chuyển mượt mà khỏi một hệ thống tập tin mà không cần phải đưa hệ thống về chế độ đơn người dùng (single-user mode). Chúng ta sẽ thấy một ví dụ khác về sự hữu ích của việc xếp chồng mount khi thảo luận về hệ thống tập tin `tmpfs` ở Mục [14.10](#page-41-0).
 </code></pre></div>
-<h3 id="sec-1493-các-cờ-mount-mount-flag-là-tùy-chọn-riêng-cho-từng-mount-72">14.9.3 Các Cờ Mount (Mount Flag) là Tùy chọn Riêng cho từng Mount</h3>
+<h3 id="sec-1493-các-cờ-mount-mount-flag-là-tùy-chọn-riêng-cho-từng-mount-59">14.9.3 Các Cờ Mount (Mount Flag) là Tùy chọn Riêng cho từng Mount</h3>
 <p>Trong các phiên bản kernel trước 2.4, có mối tương quan một-một giữa các hệ thống tập tin và các điểm mount. Do điều này không còn đúng trong Linux 2.4 trở về sau, một số giá trị <code class="inline-code">mountflags</code> được mô tả ở Mục <a href="#page-31-0" class="doc-anchor-link">14.8.1</a> có thể được thiết lập tính trên cơ sở từng mount (per-mount basis). Các cờ này bao gồm <code class="inline-code">MS_NOATIME</code> (từ Linux 2.6.16), <code class="inline-code">MS_NODEV</code>, <code class="inline-code">MS_NODIRATIME</code> (từ Linux 2.6.16), <code class="inline-code">MS_NOEXEC</code>, <code class="inline-code">MS_NOSUID</code>, <code class="inline-code">MS_RDONLY</code> (từ Linux 2.6.26), và <code class="inline-code">MS_RELATIME</code>. Phiên bản dòng lệnh sau minh họa hiệu ứng này đối với cờ <code class="inline-code">MS_NOEXEC</code>:</p>
 <div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-21', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-21">
 $ su
 Password:
 </code></pre></div>
-<h2 id="sec-mount-devsda12-testfs-73">mount /dev/sda12 /testfs</h2>
-<h2 id="sec-mount-o-noexec-devsda12-demo-74">mount -o noexec /dev/sda12 /demo</h2>
-<h2 id="sec-cat-procmounts-grep-sda12-75">cat /proc/mounts | grep sda12</h2>
+<h2 id="sec-mount-devsda12-testfs-60">mount /dev/sda12 /testfs</h2>
+<h2 id="sec-mount-o-noexec-devsda12-demo-61">mount -o noexec /dev/sda12 /demo</h2>
+<h2 id="sec-cat-procmounts-grep-sda12-62">cat /proc/mounts | grep sda12</h2>
 <p>/dev/sda12 /testfs ext3 rw 0 0</p>
 <p>/dev/sda12 /demo ext3 rw,noexec 0 0</p>
-<h2 id="sec-cp-binecho-testfs-76">cp /bin/echo /testfs</h2>
-<h2 id="sec-testfsecho-art-is-something-which-is-well-done-77">/testfs/echo &quot;Art is something which is well done&quot;</h2>
+<h2 id="sec-cp-binecho-testfs-63">cp /bin/echo /testfs</h2>
+<h2 id="sec-testfsecho-art-is-something-which-is-well-done-64">/testfs/echo &quot;Art is something which is well done&quot;</h2>
 <p>Art is something which is well done</p>
-<h2 id="sec-demoecho-art-is-something-which-is-well-done-78">/demo/echo &quot;Art is something which is well done&quot;</h2>
+<h2 id="sec-demoecho-art-is-something-which-is-well-done-65">/demo/echo &quot;Art is something which is well done&quot;</h2>
 <p>bash: /demo/echo: Permission denied</p>
 <div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-22', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-22"></code></pre></div>
-<h3 id="sec-1494-bind-mount-gắn-kết-liên-kết-79">14.9.4 Bind Mount (Gắn kết liên kết)</h3>
+<h3 id="sec-1494-bind-mount-gắn-kết-liên-kết-66">14.9.4 Bind Mount (Gắn kết liên kết)</h3>
 <p>Bắt đầu từ phiên bản kernel 2.4, Linux cho phép tạo các bind mount. Một bind mount (được tạo bằng cách sử dụng cờ <code class="inline-code">MS_BIND</code> trong hàm <code class="inline-code">mount()</code>) cho phép một thư mục hoặc một tệp được gắn kết (mount) tại một vị trí khác trong phân cấp hệ thống tệp (file-system hierarchy). Kết quả là thư mục hoặc tệp đó sẽ hiển thị ở cả hai vị trí. Một bind mount có điểm tương tự như liên kết cứng (hard link), nhưng khác biệt ở hai điểm sau:</p>
 <ul class="md-list">
 <li>Một bind mount có thể vượt qua các điểm gắn kết hệ thống tệp (file-system mount points) (và thậm chí cả các vùng <code class="inline-code">chroot</code> jail).</li>
@@ -619,54 +639,54 @@ Password:
 $ su Cần có quyền root để sử dụng lệnh mount(8)
 Password:
 </code></pre></div>
-<h2 id="sec-pwd-80">pwd</h2>
+<h2 id="sec-pwd-67">pwd</h2>
 <p>/testfs</p>
-<h2 id="sec-mkdir-d1-tạo-thư-mục-sẽ-được-bind-tại-vị-trí-khác-81">mkdir d1 Tạo thư mục sẽ được bind tại vị trí khác</h2>
-<h2 id="sec-touch-d1x-tạo-tệp-trong-thư-mục-82">touch d1/x Tạo tệp trong thư mục</h2>
-<h2 id="sec-mkdir-d2-tạo-điểm-mount-mount-point-mà-d1-sẽ-được-bind-vào-83">mkdir d2 Tạo điểm mount (mount point) mà d1 sẽ được bind vào</h2>
-<h2 id="sec-mount-bind-d1-d2-tạo-bind-mount-d1-hiển-thị-thông-qua-d2-84">mount --bind d1 d2 Tạo bind mount: d1 hiển thị thông qua d2</h2>
-<h2 id="sec-ls-d2-kiểm-tra-xem-chúng-ta-có-thể-thấy-nội-dung-của-d1-thông-qua-d2-không-85">ls d2 Kiểm tra xem chúng ta có thể thấy nội dung của d1 thông qua d2 không</h2>
+<h2 id="sec-mkdir-d1-tạo-thư-mục-sẽ-được-bind-tại-vị-trí-khác-68">mkdir d1 Tạo thư mục sẽ được bind tại vị trí khác</h2>
+<h2 id="sec-touch-d1x-tạo-tệp-trong-thư-mục-69">touch d1/x Tạo tệp trong thư mục</h2>
+<h2 id="sec-mkdir-d2-tạo-điểm-mount-mount-point-mà-d1-sẽ-được-bind-vào-70">mkdir d2 Tạo điểm mount (mount point) mà d1 sẽ được bind vào</h2>
+<h2 id="sec-mount-bind-d1-d2-tạo-bind-mount-d1-hiển-thị-thông-qua-d2-71">mount --bind d1 d2 Tạo bind mount: d1 hiển thị thông qua d2</h2>
+<h2 id="sec-ls-d2-kiểm-tra-xem-chúng-ta-có-thể-thấy-nội-dung-của-d1-thông-qua-d2-không-72">ls d2 Kiểm tra xem chúng ta có thể thấy nội dung của d1 thông qua d2 không</h2>
 <p>x</p>
-<h2 id="sec-touch-d2y-tạo-tệp-thứ-hai-trong-thư-mục-d2-86">touch d2/y Tạo tệp thứ hai trong thư mục d2</h2>
-<h2 id="sec-ls-d1-kiểm-tra-xem-thay-đổi-này-có-hiển-thị-thông-qua-d1-không-87">ls d1 Kiểm tra xem thay đổi này có hiển thị thông qua d1 không</h2>
+<h2 id="sec-touch-d2y-tạo-tệp-thứ-hai-trong-thư-mục-d2-73">touch d2/y Tạo tệp thứ hai trong thư mục d2</h2>
+<h2 id="sec-ls-d1-kiểm-tra-xem-thay-đổi-này-có-hiển-thị-thông-qua-d1-không-74">ls d1 Kiểm tra xem thay đổi này có hiển thị thông qua d1 không</h2>
 <p>x y</p>
 <div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-24', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-24">
 Trong ví dụ thứ hai, chúng ta thực hiện bind mount một tệp tại một vị trí khác và chứng minh rằng các thay đổi đối với tệp thông qua một mount có thể nhìn thấy thông qua mount kia:
 </code></pre></div>
-<h2 id="sec-cat-f1-tạo-tệp-để-bind-tới-vị-trí-khác-88">cat &gt; f1 Tạo tệp để bind tới vị trí khác</h2>
+<h2 id="sec-cat-f1-tạo-tệp-để-bind-tới-vị-trí-khác-75">cat &gt; f1 Tạo tệp để bind tới vị trí khác</h2>
 <p>Chance is always powerful. Let your hook be always cast.</p>
 <p>Type Control-D</p>
-<h2 id="sec-touch-f2-đây-là-điểm-mount-mới-89">touch f2 Đây là điểm mount mới</h2>
-<h2 id="sec-mount-bind-f1-f2-bind-f1-thành-f2-90">mount --bind f1 f2 Bind f1 thành f2</h2>
-<h2 id="sec-mount-egrep-d1f1-xem-các-điểm-mount-trông-như-thế-nào-91">mount | egrep &#x27;(d1|f1)&#x27; Xem các điểm mount trông như thế nào</h2>
+<h2 id="sec-touch-f2-đây-là-điểm-mount-mới-76">touch f2 Đây là điểm mount mới</h2>
+<h2 id="sec-mount-bind-f1-f2-bind-f1-thành-f2-77">mount --bind f1 f2 Bind f1 thành f2</h2>
+<h2 id="sec-mount-egrep-d1f1-xem-các-điểm-mount-trông-như-thế-nào-78">mount | egrep &#x27;(d1|f1)&#x27; Xem các điểm mount trông như thế nào</h2>
 <p>/testfs/d1 on /testfs/d2 type none (rw,bind)</p>
 <p>/testfs/f1 on /testfs/f2 type none (rw,bind)</p>
-<h2 id="sec-cat-f2-thay-đổi-f2-92">cat &gt;&gt; f2 Thay đổi f2</h2>
+<h2 id="sec-cat-f2-thay-đổi-f2-79">cat &gt;&gt; f2 Thay đổi f2</h2>
 <p>In the pool where you least expect it, will be a fish.</p>
-<h2 id="sec-cat-f1-thay-đổi-có-thể-nhìn-thấy-thông-qua-tệp-gốc-f1-93">cat f1 Thay đổi có thể nhìn thấy thông qua tệp gốc f1</h2>
+<h2 id="sec-cat-f1-thay-đổi-có-thể-nhìn-thấy-thông-qua-tệp-gốc-f1-80">cat f1 Thay đổi có thể nhìn thấy thông qua tệp gốc f1</h2>
 <p>Chance is always powerful. Let your hook be always cast.</p>
 <p>In the pool where you least expect it, will be a fish.</p>
-<h2 id="sec-rm-f2-không-thể-làm-điều-này-vì-nó-là-một-điểm-mount-94">rm f2 Không thể làm điều này vì nó là một điểm mount</h2>
+<h2 id="sec-rm-f2-không-thể-làm-điều-này-vì-nó-là-một-điểm-mount-81">rm f2 Không thể làm điều này vì nó là một điểm mount</h2>
 <p>rm: cannot unlink `f2&#x27;: Device or resource busy</p>
-<h2 id="sec-umount-f2-thực-hiện-unmount-95">umount f2 Thực hiện unmount</h2>
-<h2 id="sec-rm-f2-bây-giờ-chúng-ta-có-thể-xóa-f2-96">rm f2 Bây giờ chúng ta có thể xóa f2</h2>
+<h2 id="sec-umount-f2-thực-hiện-unmount-82">umount f2 Thực hiện unmount</h2>
+<h2 id="sec-rm-f2-bây-giờ-chúng-ta-có-thể-xóa-f2-83">rm f2 Bây giờ chúng ta có thể xóa f2</h2>
 <div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-25', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-25">
 Một ví dụ về thời điểm chúng ta có thể sử dụng bind mount là trong việc tạo một môi trường `chroot` jail (Mục 18.12). Thay vì nhân bản các thư mục tiêu chuẩn khác nhau (chẳng hạn như `/lib`) trong jail, chúng ta có thể đơn giản tạo các bind mount cho các thư mục này (có thể được mount ở chế độ chỉ đọc - read-only) bên trong jail.
 </code></pre></div>
-<h3 id="sec-1495-recursive-bind-mount-bind-mount-đệ-quy-97">14.9.5 Recursive Bind Mount (Bind Mount đệ quy)</h3>
+<h3 id="sec-1495-recursive-bind-mount-bind-mount-đệ-quy-84">14.9.5 Recursive Bind Mount (Bind Mount đệ quy)</h3>
 <p>Theo mặc định, nếu chúng ta tạo một bind mount cho một thư mục bằng cách sử dụng <code class="inline-code">MS_BIND</code>, thì chỉ có thư mục đó được mount tại vị trí mới; nếu có bất kỳ submount (gắn kết con) nào bên dưới thư mục nguồn, chúng sẽ không được nhân bản bên dưới đích mount (mount target). Linux 2.4.11 đã bổ sung cờ <code class="inline-code">MS_REC</code>, có thể kết hợp phép toán OR với <code class="inline-code">MS_BIND</code> như một phần của đối số flags cho hàm <code class="inline-code">mount()</code> để các submount được nhân bản bên dưới đích mount. Điều này được gọi là một recursive bind mount (bind mount đệ quy). Lệnh <code class="inline-code">mount(8)</code> cung cấp tùy chọn <code class="inline-code">--rbind</code> để đạt được hiệu quả tương tự từ shell, như được minh họa trong phiên làm việc shell sau đây.</p>
 <p>Chúng ta bắt đầu bằng cách tạo một cây thư mục (<code class="inline-code">src1</code>) được mount bên dưới <code class="inline-code">top</code>. Cây này bao gồm một submount (<code class="inline-code">src2</code>) tại <code class="inline-code">top/sub</code>.</p>
 <div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-26', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-26">$ su
 Password:</code></pre></div>
-<h2 id="sec-mkdir-top-đây-là-điểm-mount-cấp-cao-nhất-của-chúng-ta-98">mkdir top Đây là điểm mount cấp cao nhất của chúng ta</h2>
-<h2 id="sec-mkdir-src1-chúng-ta-sẽ-mount-thư-mục-này-bên-dưới-top-99">mkdir src1 Chúng ta sẽ mount thư mục này bên dưới top</h2>
-<h2 id="sec-touch-src1aaa-100">touch src1/aaa</h2>
-<h2 id="sec-mount-bind-src1-top-tạo-một-bind-mount-thông-thường-101">mount --bind src1 top Tạo một bind mount thông thường</h2>
-<h2 id="sec-mkdir-topsub-tạo-thư-mục-cho-một-submount-bên-dưới-top-102">mkdir top/sub Tạo thư mục cho một submount bên dưới top</h2>
-<h2 id="sec-mkdir-src2-chúng-ta-sẽ-mount-thư-mục-này-bên-dưới-topsub-103">mkdir src2 Chúng ta sẽ mount thư mục này bên dưới top/sub</h2>
-<h2 id="sec-touch-src2bbb-104">touch src2/bbb</h2>
-<h2 id="sec-mount-bind-src2-topsub-tạo-một-bind-mount-thông-thường-105">mount --bind src2 top/sub Tạo một bind mount thông thường</h2>
-<h2 id="sec-find-top-kiểm-tra-nội-dung-bên-dưới-cây-mount-top-106">find top Kiểm tra nội dung bên dưới cây mount top</h2>
+<h2 id="sec-mkdir-top-đây-là-điểm-mount-cấp-cao-nhất-của-chúng-ta-85">mkdir top Đây là điểm mount cấp cao nhất của chúng ta</h2>
+<h2 id="sec-mkdir-src1-chúng-ta-sẽ-mount-thư-mục-này-bên-dưới-top-86">mkdir src1 Chúng ta sẽ mount thư mục này bên dưới top</h2>
+<h2 id="sec-touch-src1aaa-87">touch src1/aaa</h2>
+<h2 id="sec-mount-bind-src1-top-tạo-một-bind-mount-thông-thường-88">mount --bind src1 top Tạo một bind mount thông thường</h2>
+<h2 id="sec-mkdir-topsub-tạo-thư-mục-cho-một-submount-bên-dưới-top-89">mkdir top/sub Tạo thư mục cho một submount bên dưới top</h2>
+<h2 id="sec-mkdir-src2-chúng-ta-sẽ-mount-thư-mục-này-bên-dưới-topsub-90">mkdir src2 Chúng ta sẽ mount thư mục này bên dưới top/sub</h2>
+<h2 id="sec-touch-src2bbb-91">touch src2/bbb</h2>
+<h2 id="sec-mount-bind-src2-topsub-tạo-một-bind-mount-thông-thường-92">mount --bind src2 top/sub Tạo một bind mount thông thường</h2>
+<h2 id="sec-find-top-kiểm-tra-nội-dung-bên-dưới-cây-mount-top-93">find top Kiểm tra nội dung bên dưới cây mount top</h2>
 <p>top</p>
 <p>top/aaa</p>
 <p>top/sub Đây là submount</p>
@@ -674,9 +694,9 @@ Password:</code></pre></div>
 <div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-27', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-27">
 Bây giờ chúng ta tạo một bind mount khác (`dir1`) sử dụng `top` làm nguồn. Vì mount mới này không mang tính đệ quy (nonrecursive), submount không được nhân bản.
 </code></pre></div>
-<h2 id="sec-mkdir-dir1-107">mkdir dir1</h2>
-<h2 id="sec-mount-bind-top-dir1-ở-đây-chúng-ta-sử-dụng-bind-mount-thông-thường-108">mount --bind top dir1 Ở đây chúng ta sử dụng bind mount thông thường</h2>
-<h2 id="sec-find-dir1-109">find dir1</h2>
+<h2 id="sec-mkdir-dir1-94">mkdir dir1</h2>
+<h2 id="sec-mount-bind-top-dir1-ở-đây-chúng-ta-sử-dụng-bind-mount-thông-thường-95">mount --bind top dir1 Ở đây chúng ta sử dụng bind mount thông thường</h2>
+<h2 id="sec-find-dir1-96">find dir1</h2>
 <p>dir1</p>
 <p>dir1/aaa</p>
 <p>dir1/sub</p>
@@ -685,9 +705,9 @@ Sự vắng mặt của `dir1/sub/bbb` trong đầu ra của lệnh `find` cho t
 
 Bây giờ chúng ta tạo một recursive bind mount (`dir2`) sử dụng `top` làm nguồn.
 </code></pre></div>
-<h2 id="sec-mkdir-dir2-110">mkdir dir2</h2>
-<h2 id="sec-mount-rbind-top-dir2-111">mount --rbind top dir2</h2>
-<h2 id="sec-find-dir2-112">find dir2</h2>
+<h2 id="sec-mkdir-dir2-97">mkdir dir2</h2>
+<h2 id="sec-mount-rbind-top-dir2-98">mount --rbind top dir2</h2>
+<h2 id="sec-find-dir2-99">find dir2</h2>
 <p>dir2</p>
 <p>dir2/aaa</p>
 <p>dir2/sub</p>
@@ -695,19 +715,19 @@ Bây giờ chúng ta tạo một recursive bind mount (`dir2`) sử dụng `top`
 <div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-29', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-29">
 Sự hiện diện của `dir2/sub/bbb` trong đầu ra của lệnh `find` cho thấy submount `top/sub` đã được nhân bản.
 </code></pre></div>
-<h2 id="sec-1410-hệ-thống-tệp-bộ-nhớ-ảo-tmpfs-113">14.10 Hệ thống tệp bộ nhớ ảo: tmpfs</h2>
+<h2 id="sec-1410-hệ-thống-tệp-bộ-nhớ-ảo-tmpfs-100">14.10 Hệ thống tệp bộ nhớ ảo: tmpfs</h2>
 <p>Tất cả các hệ thống tệp mà chúng ta đã mô tả cho đến nay trong chương này đều nằm trên đĩa cứng. Tuy nhiên, Linux cũng hỗ trợ khái niệm về các hệ thống tệp ảo nằm trong bộ nhớ (memory). Đối với các ứng dụng, chúng trông giống như bất kỳ hệ thống tệp nào khác — các thao tác tương tự (<code class="inline-code">open()</code>, <code class="inline-code">read()</code>, <code class="inline-code">write()</code>, <code class="inline-code">link()</code>, <code class="inline-code">mkdir()</code>, v.v.) có thể được áp dụng cho các tệp và thư mục trong các hệ thống tệp đó. Tuy nhiên, có một sự khác biệt quan trọng: các thao tác trên tệp nhanh hơn rất nhiều, vì không có quyền truy cập đĩa cứng nào liên quan.</p>
 <p>Nhiều hệ thống tập tin dựa trên bộ nhớ (memory-based file systems) khác nhau đã được phát triển cho Linux. Tiên tiến nhất trong số này cho đến nay là hệ thống tập tin tmpfs, xuất hiện lần đầu tiên trong Linux 2.4. Hệ thống tập tin tmpfs khác với các hệ thống tập tin dựa trên bộ nhớ khác ở chỗ nó là một hệ thống tập tin bộ nhớ ảo (virtual memory file system). Điều này có nghĩa là tmpfs không chỉ sử dụng RAM mà còn sử dụng cả không gian swap (swap space) nếu RAM cạn kiệt. (Mặc dù hệ thống tập tin tmpfs được mô tả ở đây là đặc thù của Linux, hầu hết các hệ thống cài đặt UNIX đều cung cấp một số dạng hệ thống tập tin dựa trên bộ nhớ.)</p>
 <div class="callout-box callout-note"><div class="callout-header">ℹ️ GHI CHÚ / NOTE</div><div class="callout-content"><p>Hệ thống tập tin tmpfs là một thành phần nhân Linux (Linux kernel) tùy chọn được cấu hình thông qua tùy chọn <code class="inline-code">CONFIG_TMPFS</code>.</p></div></div>
 <p>Để tạo một hệ thống tập tin tmpfs, chúng ta sử dụng một lệnh có dạng sau:</p>
-<h2 id="sec-mount-t-tmpfs-source-target-114">mount -t tmpfs source target</h2>
+<h2 id="sec-mount-t-tmpfs-source-target-101">mount -t tmpfs source target</h2>
 <div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-30', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-30">
 Phần `source` có thể là bất kỳ tên nào; ý nghĩa duy nhất của nó là xuất hiện trong `/proc/mounts` và được hiển thị bởi các lệnh `mount` và `df`. Như thường lệ, `target` là điểm gắn kết (mount point) cho hệ thống tập tin. Lưu ý rằng không cần thiết phải sử dụng `mkfs` để tạo hệ thống tập tin trước, bởi vì nhân hệ thống (kernel) sẽ tự động xây dựng một hệ thống tập tin như một phần của System Call `mount()`.
 
 Là một ví dụ về việc sử dụng tmpfs, chúng ta có thể áp dụng việc chồng gắn kết (mount stacking) — nhờ đó chúng ta không cần bận tâm liệu `/tmp` đã được sử dụng hay chưa — và tạo một hệ thống tập tin tmpfs được gắn kết trên `/tmp` như sau:
 </code></pre></div>
-<h2 id="sec-mount-t-tmpfs-newtmp-tmp-115">mount -t tmpfs newtmp /tmp</h2>
-<h2 id="sec-cat-procmounts-grep-tmp-116">cat /proc/mounts | grep tmp</h2>
+<h2 id="sec-mount-t-tmpfs-newtmp-tmp-102">mount -t tmpfs newtmp /tmp</h2>
+<h2 id="sec-cat-procmounts-grep-tmp-103">cat /proc/mounts | grep tmp</h2>
 <p>newtmp /tmp tmpfs rw 0 0</p>
 <div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-31', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-31">
 Một lệnh như trên (hoặc một dòng cấu hình tương đương trong `/etc/fstab`) đôi khi được sử dụng để cải thiện hiệu năng của các ứng dụng (ví dụ: trình biên dịch) vốn sử dụng rất nhiều thư mục `/tmp` để tạo các tập tin tạm thời.
@@ -721,9 +741,9 @@ Ngoài việc được sử dụng bởi các ứng dụng người dùng (user 
 - Một hệ thống tập tin tmpfs ẩn, được gắn kết nội bộ bởi nhân (kernel), được sử dụng để triển khai bộ nhớ chia sẻ System V (System V shared memory) (Chương 48) và các ánh xạ bộ nhớ ẩn danh được chia sẻ (shared anonymous memory mappings) (Chương 49).
 - Một hệ thống tập tin tmpfs được gắn kết tại `/dev/shm` được sử dụng cho việc cài đặt POSIX shared memory và POSIX semaphores của glibc.
 </code></pre></div>
-<h2 id="sec-1411-lấy-thông-tin-về-một-hệ-thống-tập-tin-statvfs-117">14.11 Lấy thông tin về một hệ thống tập tin: statvfs()</h2>
+<h2 id="sec-1411-lấy-thông-tin-về-một-hệ-thống-tập-tin-statvfs-104">14.11 Lấy thông tin về một hệ thống tập tin: statvfs()</h2>
 <p>Các hàm thư viện <code class="inline-code">statvfs()</code> và <code class="inline-code">fstatvfs()</code> lấy thông tin về một hệ thống tập tin đã được gắn kết (mounted file system).</p>
-<h2 id="sec-include-sysstatvfsh-118">include &lt;sys/statvfs.h&gt;</h2>
+<h2 id="sec-include-sysstatvfsh-105">include &lt;sys/statvfs.h&gt;</h2>
 <p>int statvfs(const char <em>pathname, struct statvfs </em>statvfsbuf);</p>
 <p>int fstatvfs(int fd, struct statvfs *statvfsbuf);</p>
 <p>Cả hai trả về 0 khi thành công, hoặc –1 khi lỗi</p>
@@ -765,18 +785,18 @@ SUSv3 quy định cả hai hàm `statvfs()` và `fstatvfs()`. Trên Linux (giố
 
 Thư mục con `filesys` trong gói mã nguồn phân phối của cuốn sách này chứa hai tệp, `t_statvfs.c` và `t_statfs.c`, minh họa việc sử dụng `statvfs()` và `statfs()`.
 </code></pre></div>
-<h2 id="sec-1412-tóm-tắt-119">14.12 Tóm tắt</h2>
+<h2 id="sec-1412-tóm-tắt-106">14.12 Tóm tắt</h2>
 <p>Các thiết bị được biểu diễn bằng các mục nhập (entry) trong thư mục <code class="inline-code">/dev</code>. Mỗi thiết bị có một trình điều khiển thiết bị (device driver) tương ứng, thực thi một tập hợp các thao tác chuẩn, bao gồm các thao tác tương ứng với các System Call <code class="inline-code">open()</code>, <code class="inline-code">read()</code>, <code class="inline-code">write()</code>, và <code class="inline-code">close()</code>. Một thiết bị có thể là thiết bị thực (real), nghĩa là có một thiết bị phần cứng tương ứng, hoặc thiết bị ảo (virtual), nghĩa là không có thiết bị phần cứng nào tồn tại, nhưng kernel vẫn cung cấp một device driver thực thi một API giống như một thiết bị thực.</p>
 <p>Một ổ đĩa cứng được chia thành một hoặc nhiều phân vùng (partition), mỗi phân vùng có thể chứa một hệ thống tập tin. Hệ thống tập tin là một tập hợp có tổ chức gồm các tệp thông thường (regular file) và thư mục (directory).</p>
 <p>Linux thực thi một loạt các hệ thống tập tin, bao gồm hệ thống tập tin ext2 truyền thống. Hệ thống tập tin ext2 có cấu trúc tương tự về mặt khái niệm với các hệ thống tập tin UNIX thời kỳ đầu, bao gồm một khối khởi động (boot block), một siêu khối (superblock), một bảng i-node (i-node table), và một vùng dữ liệu chứa các khối dữ liệu của tệp (file data block). Mỗi tệp có một mục nhập trong bảng i-node của hệ thống tập tin. Mục nhập này chứa nhiều thông tin khác nhau về tệp, bao gồm loại, kích thước, số lượng liên kết (link count), quyền sở hữu, quyền truy cập, dấu thời gian (timestamp) và các con trỏ trỏ đến các khối dữ liệu của tệp.</p>
 <p>Linux cung cấp một loạt các hệ thống tập tin có nhật ký (journaling file system), bao gồm Reiserfs, ext3, ext4, XFS, JFS và Btrfs. Hệ thống tập tin có nhật ký ghi lại các bản cập nhật siêu dữ liệu (metadata) (và tùy chọn trên một số hệ thống tập tin là cả các bản cập nhật dữ liệu) vào một tệp nhật ký (log file) trước khi các cập nhật tệp thực sự được thực hiện. Điều này có nghĩa là trong trường hợp hệ thống bị treo (crash), tệp nhật ký có thể được phát lại (replay) để nhanh chóng khôi phục hệ thống tập tin về trạng thái nhất quán (consistent state). Lợi ích chính của các hệ thống tập tin có nhật ký là chúng tránh được quá trình kiểm tra tính nhất quán của hệ thống tập tin vốn tốn nhiều thời gian, điều mà các hệ thống tập tin UNIX thông thường phải thực hiện sau khi hệ thống bị treo.</p>
 <p>Tất cả các hệ thống tập tin trên một hệ thống Linux được gắn kết dưới một cây thư mục duy nhất, với thư mục <code class="inline-code">/</code> làm gốc. Vị trí mà tại đó một hệ thống tập tin được gắn kết trong cây thư mục được gọi là điểm gắn kết (mount point).</p>
 <p>Một tiến trình có đặc quyền (privileged process) có thể gắn kết và gỡ gắn kết một hệ thống tập tin bằng cách sử dụng các System Call <code class="inline-code">mount()</code> và <code class="inline-code">umount()</code>. Thông tin về một hệ thống tập tin đã được gắn kết có thể được truy xuất bằng cách sử dụng <code class="inline-code">statvfs()</code>.</p>
-<h3 id="sec-thông-tin-thêm-120">Thông tin thêm</h3>
+<h3 id="sec-thông-tin-thêm-107">Thông tin thêm</h3>
 <p>Để biết thông tin chi tiết về các thiết bị (device) và trình điều khiển thiết bị (device driver), hãy xem [Bovet &amp; Cesati, 2005] và đặc biệt là [Corbet et al., 2005]. Một số thông tin hữu ích về các thiết bị có thể được tìm thấy trong tệp mã nguồn nhân (kernel source file) <code class="inline-code">Documentation/devices.txt</code>.</p>
 <p>Một số cuốn sách cung cấp thêm thông tin về các hệ thống tệp (file system). [Tanenbaum, 2007] là một tài liệu giới thiệu chung về cấu trúc và việc cài đặt hệ thống tệp. [Bach, 1986] cung cấp phần giới thiệu về việc cài đặt hệ thống tệp UNIX, hướng chủ yếu đến System V. [Vahalia, 1996] và [Goodheart &amp; Cox, 1994] cũng mô tả việc cài đặt hệ thống tệp của System V. [Love, 2010] và [Bovet &amp; Cesati, 2005] mô tả việc cài đặt VFS (Virtual File System) của Linux.</p>
 <p>Tài liệu về các hệ thống tệp khác nhau có thể được tìm thấy trong thư mục con mã nguồn nhân <code class="inline-code">Documentation/filesystems</code>. Có thể tìm thấy các trang web riêng lẻ mô tả hầu hết các bản cài đặt hệ thống tệp có sẵn trên Linux.</p>
-<h2 id="sec-1413-bài-tập-121">14.13 Bài tập</h2>
+<h2 id="sec-1413-bài-tập-108">14.13 Bài tập</h2>
 <p><strong>14-1.</strong> Viết một chương trình đo thời gian cần thiết để tạo và sau đó xóa một số lượng lớn các tệp 1 byte từ một thư mục đơn. Chương trình nên tạo các tệp có tên dạng <code class="inline-code">xNNNNNN</code>, trong đó <code class="inline-code">NNNNNN</code> được thay thế bằng một số ngẫu nhiên gồm sáu chữ số. Các tệp phải được tạo theo thứ tự ngẫu nhiên khi tên của chúng được tạo ra, và sau đó bị xóa theo thứ tự tăng dần về mặt số học (tức là thứ tự khác với thứ tự chúng được tạo ra). Số lượng tệp (NF) và thư mục nơi chúng được tạo phải có thể chỉ định được trên dòng lệnh (command line). Đo thời gian cần thiết cho các giá trị NF khác nhau (ví dụ: trong phạm vi từ 1.000 đến 20.000) và cho các hệ thống tệp khác nhau (ví dụ: <code class="inline-code">ext2</code>, <code class="inline-code">ext3</code> và <code class="inline-code">XFS</code>). Bạn quan sát thấy những mẫu (pattern) nào trên mỗi hệ thống tệp khi NF tăng lên? Các hệ thống tệp khác nhau so sánh như thế nào? Kết quả có thay đổi nếu các tệp được tạo theo thứ tự số học tăng dần (<code class="inline-code">x000000</code>, <code class="inline-code">x000001</code>, <code class="inline-code">x000002</code>, v.v.) và sau đó bị xóa theo chính thứ tự đó không? Nếu có, bạn nghĩ lý do có thể là gì? Một lần nữa, kết quả có thay đổi theo các loại hệ thống tệp khác nhau không?</p>
         </article>
     </main>

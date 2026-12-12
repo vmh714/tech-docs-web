@@ -1,16 +1,336 @@
 <!DOCTYPE html>
-<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<html lang="vi" data-theme="dark" data-techdocs-scalable="true">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Khóa Học Đào Tạo C++: Namespace, Preprocessor và Biểu Thức Lambda</title>
-    <meta name="doc-title" content="Khóa Học Đào Tạo C++: Namespace, Preprocessor và Biểu Thức Lambda">
+    <title>Namespace, Preprocessor và Biểu Thức Lambda</title>
+    <meta name="doc-title" content="Namespace, Preprocessor và Biểu Thức Lambda">
     <meta name="doc-tag" content="C++ Slide">
     <meta name="source-md-sha256" content="06250ee3efd259d3">
+    <meta name="description" content="Hướng dẫn chi tiết C++ về Namespace (toán tử ::, unnamed, nested, alias, inline), Bộ tiền xử lý Preprocessor (#include, #define, #ifdef, #pragma) và Biểu thức Lambda C++11/C++14 (capture clause, tham số auto, return-type).">
+    <meta name="keywords" content="C++, Namespace, inline namespace, unnamed namespace, Preprocessor, macro, #define, #ifdef, Lambda expression, capture clause, C++11, C++14, struct">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../../css/doc_base.css">
+    <style>
+        html, body
+        {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        .svg-card
+        {
+            background: var(--bg-card-subtle);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            margin: 22px 0;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.14);
+        }
+
+        .svg-card-header
+        {
+            background: var(--code-header-bg);
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 10px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            letter-spacing: 0.04em;
+        }
+
+        .svg-header-left
+        {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .pill
+        {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            border-radius: var(--radius-sm);
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            border: 1px solid transparent;
+            white-space: nowrap;
+        }
+
+        .pill-blue
+        {
+            background: var(--accent-blue-bg);
+            color: var(--accent-blue);
+            border-color: var(--accent-blue);
+        }
+
+        .pill-emerald
+        {
+            background: var(--accent-emerald-bg);
+            color: var(--accent-emerald);
+            border-color: var(--accent-emerald);
+        }
+
+        .pill-amber
+        {
+            background: var(--accent-amber-bg);
+            color: var(--accent-amber);
+            border-color: var(--accent-amber);
+        }
+
+        .pill-red
+        {
+            background: var(--accent-red-bg);
+            color: var(--accent-red);
+            border-color: var(--accent-red);
+        }
+
+        .pill-purple
+        {
+            background: var(--accent-purple-bg);
+            color: var(--accent-purple);
+            border-color: var(--accent-purple);
+        }
+
+        .diagram-tabs
+        {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            padding: 10px 16px;
+            background: var(--bg-card-subtle);
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .diagram-tab-btn
+        {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-medium);
+            color: var(--text-secondary);
+            font-family: var(--font-mono);
+            font-size: 0.74rem;
+            font-weight: 700;
+            padding: 5px 11px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .diagram-tab-btn:hover
+        {
+            border-color: var(--accent-blue);
+            color: var(--text-primary);
+        }
+
+        .diagram-tab-btn.active
+        {
+            background: var(--accent-blue-bg);
+            border-color: var(--accent-blue);
+            color: var(--accent-blue);
+        }
+
+        .diagram-scroll
+        {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 18px 14px;
+            background: var(--code-bg);
+        }
+
+        .diagram-scroll svg
+        {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .svg-node
+        {
+            cursor: pointer;
+            transition: opacity 0.16s ease, filter 0.16s ease;
+        }
+
+        .svg-node:hover rect.node-box,
+        .svg-node:focus-visible rect.node-box
+        {
+            stroke-width: 2.5;
+            filter: drop-shadow(0 0 6px var(--accent-blue-bg));
+        }
+
+        .svg-node.active rect.node-box
+        {
+            stroke-width: 2.6;
+        }
+
+        .svg-node:focus
+        {
+            outline: none;
+        }
+
+        .node-inspector
+        {
+            background: var(--bg-surface);
+            border-top: 1px solid var(--border-subtle);
+            padding: 14px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .inspector-head
+        {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .inspector-title
+        {
+            font-family: var(--font-mono);
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .inspector-body
+        {
+            font-size: 0.88rem;
+            line-height: 1.6;
+            color: var(--text-secondary);
+        }
+
+        .inspector-hint
+        {
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            color: var(--text-tertiary);
+        }
+
+        .compare-grid
+        {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 14px;
+            margin: 18px 0;
+        }
+
+        .info-card
+        {
+            background: var(--bg-card);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-md);
+            padding: 14px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .info-card-head
+        {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .info-card-title
+        {
+            font-size: 0.92rem;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+
+        .info-card p
+        {
+            margin: 0 !important;
+            font-size: 0.86rem;
+            line-height: 1.6;
+            text-align: left !important;
+        }
+
+        .doc-accordion
+        {
+            background: var(--bg-card-subtle);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-md);
+            margin: 18px 0;
+            overflow: hidden;
+        }
+
+        .doc-accordion summary
+        {
+            padding: 12px 16px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 0.94rem;
+            color: var(--text-primary);
+            background: var(--bg-card);
+            border-bottom: 1px solid transparent;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            list-style: none;
+        }
+
+        .doc-accordion summary::-webkit-details-marker
+        {
+            display: none;
+        }
+
+        .doc-accordion[open] summary
+        {
+            border-bottom-color: var(--border-subtle);
+        }
+
+        .doc-accordion-body
+        {
+            padding: 14px 18px;
+        }
+
+        .md-table tbody tr:hover
+        {
+            background: var(--bg-card-subtle);
+        }
+
+        .md-table td:first-child
+        {
+            color: var(--text-primary);
+            white-space: nowrap;
+        }
+
+        @media (max-width: 640px)
+        {
+            .diagram-scroll
+            {
+                padding: 12px 8px;
+            }
+
+            .node-inspector
+            {
+                padding: 12px 14px;
+            }
+        }
+    </style>
 </head>
 <body>
     <main class="doc-page">
@@ -19,7 +339,7 @@
                 <span class="doc-tag">C++ Slide</span>
                 <span class="doc-read-time">⏱️ ~13 phút đọc (2,339 từ)</span>
             </div>
-            <h1 class="doc-main-title">Khóa Học Đào Tạo C++: Namespace, Preprocessor và Biểu Thức Lambda</h1>
+            <h1 class="doc-main-title">Namespace, Preprocessor và Biểu Thức Lambda</h1>
         </header>
         <article class="doc-body">
 <h1 id="sec-khóa-học-đào-tạo-c-namespace-preprocessor-và-biểu-thức-lambda-1">Khóa Học Đào Tạo C++: Namespace, Preprocessor và Biểu Thức Lambda</h1>
@@ -30,6 +350,29 @@
 <li><strong>Preprocessor</strong> (Bộ tiền xử lý)</li>
 <li><strong>Lambda Expressions</strong> (Biểu thức Lambda)</li>
 </ol>
+<div class="compare-grid">
+    <div class="info-card">
+        <div class="info-card-head">
+            <span class="info-card-title">1. Namespace</span>
+            <span class="pill pill-blue">Phạm vi &amp; Tổ chức</span>
+        </div>
+        <p>Gom nhóm thực thể mã nguồn, cô lập định danh và triệt tiêu xung đột tên giữa các thư viện.</p>
+    </div>
+    <div class="info-card">
+        <div class="info-card-head">
+            <span class="info-card-title">2. Preprocessor</span>
+            <span class="pill pill-purple">Tiền biên dịch</span>
+        </div>
+        <p>Xử lý chỉ thị <code class="inline-code">#</code> trước khi compiler chạy: nhúng header, mở rộng macro, biên dịch có điều kiện.</p>
+    </div>
+    <div class="info-card">
+        <div class="info-card-head">
+            <span class="info-card-title">3. Lambda Expressions</span>
+            <span class="pill pill-emerald">C++11 / C++14</span>
+        </div>
+        <p>Hàm ẩn danh (function object) viết trực tiếp tại nơi gọi, hỗ trợ bắt biến phạm vi ngoài.</p>
+    </div>
+</div>
 <hr>
 <h2 id="sec-mục-tiêu-bài-học-3">Mục Tiêu Bài Học</h2>
 <p>Mục tiêu của bài học này giúp người học <strong>Hiểu</strong> và <strong>Biết cách sử dụng</strong>:</p>
@@ -196,6 +539,92 @@
 </ul>
 <div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-18', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-18"><span class="tok-type">std::cout</span> &lt;&lt; ns1::var;      <span class="tok-comment">// In ra 10</span>
 <span class="tok-type">std::cout</span> &lt;&lt; ns1::ns2::var; <span class="tok-comment">// In ra 10</span></code></pre></div>
+
+<div class="svg-card" data-diagram="namespace-resolution">
+    <div class="svg-card-header">
+        <div class="svg-header-left">
+            <span>🧭 BẢN ĐỒ PHẠM VI &amp; PHÂN GIẢI NAMESPACE (SCOPE RESOLUTION)</span>
+        </div>
+        <span class="pill pill-blue">Interactive SVG</span>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 760 275" width="760" height="275" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sơ đồ phân giải phạm vi các dạng Namespace trong C++">
+            <defs>
+                <marker id="ns-arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-blue)" />
+                </marker>
+                <marker id="ns-arrow-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-emerald)" />
+                </marker>
+                <marker id="ns-arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-amber)" />
+                </marker>
+            </defs>
+
+            <!-- Unnamed Namespace -->
+            <g class="svg-node active" data-node="unnamed" tabindex="0" role="button" aria-label="Unnamed Namespace">
+                <rect class="node-box" x="18" y="20" width="215" height="96" rx="6" fill="var(--bg-card)" stroke="var(--accent-purple)" stroke-width="1.8" />
+                <text x="125" y="42" text-anchor="middle" fill="var(--accent-purple)" font-size="11" font-weight="800" font-family="JetBrains Mono, monospace">UNNAMED NAMESPACE</text>
+                <text x="125" y="64" text-anchor="middle" fill="var(--text-primary)" font-size="12" font-weight="700" font-family="JetBrains Mono, monospace">namespace { int x = 10; }</text>
+                <text x="125" y="84" text-anchor="middle" fill="var(--text-secondary)" font-size="11">Phạm vi nội bộ file (≈ static)</text>
+                <text x="125" y="102" text-anchor="middle" fill="var(--text-tertiary)" font-size="10.5" font-family="JetBrains Mono, monospace">Truy cập: x hoặc ::x</text>
+            </g>
+
+            <!-- Extending Namespace -->
+            <g class="svg-node" data-node="extend" tabindex="0" role="button" aria-label="Extending Namespace">
+                <rect class="node-box" x="18" y="146" width="215" height="106" rx="6" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.6" />
+                <text x="125" y="168" text-anchor="middle" fill="var(--accent-blue)" font-size="11" font-weight="800" font-family="JetBrains Mono, monospace">MỞ RỘNG NAMESPACE</text>
+                <text x="125" y="190" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="700" font-family="JetBrains Mono, monospace">myNamespace { int x = 10; }</text>
+                <text x="125" y="210" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="700" font-family="JetBrains Mono, monospace">+ myNamespace { int y = 30; }</text>
+                <text x="125" y="234" text-anchor="middle" fill="var(--text-tertiary)" font-size="10.5">Tự động gộp chung vào 1 phạm vi</text>
+            </g>
+
+            <!-- Nested + Alias -->
+            <g class="svg-node" data-node="nested" tabindex="0" role="button" aria-label="Nested Namespace và Alias">
+                <rect class="node-box" x="262" y="20" width="235" height="232" rx="6" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.6" />
+                <text x="379" y="42" text-anchor="middle" fill="var(--accent-amber)" font-size="11" font-weight="800" font-family="JetBrains Mono, monospace">NESTED &amp; ALIAS</text>
+                <rect x="278" y="54" width="203" height="104" rx="5" fill="var(--bg-surface)" stroke="var(--border-medium)" stroke-width="1.2" />
+                <text x="379" y="74" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="700" font-family="JetBrains Mono, monospace">myNamespace1 { int x = 1;</text>
+                <rect x="292" y="84" width="175" height="58" rx="5" fill="var(--bg-card-subtle)" stroke="var(--accent-amber)" stroke-dasharray="4 3" stroke-width="1.2" />
+                <text x="379" y="106" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="700" font-family="JetBrains Mono, monospace">myNamespace2</text>
+                <text x="379" y="126" text-anchor="middle" fill="var(--accent-amber)" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">int x = 2;</text>
+
+                <line x1="379" y1="158" x2="379" y2="180" stroke="var(--accent-amber)" stroke-width="1.6" marker-end="url(#ns-arrow-amber)" />
+                <rect x="278" y="184" width="203" height="54" rx="5" fill="var(--bg-surface)" stroke="var(--accent-amber)" stroke-width="1.2" />
+                <text x="379" y="204" text-anchor="middle" fill="var(--text-primary)" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">namespace alias =</text>
+                <text x="379" y="222" text-anchor="middle" fill="var(--accent-amber)" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">myNamespace1::myNamespace2;</text>
+            </g>
+
+            <!-- Inline Namespace -->
+            <g class="svg-node" data-node="inline" tabindex="0" role="button" aria-label="Inline Namespace">
+                <rect class="node-box" x="526" y="20" width="216" height="232" rx="6" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.6" />
+                <text x="634" y="42" text-anchor="middle" fill="var(--accent-emerald)" font-size="11" font-weight="800" font-family="JetBrains Mono, monospace">INLINE NAMESPACE</text>
+                <rect x="542" y="54" width="184" height="122" rx="5" fill="var(--bg-surface)" stroke="var(--border-medium)" stroke-width="1.2" />
+                <text x="634" y="72" text-anchor="middle" fill="var(--text-primary)" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">ns1</text>
+                <rect x="554" y="80" width="160" height="84" rx="5" fill="var(--bg-card-subtle)" stroke="var(--accent-emerald)" stroke-width="1.2" />
+                <text x="634" y="98" text-anchor="middle" fill="var(--accent-emerald)" font-size="10.5" font-weight="700" font-family="JetBrains Mono, monospace">inline ns2</text>
+                <rect x="566" y="106" width="136" height="48" rx="4" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-dasharray="4 3" stroke-width="1.2" />
+                <text x="634" y="124" text-anchor="middle" fill="var(--accent-emerald)" font-size="10.5" font-weight="700" font-family="JetBrains Mono, monospace">inline ns3</text>
+                <text x="634" y="142" text-anchor="middle" fill="var(--text-primary)" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">int var = 10;</text>
+
+                <path d="M 634 154 L 634 188" stroke="var(--accent-emerald)" stroke-width="1.6" marker-end="url(#ns-arrow-emerald)" />
+                <rect x="542" y="192" width="184" height="46" rx="5" fill="var(--bg-surface)" stroke="var(--accent-emerald)" stroke-width="1.2" />
+                <text x="634" y="211" text-anchor="middle" fill="var(--text-primary)" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">ns1::var == 10</text>
+                <text x="634" y="228" text-anchor="middle" fill="var(--text-tertiary)" font-size="10.5" font-family="JetBrains Mono, monospace">ns1::ns2::var == 10</text>
+            </g>
+        </svg>
+    </div>
+    <div class="node-inspector" aria-live="polite">
+        <div class="inspector-head">
+            <span class="inspector-title" data-inspector-title>Namespace Vô Danh (Unnamed Namespace)</span>
+            <span class="inspector-hint">Nhấp vào từng khối để xem quy tắc truy cập</span>
+        </div>
+        <div class="inspector-body" data-inspector-body>
+            Namespace không tên tự động tạo một phạm vi ẩn danh chỉ khả dụng trong file hiện tại — thay thế hiện đại cho từ khóa <code class="inline-code">static</code> ở mức toàn cục. Có thể truy cập trực tiếp bằng <code class="inline-code">x</code> hoặc <code class="inline-code">::x</code>.
+        </div>
+    </div>
+</div>
+
 <hr>
 <h2 id="sec-namespace-tóm-tắt-15">Namespace - Tóm Tắt</h2>
 <ul class="md-list">
@@ -221,6 +650,79 @@
 <li><strong>Nhiệm vụ chính:</strong> Chèn file header, biên dịch có điều kiện, mở rộng macro, v.v.</li>
 <li><strong>Lợi ích:</strong> Cho phép lập trình viên linh hoạt chọn lựa phần mã nguồn nào sẽ được đưa vào hoặc loại bỏ khỏi quá trình biên dịch.</li>
 </ul>
+
+<div class="svg-card" data-diagram="preprocessor-pipeline">
+    <div class="svg-card-header">
+        <div class="svg-header-left">
+            <span>⚙️ LUỒNG XỬ LÝ TIỀN BIÊN DỊCH (PREPROCESSOR PIPELINE)</span>
+        </div>
+        <span class="pill pill-purple">Interactive SVG</span>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 760 215" width="760" height="215" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Pipeline xử lý mã nguồn C++ từ Preprocessor đến Compiler">
+            <defs>
+                <marker id="pp-arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-purple)" />
+                </marker>
+                <marker id="pp-arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-blue)" />
+                </marker>
+            </defs>
+
+            <g class="svg-node active" data-node="source" tabindex="0" role="button" aria-label="Mã nguồn gốc">
+                <rect class="node-box" x="16" y="34" width="166" height="142" rx="6" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.8" />
+                <text x="99" y="58" text-anchor="middle" fill="var(--accent-blue)" font-size="11" font-weight="800" font-family="JetBrains Mono, monospace">1. SOURCE (.cpp)</text>
+                <text x="99" y="84" text-anchor="middle" fill="var(--text-primary)" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">#include &lt;iostream&gt;</text>
+                <text x="99" y="104" text-anchor="middle" fill="var(--text-primary)" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">#define IF(c, t) \</text>
+                <text x="99" y="122" text-anchor="middle" fill="var(--text-secondary)" font-size="10.5" font-family="JetBrains Mono, monospace">if (c) { t; }</text>
+                <text x="99" y="150" text-anchor="middle" fill="var(--accent-amber)" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">IF(x &gt; 0, y = x*2;)</text>
+            </g>
+
+            <line x1="182" y1="105" x2="218" y2="105" stroke="var(--accent-purple)" stroke-width="2" marker-end="url(#pp-arrow-purple)" />
+
+            <g class="svg-node" data-node="preproc" tabindex="0" role="button" aria-label="Bộ tiền xử lý Preprocessor">
+                <rect class="node-box" x="224" y="24" width="184" height="162" rx="6" fill="var(--bg-card)" stroke="var(--accent-purple)" stroke-width="1.8" />
+                <text x="316" y="48" text-anchor="middle" fill="var(--accent-purple)" font-size="11" font-weight="800" font-family="JetBrains Mono, monospace">2. PREPROCESSOR</text>
+                <rect x="238" y="60" width="156" height="32" rx="4" fill="var(--bg-surface)" stroke="var(--border-medium)" />
+                <text x="316" y="80" text-anchor="middle" fill="var(--text-primary)" font-size="11" font-weight="600">Chèn nội dung Header</text>
+                <rect x="238" y="99" width="156" height="32" rx="4" fill="var(--bg-surface)" stroke="var(--border-medium)" />
+                <text x="316" y="119" text-anchor="middle" fill="var(--text-primary)" font-size="11" font-weight="600">Mở rộng Macro (#define)</text>
+                <rect x="238" y="138" width="156" height="32" rx="4" fill="var(--bg-surface)" stroke="var(--border-medium)" />
+                <text x="316" y="158" text-anchor="middle" fill="var(--text-primary)" font-size="11" font-weight="600">Lọc điều kiện (#ifdef/#if)</text>
+            </g>
+
+            <line x1="408" y1="105" x2="444" y2="105" stroke="var(--accent-blue)" stroke-width="2" marker-end="url(#pp-arrow-blue)" />
+
+            <g class="svg-node" data-node="expanded" tabindex="0" role="button" aria-label="Mã nguồn đã mở rộng">
+                <rect class="node-box" x="450" y="34" width="168" height="142" rx="6" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.8" />
+                <text x="534" y="58" text-anchor="middle" fill="var(--accent-emerald)" font-size="11" font-weight="800" font-family="JetBrains Mono, monospace">3. TRANSLATION UNIT</text>
+                <text x="534" y="84" text-anchor="middle" fill="var(--text-secondary)" font-size="10.5" font-family="JetBrains Mono, monospace">/* Toàn bộ &lt;iostream&gt; */</text>
+                <text x="534" y="110" text-anchor="middle" fill="var(--text-tertiary)" font-size="10.5">(Không còn chỉ thị #)</text>
+                <text x="534" y="138" text-anchor="middle" fill="var(--accent-emerald)" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">if (x &gt; 0) {</text>
+                <text x="534" y="156" text-anchor="middle" fill="var(--accent-emerald)" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">  y = x * 2; }</text>
+            </g>
+
+            <line x1="618" y1="105" x2="650" y2="105" stroke="var(--accent-blue)" stroke-width="2" marker-end="url(#pp-arrow-blue)" />
+
+            <g class="svg-node" data-node="compiler" tabindex="0" role="button" aria-label="Trình biên dịch Compiler">
+                <rect class="node-box" x="656" y="54" width="90" height="102" rx="6" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.8" />
+                <text x="701" y="92" text-anchor="middle" fill="var(--accent-amber)" font-size="11" font-weight="800" font-family="JetBrains Mono, monospace">4. BUILD</text>
+                <text x="701" y="114" text-anchor="middle" fill="var(--text-primary)" font-size="12" font-weight="700">Compiler</text>
+                <text x="701" y="134" text-anchor="middle" fill="var(--text-tertiary)" font-size="10.5">.o ➔ Binary</text>
+            </g>
+        </svg>
+    </div>
+    <div class="node-inspector" aria-live="polite">
+        <div class="inspector-head">
+            <span class="inspector-title" data-inspector-title>1. Mã nguồn gốc (.cpp / .h)</span>
+            <span class="inspector-hint">Nhấp vào từng giai đoạn trong luồng xử lý</span>
+        </div>
+        <div class="inspector-body" data-inspector-body>
+            Chứa các chỉ thị bắt đầu bằng dấu <code class="inline-code">#</code>. Nếu chỉ thị dài trên nhiều dòng, ký tự <code class="inline-code">\</code> ở cuối dòng cho phép nối tiếp xuống dòng kế tiếp.
+        </div>
+    </div>
+</div>
+
 <hr>
 <h2 id="sec-preprocessor-các-chỉ-thị-tiền-xử-lý-19">Preprocessor - Các Chỉ Thị Tiền Xử Lý</h2>
 <ul class="md-list">
@@ -239,7 +741,7 @@
 IF(x &gt; <span class="tok-num">0</span>, y = x * <span class="tok-num">2</span>;) <span class="tok-comment">// Được mở rộng thành: if (x &gt; 0) { y = x * 2; }</span></code></pre></div>
 <hr>
 <h2 id="sec-preprocessor-bảng-các-chỉ-thị-phổ-biến-20">Preprocessor - Bảng Các Chỉ Thị Phổ Biến</h2>
-<div class="table-wrapper"><table class="md-table"><thead><tr><th>Chỉ thị</th><th>Mục đích sử dụng</th></tr></thead><tbody><tr><td><code class="inline-code">#include</code></td><td>Nhúng/Chèn một file header vào mã nguồn.</td></tr><tr><td><code class="inline-code">#define</code></td><td>Tạo một hằng số biểu tượng hoặc một macro.</td></tr><tr><td><code class="inline-code">#undef</code></td><td>Hủy bỏ/Xóa một macro đã được định nghĩa trước đó.</td></tr><tr><td><code class="inline-code">#ifdef</code> / <code class="inline-code">#ifndef</code></td><td>Biên dịch có điều kiện dựa trên sự <strong>tồn tại</strong> hay <strong>không tồn tại</strong> của macro.</td></tr><tr><td><code class="inline-code">#if</code> / <code class="inline-code">#elif</code> / <code class="inline-code">#else</code> / <code class="inline-code">#endif</code></td><td>Biên dịch có điều kiện dựa trên <strong>giá trị của biểu thức</strong>.</td></tr><tr><td><code class="inline-code">#error</code></td><td>Dừng quá trình biên dịch và xuất ra một thông báo lỗi.</td></tr><tr><td><code class="inline-code">#warning</code></td><td>Hiển thị một cảnh báo trong quá trình biên dịch.</td></tr><tr><td><code class="inline-code">#pragma</code></td><td>Cung cấp các chỉ thị đặc thù riêng cho từng trình biên dịch.</td></tr></tbody></table></div>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Chỉ thị</th><th>Nhóm</th><th>Mục đích sử dụng</th></tr></thead><tbody><tr><td><code class="inline-code">#include</code></td><td><span class="pill pill-blue">Nhúng file</span></td><td>Nhúng/Chèn một file header vào mã nguồn.</td></tr><tr><td><code class="inline-code">#define</code></td><td><span class="pill pill-purple">Macro</span></td><td>Tạo một hằng số biểu tượng hoặc một macro.</td></tr><tr><td><code class="inline-code">#undef</code></td><td><span class="pill pill-purple">Macro</span></td><td>Hủy bỏ/Xóa một macro đã được định nghĩa trước đó.</td></tr><tr><td><code class="inline-code">#ifdef</code> / <code class="inline-code">#ifndef</code></td><td><span class="pill pill-emerald">Điều kiện</span></td><td>Biên dịch có điều kiện dựa trên sự <strong>tồn tại</strong> hay <strong>không tồn tại</strong> của macro.</td></tr><tr><td><code class="inline-code">#if</code> / <code class="inline-code">#elif</code> / <code class="inline-code">#else</code> / <code class="inline-code">#endif</code></td><td><span class="pill pill-emerald">Điều kiện</span></td><td>Biên dịch có điều kiện dựa trên <strong>giá trị của biểu thức</strong>.</td></tr><tr><td><code class="inline-code">#error</code></td><td><span class="pill pill-red">Lỗi build</span></td><td>Dừng quá trình biên dịch và xuất ra một thông báo lỗi.</td></tr><tr><td><code class="inline-code">#warning</code></td><td><span class="pill pill-amber">Cảnh báo</span></td><td>Hiển thị một cảnh báo trong quá trình biên dịch.</td></tr><tr><td><code class="inline-code">#pragma</code></td><td><span class="pill pill-blue">Compiler</span></td><td>Cung cấp các chỉ thị đặc thù riêng cho từng trình biên dịch.</td></tr></tbody></table></div>
 <hr>
 <h2 id="sec-preprocessor-tóm-tắt-21">Preprocessor - Tóm Tắt</h2>
 <ul class="md-list">
@@ -279,6 +781,88 @@ lambda(); <span class="tok-comment">// Gọi hàm lambda</span></code></pre></di
 [&amp;]() { <span class="tok-comment">/* thân hàm */</span> }
 [=]() { <span class="tok-comment">/* thân hàm */</span> }
 [a, &amp;b]() { <span class="tok-comment">/* thân hàm */</span> }</code></pre></div>
+
+<div class="svg-card" data-diagram="lambda-anatomy">
+    <div class="svg-card-header">
+        <div class="svg-header-left">
+            <span>λ GIẢI PHẪU BIỂU THỨC LAMBDA &amp; CƠ CHẾ CAPTURE</span>
+        </div>
+        <span class="pill pill-emerald">Interactive SVG</span>
+    </div>
+    <div class="diagram-tabs" role="tablist" aria-label="Chế độ Capture Clause">
+        <button type="button" class="diagram-tab-btn active" data-capture="ref">[&amp;] Tham chiếu tất cả</button>
+        <button type="button" class="diagram-tab-btn" data-capture="val">[=] Sao chép giá trị</button>
+        <button type="button" class="diagram-tab-btn" data-capture="mix">[a, &amp;b] Kết hợp</button>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 760 250" width="760" height="250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Cấu trúc 4 phần của biểu thức Lambda và cơ chế bắt biến từ phạm vi bao ngoài">
+            <defs>
+                <marker id="lam-arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-blue)" />
+                </marker>
+            </defs>
+
+            <!-- 4 Syntax Segments -->
+            <g class="svg-node active" data-node="capture" tabindex="0" role="button" aria-label="Mệnh đề bắt biến Capture Clause">
+                <rect class="node-box" x="18" y="20" width="168" height="74" rx="6" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.8" />
+                <text x="102" y="42" text-anchor="middle" fill="var(--accent-blue)" font-size="10.5" font-weight="800" font-family="JetBrains Mono, monospace">1. CAPTURE CLAUSE</text>
+                <text id="lam-cap-token" x="102" y="66" text-anchor="middle" fill="var(--text-primary)" font-size="14" font-weight="800" font-family="JetBrains Mono, monospace">[ &amp; ]</text>
+                <text x="102" y="84" text-anchor="middle" fill="var(--text-tertiary)" font-size="10.5">Bắt biến ngoài scope</text>
+            </g>
+
+            <g class="svg-node" data-node="params" tabindex="0" role="button" aria-label="Danh sách tham số Parameters">
+                <rect class="node-box" x="200" y="20" width="184" height="74" rx="6" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.6" />
+                <text x="292" y="42" text-anchor="middle" fill="var(--accent-emerald)" font-size="10.5" font-weight="800" font-family="JetBrains Mono, monospace">2. PARAMETERS</text>
+                <text x="292" y="66" text-anchor="middle" fill="var(--text-primary)" font-size="13" font-weight="800" font-family="JetBrains Mono, monospace">( auto v, int&amp; r )</text>
+                <text x="292" y="84" text-anchor="middle" fill="var(--text-tertiary)" font-size="10.5">Mặc định / tham chiếu / auto</text>
+            </g>
+
+            <g class="svg-node" data-node="ret" tabindex="0" role="button" aria-label="Kiểu trả về Return Type">
+                <rect class="node-box" x="398" y="20" width="154" height="74" rx="6" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.6" />
+                <text x="475" y="42" text-anchor="middle" fill="var(--accent-amber)" font-size="10.5" font-weight="800" font-family="JetBrains Mono, monospace">3. RETURN TYPE</text>
+                <text x="475" y="66" text-anchor="middle" fill="var(--text-primary)" font-size="13" font-weight="800" font-family="JetBrains Mono, monospace">-&gt; double</text>
+                <text x="475" y="84" text-anchor="middle" fill="var(--text-tertiary)" font-size="10.5">Tùy chọn (tự suy luận)</text>
+            </g>
+
+            <g class="svg-node" data-node="body" tabindex="0" role="button" aria-label="Thân hàm Body">
+                <rect class="node-box" x="566" y="20" width="176" height="74" rx="6" fill="var(--bg-card)" stroke="var(--accent-purple)" stroke-width="1.6" />
+                <text x="654" y="42" text-anchor="middle" fill="var(--accent-purple)" font-size="10.5" font-weight="800" font-family="JetBrains Mono, monospace">4. FUNCTION BODY</text>
+                <text x="654" y="66" text-anchor="middle" fill="var(--text-primary)" font-size="13" font-weight="800" font-family="JetBrains Mono, monospace">{ return ...; }</text>
+                <text x="654" y="84" text-anchor="middle" fill="var(--text-tertiary)" font-size="10.5">Bản chất: Function Object</text>
+            </g>
+
+            <!-- Capture Simulation Area -->
+            <rect x="18" y="118" width="290" height="114" rx="6" fill="var(--bg-surface)" stroke="var(--border-medium)" stroke-width="1.4" />
+            <text x="163" y="140" text-anchor="middle" fill="var(--text-tertiary)" font-size="11" font-weight="800" font-family="JetBrains Mono, monospace">ENCLOSING SCOPE (BÊN NGOÀI)</text>
+            <rect x="34" y="154" width="122" height="62" rx="5" fill="var(--bg-card)" stroke="var(--border-medium)" />
+            <text x="95" y="178" text-anchor="middle" fill="var(--text-primary)" font-size="12.5" font-weight="700" font-family="JetBrains Mono, monospace">int a = 1;</text>
+            <text id="lam-out-a" x="95" y="200" text-anchor="middle" fill="var(--accent-emerald)" font-size="10.5" font-family="JetBrains Mono, monospace">Sau chạy: a = 2</text>
+
+            <rect x="170" y="154" width="122" height="62" rx="5" fill="var(--bg-card)" stroke="var(--border-medium)" />
+            <text x="231" y="178" text-anchor="middle" fill="var(--text-primary)" font-size="12.5" font-weight="700" font-family="JetBrains Mono, monospace">int b = 2;</text>
+            <text id="lam-out-b" x="231" y="200" text-anchor="middle" fill="var(--accent-emerald)" font-size="10.5" font-family="JetBrains Mono, monospace">Sau chạy: b = 3</text>
+
+            <line x1="308" y1="175" x2="366" y2="175" stroke="var(--accent-blue)" stroke-width="2" marker-end="url(#lam-arrow-blue)" />
+            <text id="lam-arrow-lbl" x="337" y="164" text-anchor="middle" fill="var(--accent-blue)" font-size="10.5" font-weight="700" font-family="JetBrains Mono, monospace">&amp;ref</text>
+
+            <rect x="372" y="118" width="370" height="114" rx="6" fill="var(--bg-surface)" stroke="var(--accent-blue)" stroke-width="1.5" />
+            <text id="lam-sim-title" x="557" y="142" text-anchor="middle" fill="var(--accent-blue)" font-size="11.5" font-weight="800" font-family="JetBrains Mono, monospace">TRẠNG THÁI BÊN TRONG LAMBDA [&amp;](){ ... }</text>
+            <text id="lam-sim-a" x="557" y="172" text-anchor="middle" fill="var(--text-primary)" font-size="12" font-weight="600" font-family="JetBrains Mono, monospace">a: tham chiếu gốc (Đọc &amp; Sửa được: a++)</text>
+            <text id="lam-sim-b" x="557" y="196" text-anchor="middle" fill="var(--text-primary)" font-size="12" font-weight="600" font-family="JetBrains Mono, monospace">b: tham chiếu gốc (Đọc &amp; Sửa được: b++)</text>
+            <text id="lam-sim-note" x="557" y="220" text-anchor="middle" fill="var(--text-tertiary)" font-size="11">Thay đổi trong lambda tác động trực tiếp lên biến ngoài</text>
+        </svg>
+    </div>
+    <div class="node-inspector" aria-live="polite">
+        <div class="inspector-head">
+            <span class="inspector-title" data-inspector-title>1. Capture Clause — Mệnh đề bắt biến</span>
+            <span class="inspector-hint">Nhấp từng khối cú pháp hoặc đổi tab [&amp;] / [=] / [a, &amp;b]</span>
+        </div>
+        <div class="inspector-body" data-inspector-body>
+            Cho phép biểu thức Lambda truy cập biến thuộc phạm vi bao ngoài: <code class="inline-code">[&amp;]</code> bắt tất cả theo tham chiếu, <code class="inline-code">[=]</code> bắt tất cả theo bản sao giá trị, <code class="inline-code">[a, &amp;b]</code> kết hợp từng biến cụ thể.
+        </div>
+    </div>
+</div>
+
 <hr>
 <h2 id="sec-lambda-các-chi-bắt-biến-thường-dùng-26">Lambda - Các Chi Bắt Biến Thường Dùng</h2>
 <ul class="md-list">
@@ -286,6 +870,29 @@ lambda(); <span class="tok-comment">// Gọi hàm lambda</span></code></pre></di
 <li><code class="inline-code">[=]</code> : Bắt <strong>tất cả</strong> các biến bên ngoài theo <strong>giá trị</strong> (value - sao chép).</li>
 <li><code class="inline-code">[a, &amp;b]</code> : Bắt biến <code class="inline-code">a</code> theo <strong>giá trị</strong> và biến <code class="inline-code">b</code> theo <strong>tham chiếu</strong>.</li>
 </ul>
+<div class="compare-grid">
+    <div class="info-card">
+        <div class="info-card-head">
+            <span class="info-card-title"><code class="inline-code">[&amp;]</code> By Reference</span>
+            <span class="pill pill-emerald">Đọc + Ghi</span>
+        </div>
+        <p>Truy cập trực tiếp biến gốc bên ngoài; phép gán hoặc <code class="inline-code">++</code> bên trong lambda làm thay đổi biến ngoài.</p>
+    </div>
+    <div class="info-card">
+        <div class="info-card-head">
+            <span class="info-card-title"><code class="inline-code">[=]</code> By Value</span>
+            <span class="pill pill-amber">Chỉ đọc (Copy)</span>
+        </div>
+        <p>Tạo bản sao giá trị tại thời điểm định nghĩa lambda; không làm biến đổi giá trị gốc bên ngoài.</p>
+    </div>
+    <div class="info-card">
+        <div class="info-card-head">
+            <span class="info-card-title"><code class="inline-code">[a, &amp;b]</code> Mixed</span>
+            <span class="pill pill-blue">Kiểm soát rõ</span>
+        </div>
+        <p>Chỉ định chi tiết từng biến: <code class="inline-code">a</code> là bản sao an toàn, <code class="inline-code">b</code> là tham chiếu có thể chỉnh sửa.</p>
+    </div>
+</div>
 <p><strong>Ví dụ:</strong></p>
 <div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-22', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-22"><span class="tok-kw">int</span> a = <span class="tok-num">1</span>; 
 <span class="tok-kw">int</span> b = <span class="tok-num">2</span>; <span class="tok-comment">// Khai báo a = 1, b = 2</span>
@@ -376,12 +983,20 @@ lambda(<span class="tok-num">7</span>, b);   <span class="tok-comment">// In ra 
 <li><strong>Lambda Expressions:</strong> Định nghĩa; Mệnh đề bắt biến (Capture clause); Tham số; Kiểu trả về.</li>
 </ul>
 <hr>
-<h2 id="sec-phụ-lục-tóm-tắt-cấu-trúc-structure-summary-33">Phụ Lục: Tóm Tắt Cấu Trúc (Structure Summary)</h2>
-<ul class="md-list">
-<li><strong>Structure (struct)</strong> là kiểu dữ liệu do người dùng tự định nghĩa, cho phép kết hợp nhiều mục dữ liệu thuộc các kiểu khác nhau.</li>
-<li>Sử dụng toán tử chấm <code class="inline-code">.</code> để truy cập các thành phần của struct.</li>
-<li>Sử dụng toán tử mũi tên <code class="inline-code"> ➔ </code> để truy cập các thành phần thông qua con trỏ struct.</li>
-</ul>
+<details class="doc-accordion" open>
+    <summary>
+        <span>📌 Phụ Lục: Tóm Tắt Cấu Trúc (Structure Summary)</span>
+        <span class="pill pill-amber">Ôn tập nhanh</span>
+    </summary>
+    <div class="doc-accordion-body">
+        <h2 id="sec-phụ-lục-tóm-tắt-cấu-trúc-structure-summary-33">Phụ Lục: Tóm Tắt Cấu Trúc (Structure Summary)</h2>
+        <ul class="md-list">
+        <li><strong>Structure (struct)</strong> là kiểu dữ liệu do người dùng tự định nghĩa, cho phép kết hợp nhiều mục dữ liệu thuộc các kiểu khác nhau.</li>
+        <li>Sử dụng toán tử chấm <code class="inline-code">.</code> để truy cập các thành phần của struct.</li>
+        <li>Sử dụng toán tử mũi tên <code class="inline-code"> ➔ </code> để truy cập các thành phần thông qua con trỏ struct.</li>
+        </ul>
+    </div>
+</details>
 <hr>
 <h2 id="sec-tài-liệu-tham-khảo-34">Tài Liệu Tham Khảo</h2>
 <ul class="md-list">
@@ -413,6 +1028,162 @@ lambda(<span class="tok-num">7</span>, b);   <span class="tok-comment">// In ra 
             }
         }
         catch (e) {}
+
+        const inspectors = {
+            'namespace-resolution': {
+                unnamed: {
+                    title: 'Namespace Vô Danh (Unnamed Namespace)',
+                    body: 'Namespace không tên tự động tạo một phạm vi ẩn danh chỉ khả dụng trong file hiện tại — thay thế hiện đại cho từ khóa <code class="inline-code">static</code> ở mức toàn cục. Có thể truy cập trực tiếp bằng <code class="inline-code">x</code> hoặc <code class="inline-code">::x</code>.'
+                },
+                extend: {
+                    title: 'Mở rộng Namespace (Extending Namespace)',
+                    body: 'Các khối <code class="inline-code">namespace myNamespace { ... }</code> cùng tên ở nhiều vị trí hoặc nhiều file sẽ được trình biên dịch gộp lại thành một không gian tên thống nhất.'
+                },
+                nested: {
+                    title: 'Namespace Lồng Nhau & Bí Danh (Nested & Alias)',
+                    body: 'Namespace lồng nhau phân cấp truy cập bằng chuỗi <code class="inline-code">myNamespace1::myNamespace2::x</code>. Dùng <code class="inline-code">namespace alias = myNamespace1::myNamespace2;</code> để rút gọn thành <code class="inline-code">alias::x</code>.'
+                },
+                inline: {
+                    title: 'Inline Namespace (ns1 ➔ inline ns2 ➔ inline ns3)',
+                    body: 'Các thành phần trong <code class="inline-code">inline namespace</code> được đẩy lên phạm vi cha, cho phép gọi trực tiếp <code class="inline-code">ns1::var</code> hoặc <code class="inline-code">ns1::ns2::var</code> mà không cần viết đầy đủ <code class="inline-code">ns3</code>.'
+                }
+            },
+            'preprocessor-pipeline': {
+                source: {
+                    title: '1. Mã nguồn gốc (.cpp / .h)',
+                    body: 'Chứa các chỉ thị bắt đầu bằng dấu <code class="inline-code">#</code>. Nếu chỉ thị dài trên nhiều dòng, ký tự <code class="inline-code">\\</code> ở cuối dòng cho phép nối tiếp xuống dòng kế tiếp.'
+                },
+                preproc: {
+                    title: '2. Bộ tiền xử lý (Preprocessor)',
+                    body: 'Chạy trước khi biên dịch: chèn nội dung file từ <code class="inline-code">#include</code>, thay thế văn bản macro <code class="inline-code">#define</code>, loại bỏ nhánh mã không thỏa <code class="inline-code">#ifdef</code> / <code class="inline-code">#if</code>.'
+                },
+                expanded: {
+                    title: '3. Đơn vị dịch sau tiền xử lý (Translation Unit)',
+                    body: 'Mọi macro đã được mở rộng (ví dụ <code class="inline-code">IF(x &gt; 0, y = x * 2;)</code> trở thành <code class="inline-code">if (x &gt; 0) { y = x * 2; }</code>) và không còn bất kỳ dòng chỉ thị <code class="inline-code">#</code> nào.'
+                },
+                compiler: {
+                    title: '4. Trình biên dịch (Compiler & Linker)',
+                    body: 'Nhận mã nguồn sạch đã tiền xử lý để kiểm tra cú pháp/kiểu, sinh mã đối tượng (<code class="inline-code">.o</code>) và liên kết thành tệp thực thi.'
+                }
+            },
+            'lambda-anatomy': {
+                capture: {
+                    title: '1. Capture Clause — Mệnh đề bắt biến',
+                    body: 'Cho phép biểu thức Lambda truy cập biến thuộc phạm vi bao ngoài: <code class="inline-code">[&amp;]</code> bắt tất cả theo tham chiếu, <code class="inline-code">[=]</code> bắt tất cả theo bản sao giá trị, <code class="inline-code">[a, &amp;b]</code> kết hợp từng biến cụ thể.'
+                },
+                params: {
+                    title: '2. Parameters — Danh sách tham số',
+                    body: 'Hoạt động như tham số hàm thường, đồng thời từ C++14 hỗ trợ gán giá trị mặc định (<code class="inline-code">int def = 10</code>), truyền tham chiếu (<code class="inline-code">int&amp;</code>) và suy luận kiểu tổng quát bằng <code class="inline-code">auto</code>.'
+                },
+                ret: {
+                    title: '3. Return Type — Kiểu trả về',
+                    body: 'Có thể bỏ qua để trình biên dịch tự suy luận từ lệnh <code class="inline-code">return</code>, hoặc chỉ định tường minh qua <code class="inline-code">-&gt; return_type</code> (hữu ích khi có nhiều nhánh <code class="inline-code">return</code>).'
+                },
+                body: {
+                    title: '4. Function Body — Thân hàm & Function Object',
+                    body: 'Chứa các câu lệnh thực thi tại chỗ. Về bản chất bên dưới, trình biên dịch sinh ra một lớp <em>function object</em> ẩn danh cho biểu thức Lambda.'
+                }
+            }
+        };
+
+        document.querySelectorAll('.svg-card').forEach((card) =>
+        {
+            const key = card.getAttribute('data-diagram');
+            const map = inspectors[key];
+            if (!map) { return; }
+
+            const titleEl = card.querySelector('[data-inspector-title]');
+            const bodyEl = card.querySelector('[data-inspector-body]');
+            const nodes = card.querySelectorAll('.svg-node');
+
+            function selectNode(node)
+            {
+                if (!node) { return; }
+                const nodeKey = node.getAttribute('data-node');
+                const info = map[nodeKey];
+                if (!info) { return; }
+                nodes.forEach((n) => n.classList.remove('active'));
+                node.classList.add('active');
+                if (titleEl) { titleEl.textContent = info.title; }
+                if (bodyEl) { bodyEl.innerHTML = info.body; }
+            }
+
+            nodes.forEach((node) =>
+            {
+                node.addEventListener('click', () => selectNode(node));
+                node.addEventListener('keydown', (e) =>
+                {
+                    if (e.key === 'Enter' || e.key === ' ')
+                    {
+                        e.preventDefault();
+                        selectNode(node);
+                    }
+                });
+            });
+
+            if (key === 'lambda-anatomy')
+            {
+                const tabBtns = card.querySelectorAll('.diagram-tab-btn');
+                const capToken = card.querySelector('#lam-cap-token');
+                const outA = card.querySelector('#lam-out-a');
+                const outB = card.querySelector('#lam-out-b');
+                const arrowLbl = card.querySelector('#lam-arrow-lbl');
+                const simTitle = card.querySelector('#lam-sim-title');
+                const simA = card.querySelector('#lam-sim-a');
+                const simB = card.querySelector('#lam-sim-b');
+                const simNote = card.querySelector('#lam-sim-note');
+
+                function setCaptureMode(mode)
+                {
+                    tabBtns.forEach((b) => b.classList.toggle('active', b.getAttribute('data-capture') === mode));
+                    if (mode === 'ref')
+                    {
+                        capToken.textContent = '[ & ]';
+                        outA.textContent = 'Sau chạy: a = 2';
+                        outA.setAttribute('fill', 'var(--accent-emerald)');
+                        outB.textContent = 'Sau chạy: b = 3';
+                        outB.setAttribute('fill', 'var(--accent-emerald)');
+                        arrowLbl.textContent = '&ref';
+                        simTitle.textContent = 'TRẠNG THÁI BÊN TRONG LAMBDA [&](){ ... }';
+                        simA.textContent = 'a: tham chiếu gốc (Đọc & Sửa được: a++)';
+                        simB.textContent = 'b: tham chiếu gốc (Đọc & Sửa được: b++)';
+                        simNote.textContent = 'Thay đổi trong lambda tác động trực tiếp lên biến ngoài';
+                    }
+                    else if (mode === 'val')
+                    {
+                        capToken.textContent = '[ = ]';
+                        outA.textContent = 'Giữ nguyên: a = 1';
+                        outA.setAttribute('fill', 'var(--accent-amber)');
+                        outB.textContent = 'Giữ nguyên: b = 2';
+                        outB.setAttribute('fill', 'var(--accent-amber)');
+                        arrowLbl.textContent = 'copy';
+                        simTitle.textContent = 'TRẠNG THÁI BÊN TRONG LAMBDA [=](){ ... }';
+                        simA.textContent = 'a: bản sao cục bộ = 1 (Chỉ đọc, không sửa gốc)';
+                        simB.textContent = 'b: bản sao cục bộ = 2 (Chỉ đọc, không sửa gốc)';
+                        simNote.textContent = 'An toàn dữ liệu ngoài: giá trị gốc a, b được bảo toàn';
+                    }
+                    else
+                    {
+                        capToken.textContent = '[ a, &b ]';
+                        outA.textContent = 'Giữ nguyên: a = 1';
+                        outA.setAttribute('fill', 'var(--accent-amber)');
+                        outB.textContent = 'Có thể sửa: b';
+                        outB.setAttribute('fill', 'var(--accent-emerald)');
+                        arrowLbl.textContent = 'a, &b';
+                        simTitle.textContent = 'TRẠNG THÁI BÊN TRONG LAMBDA [a, &b](){ ... }';
+                        simA.textContent = 'a: bản sao giá trị = 1 (Chỉ đọc)';
+                        simB.textContent = 'b: tham chiếu tới b gốc (Có thể chỉnh sửa)';
+                        simNote.textContent = 'Kết hợp linh hoạt: khóa biến cần bảo vệ, mở biến cần ghi';
+                    }
+                    selectNode(card.querySelector('[data-node="capture"]'));
+                }
+
+                tabBtns.forEach((btn) =>
+                {
+                    btn.addEventListener('click', () => setCaptureMode(btn.getAttribute('data-capture')));
+                });
+            }
+        });
     })();
 
     function copyCode(elemId, btn)
@@ -453,7 +1224,6 @@ lambda(<span class="tok-num">7</span>, b);   <span class="tok-comment">// In ra 
             document.documentElement.style.fontSize = data.fontSize;
         }
     });
-    
     </script>
 </body>
 </html>

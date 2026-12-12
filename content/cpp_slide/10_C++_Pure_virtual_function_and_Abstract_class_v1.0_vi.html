@@ -1,16 +1,376 @@
 <!DOCTYPE html>
-<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<html lang="vi" data-theme="dark" data-techdocs-scalable="true">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Khóa Học Lập Trình C++: Hàm Ảo Thuần Túy và Lớp Trừu Tượng (Pure Virtual Function &amp; Abstract Class)</title>
-    <meta name="doc-title" content="Khóa Học Lập Trình C++: Hàm Ảo Thuần Túy và Lớp Trừu Tượng (Pure Virtual Function &amp; Abstract Class)">
+    <title>Hàm Ảo Thuần Túy và Lớp Trừu Tượng (Pure Virtual Function &amp; Abstract Class)</title>
+    <meta name="doc-title" content="Hàm Ảo Thuần Túy và Lớp Trừu Tượng (Pure Virtual Function &amp; Abstract Class)">
     <meta name="doc-tag" content="C++ Slide">
     <meta name="source-md-sha256" content="ca36656ac3fdbd7a">
+    <meta name="description" content="Giáo trình C++ OOP về Tính đa hình (Static/Dynamic Polymorphism, Overloading, Overriding, final, Virtual Function, Virtual Destructor, vtable/vptr) và Tính trừu tượng (Pure Virtual Function, Abstract Class, Object Slicing, dynamic_cast).">
+    <meta name="keywords" content="C++, Polymorphism, Abstraction, Virtual Function, Pure Virtual Function, Abstract Class, vtable, vptr, Virtual Destructor, Object Slicing, dynamic_cast, final, override">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../../css/doc_base.css">
+    <style>
+        html, body
+        {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        .svg-card
+        {
+            background: var(--bg-card-subtle);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            margin: 22px 0;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.14);
+        }
+
+        .svg-card-header
+        {
+            background: var(--code-header-bg);
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 10px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            letter-spacing: 0.04em;
+        }
+
+        .svg-header-left
+        {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .pill
+        {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            border-radius: var(--radius-sm);
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            border: 1px solid transparent;
+            white-space: nowrap;
+        }
+
+        .pill-blue
+        {
+            background: var(--accent-blue-bg);
+            color: var(--accent-blue);
+            border-color: var(--accent-blue);
+        }
+
+        .pill-emerald
+        {
+            background: var(--accent-emerald-bg);
+            color: var(--accent-emerald);
+            border-color: var(--accent-emerald);
+        }
+
+        .pill-amber
+        {
+            background: var(--accent-amber-bg);
+            color: var(--accent-amber);
+            border-color: var(--accent-amber);
+        }
+
+        .pill-red
+        {
+            background: var(--accent-red-bg);
+            color: var(--accent-red);
+            border-color: var(--accent-red);
+        }
+
+        .pill-purple
+        {
+            background: var(--accent-purple-bg);
+            color: var(--accent-purple);
+            border-color: var(--accent-purple);
+        }
+
+        .diagram-scroll
+        {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 18px 14px;
+            background: var(--code-bg);
+        }
+
+        .diagram-scroll svg
+        {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .svg-node
+        {
+            cursor: pointer;
+            transition: opacity 0.16s ease, filter 0.16s ease;
+        }
+
+        .svg-node:hover rect.node-box,
+        .svg-node:focus-visible rect.node-box
+        {
+            stroke-width: 2.5;
+            filter: drop-shadow(0 0 6px var(--accent-blue-bg));
+        }
+
+        .svg-node.active rect.node-box
+        {
+            stroke-width: 2.6;
+        }
+
+        .svg-node:focus
+        {
+            outline: none;
+        }
+
+        .node-inspector
+        {
+            background: var(--bg-surface);
+            border-top: 1px solid var(--border-subtle);
+            padding: 14px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .inspector-head
+        {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .inspector-title
+        {
+            font-family: var(--font-mono);
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .inspector-body
+        {
+            font-size: 0.88rem;
+            line-height: 1.6;
+            color: var(--text-secondary);
+        }
+
+        .inspector-hint
+        {
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            color: var(--text-tertiary);
+        }
+
+        .diagram-tabs
+        {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            padding: 10px 16px;
+            background: var(--bg-card-subtle);
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .diagram-tab-btn
+        {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-medium);
+            color: var(--text-secondary);
+            font-family: var(--font-mono);
+            font-size: 0.74rem;
+            font-weight: 700;
+            padding: 5px 11px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .diagram-tab-btn:hover
+        {
+            border-color: var(--accent-blue);
+            color: var(--text-primary);
+        }
+
+        .diagram-tab-btn.active
+        {
+            background: var(--accent-blue-bg);
+            border-color: var(--accent-blue);
+            color: var(--accent-blue);
+        }
+
+        .compare-grid
+        {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 14px;
+            margin: 18px 0;
+        }
+
+        .info-card
+        {
+            background: var(--bg-card);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-md);
+            padding: 14px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .info-card-head
+        {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .info-card-title
+        {
+            font-size: 0.94rem;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+
+        .info-card p,
+        .info-card li
+        {
+            margin: 0 !important;
+            font-size: 0.86rem;
+            line-height: 1.6;
+            text-align: left !important;
+            color: var(--text-secondary);
+        }
+
+        .compare-rows
+        {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .compare-row
+        {
+            background: var(--bg-card-subtle);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            padding: 8px 10px;
+            font-size: 0.84rem;
+            line-height: 1.55;
+            color: var(--text-secondary);
+        }
+
+        .compare-row strong
+        {
+            display: block;
+            font-size: 0.74rem;
+            font-family: var(--font-mono);
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            color: var(--text-tertiary);
+            margin-bottom: 2px;
+        }
+
+        .doc-accordion
+        {
+            background: var(--bg-card-subtle);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-md);
+            margin: 18px 0;
+            overflow: hidden;
+        }
+
+        .doc-accordion summary
+        {
+            padding: 12px 16px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 0.92rem;
+            color: var(--text-primary);
+            background: var(--bg-card);
+            list-style: none;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .doc-accordion summary::-webkit-details-marker
+        {
+            display: none;
+        }
+
+        .doc-accordion summary::after
+        {
+            content: '▸';
+            font-family: var(--font-mono);
+            color: var(--accent-blue);
+            transition: transform 0.16s ease;
+        }
+
+        .doc-accordion[open] summary::after
+        {
+            transform: rotate(90deg);
+        }
+
+        .doc-accordion-body
+        {
+            padding: 12px 18px 16px 18px;
+            border-top: 1px solid var(--border-subtle);
+        }
+
+        .doc-accordion-body .md-list
+        {
+            margin: 6px 0;
+        }
+
+        .tab-panel-hidden
+        {
+            display: none;
+        }
+
+        @media (max-width: 640px)
+        {
+            .diagram-scroll
+            {
+                padding: 12px 8px;
+            }
+
+            .node-inspector
+            {
+                padding: 12px 14px;
+            }
+        }
+    </style>
 </head>
 <body>
     <main class="doc-page">
@@ -19,7 +379,7 @@
                 <span class="doc-tag">C++ Slide</span>
                 <span class="doc-read-time">⏱️ ~10 phút đọc (1,735 từ)</span>
             </div>
-            <h1 class="doc-main-title">Khóa Học Lập Trình C++: Hàm Ảo Thuần Túy và Lớp Trừu Tượng (Pure Virtual Function &amp; Abstract Class)</h1>
+            <h1 class="doc-main-title">Hàm Ảo Thuần Túy và Lớp Trừu Tượng (Pure Virtual Function &amp; Abstract Class)</h1>
         </header>
         <article class="doc-body">
 <p>Chắc chắn rồi! Dưới đây là nội dung bài giảng đã được chuyển đổi sang định dạng Markdown chuẩn, dịch sang tiếng Việt một cách rành mạch, chuyên nghiệp và mang tính sư phạm.</p>
@@ -33,13 +393,17 @@
 </ul>
 <hr>
 <h2 id="sec-phần-1-tính-đa-hình-polymorphism-3">Phần 1: Tính Đa Hình (Polymorphism)</h2>
-<h2 id="sec-nội-dung-phần-1-agenda-4">Nội Dung Phần 1 (Agenda)</h2>
-<ul class="md-list">
-<li>Các loại đa hình (Types of Polymorphism)</li>
-<li>Nạp chồng (Overloading) &amp; Ghi đè (Overriding)</li>
-<li>Hàm ảo (Virtual function)</li>
-<li>Bảng hàm ảo (Virtual table - <code class="inline-code">vtable</code>)</li>
-</ul>
+<details class="doc-accordion" open>
+    <summary><span id="sec-nội-dung-phần-1-agenda-4">Nội Dung Phần 1 (Agenda)</span></summary>
+    <div class="doc-accordion-body">
+        <ul class="md-list">
+            <li>Các loại đa hình (Types of Polymorphism)</li>
+            <li>Nạp chồng (Overloading) &amp; Ghi đè (Overriding)</li>
+            <li>Hàm ảo (Virtual function)</li>
+            <li>Bảng hàm ảo (Virtual table - <code class="inline-code">vtable</code>)</li>
+        </ul>
+    </div>
+</details>
 <h2 id="sec-các-loại-đa-hình-type-of-polymorphism-5">Các Loại Đa Hình (Type of Polymorphism)</h2>
 <p>Trong C++, tính đa hình được chia làm hai loại chính:</p>
 <ol class="md-ol">
@@ -58,6 +422,95 @@
 <li>Việc gọi hàm sẽ được quyết định tại thời điểm chương trình thực thi (Run-time).</li>
 <li><em>Ví dụ:</em> Ghi đè hàm (Function Overriding) kết hợp với Hàm ảo (Virtual function).</li>
 </ul>
+
+<div class="compare-grid">
+    <div class="info-card">
+        <div class="info-card-head">
+            <span class="info-card-title">Đa Hình Tĩnh (Static)</span>
+            <span class="pill pill-blue">Early Binding / Compile-time</span>
+        </div>
+        <div class="compare-rows">
+            <div class="compare-row"><strong>Thời điểm phân giải</strong>Địa chỉ hàm được xác định ngay lúc biên dịch.</div>
+            <div class="compare-row"><strong>Cơ chế tiêu biểu</strong>Nạp chồng hàm (Overloading) &amp; Nạp chồng toán tử (Operator Overloading).</div>
+        </div>
+    </div>
+    <div class="info-card">
+        <div class="info-card-head">
+            <span class="info-card-title">Đa Hình Động (Dynamic)</span>
+            <span class="pill pill-emerald">Late Binding / Run-time</span>
+        </div>
+        <div class="compare-rows">
+            <div class="compare-row"><strong>Thời điểm phân giải</strong>Quyết định hàm được gọi tại thời điểm chạy qua <code class="inline-code">vtable</code>.</div>
+            <div class="compare-row"><strong>Cơ chế tiêu biểu</strong>Ghi đè hàm (Overriding) kết hợp Hàm ảo (<code class="inline-code">virtual</code>).</div>
+        </div>
+    </div>
+</div>
+
+<div class="svg-card" data-inspector-group="poly-tree">
+    <div class="svg-card-header">
+        <div class="svg-header-left">
+            <span>🌳 PHÂN LOẠI TÍNH ĐA HÌNH TRONG C++ (POLYMORPHISM)</span>
+            <span class="pill pill-blue">Interactive SVG</span>
+        </div>
+        <span class="inspector-hint">Nhấp từng nhánh để xem đặc điểm</span>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 760 225" width="760" height="225" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <marker id="arrow-poly" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--border-medium)" />
+                </marker>
+            </defs>
+
+            <g class="svg-node active" tabindex="0" data-group="poly-tree" data-node="root">
+                <rect class="node-box" x="265" y="16" width="230" height="44" rx="8" fill="var(--bg-card)" stroke="var(--accent-purple)" stroke-width="1.8" />
+                <text x="380" y="43" text-anchor="middle" fill="var(--text-primary)" font-size="13" font-weight="800">POLYMORPHISM (Đa hình)</text>
+            </g>
+
+            <path d="M 320 60 L 185 95" fill="none" stroke="var(--accent-blue)" stroke-width="1.8" marker-end="url(#arrow-poly)" />
+            <path d="M 440 60 L 575 95" fill="none" stroke="var(--accent-emerald)" stroke-width="1.8" marker-end="url(#arrow-poly)" />
+
+            <g class="svg-node" tabindex="0" data-group="poly-tree" data-node="static">
+                <rect class="node-box" x="45" y="98" width="280" height="46" rx="8" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.8" />
+                <text x="185" y="119" text-anchor="middle" fill="var(--accent-blue)" font-size="12" font-weight="700">Static (Compile-time)</text>
+                <text x="185" y="135" text-anchor="middle" fill="var(--text-tertiary)" font-size="11">Early Binding</text>
+            </g>
+
+            <g class="svg-node" tabindex="0" data-group="poly-tree" data-node="dynamic">
+                <rect class="node-box" x="435" y="98" width="280" height="46" rx="8" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.8" />
+                <text x="575" y="119" text-anchor="middle" fill="var(--accent-emerald)" font-size="12" font-weight="700">Dynamic (Run-time)</text>
+                <text x="575" y="135" text-anchor="middle" fill="var(--text-tertiary)" font-size="11">Late Binding</text>
+            </g>
+
+            <line x1="115" y1="144" x2="90" y2="168" stroke="var(--border-medium)" stroke-width="1.5" />
+            <line x1="255" y1="144" x2="275" y2="168" stroke="var(--border-medium)" stroke-width="1.5" />
+            <line x1="575" y1="144" x2="575" y2="168" stroke="var(--border-medium)" stroke-width="1.5" />
+
+            <g class="svg-node" tabindex="0" data-group="poly-tree" data-node="overload">
+                <rect class="node-box" x="20" y="168" width="155" height="42" rx="6" fill="var(--bg-card-subtle)" stroke="var(--accent-blue)" stroke-width="1.4" />
+                <text x="97" y="193" text-anchor="middle" fill="var(--text-primary)" font-size="11" font-weight="700">Function Overloading</text>
+            </g>
+
+            <g class="svg-node" tabindex="0" data-group="poly-tree" data-node="op-overload">
+                <rect class="node-box" x="195" y="168" width="165" height="42" rx="6" fill="var(--bg-card-subtle)" stroke="var(--accent-blue)" stroke-width="1.4" />
+                <text x="277" y="193" text-anchor="middle" fill="var(--text-primary)" font-size="11" font-weight="700">Operator Overloading</text>
+            </g>
+
+            <g class="svg-node" tabindex="0" data-group="poly-tree" data-node="virtual-override">
+                <rect class="node-box" x="435" y="168" width="280" height="42" rx="6" fill="var(--bg-card-subtle)" stroke="var(--accent-emerald)" stroke-width="1.4" />
+                <text x="575" y="193" text-anchor="middle" fill="var(--text-primary)" font-size="11" font-weight="700">Virtual Function + Overriding (vtable)</text>
+            </g>
+        </svg>
+    </div>
+    <div class="node-inspector" id="inspector-poly-tree">
+        <div class="inspector-head">
+            <span class="inspector-title">Polymorphism (Tính đa hình)</span>
+            <span class="pill pill-purple">OOP Pillar</span>
+        </div>
+        <div class="inspector-body">Cho phép cùng một tên hàm hoặc toán tử có thể thực hiện nhiều hành vi khác nhau tùy vào tham số truyền vào (tĩnh) hoặc kiểu đối tượng thực tế lúc chạy (động).</div>
+    </div>
+</div>
+
 <h2 id="sec-nạp-chồng-phương-thức-method-overloading-6">Nạp Chồng Phương Thức (Method Overloading)</h2>
 <ul class="md-list">
 <li><strong>Khái niệm:</strong> Hiện tượng một lớp xuất hiện nhiều phương thức <strong>cùng tên</strong> nhưng <strong>khác nhau</strong> về:</li>
@@ -141,6 +594,10 @@
 <li><strong>Giải pháp:</strong> Khai báo hàm hủy của lớp cơ sở là một <strong>Hàm hủy ảo (<code class="inline-code">virtual destructor</code>)</strong>.</li>
 <li><strong>Nguyên tắc vàng:</strong> Khi thiết kế một lớp có sử dụng tính kế thừa, bạn <strong>luôn luôn nên khai báo hàm hủy của lớp cơ sở là <code class="inline-code">virtual</code></strong>.</li>
 </ul>
+<div class="callout-box callout-warning">
+    <div class="callout-header">🚨 Nguyên Tắc Vàng: Virtual Destructor</div>
+    <p style="margin:0;">Khi gọi <code class="inline-code">delete basePtr;</code> trên một đối tượng lớp dẫn xuất, chỉ khi hàm hủy của lớp cơ sở là <code class="inline-code">virtual</code> thì trình tự hủy mới chạy đúng từ <strong>Con -&gt; Cha</strong>, ngăn chặn rò rỉ bộ nhớ.</p>
+</div>
 <div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-5', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-5"><span class="tok-kw">class</span> Base {
 <span class="tok-kw">public</span>:
     <span class="tok-kw">virtual</span> ~Base() { 
@@ -155,15 +612,96 @@
 <li>Các đối tượng của lớp đó sẽ chứa một con trỏ ẩn gọi là <strong><code class="inline-code">vptr</code> (virtual pointer)</strong> trỏ tới <code class="inline-code">vtable</code> của lớp mình.</li>
 <li>Khi hàm ảo được gọi tại runtime, chương trình sẽ thông qua <code class="inline-code">vptr</code> để tra cứu trong <code class="inline-code">vtable</code> và thi hành chính xác hàm của lớp tương ứng.</li>
 </ul>
+
+<div class="svg-card" data-inspector-group="vtable-flow">
+    <div class="svg-card-header">
+        <div class="svg-header-left">
+            <span>⚙️ CƠ CHẾ RUNTIME DISPATCH: VPTR &amp; VTABLE</span>
+            <span class="pill pill-emerald">Interactive SVG</span>
+        </div>
+        <span class="inspector-hint">Nhấp từng khối để theo dõi đường đi tra cứu hàm ảo</span>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 760 220" width="760" height="220" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <marker id="arrow-vt-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-blue)" />
+                </marker>
+                <marker id="arrow-vt-emerald" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-emerald)" />
+                </marker>
+                <marker id="arrow-vt-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-amber)" />
+                </marker>
+            </defs>
+
+            <g class="svg-node active" tabindex="0" data-group="vtable-flow" data-node="base-ptr">
+                <rect class="node-box" x="18" y="45" width="165" height="90" rx="8" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.8" />
+                <text x="100" y="69" text-anchor="middle" fill="var(--accent-blue)" font-size="11" font-weight="700" font-family="var(--font-mono)">1. BASE POINTER</text>
+                <text x="100" y="92" text-anchor="middle" fill="var(--text-primary)" font-size="12" font-weight="700" font-family="var(--font-mono)">Animal* p = new Dog()</text>
+                <text x="100" y="114" text-anchor="middle" fill="var(--text-tertiary)" font-size="11">p-&gt;makeSound();</text>
+            </g>
+
+            <line x1="183" y1="90" x2="225" y2="90" stroke="var(--accent-blue)" stroke-width="1.8" marker-end="url(#arrow-vt-blue)" />
+
+            <g class="svg-node" tabindex="0" data-group="vtable-flow" data-node="dog-obj">
+                <rect class="node-box" x="229" y="34" width="160" height="122" rx="8" fill="var(--bg-card)" stroke="var(--accent-purple)" stroke-width="1.8" />
+                <text x="309" y="57" text-anchor="middle" fill="var(--accent-purple)" font-size="11" font-weight="700" font-family="var(--font-mono)">2. OBJECT (Dog)</text>
+                <rect x="243" y="70" width="132" height="34" rx="5" fill="var(--bg-card-subtle)" stroke="var(--accent-amber)" stroke-width="1.5" />
+                <text x="309" y="91" text-anchor="middle" fill="var(--accent-amber)" font-size="12" font-weight="700" font-family="var(--font-mono)">__vptr</text>
+                <rect x="243" y="110" width="132" height="32" rx="5" fill="var(--bg-card-subtle)" stroke="var(--border-subtle)" stroke-width="1" />
+                <text x="309" y="130" text-anchor="middle" fill="var(--text-tertiary)" font-size="11">Dữ liệu Animal / Dog</text>
+            </g>
+
+            <line x1="375" y1="87" x2="432" y2="87" stroke="var(--accent-amber)" stroke-width="1.8" marker-end="url(#arrow-vt-amber)" />
+
+            <g class="svg-node" tabindex="0" data-group="vtable-flow" data-node="dog-vtable">
+                <rect class="node-box" x="436" y="24" width="155" height="92" rx="8" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.8" />
+                <text x="513" y="46" text-anchor="middle" fill="var(--accent-amber)" font-size="11" font-weight="700" font-family="var(--font-mono)">3. Dog::vtable</text>
+                <rect x="448" y="56" width="131" height="24" rx="4" fill="var(--bg-card-subtle)" stroke="var(--accent-emerald)" stroke-width="1" />
+                <text x="513" y="72" text-anchor="middle" fill="var(--text-primary)" font-size="10.5" font-weight="700" font-family="var(--font-mono)">[0] &amp;Dog::makeSound</text>
+                <rect x="448" y="84" width="131" height="22" rx="4" fill="var(--bg-card-subtle)" stroke="var(--border-subtle)" stroke-width="1" />
+                <text x="513" y="99" text-anchor="middle" fill="var(--text-tertiary)" font-size="10" font-family="var(--font-mono)">[1] &amp;Dog::~Dog</text>
+            </g>
+
+            <g class="svg-node" tabindex="0" data-group="vtable-flow" data-node="animal-vtable">
+                <rect class="node-box" x="436" y="132" width="155" height="68" rx="8" fill="var(--bg-card-subtle)" stroke="var(--border-medium)" stroke-width="1.3" />
+                <text x="513" y="153" text-anchor="middle" fill="var(--text-tertiary)" font-size="11" font-weight="700" font-family="var(--font-mono)">Animal::vtable</text>
+                <text x="513" y="176" text-anchor="middle" fill="var(--text-tertiary)" font-size="10" font-family="var(--font-mono)">[0] &amp;Animal::makeSound</text>
+            </g>
+
+            <line x1="579" y1="68" x2="625" y2="68" stroke="var(--accent-emerald)" stroke-width="1.8" marker-end="url(#arrow-vt-emerald)" />
+
+            <g class="svg-node" tabindex="0" data-group="vtable-flow" data-node="impl">
+                <rect class="node-box" x="629" y="28" width="116" height="82" rx="8" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.8" />
+                <text x="687" y="52" text-anchor="middle" fill="var(--accent-emerald)" font-size="11" font-weight="700" font-family="var(--font-mono)">4. EXECUTE</text>
+                <text x="687" y="74" text-anchor="middle" fill="var(--text-primary)" font-size="11" font-weight="700" font-family="var(--font-mono)">Dog::makeSound</text>
+                <text x="687" y="94" text-anchor="middle" fill="var(--accent-emerald)" font-size="11">"Gâu gâu!"</text>
+            </g>
+        </svg>
+    </div>
+    <div class="node-inspector" id="inspector-vtable-flow">
+        <div class="inspector-head">
+            <span class="inspector-title">1. Con trỏ lớp cơ sở (Animal*)</span>
+            <span class="pill pill-blue">Static Type vs Dynamic Type</span>
+        </div>
+        <div class="inspector-body">Con trỏ mang kiểu tĩnh là <code class="inline-code">Animal*</code> nhưng đang trỏ tới thực thể <code class="inline-code">Dog</code> cấp phát trên Heap. Khi gọi <code class="inline-code">makeSound()</code>, C++ không gọi tĩnh theo kiểu con trỏ mà tra cứu qua <code class="inline-code">vptr</code>.</div>
+    </div>
+</div>
+
 <hr>
 <h2 id="sec-phần-2-tính-trừu-tượng-abstraction-13">Phần 2: Tính Trừu Tượng (Abstraction)</h2>
-<h2 id="sec-nội-dung-phần-2-agenda-14">Nội Dung Phần 2 (Agenda)</h2>
-<ul class="md-list">
-<li>Hàm ảo thuần túy (Pure virtual function)</li>
-<li>Lớp trừu tượng (Abstract class)</li>
-<li>Hiện tượng cắt gọt đối tượng (Object slicing)</li>
-<li>Ép kiểu động (<code class="inline-code">dynamic_cast</code>)</li>
-</ul>
+<details class="doc-accordion" open>
+    <summary><span id="sec-nội-dung-phần-2-agenda-14">Nội Dung Phần 2 (Agenda)</span></summary>
+    <div class="doc-accordion-body">
+        <ul class="md-list">
+            <li>Hàm ảo thuần túy (Pure virtual function)</li>
+            <li>Lớp trừu tượng (Abstract class)</li>
+            <li>Hiện tượng cắt gọt đối tượng (Object slicing)</li>
+            <li>Ép kiểu động (<code class="inline-code">dynamic_cast</code>)</li>
+        </ul>
+    </div>
+</details>
 <h2 id="sec-hàm-ảo-thuần-túy-pure-virtual-function-15">Hàm Ảo Thuần Túy (Pure Virtual Function)</h2>
 <ul class="md-list">
 <li><strong>Khái niệm:</strong> Hàm ảo thuần túy (còn gọi là <em>Abstract function</em>) là một hàm ảo <strong>không có phần định nghĩa (thân hàm)</strong> ở lớp cơ sở.</li>
@@ -193,6 +731,57 @@
         <span class="tok-comment">// Vẽ hình tròn</span>
     }
 };</code></pre></div>
+
+<div class="svg-card" data-inspector-group="abstract-contract">
+    <div class="svg-card-header">
+        <div class="svg-header-left">
+            <span>🧩 HỢP ĐỒNG GIAO DIỆN: ABSTRACT CLASS vs DERIVED CLASS</span>
+            <span class="pill pill-amber">Interactive SVG</span>
+        </div>
+        <span class="inspector-hint">Nhấp từng lớp để kiểm tra khả năng khởi tạo đối tượng</span>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 740 205" width="740" height="205" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <marker id="arrow-inherit" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-blue)" />
+                </marker>
+            </defs>
+
+            <g class="svg-node active" tabindex="0" data-group="abstract-contract" data-node="shape">
+                <rect class="node-box" x="235" y="16" width="270" height="72" rx="8" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.8" stroke-dasharray="6 3" />
+                <text x="370" y="38" text-anchor="middle" fill="var(--accent-amber)" font-size="11" font-weight="700" font-family="var(--font-mono)">ABSTRACT CLASS: Shape</text>
+                <text x="370" y="58" text-anchor="middle" fill="var(--text-primary)" font-size="12" font-weight="700" font-family="var(--font-mono)">virtual void draw() = 0;</text>
+                <text x="370" y="76" text-anchor="middle" fill="var(--accent-red)" font-size="10.5" font-weight="700">✖ Shape s; -&gt; Compile Error</text>
+            </g>
+
+            <path d="M 200 120 L 200 102 L 320 102 L 320 90" fill="none" stroke="var(--accent-emerald)" stroke-width="1.8" marker-end="url(#arrow-inherit)" />
+            <path d="M 540 120 L 540 102 L 420 102 L 420 90" fill="none" stroke="var(--accent-red)" stroke-width="1.8" marker-end="url(#arrow-inherit)" />
+
+            <g class="svg-node" tabindex="0" data-group="abstract-contract" data-node="circle">
+                <rect class="node-box" x="55" y="122" width="290" height="68" rx="8" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.8" />
+                <text x="200" y="143" text-anchor="middle" fill="var(--accent-emerald)" font-size="11" font-weight="700" font-family="var(--font-mono)">CONCRETE: Circle : public Shape</text>
+                <text x="200" y="163" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="700" font-family="var(--font-mono)">void draw() override { ... }</text>
+                <text x="200" y="180" text-anchor="middle" fill="var(--accent-emerald)" font-size="10.5" font-weight="700">✔ Circle c; -&gt; Hợp lệ</text>
+            </g>
+
+            <g class="svg-node" tabindex="0" data-group="abstract-contract" data-node="incomplete">
+                <rect class="node-box" x="395" y="122" width="290" height="68" rx="8" fill="var(--bg-card)" stroke="var(--accent-red)" stroke-width="1.6" stroke-dasharray="5 3" />
+                <text x="540" y="143" text-anchor="middle" fill="var(--accent-red)" font-size="11" font-weight="700" font-family="var(--font-mono)">DERIVED CHƯA GHI ĐÈ draw()</text>
+                <text x="540" y="163" text-anchor="middle" fill="var(--text-tertiary)" font-size="11.5" font-family="var(--font-mono)">Thiếu định nghĩa draw()</text>
+                <text x="540" y="180" text-anchor="middle" fill="var(--accent-red)" font-size="10.5" font-weight="700">✖ Vẫn là Abstract Class</text>
+            </g>
+        </svg>
+    </div>
+    <div class="node-inspector" id="inspector-abstract-contract">
+        <div class="inspector-head">
+            <span class="inspector-title">Lớp trừu tượng Shape (Interface)</span>
+            <span class="pill pill-amber">Cannot Instantiate</span>
+        </div>
+        <div class="inspector-body">Do chứa ít nhất một hàm ảo thuần túy (<code class="inline-code">draw() = 0</code>), <code class="inline-code">Shape</code> đóng vai trò bản thiết kế giao diện. Không thể tạo đối tượng trực tiếp bằng <code class="inline-code">Shape obj;</code>, nhưng có thể dùng con trỏ <code class="inline-code">Shape*</code> hoặc tham chiếu <code class="inline-code">Shape&amp;</code>.</div>
+    </div>
+</div>
+
 <h2 id="sec-cắt-gọt-đối-tượng-object-slicing-17">Cắt Gọt Đối Tượng (Object Slicing)</h2>
 <ul class="md-list">
 <li><strong>Khái niệm:</strong> Hiện tượng cắt gọt đối tượng xảy ra khi bạn gán một đối tượng thuộc lớp dẫn xuất (lớp con) cho một biến thuộc lớp cơ sở (lớp cha) theo cơ chế <strong>truyền bằng giá trị (pass-by-value)</strong>.</li>
@@ -201,6 +790,78 @@
 </ul>
 <div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-8', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-8">Derived derivedObj;
 Base baseObj = derivedObj; <span class="tok-comment">// Hiện tượng Object Slicing xảy ra ở đây!</span></code></pre></div>
+
+<div class="svg-card" data-tab-group="slicing-mode">
+    <div class="svg-card-header">
+        <div class="svg-header-left">
+            <span>✂️ OBJECT SLICING vs CON TRỎ + DYNAMIC_CAST</span>
+            <span class="pill pill-red">Interactive Comparison</span>
+        </div>
+        <span class="inspector-hint">Chuyển tab để xem bố cục bộ nhớ</span>
+    </div>
+    <div class="diagram-tabs">
+        <button class="diagram-tab-btn active" data-tab-target="tab-slice-bad">1. Gán Giá Trị (Object Slicing)</button>
+        <button class="diagram-tab-btn" data-tab-target="tab-slice-safe">2. Base* + dynamic_cast (An toàn)</button>
+    </div>
+    <div class="diagram-scroll">
+        <div class="tab-panel" id="tab-slice-bad">
+            <svg viewBox="0 0 740 190" width="740" height="190" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <marker id="arrow-slice" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                        <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-blue)" />
+                    </marker>
+                </defs>
+                <rect x="20" y="20" width="265" height="150" rx="8" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.6" />
+                <text x="152" y="44" text-anchor="middle" fill="var(--accent-emerald)" font-size="12" font-weight="700" font-family="var(--font-mono)">Derived derivedObj</text>
+                <rect x="38" y="56" width="229" height="44" rx="5" fill="var(--bg-card-subtle)" stroke="var(--accent-blue)" stroke-width="1.4" />
+                <text x="152" y="82" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="700">Phần dữ liệu của Base</text>
+                <rect x="38" y="108" width="229" height="48" rx="5" fill="var(--accent-red-bg)" stroke="var(--accent-red)" stroke-width="1.4" stroke-dasharray="4 3" />
+                <text x="152" y="130" text-anchor="middle" fill="var(--accent-red)" font-size="11" font-weight="700">Phần riêng của Derived</text>
+                <text x="152" y="146" text-anchor="middle" fill="var(--accent-red)" font-size="10">(Bị cắt bỏ khi sao chép!)</text>
+
+                <line x1="285" y1="78" x2="430" y2="78" stroke="var(--accent-blue)" stroke-width="2" marker-end="url(#arrow-slice)" />
+                <text x="357" y="68" text-anchor="middle" fill="var(--text-secondary)" font-size="10.5" font-family="var(--font-mono)">Base baseObj = derivedObj;</text>
+
+                <rect x="435" y="34" width="280" height="106" rx="8" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.8" />
+                <text x="575" y="58" text-anchor="middle" fill="var(--accent-amber)" font-size="12" font-weight="700" font-family="var(--font-mono)">Base baseObj (Đã bị cắt gọt)</text>
+                <rect x="455" y="70" width="240" height="44" rx="5" fill="var(--bg-card-subtle)" stroke="var(--accent-blue)" stroke-width="1.4" />
+                <text x="575" y="96" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="700">Chỉ giữ lại phần Base</text>
+            </svg>
+        </div>
+
+        <div class="tab-panel tab-panel-hidden" id="tab-slice-safe">
+            <svg viewBox="0 0 740 190" width="740" height="190" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <marker id="arrow-dyn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                        <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-emerald)" />
+                    </marker>
+                </defs>
+                <rect x="20" y="34" width="210" height="106" rx="8" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.6" />
+                <text x="125" y="58" text-anchor="middle" fill="var(--accent-blue)" font-size="11.5" font-weight="700" font-family="var(--font-mono)">Base* basePtr</text>
+                <text x="125" y="84" text-anchor="middle" fill="var(--text-secondary)" font-size="11">Giữ nguyên đối tượng gốc</text>
+                <text x="125" y="106" text-anchor="middle" fill="var(--accent-emerald)" font-size="11" font-weight="700">Không bị cắt gọt</text>
+
+                <line x1="230" y1="87" x2="278" y2="87" stroke="var(--accent-emerald)" stroke-width="2" marker-end="url(#arrow-dyn)" />
+
+                <rect x="282" y="20" width="215" height="150" rx="8" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.8" />
+                <text x="389" y="44" text-anchor="middle" fill="var(--accent-emerald)" font-size="12" font-weight="700" font-family="var(--font-mono)">Heap: new Derived()</text>
+                <rect x="298" y="56" width="183" height="44" rx="5" fill="var(--bg-card-subtle)" stroke="var(--accent-blue)" stroke-width="1.2" />
+                <text x="389" y="82" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="700">Base Subobject + vptr</text>
+                <rect x="298" y="108" width="183" height="48" rx="5" fill="var(--bg-card-subtle)" stroke="var(--accent-emerald)" stroke-width="1.4" />
+                <text x="389" y="136" text-anchor="middle" fill="var(--accent-emerald)" font-size="11.5" font-weight="700">Derived (Còn nguyên vẹn)</text>
+
+                <line x1="497" y1="87" x2="544" y2="87" stroke="var(--accent-emerald)" stroke-width="2" marker-end="url(#arrow-dyn)" />
+
+                <rect x="548" y="34" width="172" height="106" rx="8" fill="var(--bg-card)" stroke="var(--accent-purple)" stroke-width="1.6" />
+                <text x="634" y="58" text-anchor="middle" fill="var(--accent-purple)" font-size="11" font-weight="700" font-family="var(--font-mono)">dynamic_cast</text>
+                <text x="634" y="82" text-anchor="middle" fill="var(--text-primary)" font-size="11" font-weight="700" font-family="var(--font-mono)">Derived* derivedPtr</text>
+                <text x="634" y="104" text-anchor="middle" fill="var(--accent-emerald)" font-size="10.5">Thành công -&gt; hợp lệ</text>
+                <text x="634" y="122" text-anchor="middle" fill="var(--accent-red)" font-size="10.5">Thất bại -&gt; nullptr</text>
+            </svg>
+        </div>
+    </div>
+</div>
+
 <h2 id="sec-ép-kiểu-động-dynamic_cast-18">Ép Kiểu Động (<code class="inline-code">dynamic_cast</code>)</h2>
 <ul class="md-list">
 <li>Để khắc phục các vấn đề liên quan đến việc mất mát thông tin kiểu dữ liệu (như khi bị cắt gọt đối tượng hoặc làm việc với con trỏ lớp cơ sở), C++ cung cấp toán tử ép kiểu <strong><code class="inline-code">dynamic_cast</code></strong>.</li>
@@ -274,6 +935,168 @@ Derived* derivedPtr = <span class="tok-kw">dynamic_cast</span>&lt;Derived*&gt;(b
         });
     }
 
+    (function()
+    {
+        const nodeDetails = {
+            'poly-tree': {
+                'root': {
+                    title: 'Polymorphism (Tính đa hình)',
+                    badge: 'OOP Pillar',
+                    badgeClass: 'pill-purple',
+                    body: 'Cho phép cùng một tên hàm hoặc toán tử có thể thực hiện nhiều hành vi khác nhau tùy vào tham số truyền vào (tĩnh) hoặc kiểu đối tượng thực tế lúc chạy (động).'
+                },
+                'static': {
+                    title: 'Static Polymorphism (Đa hình tĩnh)',
+                    badge: 'Early Binding',
+                    badgeClass: 'pill-blue',
+                    body: 'Địa chỉ hàm và bộ nhớ được xác định ngay tại thời điểm biên dịch (Compile-time).'
+                },
+                'dynamic': {
+                    title: 'Dynamic Polymorphism (Đa hình động)',
+                    badge: 'Late Binding',
+                    badgeClass: 'pill-emerald',
+                    body: 'Việc gọi hàm được quyết định tại thời điểm chương trình thực thi (Run-time) dựa trên kiểu thực tế của đối tượng.'
+                },
+                'overload': {
+                    title: 'Function / Method Overloading',
+                    badge: 'Compile-time',
+                    badgeClass: 'pill-blue',
+                    body: 'Nhiều phương thức cùng tên trong cùng một lớp, khác nhau về số lượng, kiểu dữ liệu hoặc thứ tự tham số.'
+                },
+                'op-overload': {
+                    title: 'Operator Overloading',
+                    badge: 'Compile-time',
+                    badgeClass: 'pill-blue',
+                    body: 'Định nghĩa lại các toán tử có sẵn trong C++ (như +) cho kiểu dữ liệu tự định nghĩa (Complex). Không thể tự tạo toán tử mới.'
+                },
+                'virtual-override': {
+                    title: 'Virtual Function + Method Overriding',
+                    badge: 'Run-time',
+                    badgeClass: 'pill-emerald',
+                    body: 'Lớp dẫn xuất định nghĩa lại hàm virtual của lớp cơ sở với cùng chữ ký hàm và kiểu trả về; từ khóa final dùng để chặn ghi đè hoặc kế thừa.'
+                }
+            },
+            'vtable-flow': {
+                'base-ptr': {
+                    title: '1. Con trỏ lớp cơ sở (Animal*)',
+                    badge: 'Static Type vs Dynamic Type',
+                    badgeClass: 'pill-blue',
+                    body: 'Con trỏ mang kiểu tĩnh là Animal* nhưng đang trỏ tới thực thể Dog cấp phát trên Heap. Khi gọi makeSound(), C++ không gọi tĩnh theo kiểu con trỏ mà tra cứu qua vptr.'
+                },
+                'dog-obj': {
+                    title: '2. Thực thể Dog & con trỏ ẩn __vptr',
+                    badge: 'Object Layout',
+                    badgeClass: 'pill-purple',
+                    body: 'Mỗi đối tượng của lớp có hàm ảo đều chứa một con trỏ ẩn __vptr do trình biên dịch chèn vào, trỏ tới bảng vtable của đúng lớp thực tế (Dog).'
+                },
+                'dog-vtable': {
+                    title: '3. Bảng Dog::vtable',
+                    badge: 'Lookup Table',
+                    badgeClass: 'pill-amber',
+                    body: 'Chứa các con trỏ hàm ảo của lớp Dog. Mục [0] đã được ghi đè để trỏ tới địa chỉ của Dog::makeSound() thay vì Animal::makeSound().'
+                },
+                'animal-vtable': {
+                    title: 'Animal::vtable (Lớp cơ sở)',
+                    badge: 'Base vtable',
+                    badgeClass: 'pill-blue',
+                    body: 'Mỗi lớp có hàm ảo đều sở hữu bảng vtable riêng. Bảng của Animal trỏ tới phiên bản mặc định Animal::makeSound().'
+                },
+                'impl': {
+                    title: '4. Thực thi Dog::makeSound()',
+                    badge: 'Late Binding',
+                    badgeClass: 'pill-emerald',
+                    body: 'Tại runtime, chương trình đi theo p -> __vptr -> Dog::vtable[0] và gọi đúng phiên bản most-derived là Dog::makeSound().'
+                }
+            },
+            'abstract-contract': {
+                'shape': {
+                    title: 'Lớp trừu tượng Shape (Interface)',
+                    badge: 'Cannot Instantiate',
+                    badgeClass: 'pill-amber',
+                    body: 'Do chứa ít nhất một hàm ảo thuần túy (draw() = 0), Shape đóng vai trò bản thiết kế giao diện. Không thể tạo đối tượng trực tiếp bằng Shape obj;, nhưng có thể dùng con trỏ Shape* hoặc tham chiếu Shape&.'
+                },
+                'circle': {
+                    title: 'Lớp cụ thể Circle',
+                    badge: 'Instantiable',
+                    badgeClass: 'pill-emerald',
+                    body: 'Circle kế thừa Shape và đã ghi đè, định nghĩa đầy đủ draw() nên trở thành lớp cụ thể, có thể khởi tạo đối tượng bình thường.'
+                },
+                'incomplete': {
+                    title: 'Lớp con chưa định nghĩa hết hàm ảo thuần túy',
+                    badge: 'Still Abstract',
+                    badgeClass: 'pill-red',
+                    body: 'Nếu lớp dẫn xuất không ghi đè và định nghĩa toàn bộ các hàm ảo thuần túy từ lớp cha, bản thân lớp con đó vẫn bị xem là lớp trừu tượng.'
+                }
+            }
+        };
+
+        document.querySelectorAll('.svg-node').forEach(node =>
+        {
+            const activate = () =>
+            {
+                const group = node.dataset.group;
+                const key = node.dataset.node;
+                const info = nodeDetails[group] && nodeDetails[group][key];
+                if (!info) { return; }
+
+                document.querySelectorAll('.svg-node[data-group="' + group + '"]').forEach(n =>
+                {
+                    n.classList.remove('active');
+                });
+                node.classList.add('active');
+
+                const inspector = document.getElementById('inspector-' + group);
+                if (!inspector) { return; }
+                const titleEl = inspector.querySelector('.inspector-title');
+                const badgeEl = inspector.querySelector('.pill');
+                const bodyEl = inspector.querySelector('.inspector-body');
+                if (titleEl) { titleEl.textContent = info.title; }
+                if (badgeEl)
+                {
+                    badgeEl.className = 'pill ' + info.badgeClass;
+                    badgeEl.textContent = info.badge;
+                }
+                if (bodyEl) { bodyEl.textContent = info.body; }
+            };
+
+            node.addEventListener('click', activate);
+            node.addEventListener('keydown', (e) =>
+            {
+                if (e.key === 'Enter' || e.key === ' ')
+                {
+                    e.preventDefault();
+                    activate();
+                }
+            });
+        });
+
+        document.querySelectorAll('[data-tab-group]').forEach(card =>
+        {
+            const buttons = card.querySelectorAll('.diagram-tab-btn');
+            const panels = card.querySelectorAll('.tab-panel');
+            buttons.forEach(btn =>
+            {
+                btn.addEventListener('click', () =>
+                {
+                    const targetId = btn.dataset.tabTarget;
+                    buttons.forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    panels.forEach(p =>
+                    {
+                        if (p.id === targetId)
+                        {
+                            p.classList.remove('tab-panel-hidden');
+                        }
+                        else
+                        {
+                            p.classList.add('tab-panel-hidden');
+                        }
+                    });
+                });
+            });
+        });
+    })();
+
     window.addEventListener('message', function(e)
     {
         const data = e.data;
@@ -291,7 +1114,6 @@ Derived* derivedPtr = <span class="tok-kw">dynamic_cast</span>&lt;Derived*&gt;(b
             document.documentElement.style.fontSize = data.fontSize;
         }
     });
-    
     </script>
 </body>
 </html>

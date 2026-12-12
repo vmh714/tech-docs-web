@@ -136,29 +136,22 @@ function updateShellToolbarMeta(item)
     const tagEl = document.getElementById('doc-tag');
     if (tagEl)
     {
-        tagEl.className = 'doc-tag ' + tagClass;
-        tagEl.textContent = item.tag || 'DOC';
+        if (item.origin === 'generated-index')
+        {
+            tagEl.style.display = 'none';
+        }
+        else
+        {
+            tagEl.style.display = '';
+            tagEl.className = 'doc-tag ' + tagClass;
+            tagEl.textContent = item.tag || 'DOC';
+        }
     }
 
     const fmtEl = document.getElementById('doc-format-badge');
     if (fmtEl)
     {
-        if (item.origin === 'generated-index')
-        {
-            fmtEl.className = 'doc-format-badge badge-format-md';
-            fmtEl.textContent = 'INDEX';
-        }
-        else if (item.origin === 'polished-html')
-        {
-            fmtEl.className = 'doc-format-badge badge-format-html';
-            fmtEl.textContent = '✨ HTML+SVG';
-        }
-        else
-        {
-            const isNativeHtml = item.origin === 'native-html';
-            fmtEl.className = 'doc-format-badge ' + (isNativeHtml ? 'badge-format-html' : 'badge-format-md');
-            fmtEl.textContent = isNativeHtml ? 'NATIVE HTML' : 'HTML';
-        }
+        fmtEl.style.display = 'none';
     }
 
     const readTimeEl = document.getElementById('doc-read-time');
@@ -549,15 +542,21 @@ function extractShortChapterLabel(item)
         return 'Lời Mở Đầu';
     }
 
-    const m = base.match(/ch(\d+[a-z]?)/);
+    const m = base.match(/ch(\d+)([a-z]?)/);
     if (m)
     {
-        return `Chương ${m[1]}`;
+        return `Chương ${m[1].padStart(2, '0')}${m[2]}`;
     }
-    const m2 = base.match(/^(\d{2}[a-z]?)_/);
+    const mDec = base.match(/^(\d+\.\d+)_/);
+    if (mDec)
+    {
+        return `Bài ${mDec[1]}`;
+    }
+    const m2 = base.match(/^(\d{1,2})([a-z]?)_/);
     if (m2)
     {
-        return item.origin === 'native-html' ? `Bài ${m2[1]}` : `Module ${m2[1]}`;
+        const pad = m2[1].padStart(2, '0') + m2[2];
+        return item.origin === 'native-html' ? `Bài ${pad}` : `Module ${pad}`;
     }
     return item.title;
 }
@@ -683,7 +682,8 @@ function renderChapterGrid()
     }
 
     let html = '';
-    ctx.items.forEach((item, idx) =>
+    let docSeq = 0;
+    ctx.items.forEach(item =>
     {
         const base = item.file.toLowerCase().split('/').pop();
         let btnText = '';
@@ -706,8 +706,26 @@ function renderChapterGrid()
         }
         else
         {
-            const m = base.match(/ch(\d+[a-z]?)/) || base.match(/^(\d{2}[a-z]?)_/);
-            btnText = m ? m[1] : String(idx + 1).padStart(2, '0');
+            docSeq++;
+            const m = base.match(/ch(\d+)([a-z]?)/);
+            const mDec = base.match(/^(\d+\.\d+)_/);
+            const mNum = base.match(/^(\d{1,2})([a-z]?)_/);
+            if (m)
+            {
+                btnText = m[1].padStart(2, '0') + m[2];
+            }
+            else if (mDec)
+            {
+                btnText = mDec[1];
+            }
+            else if (mNum)
+            {
+                btnText = mNum[1].padStart(2, '0') + mNum[2];
+            }
+            else
+            {
+                btnText = String(docSeq).padStart(2, '0');
+            }
         }
 
         const specialClass = isSpecial ? 'special-btn' : '';
@@ -953,7 +971,6 @@ function filterDocs(query)
             html += `
                 <a class="nav-item ${activeClass}" data-id="${item.id}" onclick="loadDocument('${item.id}')">
                     <span class="item-title">${escapeHtml(item.title)}</span>
-                    <span class="item-badge">${escapeHtml(item.tag)}</span>
                 </a>
             `;
         });

@@ -1,44 +1,299 @@
 <!DOCTYPE html>
-<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<html lang="vi" data-theme="dark" data-techdocs-scalable="true">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>11 Sys Ffi C Integration</title>
-    <meta name="doc-title" content="11 Sys Ffi C Integration">
+    <title>Foreign Function Interface (FFI) &amp; Tích Hợp C/C++</title>
+    <meta name="doc-title" content="Foreign Function Interface (FFI) &amp; Tích Hợp C/C++">
     <meta name="doc-tag" content="Rust">
     <meta name="source-md-sha256" content="28ee27e351a26ac9">
+    <meta name="description" content="Hướng dẫn chuyên sâu Rust FFI: chuẩn ABI extern &quot;C&quot;, #[repr(C)], core::ffi, bindgen gọi C/C++ trong build.rs, cbindgen xuất staticlib cho firmware C và bẫy panic/allocator qua biên giới FFI.">
+    <meta name="keywords" content="Rust, FFI, extern C, repr C, core::ffi, bindgen, cbindgen, staticlib, no_mangle, RAII Wrapper, Embedded C Integration">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../../css/doc_base.css">
+    <style>
+        html, body
+        {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        .svg-card
+        {
+            background: var(--bg-card-subtle);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            margin: 22px 0;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.14);
+        }
+
+        .svg-card-header
+        {
+            background: var(--code-header-bg);
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 10px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            letter-spacing: 0.04em;
+        }
+
+        .svg-header-left
+        {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .pill
+        {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            border-radius: var(--radius-sm);
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            border: 1px solid transparent;
+            white-space: nowrap;
+        }
+
+        .pill-blue
+        {
+            background: var(--accent-blue-bg);
+            color: var(--accent-blue);
+            border-color: var(--accent-blue);
+        }
+
+        .pill-emerald
+        {
+            background: var(--accent-emerald-bg);
+            color: var(--accent-emerald);
+            border-color: var(--accent-emerald);
+        }
+
+        .pill-amber
+        {
+            background: var(--accent-amber-bg);
+            color: var(--accent-amber);
+            border-color: var(--accent-amber);
+        }
+
+        .pill-red
+        {
+            background: var(--accent-red-bg);
+            color: var(--accent-red);
+            border-color: var(--accent-red);
+        }
+
+        .pill-purple
+        {
+            background: var(--accent-purple-bg);
+            color: var(--accent-purple);
+            border-color: var(--accent-purple);
+        }
+
+        .diagram-tabs
+        {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            padding: 10px 16px;
+            background: var(--bg-card-subtle);
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .diagram-tab-btn
+        {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-medium);
+            color: var(--text-secondary);
+            font-family: var(--font-mono);
+            font-size: 0.74rem;
+            font-weight: 700;
+            padding: 5px 11px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .diagram-tab-btn:hover
+        {
+            border-color: var(--accent-blue);
+            color: var(--text-primary);
+        }
+
+        .diagram-tab-btn.active
+        {
+            background: var(--accent-blue-bg);
+            border-color: var(--accent-blue);
+            color: var(--accent-blue);
+        }
+
+        .diagram-scroll
+        {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 18px 14px;
+            background: var(--code-bg);
+        }
+
+        .diagram-scroll svg
+        {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .svg-node
+        {
+            cursor: pointer;
+            transition: opacity 0.16s ease, filter 0.16s ease;
+        }
+
+        .svg-node:hover rect.node-box,
+        .svg-node:focus-visible rect.node-box
+        {
+            stroke-width: 2.5;
+            filter: drop-shadow(0 0 6px var(--accent-blue-bg));
+        }
+
+        .svg-node.active rect.node-box
+        {
+            stroke-width: 2.6;
+            filter: drop-shadow(0 0 8px var(--accent-blue-bg));
+        }
+
+        .svg-node:focus
+        {
+            outline: none;
+        }
+
+        .node-inspector
+        {
+            background: var(--bg-surface);
+            border-top: 1px solid var(--border-subtle);
+            padding: 14px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .inspector-head
+        {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .inspector-title
+        {
+            font-family: var(--font-mono);
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .inspector-body
+        {
+            font-size: 0.88rem;
+            line-height: 1.6;
+            color: var(--text-secondary);
+        }
+
+        .inspector-hint
+        {
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            color: var(--text-tertiary);
+        }
+
+        .compare-grid
+        {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 14px;
+            margin: 18px 0;
+        }
+
+        .info-card
+        {
+            background: var(--bg-card);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-md);
+            padding: 14px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .info-card-head
+        {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .info-card-title
+        {
+            font-size: 0.92rem;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+
+        .info-card p
+        {
+            margin: 0 !important;
+            font-size: 0.86rem;
+            line-height: 1.6;
+            text-align: left !important;
+        }
+
+        @media (max-width: 640px)
+        {
+            .diagram-scroll
+            {
+                padding: 12px 8px;
+            }
+
+            .node-inspector
+            {
+                padding: 12px 14px;
+            }
+        }
+    </style>
 </head>
 <body>
     <main class="doc-page">
         <header class="doc-header-card">
             <div class="doc-tag-row">
                 <span class="doc-tag">Rust</span>
-                <span class="doc-read-time">⏱️ ~4 phút đọc (712 từ)</span>
+                <span class="doc-read-time">⏱️ ~4 phút đọc (688 từ)</span>
             </div>
-            <h1 class="doc-main-title">11 Sys Ffi C Integration</h1>
+            <h1 class="doc-main-title">Foreign Function Interface (FFI) &amp; Tích Hợp C/C++</h1>
         </header>
         <article class="doc-body">
-<hr>
-<p>tags:</p>
-<ul class="md-list">
-<li>rust</li>
-<li>ffi</li>
-<li>bindgen</li>
-<li>cbindgen</li>
-<li>c-interop</li>
-</ul>
-<p>aliases:</p>
-<ul class="md-list">
-<li>Mở rộng 3 - FFI &amp; Tích hợp C/C++</li>
-</ul>
-<hr>
 <h1 id="sec-mở-rộng-3-foreign-function-interface-ffi-tích-hợp-cc-1">MỞ RỘNG 3: FOREIGN FUNCTION INTERFACE (FFI) &amp; TÍCH HỢP C/C++</h1>
-<blockquote class="md-quote">[!INFO] Liên kết Lộ trình</blockquote>
-<blockquote class="md-quote">Trước: [[10_Sys_Unsafe_Safe_Abstractions]] | Mục lục: [[00_Rust_Master_Roadmap]] | Tiếp theo: [[12_Sys_Linux_System_Programming]]</blockquote>
+<div class="callout-box callout-info"><div class="callout-header">ℹ️ THÔNG TIN / INFO</div><div class="callout-content"><p>Liên kết Lộ trình</p><p>Trước: <a href="10_Sys_Unsafe_Safe_Abstractions.html" data-internal-doc="10_Sys_Unsafe_Safe_Abstractions" class="doc-internal-link">📄 10 Sys Unsafe Safe Abstractions</a> | Mục lục: <a href="00_Rust_Master_Roadmap.html" data-internal-doc="00_Rust_Master_Roadmap" class="doc-internal-link">📄 00 Rust Master Roadmap</a> | Tiếp theo: <a href="12_Sys_Linux_System_Programming.html" data-internal-doc="12_Sys_Linux_System_Programming" class="doc-internal-link">📄 12 Sys Linux System Programming</a></p></div></div>
 <hr>
 <h2 id="sec-1-nền-tảng-abi-kiểu-dữ-liệu-biên-giới-c-coreffi-2">1. Nền tảng ABI &amp; Kiểu Dữ liệu Biên giới C (<code class="inline-code">core::ffi</code>)</h2>
 <p>Mặc định Rust không ổn định ABI (<code class="inline-code">#[repr(Rust)]</code> không có chuẩn calling convention hay layout cố định giữa các phiên bản <code class="inline-code">rustc</code>). Để giao tiếp với C/C++ (ESP-IDF, STM32 HAL, FreeRTOS, POSIX):</p>
@@ -48,6 +303,24 @@
 <li>Dùng các kiểu ánh xạ chuẩn trong <code class="inline-code">core::ffi</code> (<code class="inline-code">c_int</code>, <code class="inline-code">c_uint</code>, <code class="inline-code">c_char</code>, <code class="inline-code">c_void</code>) thay vì đoán <code class="inline-code">int</code> luôn là <code class="inline-code">i32</code>.</li>
 <li>Chuỗi C (<code class="inline-code">\0</code>-terminated) dùng <code class="inline-code">CStr</code> (borrowed) và <code class="inline-code">CString</code> (owned, <code class="inline-code">alloc</code>).</li>
 </ul>
+
+<div class="compare-grid">
+    <div class="info-card">
+        <div class="info-card-head">
+            <span class="info-card-title">ABI &amp; Struct Layout</span>
+            <span class="pill pill-blue">extern "C" + #[repr(C)]</span>
+        </div>
+        <p><code class="inline-code">#[repr(Rust)]</code> tự do đảo thứ tự field để tối ưu padding. Gắn <code class="inline-code">#[repr(C)]</code> khóa cứng thứ tự field và alignment theo chuẩn C compiler mục tiêu.</p>
+    </div>
+    <div class="info-card">
+        <div class="info-card-head">
+            <span class="info-card-title">Kiểu &amp; Chuỗi C</span>
+            <span class="pill pill-emerald">core::ffi + CStr</span>
+        </div>
+        <p><code class="inline-code">core::ffi::*</code> tương thích <code class="inline-code">#![no_std]</code> theo từng target ABI (LP64, ILP32). Chuỗi <code class="inline-code">\0</code>-terminated tách rõ <code class="inline-code">CStr</code> (mượn) và <code class="inline-code">CString</code> (cấp phát heap).</p>
+    </div>
+</div>
+
 <hr>
 <h2 id="sec-2-rust-gọi-cc-với-bindgen-3">2. Rust gọi C/C++ với <code class="inline-code">bindgen</code></h2>
 <p><strong><code class="inline-code">bindgen</code></strong> phân tích file header <code class="inline-code">.h</code> của C (qua <code class="inline-code">libclang</code>) và sinh ra file Rust chứa <code class="inline-code">extern &quot;C&quot; fn</code>, <code class="inline-code">#[repr(C)] struct</code>, <code class="inline-code">const</code> tương ứng ngay trong <code class="inline-code">build.rs</code>.</p>
@@ -72,6 +345,96 @@
         .write_to_file(out_path.join("bindings.rs"))
         .expect("Couldn't write bindings!");
 }</code></pre></div>
+
+<div class="svg-card" data-diagram="bindgen-flow">
+    <div class="svg-card-header">
+        <div class="svg-header-left">
+            <span>📐 LUỒNG BINDGEN: RUST GỌI C/C++ &amp; LỚP WRAPPER AN TOÀN</span>
+        </div>
+        <span class="pill pill-blue">Interactive SVG</span>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 740 230" width="740" height="230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sơ đồ luồng bindgen từ wrapper.h qua build.rs sinh bindings.rs và bọc RAII wrapper an toàn">
+            <defs>
+                <marker id="arrow-bg-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-blue)" />
+                </marker>
+                <marker id="arrow-bg-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-amber)" />
+                </marker>
+                <marker id="arrow-bg-emerald" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-emerald)" />
+                </marker>
+            </defs>
+
+            <rect x="14" y="14" width="352" height="202" rx="8" fill="var(--bg-card-subtle)" stroke="var(--border-subtle)" stroke-dasharray="5 4" />
+            <text x="28" y="34" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10.5" font-weight="700">BUILD-TIME (build.rs + libclang)</text>
+
+            <rect x="382" y="14" width="344" height="202" rx="8" fill="var(--bg-card-subtle)" stroke="var(--border-subtle)" stroke-dasharray="5 4" />
+            <text x="396" y="34" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10.5" font-weight="700">RUST CRATE BOUNDARY (SAFE ABSTRACTION)</text>
+
+            <g class="svg-node active" data-node="c-header" tabindex="0">
+                <rect class="node-box" x="28" y="52" width="142" height="68" rx="6" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.8" />
+                <text x="99" y="74" text-anchor="middle" fill="var(--accent-blue)" font-family="var(--font-mono)" font-size="11.5" font-weight="800">c_src/wrapper.h</text>
+                <text x="99" y="92" text-anchor="middle" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="10">HAL / FreeRTOS /</text>
+                <text x="99" y="107" text-anchor="middle" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="10">ESP-IDF headers</text>
+            </g>
+
+            <g class="svg-node" data-node="c-lib" tabindex="0">
+                <rect class="node-box" x="28" y="134" width="142" height="66" rx="6" fill="var(--bg-card)" stroke="var(--border-medium)" stroke-width="1.5" />
+                <text x="99" y="156" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="11" font-weight="700">libmy_rtos_driver.a</text>
+                <text x="99" y="174" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="9.5">rustc-link-lib=static</text>
+                <text x="99" y="189" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="9.5">Linker kết hợp object C</text>
+            </g>
+
+            <g class="svg-node" data-node="bindgen-tool" tabindex="0">
+                <rect class="node-box" x="204" y="52" width="148" height="148" rx="6" fill="var(--bg-card)" stroke="var(--accent-purple)" stroke-width="1.8" />
+                <text x="278" y="76" text-anchor="middle" fill="var(--accent-purple)" font-family="var(--font-mono)" font-size="12" font-weight="800">bindgen</text>
+                <text x="278" y="96" text-anchor="middle" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="10">libclang AST parser</text>
+                <rect x="216" y="110" width="124" height="22" rx="3" fill="var(--code-bg)" stroke="var(--border-subtle)" />
+                <text x="278" y="125" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="10">.use_core()</text>
+                <rect x="216" y="138" width="124" height="22" rx="3" fill="var(--code-bg)" stroke="var(--border-subtle)" />
+                <text x="278" y="153" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="10">core::ffi prefix</text>
+                <text x="278" y="182" text-anchor="middle" fill="var(--accent-amber)" font-family="var(--font-mono)" font-size="9.5" font-weight="700">→ OUT_DIR/bindings.rs</text>
+            </g>
+
+            <g class="svg-node" data-node="raw-mod" tabindex="0">
+                <rect class="node-box" x="396" y="52" width="144" height="148" rx="6" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.8" />
+                <text x="468" y="75" text-anchor="middle" fill="var(--accent-amber)" font-family="var(--font-mono)" font-size="11.5" font-weight="800">mod raw (Private)</text>
+                <text x="468" y="96" text-anchor="middle" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="10">extern "C" fn</text>
+                <text x="468" y="113" text-anchor="middle" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="10">*mut spi_device_t</text>
+                <text x="468" y="130" text-anchor="middle" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="10">esp_err_t / HAL_Status</text>
+                <text x="468" y="164" text-anchor="middle" fill="var(--accent-red)" font-family="var(--font-mono)" font-size="10" font-weight="700">⚠ 100% unsafe API</text>
+                <text x="468" y="181" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="9.5">Ẩn khỏi tầng App</text>
+            </g>
+
+            <g class="svg-node" data-node="safe-raii" tabindex="0">
+                <rect class="node-box" x="572" y="52" width="140" height="148" rx="6" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.8" />
+                <text x="642" y="75" text-anchor="middle" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="11.5" font-weight="800">Safe Wrapper</text>
+                <text x="642" y="96" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="10" font-weight="700">struct SpiDevice</text>
+                <text x="642" y="116" text-anchor="middle" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="10">• impl Drop</text>
+                <text x="642" y="133" text-anchor="middle" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="10">• Result&lt;T, Err&gt;</text>
+                <text x="642" y="150" text-anchor="middle" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="10">• Lifetime guard</text>
+                <text x="642" y="180" text-anchor="middle" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="10" font-weight="700">● Safe cho App</text>
+            </g>
+
+            <line x1="170" y1="86" x2="200" y2="86" stroke="var(--accent-blue)" stroke-width="1.8" marker-end="url(#arrow-bg-blue)" />
+            <line x1="170" y1="167" x2="200" y2="167" stroke="var(--accent-blue)" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arrow-bg-blue)" />
+            <line x1="352" y1="126" x2="392" y2="126" stroke="var(--accent-amber)" stroke-width="1.8" marker-end="url(#arrow-bg-amber)" />
+            <line x1="540" y1="126" x2="568" y2="126" stroke="var(--accent-emerald)" stroke-width="1.8" marker-end="url(#arrow-bg-emerald)" />
+        </svg>
+    </div>
+    <div class="node-inspector" id="inspector-bindgen">
+        <div class="inspector-head">
+            <span class="inspector-title" data-inspector-title>c_src/wrapper.h — Header C Đầu vào</span>
+            <span class="inspector-hint">Nhấp từng khối trong pipeline để xem chi tiết</span>
+        </div>
+        <div class="inspector-body" data-inspector-body>
+            File gom các header C (<code class="inline-code">#include "FreeRTOS.h"</code>, <code class="inline-code">stm32f4xx_hal.h</code>) cùng cờ <code class="inline-code">cargo:rerun-if-changed</code> để Cargo tự động tái sinh bindings khi header thay đổi.
+        </div>
+    </div>
+</div>
+
 <ul class="md-list">
 <li>Với <strong>ESP-IDF</strong>, crate <code class="inline-code">esp-idf-sys</code> đã chạy sẵn <code class="inline-code">bindgen</code> lên toàn bộ ESP-IDF SDK (FreeRTOS, Wi-Fi, LwIP, GPIO/SPI/I2C drivers), cho phép code Rust gọi trực tiếp hoặc qua lớp wrapper an toàn <code class="inline-code">esp-idf-hal</code>.</li>
 </ul>
@@ -85,9 +448,9 @@
 <h2 id="sec-3-cc-gọi-rust-với-cbindgen-6">3. C/C++ gọi Rust với <code class="inline-code">cbindgen</code></h2>
 <p>Khi dự án hiện tại đang là codebase firmware C/C++ lớn (CMake/Keil/CubeIDE) và cần viết các module mới (parser giao thức, state machine, thuật toán lọc) bằng Rust để đảm bảo memory-safety:</p>
 <h3 id="sec-31-cấu-hình-cargotoml-7">3.1 Cấu hình <code class="inline-code">Cargo.toml</code></h3>
-<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-2">[lib]
-name = "proto_parser"
-crate-type = ["staticlib"] # Sinh ra libproto_parser.a cho firmware/MCU (hoặc "cdylib" cho .so/.dll)</code></pre></div>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">TOML</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-2"><span class="tok-preproc">[lib]</span>
+name = <span class="tok-string">"proto_parser"</span>
+crate-type = [<span class="tok-string">"staticlib"</span>] <span class="tok-comment"># Sinh ra libproto_parser.a cho firmware/MCU (hoặc "cdylib" cho .so/.dll)</span></code></pre></div>
 <h3 id="sec-32-xuất-hàm-struct-rust-sang-c-8">3.2 Xuất Hàm &amp; Struct Rust sang C</h3>
 <div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-3"><span class="tok-comment">// src/lib.rs</span>
 <span class="tok-preproc">#[repr(C)]</span>
@@ -123,6 +486,81 @@ crate-type = ["staticlib"] # Sinh ra libproto_parser.a cho firmware/MCU (hoặc 
     }
     <span class="tok-num">0</span>
 }</code></pre></div>
+
+<div class="svg-card" data-diagram="cbindgen-flow">
+    <div class="svg-card-header">
+        <div class="svg-header-left">
+            <span>📐 LUỒNG CBINDGEN: C/C++ FIRMWARE GỌI STATICLIB RUST</span>
+        </div>
+        <span class="pill pill-emerald">Interactive SVG</span>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 740 230" width="740" height="230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sơ đồ cbindgen từ src/lib.rs xuất ra proto_parser.h và libproto_parser.a để CMake hoặc Keil CubeIDE link">
+            <defs>
+                <marker id="arrow-cb-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-blue)" />
+                </marker>
+                <marker id="arrow-cb-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-purple)" />
+                </marker>
+                <marker id="arrow-cb-emerald" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-emerald)" />
+                </marker>
+            </defs>
+
+            <g class="svg-node active" data-node="rust-lib" tabindex="0">
+                <rect class="node-box" x="18" y="34" width="206" height="162" rx="6" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.8" />
+                <text x="32" y="58" fill="var(--accent-blue)" font-family="var(--font-mono)" font-size="12" font-weight="800">src/lib.rs (Rust Crate)</text>
+                <rect x="30" y="70" width="182" height="32" rx="4" fill="var(--code-bg)" stroke="var(--border-subtle)" />
+                <text x="38" y="90" fill="var(--accent-purple)" font-family="var(--font-mono)" font-size="10.5">#[repr(C)] struct ParsedFrame</text>
+                <rect x="30" y="108" width="182" height="44" rx="4" fill="var(--code-bg)" stroke="var(--border-subtle)" />
+                <text x="38" y="126" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="10.5">#[no_mangle] pub extern "C"</text>
+                <text x="38" y="142" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="10.5">fn parse_mqtt_header(...)</text>
+                <text x="32" y="178" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10">Null-check + slice bounds safe</text>
+            </g>
+
+            <g class="svg-node" data-node="cbindgen-out" tabindex="0">
+                <rect class="node-box" x="278" y="28" width="196" height="78" rx="6" fill="var(--bg-card)" stroke="var(--accent-purple)" stroke-width="1.8" />
+                <text x="292" y="50" fill="var(--accent-purple)" font-family="var(--font-mono)" font-size="11.5" font-weight="800">cbindgen → proto_parser.h</text>
+                <text x="292" y="70" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="10">#ifndef / extern "C" { ... }</text>
+                <text x="292" y="88" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="10">typedef struct ParsedFrame</text>
+            </g>
+
+            <g class="svg-node" data-node="staticlib-out" tabindex="0">
+                <rect class="node-box" x="278" y="124" width="196" height="78" rx="6" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.8" />
+                <text x="292" y="146" fill="var(--accent-amber)" font-family="var(--font-mono)" font-size="11.5" font-weight="800">rustc → libproto_parser.a</text>
+                <text x="292" y="166" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="10">crate-type = ["staticlib"]</text>
+                <text x="292" y="184" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="10">Symbol: parse_mqtt_header</text>
+            </g>
+
+            <g class="svg-node" data-node="c-firmware" tabindex="0">
+                <rect class="node-box" x="526" y="34" width="196" height="162" rx="6" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.8" />
+                <text x="540" y="58" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="11.5" font-weight="800">Firmware C/C++ Project</text>
+                <text x="540" y="78" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10">CMake / Keil / STM32CubeIDE</text>
+                <rect x="538" y="92" width="172" height="28" rx="4" fill="var(--code-bg)" stroke="var(--border-subtle)" />
+                <text x="546" y="110" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="10">#include "proto_parser.h"</text>
+                <rect x="538" y="126" width="172" height="28" rx="4" fill="var(--code-bg)" stroke="var(--border-subtle)" />
+                <text x="546" y="144" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="10">Link: -lproto_parser</text>
+                <text x="540" y="178" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="10" font-weight="700">● firmware.elf (Memory-Safe Core)</text>
+            </g>
+
+            <path d="M 224 90 L 274 68" fill="none" stroke="var(--accent-purple)" stroke-width="1.8" marker-end="url(#arrow-cb-purple)" />
+            <path d="M 224 140 L 274 162" fill="none" stroke="var(--accent-blue)" stroke-width="1.8" marker-end="url(#arrow-cb-blue)" />
+            <path d="M 474 68 L 522 104" fill="none" stroke="var(--accent-emerald)" stroke-width="1.8" marker-end="url(#arrow-cb-emerald)" />
+            <path d="M 474 162 L 522 140" fill="none" stroke="var(--accent-emerald)" stroke-width="1.8" marker-end="url(#arrow-cb-emerald)" />
+        </svg>
+    </div>
+    <div class="node-inspector" id="inspector-cbindgen">
+        <div class="inspector-head">
+            <span class="inspector-title" data-inspector-title>src/lib.rs — Xuất ABI C từ Rust</span>
+            <span class="inspector-hint">Nhấp từng khối để xem vai trò trong build pipeline C/C++</span>
+        </div>
+        <div class="inspector-body" data-inspector-body>
+            <code class="inline-code">#[no_mangle]</code> giữ nguyên tên symbol <code class="inline-code">parse_mqtt_header</code> thay vì bị Rust mangle thành hash ngẫu nhiên; đồng thời <code class="inline-code">extern "C"</code> ép thanh ghi truyền tham số theo chuẩn C ABI của vi điều khiển.
+        </div>
+    </div>
+</div>
+
 <h3 id="sec-33-sinh-file-header-h-tự-động-bằng-cbindgen-9">3.3 Sinh File Header <code class="inline-code">.h</code> Tự động bằng <code class="inline-code">cbindgen</code></h3>
 <p>Chạy <code class="inline-code">cbindgen --config cbindgen.toml --crate proto_parser --output include/proto_parser.h</code> (hoặc đặt trong <code class="inline-code">build.rs</code>):</p>
 <ul class="md-list">
@@ -132,6 +570,110 @@ crate-type = ["staticlib"] # Sinh ra libproto_parser.a cho firmware/MCU (hoặc 
 <hr>
 <h2 id="sec-4-bẫy-chí-mạng-qua-biên-giới-ffi-10">4. Bẫy Chí mạng qua Biên giới FFI</h2>
 <div class="callout-box callout-caution"><div class="callout-header">⚠️ CẢNH BÁO BẪY / CAUTION</div><div class="callout-content"><p>Panic Across FFI Boundary là Undefined Behavior</p><p>Nếu hàm Rust <code class="inline-code">pub extern &quot;C&quot; fn</code> xảy ra <code class="inline-code">panic!</code> (unwind) tràn qua ranh giới sang stack frame của C/C++, chương trình rơi vào <strong>Undefined Behavior</strong>.</p><p>- Với <code class="inline-code">panic = &quot;abort&quot;</code> (khuyến nghị trên embedded): MCU dừng/reset an toàn theo panic handler.</p><p>- Với <code class="inline-code">std</code> desktop: bọc thân hàm bằng <code class="inline-code">std::panic::catch_unwind(|| { ... })</code> và trả về mã lỗi <code class="inline-code">-1</code> cho C thay vì để unwind thoát ra ngoài.</p></div></div>
+
+<div class="svg-card" data-diagram="ffi-traps">
+    <div class="svg-card-header">
+        <div class="svg-header-left">
+            <span>📐 BẪY CHÍ MẠNG QUA BIÊN GIỚI FFI: UNWIND &amp; ALLOCATOR OWNERSHIP</span>
+        </div>
+        <span class="pill pill-red">Interactive SVG</span>
+    </div>
+    <div class="diagram-tabs" role="tablist" aria-label="Bẫy FFI">
+        <button type="button" class="diagram-tab-btn active" data-mode="panic">1. Panic Unwind qua FFI</button>
+        <button type="button" class="diagram-tab-btn" data-mode="alloc">2. Lệch Allocator (Box vs malloc/free)</button>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 740 220" width="740" height="220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sơ đồ minh họa hai bẫy chí mạng qua biên giới FFI: panic unwind và lệch allocator">
+            <defs>
+                <marker id="arrow-tr-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-red)" />
+                </marker>
+                <marker id="arrow-tr-emerald" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-emerald)" />
+                </marker>
+            </defs>
+
+            <!-- C side -->
+            <rect x="16" y="16" width="320" height="188" rx="8" fill="var(--bg-card-subtle)" stroke="var(--border-subtle)" stroke-dasharray="5 4" />
+            <text x="30" y="36" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10.5" font-weight="700">C / C++ SIDE (CALLER STACK / HEAP)</text>
+
+            <!-- Boundary wall -->
+            <line x1="370" y1="16" x2="370" y2="204" stroke="var(--accent-amber)" stroke-width="2.4" stroke-dasharray="6 4" />
+            <rect x="338" y="4" width="64" height="20" rx="4" fill="var(--bg-surface)" stroke="var(--accent-amber)" />
+            <text x="370" y="18" text-anchor="middle" fill="var(--accent-amber)" font-family="var(--font-mono)" font-size="9.5" font-weight="800">FFI WALL</text>
+
+            <!-- Rust side -->
+            <rect x="404" y="16" width="320" height="188" rx="8" fill="var(--bg-card-subtle)" stroke="var(--border-subtle)" stroke-dasharray="5 4" />
+            <text x="418" y="36" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10.5" font-weight="700">RUST SIDE (extern "C" fn / ALLOCATOR)</text>
+
+            <!-- Panic Mode Group -->
+            <g id="trap-group-panic">
+                <g class="svg-node active" data-node="c-frame" tabindex="0">
+                    <rect class="node-box" x="32" y="52" width="286" height="62" rx="6" fill="var(--bg-card)" stroke="var(--accent-red)" stroke-width="1.6" />
+                    <text x="46" y="74" fill="var(--accent-red)" font-family="var(--font-mono)" font-size="11.5" font-weight="800">✗ Unwind xuyên sang C Stack Frame</text>
+                    <text x="46" y="94" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="10">C không hiểu Rust unwind tables → Undefined Behavior</text>
+                </g>
+
+                <g class="svg-node" data-node="rust-panic-fix" tabindex="0">
+                    <rect class="node-box" x="32" y="128" width="286" height="62" rx="6" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.6" />
+                    <text x="46" y="150" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="11.5" font-weight="800">✓ Chặn tại biên giới FFI</text>
+                    <text x="46" y="170" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="10">Embedded: panic="abort" | std: catch_unwind → -1</text>
+                </g>
+
+                <g class="svg-node" data-node="rust-fn-trap" tabindex="0">
+                    <rect class="node-box" x="422" y="52" width="286" height="138" rx="6" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.6" />
+                    <text x="436" y="76" fill="var(--accent-blue)" font-family="var(--font-mono)" font-size="11.5" font-weight="800">pub extern "C" fn handler()</text>
+                    <text x="436" y="98" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="10.5">panic!("err") sinh stack unwinding</text>
+                    <rect x="434" y="114" width="262" height="28" rx="4" fill="var(--code-bg)" stroke="var(--accent-emerald)" />
+                    <text x="442" y="132" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="10">std::panic::catch_unwind(|| { ... })</text>
+                    <text x="436" y="168" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10">Biến Panic thành mã lỗi C (-1) trước khi return</text>
+                </g>
+
+                <line x1="422" y1="83" x2="322" y2="83" stroke="var(--accent-red)" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arrow-tr-red)" />
+                <line x1="422" y1="159" x2="322" y2="159" stroke="var(--accent-emerald)" stroke-width="2" marker-end="url(#arrow-tr-emerald)" />
+            </g>
+
+            <!-- Allocator Mode Group -->
+            <g id="trap-group-alloc" style="display: none;">
+                <g class="svg-node" data-node="c-free-ub" tabindex="0">
+                    <rect class="node-box" x="32" y="52" width="286" height="62" rx="6" fill="var(--bg-card)" stroke="var(--accent-red)" stroke-width="1.6" />
+                    <text x="46" y="74" fill="var(--accent-red)" font-family="var(--font-mono)" font-size="11.5" font-weight="800">✗ C gọi free(rust_ptr)</text>
+                    <text x="46" y="94" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="10">Lệch allocator (jemalloc/dlmalloc) → Heap Corruption</text>
+                </g>
+
+                <g class="svg-node" data-node="c-free-ok" tabindex="0">
+                    <rect class="node-box" x="32" y="128" width="286" height="62" rx="6" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.6" />
+                    <text x="46" y="150" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="11.5" font-weight="800">✓ C gọi proto_free(rust_ptr)</text>
+                    <text x="46" y="170" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="10">Trả pointer về đúng allocator đã cấp phát nó</text>
+                </g>
+
+                <g class="svg-node" data-node="rust-alloc" tabindex="0">
+                    <rect class="node-box" x="422" y="52" width="286" height="138" rx="6" fill="var(--bg-card)" stroke="var(--accent-purple)" stroke-width="1.6" />
+                    <text x="436" y="76" fill="var(--accent-purple)" font-family="var(--font-mono)" font-size="11.5" font-weight="800">Rust Allocator Symmetry</text>
+                    <rect x="434" y="90" width="262" height="36" rx="4" fill="var(--code-bg)" stroke="var(--border-subtle)" />
+                    <text x="442" y="106" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="10">Cấp phát: Box::into_raw(Box::new(obj))</text>
+                    <text x="442" y="120" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="9.5">→ trao raw pointer sang C giữ</text>
+                    <rect x="434" y="134" width="262" height="36" rx="4" fill="var(--code-bg)" stroke="var(--accent-emerald)" />
+                    <text x="442" y="150" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="10">Giải phóng: drop(Box::from_raw(ptr))</text>
+                    <text x="442" y="164" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="9.5">→ xuất qua extern "C" fn proto_free()</text>
+                </g>
+
+                <line x1="318" y1="83" x2="418" y2="83" stroke="var(--accent-red)" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arrow-tr-red)" />
+                <line x1="318" y1="159" x2="418" y2="159" stroke="var(--accent-emerald)" stroke-width="2" marker-end="url(#arrow-tr-emerald)" />
+            </g>
+        </svg>
+    </div>
+    <div class="node-inspector" id="inspector-traps">
+        <div class="inspector-head">
+            <span class="inspector-title" data-inspector-title>Panic Unwind xuyên qua C Stack Frame → Undefined Behavior</span>
+            <span class="inspector-hint">Nhấp các khối hoặc chuyển tab để kiểm tra từng bẫy FFI</span>
+        </div>
+        <div class="inspector-body" data-inspector-body>
+            Khi <code class="inline-code">pub extern "C" fn</code> bị panic trong chế độ unwind, cơ chế giải phóng stack của Rust tràn qua ABI boundary vào code C/C++ không có metadata tương thích, dẫn tới Undefined Behavior ngay lập tức.
+        </div>
+    </div>
+</div>
+
 <ul class="md-list">
 <li><strong>Ownership xuyên biên giới</strong>: Bên nào cấp phát bộ nhớ (<code class="inline-code">Box::into_raw</code> ở Rust hoặc <code class="inline-code">malloc</code> ở C), <strong>chính bên đó phải cung cấp hàm giải phóng</strong> (<code class="inline-code">Box::from_raw</code> ở Rust hoặc <code class="inline-code">free</code> ở C) — tuyệt đối không dùng <code class="inline-code">free()</code> của C để giải phóng bộ nhớ cấp phát bởi Rust allocator (và ngược lại).</li>
 </ul>
@@ -178,6 +720,125 @@ crate-type = ["staticlib"] # Sinh ra libproto_parser.a cho firmware/MCU (hoặc 
         });
     }
 
+    (function initFfiDiagrams()
+    {
+        const bindCard = (selector, infoMap) =>
+        {
+            const card = document.querySelector(selector);
+            if (!card) { return null; }
+            const titleEl = card.querySelector('[data-inspector-title]');
+            const bodyEl = card.querySelector('[data-inspector-body]');
+            const selectNode = (key) =>
+            {
+                card.querySelectorAll('.svg-node').forEach((n) => n.classList.remove('active'));
+                const target = card.querySelector('[data-node="' + key + '"]');
+                if (target) { target.classList.add('active'); }
+                const data = infoMap[key];
+                if (data)
+                {
+                    titleEl.textContent = data.title;
+                    bodyEl.innerHTML = data.body;
+                }
+            };
+            card.querySelectorAll('.svg-node').forEach((node) =>
+            {
+                node.addEventListener('click', () => selectNode(node.dataset.node));
+                node.addEventListener('keydown', (e) =>
+                {
+                    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectNode(node.dataset.node); }
+                });
+            });
+            return { card, selectNode, titleEl, bodyEl };
+        };
+
+        bindCard('[data-diagram="bindgen-flow"]', {
+            'c-header': {
+                title: 'c_src/wrapper.h — Header C Đầu vào',
+                body: 'File gom các header C (<code class="inline-code">#include "FreeRTOS.h"</code>, <code class="inline-code">stm32f4xx_hal.h</code>) cùng cờ <code class="inline-code">cargo:rerun-if-changed</code> để Cargo tự động tái sinh bindings khi header thay đổi.'
+            },
+            'c-lib': {
+                title: 'libmy_rtos_driver.a — Thư viện Tĩnh C Đã Compile',
+                body: 'Chỉ thị <code class="inline-code">cargo:rustc-link-lib=static=my_rtos_driver</code> yêu cầu linker liên kết object code C đã biên dịch sẵn (hoặc biên dịch trực tiếp qua crate <code class="inline-code">cc</code>) vào binary cuối cùng.'
+            },
+            'bindgen-tool': {
+                title: 'bindgen::Builder — Sinh Bindings #![no_std]',
+                body: 'Dùng <code class="inline-code">libclang</code> phân tích AST của C và sinh ra <code class="inline-code">$OUT_DIR/bindings.rs</code>. Khi cấu hình <code class="inline-code">.use_core()</code> và <code class="inline-code">.ctypes_prefix("core::ffi")</code>, code sinh ra chạy tốt trên MCU không có <code class="inline-code">std</code>.'
+            },
+            'raw-mod': {
+                title: 'mod raw — Lớp FFI Thô (Private & Unsafe)',
+                body: 'Chứa trực tiếp các <code class="inline-code">extern "C" fn</code> và con trỏ thô <code class="inline-code">*mut spi_device_t</code>. Quy tắc vàng là giữ module này nội bộ, không bao giờ phơi bày trực tiếp ra ngoài crate.'
+            },
+            'safe-raii': {
+                title: 'SpiDevice — Safe RAII Wrapper cho Tầng Ứng dụng',
+                body: 'Đóng gói con trỏ C vào struct Rust có <code class="inline-code">Drop</code> gọi <code class="inline-code">raw::spi_bus_remove_device()</code> tự động và ánh xạ mã lỗi <code class="inline-code">esp_err_t</code> / <code class="inline-code">HAL_StatusTypeDef</code> sang <code class="inline-code">Result&lt;T, DriverError&gt;</code>.'
+            }
+        });
+
+        bindCard('[data-diagram="cbindgen-flow"]', {
+            'rust-lib': {
+                title: 'src/lib.rs — Xuất ABI C từ Rust',
+                body: '<code class="inline-code">#[no_mangle]</code> giữ nguyên tên symbol <code class="inline-code">parse_mqtt_header</code> thay vì bị Rust mangle thành hash ngẫu nhiên; đồng thời <code class="inline-code">extern "C"</code> ép thanh ghi truyền tham số theo chuẩn C ABI của vi điều khiển.'
+            },
+            'cbindgen-out': {
+                title: 'cbindgen → include/proto_parser.h',
+                body: 'Quét các kiểu <code class="inline-code">#[repr(C)]</code> và hàm <code class="inline-code">pub extern "C" fn</code> trong crate Rust để xuất ra header C/C++ chuẩn mực có <code class="inline-code">#ifndef</code> guard và <code class="inline-code">typedef struct ParsedFrame</code>.'
+            },
+            'staticlib-out': {
+                title: 'rustc → libproto_parser.a (staticlib)',
+                body: 'Khai báo <code class="inline-code">crate-type = ["staticlib"]</code> trong <code class="inline-code">Cargo.toml</code> để tạo thư viện tĩnh <code class="inline-code">.a</code> nhúng trực tiếp vào firmware MCU (hoặc <code class="inline-code">"cdylib"</code> cho <code class="inline-code">.so</code>/<code class="inline-code">.dll</code> trên OS).'
+            },
+            'c-firmware': {
+                title: 'Firmware C/C++ (CMake / Keil / STM32CubeIDE)',
+                body: 'Codebase C hiện hữu chỉ cần <code class="inline-code">#include "proto_parser.h"</code> và thêm <code class="inline-code">libproto_parser.a</code> vào bước Link để sử dụng parser Rust an toàn bộ nhớ mà không phải viết lại toàn bộ firmware.'
+            }
+        });
+
+        const trapsBinding = bindCard('[data-diagram="ffi-traps"]', {
+            'c-frame': {
+                title: 'Panic Unwind xuyên qua C Stack Frame → Undefined Behavior',
+                body: 'Khi <code class="inline-code">pub extern "C" fn</code> bị panic trong chế độ unwind, cơ chế giải phóng stack của Rust tràn qua ABI boundary vào code C/C++ không có metadata tương thích, dẫn tới Undefined Behavior ngay lập tức.'
+            },
+            'rust-panic-fix': {
+                title: 'Chặn đứng Panic trước khi rời khỏi Rust',
+                body: 'Trên MCU dùng <code class="inline-code">panic = "abort"</code> trong <code class="inline-code">Cargo.toml</code> để dừng/reset an toàn. Trên <code class="inline-code">std</code> desktop, luôn bọc toàn bộ thân hàm trong <code class="inline-code">std::panic::catch_unwind(|| { ... })</code> và trả về mã lỗi <code class="inline-code">-1</code>.'
+            },
+            'rust-fn-trap': {
+                title: 'pub extern "C" fn Boundary Guard',
+                body: 'Biên giới FFI không cho phép exception hoặc Rust panic đi xuyên qua. Mọi nhánh lỗi logic phải chuyển thành return code số nguyên (như <code class="inline-code">-1</code>, <code class="inline-code">-2</code>) hoặc enum trạng thái C.'
+            },
+            'c-free-ub': {
+                title: '✗ Dùng free() của C giải phóng con trỏ từ Rust (UB / Crash)',
+                body: 'Rust có thể dùng global allocator riêng (hoặc cấu trúc metadata khác với C <code class="inline-code">malloc</code>). Gọi <code class="inline-code">free()</code> của C lên con trỏ từ <code class="inline-code">Box::into_raw</code> sẽ phá hỏng danh sách heap (Heap Corruption).'
+            },
+            'c-free-ok': {
+                title: '✓ Quy tắc Đối xứng: Ai cấp phát, người đó giải phóng',
+                body: 'Nếu Rust cấp phát bằng <code class="inline-code">Box::into_raw</code> và đưa cho C giữ, Rust phải xuất kèm hàm <code class="inline-code">extern "C" fn proto_free(ptr: *mut Obj)</code> gọi <code class="inline-code">Box::from_raw(ptr)</code> để thu hồi đúng allocator.'
+            },
+            'rust-alloc': {
+                title: 'Box::into_raw & Box::from_raw Symmetry',
+                body: '<code class="inline-code">Box::into_raw</code> từ bỏ Drop tự động của Rust để giao raw pointer qua FFI. Khi C dùng xong và gọi hàm dọn dẹp, <code class="inline-code">Box::from_raw</code> khôi phục quyền sở hữu lại cho Rust để Drop đúng cách.'
+            }
+        });
+
+        if (trapsBinding)
+        {
+            const panicGrp = document.getElementById('trap-group-panic');
+            const allocGrp = document.getElementById('trap-group-alloc');
+            trapsBinding.card.querySelectorAll('.diagram-tab-btn').forEach((btn) =>
+            {
+                btn.addEventListener('click', () =>
+                {
+                    trapsBinding.card.querySelectorAll('.diagram-tab-btn').forEach((b) => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    const isAlloc = btn.dataset.mode === 'alloc';
+                    panicGrp.style.display = isAlloc ? 'none' : 'inline';
+                    allocGrp.style.display = isAlloc ? 'inline' : 'none';
+                    trapsBinding.selectNode(isAlloc ? 'c-free-ub' : 'c-frame');
+                });
+            });
+        }
+    })();
+
     window.addEventListener('message', function(e)
     {
         const data = e.data;
@@ -195,7 +856,6 @@ crate-type = ["staticlib"] # Sinh ra libproto_parser.a cho firmware/MCU (hoặc 
             document.documentElement.style.fontSize = data.fontSize;
         }
     });
-    
     </script>
 </body>
 </html>

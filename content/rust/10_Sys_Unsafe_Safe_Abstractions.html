@@ -1,70 +1,455 @@
 <!DOCTYPE html>
-<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<html lang="vi" data-theme="dark" data-techdocs-scalable="true">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>10 Sys Unsafe Safe Abstractions</title>
-    <meta name="doc-title" content="10 Sys Unsafe Safe Abstractions">
+    <title>Unsafe Rust &amp; Thiết Kế Safe Abstractions (Chương 19)</title>
+    <meta name="doc-title" content="Unsafe Rust &amp; Thiết Kế Safe Abstractions (Chương 19)">
     <meta name="doc-tag" content="Rust">
     <meta name="source-md-sha256" content="858184944a012e44">
+    <meta name="description" content="Bản chất của unsafe Rust (5 quyền năng bổ sung), Raw Pointers & MMIO read_volatile/write_volatile, Aliasing Rules & Stacked Borrows, kiểm chứng Miri và thiết kế Safe Abstraction sound.">
+    <meta name="keywords" content="Rust, unsafe, raw pointer, MMIO, volatile, Stacked Borrows, Tree Borrows, Undefined Behavior, Miri, Safe Abstraction, Soundness, split_at_mut, RAII">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../../css/doc_base.css">
+    <style>
+        html, body
+        {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        .svg-card
+        {
+            background: var(--bg-card-subtle);
+            border: 1.5px solid var(--border-medium);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            margin: 22px 0;
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.16);
+        }
+
+        .svg-card-header
+        {
+            background: var(--code-header-bg);
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-family: var(--font-mono);
+            font-size: 0.76rem;
+            font-weight: 800;
+            letter-spacing: 0.05em;
+            color: var(--text-primary);
+        }
+
+        .diagram-scroll
+        {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 18px 14px;
+            background-color: var(--code-bg);
+            background-image: radial-gradient(var(--border-subtle) 1px, transparent 1px);
+            background-size: 18px 18px;
+        }
+
+        .diagram-scroll svg
+        {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            margin: 0 auto;
+            font-family: var(--font-sans);
+        }
+
+        .svg-node
+        {
+            cursor: pointer;
+            transition: opacity 0.15s ease, transform 0.15s ease;
+        }
+
+        .svg-node:hover rect,
+        .svg-node:hover polygon
+        {
+            stroke-width: 2.4;
+        }
+
+        .svg-node.active rect
+        {
+            stroke-width: 2.6;
+            filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.28));
+        }
+
+        .node-inspector
+        {
+            border-top: 1px solid var(--border-subtle);
+            background: var(--bg-surface);
+            padding: 14px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .inspector-head
+        {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .inspector-title
+        {
+            font-family: var(--font-mono);
+            font-size: 0.84rem;
+            font-weight: 800;
+            color: var(--accent-blue);
+        }
+
+        .inspector-desc
+        {
+            font-size: 0.88rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            margin: 0;
+            text-align: left;
+        }
+
+        .pill
+        {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-family: var(--font-mono);
+            font-size: 0.68rem;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            padding: 2px 8px;
+            border-radius: var(--radius-full);
+            border: 1px solid var(--border-medium);
+            background: var(--bg-surface);
+            color: var(--text-secondary);
+            white-space: nowrap;
+        }
+
+        .pill-blue
+        {
+            background: var(--accent-blue-bg);
+            border-color: var(--accent-blue);
+            color: var(--accent-blue);
+        }
+
+        .pill-emerald
+        {
+            background: var(--accent-emerald-bg);
+            border-color: var(--accent-emerald);
+            color: var(--accent-emerald);
+        }
+
+        .pill-amber
+        {
+            background: var(--accent-amber-bg);
+            border-color: var(--accent-amber);
+            color: var(--accent-amber);
+        }
+
+        .pill-red
+        {
+            background: var(--accent-red-bg);
+            border-color: var(--accent-red);
+            color: var(--accent-red);
+        }
+
+        .pill-purple
+        {
+            background: var(--accent-purple-bg);
+            border-color: var(--accent-purple);
+            color: var(--accent-purple);
+        }
+
+        .compare-grid
+        {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 14px;
+            margin: 18px 0;
+        }
+
+        .info-card
+        {
+            background: var(--bg-card);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-md);
+            padding: 14px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .info-card-head
+        {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .info-card-title
+        {
+            font-family: var(--font-mono);
+            font-size: 0.88rem;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+
+        .info-card p,
+        .info-card li
+        {
+            font-size: 0.87rem;
+            line-height: 1.6;
+            text-align: left;
+        }
+
+        .info-card .md-list
+        {
+            margin-bottom: 0;
+        }
+
+        .doc-accordion
+        {
+            background: var(--bg-card-subtle);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-md);
+            margin: 16px 0;
+            overflow: hidden;
+        }
+
+        .doc-accordion summary
+        {
+            padding: 12px 16px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 0.9rem;
+            color: var(--text-primary);
+            background: var(--bg-card);
+            list-style: none;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .doc-accordion summary::-webkit-details-marker
+        {
+            display: none;
+        }
+
+        .doc-accordion summary::after
+        {
+            content: "▾";
+            font-family: var(--font-mono);
+            color: var(--accent-blue);
+            transition: transform 0.15s ease;
+        }
+
+        .doc-accordion[open] summary::after
+        {
+            transform: rotate(180deg);
+        }
+
+        .doc-accordion-body
+        {
+            padding: 14px 16px;
+            border-top: 1px solid var(--border-subtle);
+        }
+    </style>
 </head>
 <body>
     <main class="doc-page">
         <header class="doc-header-card">
             <div class="doc-tag-row">
                 <span class="doc-tag">Rust</span>
-                <span class="doc-read-time">⏱️ ~5 phút đọc (773 từ)</span>
+                <span class="doc-read-time">⏱️ ~5 phút đọc (749 từ)</span>
+                <span class="pill pill-red">Soundness &amp; FFI Boundary</span>
             </div>
-            <h1 class="doc-main-title">10 Sys Unsafe Safe Abstractions</h1>
+            <h1 class="doc-main-title">Unsafe Rust &amp; Thiết Kế Safe Abstractions (Chương 19)</h1>
         </header>
         <article class="doc-body">
-<hr>
-<p>tags:</p>
-<ul class="md-list">
-<li>rust</li>
-<li>unsafe</li>
-<li>raw-pointers</li>
-<li>soundness</li>
-<li>systems-programming</li>
-</ul>
-<p>aliases:</p>
-<ul class="md-list">
-<li>Mở rộng 2 - Unsafe Rust &amp; Safe Abstractions</li>
-</ul>
-<hr>
-<h1 id="sec-mở-rộng-2-unsafe-rust-thiết-kế-safe-abstractions-chương-19-1">MỞ RỘNG 2: UNSAFE RUST &amp; THIẾT KẾ SAFE ABSTRACTIONS (CHƯƠNG 19)</h1>
-<blockquote class="md-quote">[!INFO] Liên kết Lộ trình</blockquote>
-<blockquote class="md-quote">Trước: [[09_Sys_NoStd_BareMetal_MCU]] | Mục lục: [[00_Rust_Master_Roadmap]] | Tiếp theo: [[11_Sys_FFI_C_Integration]]</blockquote>
-<hr>
-<h2 id="sec-1-bản-chất-của-unsafe-trong-rust-2">1. Bản chất của <code class="inline-code">unsafe</code> trong Rust</h2>
-<p>Từ khóa <code class="inline-code">unsafe</code> <strong>không tắt Borrow Checker</strong> và <strong>không cho phép phá vỡ quy tắc lifetime</strong> trên các tham chiếu <code class="inline-code">&amp;T</code>/<code class="inline-code">&amp;mut T</code>. <code class="inline-code">unsafe</code> chỉ cấp <strong>5 quyền năng bổ sung</strong> mà tại đó compiler không thể tự chứng minh tính đúng đắn về mặt toán học — trách nhiệm bảo toàn bất biến bộ nhớ chuyển từ compiler sang lập trình viên:</p>
-<ol class="md-ol">
-<li><strong>Dereference Raw Pointers</strong> (<code class="inline-code"><em>const T</code>, <code class="inline-code"></em>mut T</code>).</li>
-<li><strong>Gọi <code class="inline-code">unsafe fn</code> hoặc hàm FFI</strong> (<code class="inline-code">extern &quot;C&quot;</code>).</li>
-<li><strong>Đọc hoặc ghi <code class="inline-code">static mut</code> variables</strong> (nguy cơ Data Race toàn cục).</li>
-<li><strong>Implement <code class="inline-code">unsafe trait</code></strong> (ví dụ <code class="inline-code">Send</code>, <code class="inline-code">Sync</code>, <code class="inline-code">GlobalAlloc</code>).</li>
-<li><strong>Truy cập field của <code class="inline-code">union</code></strong> (giống C <code class="inline-code">union</code>, không lưu tag phân biệt biến thể).</li>
-</ol>
-<hr>
-<h2 id="sec-2-raw-pointers-const-t-mut-t-mmio-volatile-3">2. Raw Pointers (<code class="inline-code">const T</code> / <code class="inline-code">mut T</code>) &amp; MMIO Volatile</h2>
-<p>Khác với <code class="inline-code">&amp;T</code>/<code class="inline-code">&amp;mut T</code>, raw pointers:</p>
-<ul class="md-list">
-<li>Có thể bị <code class="inline-code">null</code> hoặc dangling.</li>
-<li>Được phép alias tự do (nhiều <code class="inline-code">*mut T</code> cùng trỏ vào một địa chỉ).</li>
-<li>Không tự động chạy <code class="inline-code">Drop</code>.</li>
-</ul>
-<h3 id="sec-bẫy-tối-ưu-hóa-với-thanh-ghi-phần-cứng-mmio-4">Bẫy Tối ưu Hóa với Thanh ghi Phần cứng (MMIO)</h3>
-<p>Trong Rust (tương tự C), <strong>không bao giờ được dùng tham chiếu thông thường (<code class="inline-code">&amp;mut u32</code>) để trỏ vào thanh ghi phần cứng</strong> vì:</p>
-<ol class="md-ol">
-<li>Compiler có thể gộp/xóa lệnh đọc ghi lặp lại (dead store / loop invariant code motion).</li>
-<li>Địa chỉ MMIO ngoài vùng RAM quản lý bởi Rust allocator có thể gây Undefined Behavior khi tạo <code class="inline-code">&amp;mut</code>.</li>
-</ol>
-<p>Phải dùng <code class="inline-code">core::ptr::read_volatile</code> và <code class="inline-code">core::ptr::write_volatile</code> trực tiếp trên <code class="inline-code">*mut u32</code>:</p>
-<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-1"><span class="tok-kw">const</span> GPIOA_ODR_ADDR: <span class="tok-type">usize</span> = <span class="tok-num">0x4002_0014</span>;
+            <h1 id="sec-mở-rộng-2-unsafe-rust-thiết-kế-safe-abstractions-chương-19-1">MỞ RỘNG 2: UNSAFE RUST &amp; THIẾT KẾ SAFE ABSTRACTIONS (CHƯƠNG 19)</h1>
+            <div class="callout-box callout-info">
+                <div class="callout-header">ℹ️ THÔNG TIN / INFO</div>
+                <div class="callout-content">
+                    <p>Liên kết Lộ trình</p>
+                    <p>Trước: <a href="09_Sys_NoStd_BareMetal_MCU.html" data-internal-doc="09_Sys_NoStd_BareMetal_MCU" class="doc-internal-link">📄 09 Sys NoStd BareMetal MCU</a> | Mục lục: <a href="00_Rust_Master_Roadmap.html" data-internal-doc="00_Rust_Master_Roadmap" class="doc-internal-link">📄 00 Rust Master Roadmap</a> | Tiếp theo: <a href="11_Sys_FFI_C_Integration.html" data-internal-doc="11_Sys_FFI_C_Integration" class="doc-internal-link">📄 11 Sys FFI C Integration</a></p>
+                </div>
+            </div>
+            <hr>
+            <h2 id="sec-1-bản-chất-của-unsafe-trong-rust-2">1. Bản chất của <code class="inline-code">unsafe</code> trong Rust</h2>
+            <p>Từ khóa <code class="inline-code">unsafe</code> <strong>không tắt Borrow Checker</strong> và <strong>không cho phép phá vỡ quy tắc lifetime</strong> trên các tham chiếu <code class="inline-code">&amp;T</code>/<code class="inline-code">&amp;mut T</code>. <code class="inline-code">unsafe</code> chỉ cấp <strong>5 quyền năng bổ sung</strong> mà tại đó compiler không thể tự chứng minh tính đúng đắn về mặt toán học — trách nhiệm bảo toàn bất biến bộ nhớ chuyển từ compiler sang lập trình viên:</p>
+            <ol class="md-ol">
+                <li><strong>Dereference Raw Pointers</strong> (<code class="inline-code">*const T</code>, <code class="inline-code">*mut T</code>).</li>
+                <li><strong>Gọi <code class="inline-code">unsafe fn</code> hoặc hàm FFI</strong> (<code class="inline-code">extern &quot;C&quot;</code>).</li>
+                <li><strong>Đọc hoặc ghi <code class="inline-code">static mut</code> variables</strong> (nguy cơ Data Race toàn cục).</li>
+                <li><strong>Implement <code class="inline-code">unsafe trait</code></strong> (ví dụ <code class="inline-code">Send</code>, <code class="inline-code">Sync</code>, <code class="inline-code">GlobalAlloc</code>).</li>
+                <li><strong>Truy cập field của <code class="inline-code">union</code></strong> (giống C <code class="inline-code">union</code>, không lưu tag phân biệt biến thể).</li>
+            </ol>
+
+            <div class="svg-card">
+                <div class="svg-card-header">
+                    <span>🛡️ UNSAFE RUST BOUNDARY · 5 SUPERPOWERS VS BORROW CHECKER</span>
+                    <span class="pill pill-amber">Interactive SVG · Nhấn vào từng quyền năng</span>
+                </div>
+                <div class="diagram-scroll">
+                    <svg viewBox="0 0 760 250" width="760" height="250" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <marker id="unsafe-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-amber)" />
+                            </marker>
+                        </defs>
+
+                        <g class="svg-node" data-power="borrow" onclick="selectPowerNode('borrow')">
+                            <rect x="20" y="24" width="220" height="202" rx="8" fill="var(--accent-emerald-bg)" stroke="var(--accent-emerald)" stroke-width="1.8" />
+                            <text x="130" y="52" text-anchor="middle" fill="var(--accent-emerald)" font-size="12" font-weight="800" font-family="JetBrains Mono, monospace">STILL ENFORCED!</text>
+                            <text x="130" y="76" text-anchor="middle" fill="var(--text-primary)" font-size="13" font-weight="800">Borrow Checker &amp; Lifetimes</text>
+                            <rect x="36" y="96" width="188" height="32" rx="5" fill="var(--bg-card)" stroke="var(--border-medium)" stroke-width="1" />
+                            <text x="130" y="116" text-anchor="middle" fill="var(--text-secondary)" font-size="11" font-family="JetBrains Mono, monospace">&amp;T / &amp;mut T exclusivity</text>
+                            <rect x="36" y="136" width="188" height="32" rx="5" fill="var(--bg-card)" stroke="var(--border-medium)" stroke-width="1" />
+                            <text x="130" y="156" text-anchor="middle" fill="var(--text-secondary)" font-size="11" font-family="JetBrains Mono, monospace">'a lifetime bounds</text>
+                            <rect x="36" y="176" width="188" height="32" rx="5" fill="var(--bg-card)" stroke="var(--border-medium)" stroke-width="1" />
+                            <text x="130" y="196" text-anchor="middle" fill="var(--text-secondary)" font-size="11" font-family="JetBrains Mono, monospace">Type &amp; Move safety</text>
+                        </g>
+
+                        <line x1="240" y1="125" x2="288" y2="125" stroke="var(--accent-amber)" stroke-width="2" marker-end="url(#unsafe-arrow)" />
+                        <text x="264" y="114" text-anchor="middle" fill="var(--accent-amber)" font-size="10" font-weight="800" font-family="JetBrains Mono, monospace">unsafe</text>
+
+                        <rect x="294" y="24" width="446" height="202" rx="8" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.8" stroke-dasharray="5 3" />
+                        <text x="517" y="48" text-anchor="middle" fill="var(--accent-amber)" font-size="12" font-weight="800" font-family="JetBrains Mono, monospace">unsafe { ... } · 5 ADDITIONAL SUPERPOWERS</text>
+
+                        <g class="svg-node active" data-power="raw" onclick="selectPowerNode('raw')">
+                            <rect x="312" y="64" width="198" height="44" rx="6" fill="var(--bg-card-subtle)" stroke="var(--accent-blue)" stroke-width="1.6" />
+                            <text x="411" y="84" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="800">1. Deref Raw Pointers</text>
+                            <text x="411" y="100" text-anchor="middle" fill="var(--accent-blue)" font-size="10.5" font-family="JetBrains Mono, monospace">*const T / *mut T</text>
+                        </g>
+
+                        <g class="svg-node" data-power="ffi" onclick="selectPowerNode('ffi')">
+                            <rect x="524" y="64" width="198" height="44" rx="6" fill="var(--bg-card-subtle)" stroke="var(--accent-blue)" stroke-width="1.6" />
+                            <text x="623" y="84" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="800">2. Call unsafe fn / FFI</text>
+                            <text x="623" y="100" text-anchor="middle" fill="var(--accent-blue)" font-size="10.5" font-family="JetBrains Mono, monospace">extern "C" ABI</text>
+                        </g>
+
+                        <g class="svg-node" data-power="staticmut" onclick="selectPowerNode('staticmut')">
+                            <rect x="312" y="118" width="198" height="44" rx="6" fill="var(--bg-card-subtle)" stroke="var(--accent-red)" stroke-width="1.6" />
+                            <text x="411" y="138" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="800">3. Access static mut</text>
+                            <text x="411" y="154" text-anchor="middle" fill="var(--accent-red)" font-size="10.5" font-family="JetBrains Mono, monospace">Global Data Race Risk</text>
+                        </g>
+
+                        <g class="svg-node" data-power="trait" onclick="selectPowerNode('trait')">
+                            <rect x="524" y="118" width="198" height="44" rx="6" fill="var(--bg-card-subtle)" stroke="var(--accent-purple)" stroke-width="1.6" />
+                            <text x="623" y="138" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="800">4. Impl unsafe trait</text>
+                            <text x="623" y="154" text-anchor="middle" fill="var(--accent-purple)" font-size="10.5" font-family="JetBrains Mono, monospace">Send · Sync · GlobalAlloc</text>
+                        </g>
+
+                        <g class="svg-node" data-power="union" onclick="selectPowerNode('union')">
+                            <rect x="312" y="172" width="410" height="40" rx="6" fill="var(--bg-card-subtle)" stroke="var(--accent-amber)" stroke-width="1.6" />
+                            <text x="517" y="196" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="800">5. Access union fields · <tspan fill="var(--accent-amber)" font-family="JetBrains Mono, monospace">Untagged C-style overlay (no discriminant)</tspan></text>
+                        </g>
+                    </svg>
+                </div>
+                <div class="node-inspector" id="power-inspector">
+                    <div class="inspector-head">
+                        <span class="inspector-title" id="power-ins-title">1. Dereference Raw Pointers (*const T / *mut T)</span>
+                        <span class="pill pill-amber" id="power-ins-badge">Pointer Validity</span>
+                    </div>
+                    <p class="inspector-desc" id="power-ins-desc">Tạo raw pointer là hành động Safe, nhưng <strong>dereference</strong> (<code>*ptr</code>) đòi hỏi <code>unsafe</code>. Lập trình viên phải đảm bảo pointer non-null, đúng alignment (<code>align_of::&lt;T&gt;()</code>), trỏ tới vùng nhớ đã khởi tạo và còn sống.</p>
+                </div>
+            </div>
+
+            <hr>
+            <h2 id="sec-2-raw-pointers-const-t-mut-t-mmio-volatile-3">2. Raw Pointers (<code class="inline-code">*const T</code> / <code class="inline-code">*mut T</code>) &amp; MMIO Volatile</h2>
+            <p>Khác với <code class="inline-code">&amp;T</code>/<code class="inline-code">&amp;mut T</code>, raw pointers:</p>
+            <ul class="md-list">
+                <li>Có thể bị <code class="inline-code">null</code> hoặc dangling.</li>
+                <li>Được phép alias tự do (nhiều <code class="inline-code">*mut T</code> cùng trỏ vào một địa chỉ).</li>
+                <li>Không tự động chạy <code class="inline-code">Drop</code>.</li>
+            </ul>
+
+            <div class="compare-grid">
+                <div class="info-card">
+                    <div class="info-card-head">
+                        <span class="info-card-title">&amp;T / &amp;mut T (Safe References)</span>
+                        <span class="pill pill-emerald">Compiler-Proven</span>
+                    </div>
+                    <ul class="md-list">
+                        <li>Luôn non-null, aligned, và trỏ vào giá trị đã khởi tạo hợp lệ.</li>
+                        <li>Tuân thủ quy tắc XOR aliasing: nhiều <code>&amp;T</code> hoặc duy nhất một <code>&amp;mut T</code>.</li>
+                        <li>Gắn chặt với lifetime <code>'a</code>; không thể trỏ ra ngoài vùng allocator khi là MMIO <code>&amp;mut</code>.</li>
+                    </ul>
+                </div>
+                <div class="info-card">
+                    <div class="info-card-head">
+                        <span class="info-card-title">*const T / *mut T (Raw Pointers)</span>
+                        <span class="pill pill-amber">Manual Invariant</span>
+                    </div>
+                    <ul class="md-list">
+                        <li>Có thể <code>null</code>, dangling hoặc unaligned trước khi deref.</li>
+                        <li>Cho phép nhiều <code>*mut T</code> cùng alias một địa chỉ bộ nhớ.</li>
+                        <li>Không tự chạy <code>Drop</code> và phù hợp để thực hiện <code>read_volatile</code> / <code>write_volatile</code> lên MMIO.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <h3 id="sec-bẫy-tối-ưu-hóa-với-thanh-ghi-phần-cứng-mmio-4">Bẫy Tối ưu Hóa với Thanh ghi Phần cứng (MMIO)</h3>
+            <p>Trong Rust (tương tự C), <strong>không bao giờ được dùng tham chiếu thông thường (<code class="inline-code">&amp;mut u32</code>) để trỏ vào thanh ghi phần cứng</strong> vì:</p>
+            <ol class="md-ol">
+                <li>Compiler có thể gộp/xóa lệnh đọc ghi lặp lại (dead store / loop invariant code motion).</li>
+                <li>Địa chỉ MMIO ngoài vùng RAM quản lý bởi Rust allocator có thể gây Undefined Behavior khi tạo <code class="inline-code">&amp;mut</code>.</li>
+            </ol>
+
+            <div class="svg-card">
+                <div class="svg-card-header">
+                    <span>⚡ MMIO REGISTER ACCESS: &amp;mut u32 TRAP VS VOLATILE RAW POINTER</span>
+                    <span class="pill pill-red">Hardware Bus Semantics</span>
+                </div>
+                <div class="diagram-scroll">
+                    <svg viewBox="0 0 740 190" width="740" height="190" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <marker id="mmio-arr-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-red)" />
+                            </marker>
+                            <marker id="mmio-arr-em" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-emerald)" />
+                            </marker>
+                        </defs>
+
+                        <rect x="20" y="18" width="335" height="152" rx="8" fill="var(--accent-red-bg)" stroke="var(--accent-red)" stroke-width="1.6" />
+                        <text x="187" y="42" text-anchor="middle" fill="var(--accent-red)" font-size="12" font-weight="800" font-family="JetBrains Mono, monospace">❌ &amp;mut u32 (Normal Reference)</text>
+                        <rect x="38" y="56" width="299" height="40" rx="5" fill="var(--bg-card)" stroke="var(--border-medium)" stroke-width="1" />
+                        <text x="187" y="80" text-anchor="middle" fill="var(--text-secondary)" font-size="11" font-family="JetBrains Mono, monospace">*reg = 1; *reg = 1; // LLVM drops 1st write!</text>
+                        <text x="187" y="122" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="700">Dead Store Elimination + Non-RAM UB</text>
+                        <text x="187" y="144" text-anchor="middle" fill="var(--text-tertiary)" font-size="10.5">Loop polling trạng thái bị cache thanh ghi CPU</text>
+
+                        <rect x="385" y="18" width="335" height="152" rx="8" fill="var(--accent-emerald-bg)" stroke="var(--accent-emerald)" stroke-width="1.6" />
+                        <text x="552" y="42" text-anchor="middle" fill="var(--accent-emerald)" font-size="12" font-weight="800" font-family="JetBrains Mono, monospace">✅ *mut u32 + read/write_volatile</text>
+                        <rect x="403" y="56" width="299" height="40" rx="5" fill="var(--bg-card)" stroke="var(--border-medium)" stroke-width="1" />
+                        <text x="552" y="80" text-anchor="middle" fill="var(--text-primary)" font-size="11" font-family="JetBrains Mono, monospace">0x4002_0014 as *mut u32 (GPIOA_ODR)</text>
+                        <text x="552" y="122" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="700">100% Exact Load/Store Instructions</text>
+                        <text x="552" y="144" text-anchor="middle" fill="var(--text-tertiary)" font-size="10.5">Không gộp, không xóa, không tạo &amp;mut lên MMIO</text>
+                    </svg>
+                </div>
+            </div>
+
+            <p>Phải dùng <code class="inline-code">core::ptr::read_volatile</code> và <code class="inline-code">core::ptr::write_volatile</code> trực tiếp trên <code class="inline-code">*mut u32</code>:</p>
+            <div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-1"><span class="tok-kw">const</span> GPIOA_ODR_ADDR: <span class="tok-type">usize</span> = <span class="tok-num">0x4002_0014</span>;
 
 <span class="tok-kw">unsafe</span> <span class="tok-kw">fn</span> set_gpioa_pin0_raw()
 {
@@ -72,23 +457,91 @@
     <span class="tok-kw">let</span> val = core::ptr::read_volatile(reg);
     core::ptr::write_volatile(reg, val | <span class="tok-num">1</span>);
 }</code></pre></div>
-<hr>
-<h2 id="sec-3-aliasing-rules-undefined-behavior-ub-5">3. Aliasing Rules &amp; Undefined Behavior (UB)</h2>
-<p>Ngay cả bên trong khối <code class="inline-code">unsafe</code>, vi phạm các quy tắc sau vẫn là <strong>Undefined Behavior</strong> (LLVM có quyền sinh mã máy sai lệch):</p>
-<ul class="md-list">
-<li>Tạo hai <code class="inline-code">&amp;mut T</code> trỏ vào cùng một vùng nhớ tại cùng một thời điểm.</li>
-<li>Tạo <code class="inline-code">&amp;T</code> / <code class="inline-code">&amp;mut T</code> từ raw pointer null, chưa khởi tạo, hoặc <strong>unaligned</strong> (<code class="inline-code">align_of::&lt;T&gt;()</code>).</li>
-<li>Tạo <code class="inline-code">bool</code> có giá trị bit khác <code class="inline-code">0</code>/<code class="inline-code">1</code>, hoặc <code class="inline-code">enum</code> có discriminant không hợp lệ.</li>
-<li>Vi phạm mô hình <strong>Stacked Borrows / Tree Borrows</strong> (sửa dữ liệu thông qua một pointer nguồn khi một <code class="inline-code">&amp;mut</code> con trỏ phái sinh vẫn đang active).</li>
-</ul>
-<div class="callout-box callout-tip"><div class="callout-header">💡 MẸO THỰC CHIẾN / TIP</div><div class="callout-content"><p>Công cụ Kiểm chứng <code class="inline-code">unsafe</code>: <strong>Miri</strong></p><p>Chạy <code class="inline-code">cargo +nightly miri test</code> để thực thi code trên trình thông dịch ảo kiểm tra rò rỉ bộ nhớ, out-of-bounds, uninitialized read, và vi phạm Stacked/Tree Borrows ngay trên máy host.</p></div></div>
-<hr>
-<h2 id="sec-4-thiết-kế-safe-abstraction-bọc-quanh-unsafe-6">4. Thiết kế &quot;Safe Abstraction&quot; Bọc Quanh <code class="inline-code">unsafe</code></h2>
-<p>Nguyên tắc vàng của Rust System Programming: <strong>Khoanh vùng <code class="inline-code">unsafe</code> nhỏ nhất có thể bên trong module riêng tư và phơi bày Public API 100% Safe</strong>.</p>
-<p>Một hàm được đánh dấu là safe nếu <strong>không có bất kỳ cách gọi nào từ bên ngoài (với mọi đầu vào hợp lệ của hệ thống kiểu) có thể gây ra UB</strong> (<em>Soundness</em>).</p>
-<h3 id="sec-ví-dụ-mẫu-safe-split-buffer-abstraction-split_at_mut-7">Ví dụ Mẫu: Safe Split-Buffer Abstraction (<code class="inline-code">split_at_mut</code>)</h3>
-<p>Thư viện chuẩn tách một slice <code class="inline-code">&amp;mut [T]</code> thành hai phần không giao nhau để xử lý song song:</p>
-<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-2"><span class="tok-kw">pub</span> <span class="tok-kw">fn</span> split_slice_mut&lt;T&gt;(slice: &amp;<span class="tok-kw">mut</span> [T], mid: <span class="tok-type">usize</span>) -&gt; (&amp;<span class="tok-kw">mut</span> [T], &amp;<span class="tok-kw">mut</span> [T])
+            <hr>
+            <h2 id="sec-3-aliasing-rules-undefined-behavior-ub-5">3. Aliasing Rules &amp; Undefined Behavior (UB)</h2>
+            <p>Ngay cả bên trong khối <code class="inline-code">unsafe</code>, vi phạm các quy tắc sau vẫn là <strong>Undefined Behavior</strong> (LLVM có quyền sinh mã máy sai lệch):</p>
+            <ul class="md-list">
+                <li>Tạo hai <code class="inline-code">&amp;mut T</code> trỏ vào cùng một vùng nhớ tại cùng một thời điểm.</li>
+                <li>Tạo <code class="inline-code">&amp;T</code> / <code class="inline-code">&amp;mut T</code> từ raw pointer null, chưa khởi tạo, hoặc <strong>unaligned</strong> (<code class="inline-code">align_of::&lt;T&gt;()</code>).</li>
+                <li>Tạo <code class="inline-code">bool</code> có giá trị bit khác <code class="inline-code">0</code>/<code class="inline-code">1</code>, hoặc <code class="inline-code">enum</code> có discriminant không hợp lệ.</li>
+                <li>Vi phạm mô hình <strong>Stacked Borrows / Tree Borrows</strong> (sửa dữ liệu thông qua một pointer nguồn khi một <code class="inline-code">&amp;mut</code> con trỏ phái sinh vẫn đang active).</li>
+            </ul>
+            <div class="callout-box callout-tip">
+                <div class="callout-header">💡 MẸO THỰC CHIẾN / TIP</div>
+                <div class="callout-content">
+                    <p>Công cụ Kiểm chứng <code class="inline-code">unsafe</code>: <strong>Miri</strong></p>
+                    <p>Chạy <code class="inline-code">cargo +nightly miri test</code> để thực thi code trên trình thông dịch ảo kiểm tra rò rỉ bộ nhớ, out-of-bounds, uninitialized read, và vi phạm Stacked/Tree Borrows ngay trên máy host.</p>
+                </div>
+            </div>
+            <hr>
+            <h2 id="sec-4-thiết-kế-safe-abstraction-bọc-quanh-unsafe-6">4. Thiết kế &quot;Safe Abstraction&quot; Bọc Quanh <code class="inline-code">unsafe</code></h2>
+            <p>Nguyên tắc vàng của Rust System Programming: <strong>Khoanh vùng <code class="inline-code">unsafe</code> nhỏ nhất có thể bên trong module riêng tư và phơi bày Public API 100% Safe</strong>.</p>
+            <p>Một hàm được đánh dấu là safe nếu <strong>không có bất kỳ cách gọi nào từ bên ngoài (với mọi đầu vào hợp lệ của hệ thống kiểu) có thể gây ra UB</strong> (<em>Soundness</em>).</p>
+
+            <div class="svg-card">
+                <div class="svg-card-header">
+                    <span>🧱 SAFE ABSTRACTION BOUNDARY (split_slice_mut ARCHITECTURE)</span>
+                    <span class="pill pill-emerald">Interactive SVG · Click Stages</span>
+                </div>
+                <div class="diagram-scroll">
+                    <svg viewBox="0 0 760 205" width="760" height="205" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <marker id="safe-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-emerald)" />
+                            </marker>
+                        </defs>
+
+                        <g class="svg-node active" data-safe="input" onclick="selectSafeNode('input')">
+                            <rect x="20" y="54" width="160" height="94" rx="8" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.8" />
+                            <text x="100" y="80" text-anchor="middle" fill="var(--accent-blue)" font-size="11" font-weight="800" font-family="JetBrains Mono, monospace">SAFE INPUT</text>
+                            <text x="100" y="102" text-anchor="middle" fill="var(--text-primary)" font-size="12" font-weight="700" font-family="JetBrains Mono, monospace">slice: &amp;'a mut [T]</text>
+                            <text x="100" y="124" text-anchor="middle" fill="var(--text-tertiary)" font-size="10.5">mid: usize</text>
+                        </g>
+
+                        <line x1="180" y1="101" x2="210" y2="101" stroke="var(--accent-emerald)" stroke-width="1.8" marker-end="url(#safe-arr)" />
+
+                        <g class="svg-node" data-safe="guard" onclick="selectSafeNode('guard')">
+                            <rect x="214" y="54" width="156" height="94" rx="8" fill="var(--accent-amber-bg)" stroke="var(--accent-amber)" stroke-width="1.8" />
+                            <text x="292" y="80" text-anchor="middle" fill="var(--accent-amber)" font-size="11" font-weight="800" font-family="JetBrains Mono, monospace">PRE-CONDITION</text>
+                            <text x="292" y="102" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="800" font-family="JetBrains Mono, monospace">assert!(mid &lt;= len)</text>
+                            <text x="292" y="124" text-anchor="middle" fill="var(--text-tertiary)" font-size="10.5">Chặn out-of-bounds</text>
+                        </g>
+
+                        <line x1="370" y1="101" x2="400" y2="101" stroke="var(--accent-emerald)" stroke-width="1.8" marker-end="url(#safe-arr)" />
+
+                        <g class="svg-node" data-safe="core" onclick="selectSafeNode('core')">
+                            <rect x="404" y="34" width="166" height="134" rx="8" fill="var(--bg-card)" stroke="var(--accent-red)" stroke-width="1.8" stroke-dasharray="4 3" />
+                            <text x="487" y="58" text-anchor="middle" fill="var(--accent-red)" font-size="11" font-weight="800" font-family="JetBrains Mono, monospace">ISOLATED unsafe</text>
+                            <text x="487" y="82" text-anchor="middle" fill="var(--text-primary)" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">from_raw_parts_mut</text>
+                            <rect x="418" y="96" width="138" height="24" rx="4" fill="var(--accent-blue-bg)" stroke="var(--accent-blue)" stroke-width="1" />
+                            <text x="487" y="112" text-anchor="middle" fill="var(--text-primary)" font-size="10" font-family="JetBrains Mono, monospace">[0 .. mid)</text>
+                            <rect x="418" y="126" width="138" height="24" rx="4" fill="var(--accent-emerald-bg)" stroke="var(--accent-emerald)" stroke-width="1" />
+                            <text x="487" y="142" text-anchor="middle" fill="var(--text-primary)" font-size="10" font-family="JetBrains Mono, monospace">[mid .. len)</text>
+                        </g>
+
+                        <line x1="570" y1="101" x2="600" y2="101" stroke="var(--accent-emerald)" stroke-width="1.8" marker-end="url(#safe-arr)" />
+
+                        <g class="svg-node" data-safe="output" onclick="selectSafeNode('output')">
+                            <rect x="604" y="44" width="136" height="114" rx="8" fill="var(--accent-emerald-bg)" stroke="var(--accent-emerald)" stroke-width="1.8" />
+                            <text x="672" y="70" text-anchor="middle" fill="var(--accent-emerald)" font-size="11" font-weight="800" font-family="JetBrains Mono, monospace">100% SOUND API</text>
+                            <text x="672" y="94" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="700" font-family="JetBrains Mono, monospace">(&amp;'a mut [T],</text>
+                            <text x="672" y="112" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="700" font-family="JetBrains Mono, monospace"> &amp;'a mut [T])</text>
+                            <text x="672" y="136" text-anchor="middle" fill="var(--text-tertiary)" font-size="10">Disjoint + 'a Bound</text>
+                        </g>
+                    </svg>
+                </div>
+                <div class="node-inspector" id="safe-inspector">
+                    <div class="inspector-head">
+                        <span class="inspector-title" id="safe-ins-title">SAFE INPUT · slice: &amp;'a mut [T]</span>
+                        <span class="pill pill-blue" id="safe-ins-badge">Exclusive Borrow</span>
+                    </div>
+                    <p class="inspector-desc" id="safe-ins-desc">Đầu vào <code>&amp;'a mut [T]</code> bảo đảm slice gốc non-null, aligned, khởi tạo đầy đủ và đang được mượn độc quyền trong suốt lifetime <code>'a</code>.</p>
+                </div>
+            </div>
+
+            <h3 id="sec-ví-dụ-mẫu-safe-split-buffer-abstraction-split_at_mut-7">Ví dụ Mẫu: Safe Split-Buffer Abstraction (<code class="inline-code">split_at_mut</code>)</h3>
+            <p>Thư viện chuẩn tách một slice <code class="inline-code">&amp;mut [T]</code> thành hai phần không giao nhau để xử lý song song:</p>
+            <div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-2"><span class="tok-kw">pub</span> <span class="tok-kw">fn</span> split_slice_mut&lt;T&gt;(slice: &amp;<span class="tok-kw">mut</span> [T], mid: <span class="tok-type">usize</span>) -&gt; (&amp;<span class="tok-kw">mut</span> [T], &amp;<span class="tok-kw">mut</span> [T])
 {
     <span class="tok-kw">let</span> len = slice.len();
     assert!(mid &lt;= len, "mid out of bounds"); <span class="tok-comment">// Kiểm tra bất biến trước khi vào unsafe!</span>
@@ -106,13 +559,21 @@
         )
     }
 }</code></pre></div>
-<h3 id="sec-checklist-khi-viết-safe-abstraction-8">Checklist Khi Viết Safe Abstraction</h3>
-<ol class="md-ol">
-<li><strong>Private Fields</strong>: Giữ raw pointer / raw handle (<code class="inline-code">fd</code>, peripheral base address) ở trạng thái private trong struct để code bên ngoài không tự sửa được.</li>
-<li><strong>Pre-condition Validation</strong>: Kiểm tra bounds, alignment, non-null trước khi bước vào block <code class="inline-code">unsafe</code>.</li>
-<li><strong>RAII Cleanup (<code class="inline-code">Drop</code>)</strong>: Giải phóng tài nguyên/khóa phần cứng trong <code class="inline-code">impl Drop</code> để tránh leak khi early return (<code class="inline-code">?</code>).</li>
-<li><strong><code class="inline-code">// SAFETY:</code> Comment</strong>: Ghi rõ mọi điều kiện tiên quyết giải thích vì sao khối <code class="inline-code">unsafe</code> là sound.</li>
-</ol>
+            <h3 id="sec-checklist-khi-viết-safe-abstraction-8">Checklist Khi Viết Safe Abstraction</h3>
+            <ol class="md-ol">
+                <li><strong>Private Fields</strong>: Giữ raw pointer / raw handle (<code class="inline-code">fd</code>, peripheral base address) ở trạng thái private trong struct để code bên ngoài không tự sửa được.</li>
+                <li><strong>Pre-condition Validation</strong>: Kiểm tra bounds, alignment, non-null trước khi bước vào block <code class="inline-code">unsafe</code>.</li>
+                <li><strong>RAII Cleanup (<code class="inline-code">Drop</code>)</strong>: Giải phóng tài nguyên/khóa phần cứng trong <code class="inline-code">impl Drop</code> để tránh leak khi early return (<code class="inline-code">?</code>).</li>
+                <li><strong><code class="inline-code">// SAFETY:</code> Comment</strong>: Ghi rõ mọi điều kiện tiên quyết giải thích vì sao khối <code class="inline-code">unsafe</code> là sound.</li>
+            </ol>
+
+            <details class="doc-accordion">
+                <summary>🧪 Lệnh Miri kiểm tra Undefined Behavior &amp; Stacked Borrows</summary>
+                <div class="doc-accordion-body">
+                    <div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">SHELL</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-miri', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-miri">rustup +nightly component add miri
+cargo +nightly miri test</code></pre></div>
+                </div>
+            </details>
         </article>
     </main>
     <script>
@@ -134,6 +595,88 @@
         }
         catch (e) {}
     })();
+
+    const POWER_NODES = {
+        borrow: {
+            title: 'STILL ENFORCED · Borrow Checker & Lifetimes',
+            badge: 'Zero Bypass',
+            desc: 'Bên trong <code>unsafe { ... }</code>, trình biên dịch vẫn kiểm tra chặt chẽ mọi <code>&amp;T</code>, <code>&amp;mut T</code>, lifetime <code>\'a</code> và move semantics. <code>unsafe</code> chỉ mở rộng 5 thao tác mà compiler không thể tự chứng minh toán học.'
+        },
+        raw: {
+            title: '1. Dereference Raw Pointers (*const T / *mut T)',
+            badge: 'Pointer Validity',
+            desc: 'Tạo raw pointer là hành động Safe, nhưng <strong>dereference</strong> (<code>*ptr</code>) đòi hỏi <code>unsafe</code>. Lập trình viên phải đảm bảo pointer non-null, đúng alignment (<code>align_of::&lt;T&gt;()</code>), trỏ tới vùng nhớ đã khởi tạo và còn sống.'
+        },
+        ffi: {
+            title: '2. Gọi unsafe fn hoặc Hàm FFI (extern "C")',
+            badge: 'Contract Satisfaction',
+            desc: 'Mọi hàm C FFI mặc định là <code>unsafe</code> vì compiler Rust không thể kiểm tra hợp đồng bộ nhớ bên kia ABI. Người gọi phải đảm bảo con trỏ hợp lệ, null-terminated string (nếu cần), và thread-safety.'
+        },
+        staticmut: {
+            title: '3. Đọc hoặc ghi static mut variables',
+            badge: 'Data Race Risk',
+            desc: 'Truy cập biến toàn cục khả biến từ nhiều thread hoặc ISR cùng lúc dễ gây Data Race (UB). Trên hệ thống thực tế, ưu tiên dùng <code>Atomic*</code>, <code>Mutex</code> hoặc <code>critical_section</code> thay cho <code>static mut</code>.'
+        },
+        trait: {
+            title: '4. Implement unsafe trait (Send, Sync, GlobalAlloc)',
+            badge: 'Global Invariant',
+            desc: 'Một <code>unsafe trait</code> đặt ra cam kết ở mức kiểu dữ liệu cho toàn chương trình (ví dụ bọc raw pointer thành thread-safe). Nếu implement sai, code 100% safe ở nơi khác vẫn có thể kích hoạt UB.'
+        },
+        union: {
+            title: '5. Truy cập field của union',
+            badge: 'Untagged Overlay',
+            desc: 'Khác với <code>enum</code> có discriminant tag, <code>union</code> giống C không lưu trạng thái biến thể đang hoạt động — đọc nhầm field chưa ghi hoặc chứa bit pattern không hợp lệ sẽ gây UB.'
+        }
+    };
+
+    function selectPowerNode(key)
+    {
+        const info = POWER_NODES[key];
+        if (!info) { return; }
+        document.querySelectorAll('[data-power]').forEach((el) =>
+        {
+            el.classList.toggle('active', el.getAttribute('data-power') === key);
+        });
+        document.getElementById('power-ins-title').textContent = info.title;
+        document.getElementById('power-ins-badge').textContent = info.badge;
+        document.getElementById('power-ins-desc').innerHTML = info.desc;
+    }
+
+    const SAFE_NODES = {
+        input: {
+            title: 'SAFE INPUT · slice: &\'a mut [T]',
+            badge: 'Exclusive Borrow',
+            desc: 'Đầu vào <code>&amp;\'a mut [T]</code> bảo đảm slice gốc non-null, aligned, khởi tạo đầy đủ và đang được mượn độc quyền trong suốt lifetime <code>\'a</code>.'
+        },
+        guard: {
+            title: 'PRE-CONDITION · assert!(mid <= len)',
+            badge: 'Fail-Fast Bounds Check',
+            desc: 'Kiểm tra bất biến trước khi bước vào khối <code>unsafe</code>: nếu <code>mid &gt; len</code>, hàm panic có kiểm soát ngay lập tức thay vì sinh UB <code>ptr.add(mid)</code> vượt ngoài allocation.'
+        },
+        core: {
+            title: 'ISOLATED unsafe · Disjoint from_raw_parts_mut',
+            badge: 'Zero Aliasing',
+            desc: 'Tách vùng nhớ thành hai khoảng hoàn toàn rời nhau <code>[0..mid)</code> và <code>[mid..len)</code> nên không tồn tại hai <code>&amp;mut</code> chồng lấn theo mô hình Stacked/Tree Borrows.'
+        },
+        output: {
+            title: '100% SOUND PUBLIC API · (&\'a mut [T], &\'a mut [T])',
+            badge: 'Lifetime-Bound',
+            desc: 'Lifetime của hai slice trả về tự động gắn với lifetime <code>\'a</code> của tham số đầu vào nhờ Lifetime Elision, ngăn không cho slice sống vượt quá buffer gốc.'
+        }
+    };
+
+    function selectSafeNode(key)
+    {
+        const info = SAFE_NODES[key];
+        if (!info) { return; }
+        document.querySelectorAll('[data-safe]').forEach((el) =>
+        {
+            el.classList.toggle('active', el.getAttribute('data-safe') === key);
+        });
+        document.getElementById('safe-ins-title').textContent = info.title;
+        document.getElementById('safe-ins-badge').textContent = info.badge;
+        document.getElementById('safe-ins-desc').innerHTML = info.desc;
+    }
 
     function copyCode(elemId, btn)
     {
@@ -173,7 +716,6 @@
             document.documentElement.style.fontSize = data.fontSize;
         }
     });
-    
     </script>
 </body>
 </html>

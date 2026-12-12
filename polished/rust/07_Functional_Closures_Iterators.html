@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-scalable="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Functional Features — Closures &amp; Iterators (Chương 13)</title>
+    <meta name="doc-title" content="Functional Features — Closures &amp; Iterators (Chương 13)">
+    <meta name="doc-tag" content="Rust">
+    <meta name="source-md-sha256" content="1514354700628849">
+    <meta name="description" content="Phân tích cơ chế Closure (Anonymous Structs, FnOnce, FnMut, Fn, từ khóa move) và Iterator Pipeline (Lazy Evaluation, Zero-Cost Abstraction, Bounds-Check Elimination &amp; SIMD) trong Rust.">
+    <meta name="keywords" content="Rust, Closures, Iterators, FnOnce, FnMut, Fn, move, Lazy Evaluation, Zero-Cost Abstraction, Bounds-Check Elimination, SIMD">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+    <style>
+        html, body
+        {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        .svg-card
+        {
+            background: var(--bg-card-subtle);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            margin: 22px 0;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.14);
+        }
+
+        .svg-card-header
+        {
+            background: var(--code-header-bg);
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 10px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            letter-spacing: 0.04em;
+        }
+
+        .svg-header-left
+        {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .pill
+        {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            border-radius: var(--radius-sm);
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            border: 1px solid transparent;
+            white-space: nowrap;
+        }
+
+        .pill-blue
+        {
+            background: var(--accent-blue-bg);
+            color: var(--accent-blue);
+            border-color: var(--accent-blue);
+        }
+
+        .pill-emerald
+        {
+            background: var(--accent-emerald-bg);
+            color: var(--accent-emerald);
+            border-color: var(--accent-emerald);
+        }
+
+        .pill-amber
+        {
+            background: var(--accent-amber-bg);
+            color: var(--accent-amber);
+            border-color: var(--accent-amber);
+        }
+
+        .pill-red
+        {
+            background: var(--accent-red-bg);
+            color: var(--accent-red);
+            border-color: var(--accent-red);
+        }
+
+        .pill-purple
+        {
+            background: var(--accent-purple-bg);
+            color: var(--accent-purple);
+            border-color: var(--accent-purple);
+        }
+
+        .diagram-scroll
+        {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 18px 14px;
+            background: var(--code-bg);
+        }
+
+        .diagram-scroll svg
+        {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .svg-node
+        {
+            cursor: pointer;
+            transition: opacity 0.16s ease, filter 0.16s ease;
+        }
+
+        .svg-node:hover rect.node-box,
+        .svg-node:focus-visible rect.node-box
+        {
+            stroke-width: 2.5;
+            filter: drop-shadow(0 0 6px var(--accent-blue-bg));
+        }
+
+        .svg-node.active rect.node-box
+        {
+            stroke-width: 2.6;
+        }
+
+        .svg-node:focus
+        {
+            outline: none;
+        }
+
+        .node-inspector
+        {
+            background: var(--bg-surface);
+            border-top: 1px solid var(--border-subtle);
+            padding: 14px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .inspector-head
+        {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .inspector-title
+        {
+            font-family: var(--font-mono);
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .inspector-body
+        {
+            font-size: 0.88rem;
+            line-height: 1.6;
+            color: var(--text-secondary);
+        }
+
+        .inspector-hint
+        {
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            color: var(--text-tertiary);
+        }
+
+        .compare-grid
+        {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+            gap: 14px;
+            margin: 18px 0;
+        }
+
+        .info-card
+        {
+            background: var(--bg-card);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-md);
+            padding: 14px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .info-card-head
+        {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .info-card-title
+        {
+            font-size: 0.94rem;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+
+        .info-card-meta
+        {
+            font-family: var(--font-mono);
+            font-size: 0.76rem;
+            color: var(--text-tertiary);
+            border-top: 1px solid var(--border-subtle);
+            padding-top: 6px;
+            margin-top: auto;
+        }
+
+        .info-card p
+        {
+            margin: 0 !important;
+            font-size: 0.86rem;
+            line-height: 1.6;
+            text-align: left !important;
+        }
+
+        @media (max-width: 640px)
+        {
+            .diagram-scroll
+            {
+                padding: 12px 8px;
+            }
+
+            .node-inspector
+            {
+                padding: 12px 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">Rust</span>
+                <span class="doc-read-time">⏱️ ~4 phút đọc (578 từ)</span>
+            </div>
+            <h1 class="doc-main-title">Functional Features — Closures &amp; Iterators (Chương 13)</h1>
+        </header>
+        <article class="doc-body">
+<h1 id="sec-phần-7-functional-features-closures-iterators-chương-13-1">PHẦN 7: FUNCTIONAL FEATURES — CLOSURES &amp; ITERATORS (CHƯƠNG 13)</h1>
+<div class="callout-box callout-info"><div class="callout-header">ℹ️ THÔNG TIN / INFO</div><div class="callout-content"><p>Liên kết Lộ trình</p><p>Trước: <a href="06_Generics_Traits_Lifetimes.html" data-internal-doc="06_Generics_Traits_Lifetimes" class="doc-internal-link">📄 06 Generics Traits Lifetimes</a> | Mục lục: <a href="00_Rust_Master_Roadmap.html" data-internal-doc="00_Rust_Master_Roadmap" class="doc-internal-link">📄 00 Rust Master Roadmap</a> | Tiếp theo: <a href="08_Smart_Pointers_Fearless_Concurrency.html" data-internal-doc="08_Smart_Pointers_Fearless_Concurrency" class="doc-internal-link">📄 08 Smart Pointers Fearless Concurrency</a></p></div></div>
+<hr>
+<h2 id="sec-1-closures-anonymous-structs-mang-ngữ-cảnh-2">1. Closures: Anonymous Structs Mang Ngữ cảnh</h2>
+<p>Closure trong Rust (tương đương C++ Lambda) không phải function pointer thuần túy nếu nó capture biến môi trường. Compiler tự sinh ra một <strong>struct ẩn danh không tên (anonymous struct)</strong> chứa các biến được capture (hoặc tham chiếu tới chúng), rồi implement trait phù hợp cho struct đó.</p>
+<h3 id="sec-11-ba-trait-của-closure-fnonce-fnmut-fn-3">1.1 Ba Trait của Closure: <code class="inline-code">FnOnce</code> ← <code class="inline-code">FnMut</code> ← <code class="inline-code">Fn</code></h3>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-1"><span class="tok-comment">// Hệ thống phân cấp kế thừa trait: Fn : FnMut : FnOnce</span></code></pre></div>
+
+<div class="svg-card" data-diagram="closure-hierarchy">
+    <div class="svg-card-header">
+        <div class="svg-header-left">
+            <span>🧩 PHÂN CẤP TRAIT CLOSURE &amp; ANONYMOUS STRUCT</span>
+        </div>
+        <span class="pill pill-purple">Interactive SVG</span>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 740 230" width="740" height="230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Phân cấp kế thừa trait Fn, FnMut, FnOnce và anonymous struct của closure">
+            <defs>
+                <marker id="arrow-cl-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-blue)" />
+                </marker>
+                <marker id="arrow-cl-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-purple)" />
+                </marker>
+            </defs>
+
+            <!-- Anonymous struct node -->
+            <g class="svg-node active" data-node="anon" tabindex="0">
+                <rect class="node-box" x="18" y="34" width="188" height="162" rx="7" fill="var(--bg-card)" stroke="var(--accent-purple)" stroke-width="1.8" />
+                <text x="112" y="58" text-anchor="middle" fill="var(--accent-purple)" font-family="var(--font-mono)" font-size="11.5" font-weight="800">Anonymous Struct</text>
+                <text x="112" y="75" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="9.5">Compiler tự sinh ra</text>
+                <rect x="30" y="88" width="164" height="58" rx="4" fill="var(--code-bg)" stroke="var(--border-subtle)" />
+                <text x="40" y="106" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="10">struct __Closure {</text>
+                <text x="48" y="121" fill="var(--accent-blue)" font-family="var(--font-mono)" font-size="10">env_var: &amp;T / &amp;mut / T</text>
+                <text x="40" y="136" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="10">}</text>
+                <text x="112" y="170" text-anchor="middle" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="9.5">Zero heap nếu không Box</text>
+            </g>
+
+            <!-- Arrows from Anonymous struct to trait hierarchy -->
+            <line x1="206" y1="115" x2="246" y2="115" stroke="var(--accent-purple)" stroke-width="1.8" marker-end="url(#arrow-cl-purple)" />
+
+            <!-- FnOnce -->
+            <g class="svg-node" data-node="fnonce" tabindex="0">
+                <rect class="node-box" x="250" y="42" width="142" height="146" rx="7" fill="var(--bg-card)" stroke="var(--accent-red)" stroke-width="1.6" />
+                <text x="321" y="66" text-anchor="middle" fill="var(--accent-red)" font-family="var(--font-mono)" font-size="13" font-weight="800">FnOnce</text>
+                <rect x="262" y="78" width="118" height="24" rx="4" fill="var(--code-bg)" stroke="var(--border-subtle)" />
+                <text x="321" y="94" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="10.5">call_once(self)</text>
+                <text x="321" y="122" text-anchor="middle" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="10">Move ownership</text>
+                <text x="321" y="138" text-anchor="middle" fill="var(--accent-red)" font-family="var(--font-mono)" font-size="10" font-weight="700">Gọi tối đa 1 lần</text>
+                <text x="321" y="166" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="9.5">Mọi closure đều impl</text>
+            </g>
+
+            <!-- Inheritance arrow FnMut -> FnOnce -->
+            <line x1="422" y1="115" x2="394" y2="115" stroke="var(--accent-blue)" stroke-width="1.8" marker-end="url(#arrow-cl-blue)" />
+
+            <!-- FnMut -->
+            <g class="svg-node" data-node="fnmut" tabindex="0">
+                <rect class="node-box" x="424" y="42" width="142" height="146" rx="7" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.6" />
+                <text x="495" y="66" text-anchor="middle" fill="var(--accent-amber)" font-family="var(--font-mono)" font-size="13" font-weight="800">FnMut</text>
+                <rect x="436" y="78" width="118" height="24" rx="4" fill="var(--code-bg)" stroke="var(--border-subtle)" />
+                <text x="495" y="94" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="10.5">call_mut(&amp;mut self)</text>
+                <text x="495" y="122" text-anchor="middle" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="10">Mượn khả biến</text>
+                <text x="495" y="138" text-anchor="middle" fill="var(--accent-amber)" font-family="var(--font-mono)" font-size="10" font-weight="700">Gọi nhiều lần</text>
+                <text x="495" y="166" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="9.5">FnMut : FnOnce</text>
+            </g>
+
+            <!-- Inheritance arrow Fn -> FnMut -->
+            <line x1="596" y1="115" x2="568" y2="115" stroke="var(--accent-blue)" stroke-width="1.8" marker-end="url(#arrow-cl-blue)" />
+
+            <!-- Fn + fn() -->
+            <g class="svg-node" data-node="fn" tabindex="0">
+                <rect class="node-box" x="598" y="42" width="126" height="146" rx="7" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.6" />
+                <text x="661" y="66" text-anchor="middle" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="13" font-weight="800">Fn</text>
+                <rect x="608" y="78" width="106" height="24" rx="4" fill="var(--code-bg)" stroke="var(--border-subtle)" />
+                <text x="661" y="94" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="10.5">call(&amp;self)</text>
+                <text x="661" y="122" text-anchor="middle" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="10">Mượn bất biến</text>
+                <text x="661" y="138" text-anchor="middle" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="10" font-weight="700">Đồng thời nếu Sync</text>
+                <text x="661" y="166" text-anchor="middle" fill="var(--accent-blue)" font-family="var(--font-mono)" font-size="9.5">0 capture → fn()</text>
+            </g>
+        </svg>
+    </div>
+    <div class="node-inspector" id="cl-inspector">
+        <div class="inspector-head">
+            <span class="inspector-title" id="cl-insp-title">Anonymous Struct — Cấu trúc ẩn danh mang ngữ cảnh</span>
+            <span class="inspector-hint">Nhấp vào từng nút để xem chi tiết trait</span>
+        </div>
+        <div class="inspector-body" id="cl-insp-body">
+            Khi closure capture biến từ scope bên ngoài, compiler tự sinh một struct ẩn danh chứa các field tương ứng và implement <code class="inline-code">Fn</code>, <code class="inline-code">FnMut</code>, hoặc <code class="inline-code">FnOnce</code> dựa trên cách closure sử dụng các biến đó.
+        </div>
+    </div>
+</div>
+
+<div class="compare-grid">
+    <div class="info-card">
+        <div class="info-card-head">
+            <span class="info-card-title"><code class="inline-code">FnOnce</code></span>
+            <span class="pill pill-red">Tối đa 1 lần</span>
+        </div>
+        <p><strong>Capture / Receiver:</strong> Chiếm ownership (<code class="inline-code">self</code> — move vào trong).</p>
+        <p><strong>Số lần gọi:</strong> <strong>Tối đa 1 lần</strong> (vì tiêu thụ giá trị đã capture).</p>
+        <div class="info-card-meta">C++: Lambda move-only hoặc tiêu hủy tài nguyên</div>
+    </div>
+    <div class="info-card">
+        <div class="info-card-head">
+            <span class="info-card-title"><code class="inline-code">FnMut</code></span>
+            <span class="pill pill-amber">Thay đổi trạng thái</span>
+        </div>
+        <p><strong>Capture / Receiver:</strong> Mượn khả biến (<code class="inline-code">&amp;mut self</code>).</p>
+        <p><strong>Số lần gọi:</strong> Nhiều lần (thay đổi trạng thái capture).</p>
+        <div class="info-card-meta">C++: <code class="inline-code">[&amp;]</code> hoặc <code class="inline-code">[=]() mutable</code></div>
+    </div>
+    <div class="info-card">
+        <div class="info-card-head">
+            <span class="info-card-title"><code class="inline-code">Fn</code></span>
+            <span class="pill pill-emerald">Bất biến / Sync</span>
+        </div>
+        <p><strong>Capture / Receiver:</strong> Mượn bất biến (<code class="inline-code">&amp;self</code>).</p>
+        <p><strong>Số lần gọi:</strong> Nhiều lần (kể cả đồng thời nếu <code class="inline-code">Sync</code>).</p>
+        <div class="info-card-meta">C++: <code class="inline-code">[&amp;]</code> / <code class="inline-code">[=]</code> const lambda</div>
+    </div>
+</div>
+
+<ul class="md-list">
+<li>Mọi closure không capture gì có thể ép kiểu tự động thành <code class="inline-code">fn(...) ➔ ...</code> (C-compatible function pointer — dùng trực tiếp cho callback FFI hoặc vector table!).</li>
+</ul>
+<h3 id="sec-12-từ-khóa-move-4">1.2 Từ khóa <code class="inline-code">move</code></h3>
+<p>Đặt <code class="inline-code">move || { ... }</code> ép closure <strong>chiếm quyền sở hữu (move/copy)</strong> các biến được dùng bên trong nó thay vì mượn tham chiếu — <strong>bắt buộc</strong> khi truyền closure sang thread khác (<code class="inline-code">std::thread::spawn</code>) hoặc trả closure ra khỏi hàm.</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-2"><span class="tok-kw">fn</span> spawn_worker(tx_buf: <span class="tok-type">Vec</span>&lt;<span class="tok-type">u8</span>&gt;)
+{
+    std::thread::spawn(<span class="tok-kw">move</span> ||
+    {
+        <span class="tok-comment">// tx_buf đã chuyển ownership hoàn toàn vào thread mới</span>
+        println!("Sending {} bytes", tx_buf.len());
+    });
+}</code></pre></div>
+<hr>
+<h2 id="sec-2-iterators-pipeline-dữ-liệu-zero-cost-5">2. Iterators: Pipeline Dữ liệu Zero-Cost</h2>
+<h3 id="sec-21-cơ-chế-lazy-evaluation-6">2.1 Cơ chế Lazy Evaluation</h3>
+<p>Một Iterator triển khai trait chuẩn:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-3"><span class="tok-kw">pub</span> <span class="tok-kw">trait</span> Iterator
+{
+    <span class="tok-kw">type</span> Item;
+    <span class="tok-kw">fn</span> next(&amp;<span class="tok-kw">mut</span> <span class="tok-kw">self</span>) -&gt; <span class="tok-type">Option</span>&lt;<span class="tok-kw">Self</span>::Item&gt;;
+}</code></pre></div>
+<p>Các <strong>Iterator Adaptors</strong> (<code class="inline-code">.map()</code>, <code class="inline-code">.filter()</code>, <code class="inline-code">.enumerate()</code>, <code class="inline-code">.take()</code>, <code class="inline-code">.zip()</code>) <strong>không thực thi ngay</strong> và <strong>không cấp phát mảng trung gian</strong>; chúng chỉ lồng ghép các struct wrapper lên nhau. Dữ liệu chỉ thực sự chảy qua pipeline khi gọi <strong>Consuming Adaptors</strong> (<code class="inline-code">.collect()</code>, <code class="inline-code">.sum()</code>, <code class="inline-code">.fold()</code>, <code class="inline-code">.for_each()</code>, <code class="inline-code">.find()</code>).</p>
+
+<div class="svg-card" data-diagram="iter-pipeline">
+    <div class="svg-card-header">
+        <div class="svg-header-left">
+            <span>⚙️ LAZY ITERATOR PIPELINE &amp; CONSUMING ADAPTOR</span>
+        </div>
+        <span class="pill pill-blue">Interactive SVG</span>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 740 205" width="740" height="205" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Pipeline Iterator lồng struct lười biếng và Consuming Adaptor">
+            <defs>
+                <marker id="arrow-it-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-blue)" />
+                </marker>
+                <marker id="arrow-it-emerald" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-emerald)" />
+                </marker>
+            </defs>
+
+            <!-- Lazy zone -->
+            <rect x="148" y="16" width="406" height="172" rx="8" fill="var(--bg-card-subtle)" stroke="var(--border-subtle)" stroke-dasharray="5 4" />
+            <text x="162" y="34" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10.5" font-weight="700">ITERATOR ADAPTORS (LAZY — ZERO HEAP ALLOC)</text>
+
+            <!-- Source -->
+            <g class="svg-node active" data-node="src" tabindex="0">
+                <rect class="node-box" x="16" y="54" width="112" height="96" rx="6" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.8" />
+                <text x="72" y="82" text-anchor="middle" fill="var(--accent-blue)" font-family="var(--font-mono)" font-size="11.5" font-weight="800">&amp;[u16]</text>
+                <text x="72" y="102" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="10.5">.iter()</text>
+                <text x="72" y="122" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="9.5">[start..end)</text>
+                <text x="72" y="138" text-anchor="middle" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="9.5">Item = &amp;u16</text>
+            </g>
+
+            <line x1="128" y1="102" x2="158" y2="102" stroke="var(--accent-blue)" stroke-width="1.6" marker-end="url(#arrow-it-blue)" />
+
+            <!-- Copied -->
+            <g class="svg-node" data-node="copied" tabindex="0">
+                <rect class="node-box" x="162" y="54" width="108" height="96" rx="6" fill="var(--bg-card)" stroke="var(--border-medium)" stroke-width="1.5" />
+                <text x="216" y="82" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="11" font-weight="800">.copied()</text>
+                <text x="216" y="104" text-anchor="middle" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="10">Copied&lt;I&gt;</text>
+                <text x="216" y="126" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="9.5">Item = u16</text>
+            </g>
+
+            <line x1="270" y1="102" x2="294" y2="102" stroke="var(--accent-blue)" stroke-width="1.6" marker-end="url(#arrow-it-blue)" />
+
+            <!-- Filter -->
+            <g class="svg-node" data-node="filter" tabindex="0">
+                <rect class="node-box" x="298" y="54" width="114" height="96" rx="6" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.5" />
+                <text x="355" y="82" text-anchor="middle" fill="var(--accent-amber)" font-family="var(--font-mono)" font-size="11" font-weight="800">.filter(...)</text>
+                <text x="355" y="104" text-anchor="middle" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="10">Filter&lt;I, P&gt;</text>
+                <text x="355" y="126" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="9.5">v &gt; threshold</text>
+            </g>
+
+            <line x1="412" y1="102" x2="436" y2="102" stroke="var(--accent-blue)" stroke-width="1.6" marker-end="url(#arrow-it-blue)" />
+
+            <!-- Map -->
+            <g class="svg-node" data-node="map" tabindex="0">
+                <rect class="node-box" x="440" y="54" width="102" height="96" rx="6" fill="var(--bg-card)" stroke="var(--accent-purple)" stroke-width="1.5" />
+                <text x="491" y="82" text-anchor="middle" fill="var(--accent-purple)" font-family="var(--font-mono)" font-size="11" font-weight="800">.map(...)</text>
+                <text x="491" y="104" text-anchor="middle" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="10">Map&lt;I, F&gt;</text>
+                <text x="491" y="126" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="9.5">v as u32</text>
+            </g>
+
+            <line x1="542" y1="102" x2="574" y2="102" stroke="var(--accent-emerald)" stroke-width="1.8" marker-end="url(#arrow-it-emerald)" />
+
+            <!-- Consumer -->
+            <g class="svg-node" data-node="sum" tabindex="0">
+                <rect class="node-box" x="578" y="44" width="146" height="116" rx="7" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.8" />
+                <text x="651" y="70" text-anchor="middle" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="11.5" font-weight="800">.sum() / .collect()</text>
+                <text x="651" y="90" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="10">Consuming Adaptor</text>
+                <rect x="590" y="102" width="122" height="44" rx="4" fill="var(--code-bg)" stroke="var(--border-subtle)" />
+                <text x="651" y="120" text-anchor="middle" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="9.5" font-weight="700">Kéo next() liên tục</text>
+                <text x="651" y="135" text-anchor="middle" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="9.5">Inline thành 1 loop</text>
+            </g>
+        </svg>
+    </div>
+    <div class="node-inspector" id="it-inspector">
+        <div class="inspector-head">
+            <span class="inspector-title" id="it-insp-title">samples.iter() — Con trỏ duyệt bất biến [start_ptr, end_ptr)</span>
+            <span class="inspector-hint">Nhấp vào từng chặng của pipeline</span>
+        </div>
+        <div class="inspector-body" id="it-insp-body">
+            Tạo ra struct <code class="inline-code">Iter&lt;u16&gt;</code> chỉ chứa hai con trỏ đầu và cuối slice. Chưa có phần tử nào được đọc cho tới khi consumer gọi <code class="inline-code">.next()</code>.
+        </div>
+    </div>
+</div>
+
+<h3 id="sec-22-ba-phương-thức-tạo-iterator-trên-collection-7">2.2 Ba Phương thức Tạo Iterator trên Collection</h3>
+<div class="compare-grid">
+    <div class="info-card">
+        <div class="info-card-head">
+            <span class="info-card-title"><code class="inline-code">.iter()</code></span>
+            <span class="pill pill-blue">&amp;T (Immutable)</span>
+        </div>
+        <p><strong>Kiểu phần tử trả về:</strong> <code class="inline-code">&amp;T</code> (Immutable reference).</p>
+        <p><strong>Ownership Collection sau khi lặp:</strong> Giữ nguyên collection.</p>
+    </div>
+    <div class="info-card">
+        <div class="info-card-head">
+            <span class="info-card-title"><code class="inline-code">.iter_mut()</code></span>
+            <span class="pill pill-amber">&amp;mut T (Mutable)</span>
+        </div>
+        <p><strong>Kiểu phần tử trả về:</strong> <code class="inline-code">&amp;mut T</code> (Mutable reference).</p>
+        <p><strong>Ownership Collection sau khi lặp:</strong> Giữ nguyên collection.</p>
+    </div>
+    <div class="info-card">
+        <div class="info-card-head">
+            <span class="info-card-title"><code class="inline-code">.into_iter()</code></span>
+            <span class="pill pill-red">T (Owned)</span>
+        </div>
+        <p><strong>Kiểu phần tử trả về:</strong> <code class="inline-code">T</code> (Owned value).</p>
+        <p><strong>Ownership Collection sau khi lặp:</strong> Tiêu thụ (move) collection.</p>
+    </div>
+</div>
+
+<h3 id="sec-23-zero-cost-abstraction-bounds-check-elimination-8">2.3 Zero-Cost Abstraction &amp; Bounds-Check Elimination</h3>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-4', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-4"><span class="tok-kw">fn</span> adc_moving_average(samples: &amp;[<span class="tok-type">u16</span>], threshold: <span class="tok-type">u16</span>) -&gt; <span class="tok-type">u32</span>
+{
+    samples
+        .iter()
+        .copied()
+        .filter(|&amp;v| v &gt; threshold)
+        .map(|v| v <span class="tok-kw">as</span> <span class="tok-type">u32</span>)
+        .sum()
+}</code></pre></div>
+<p>Khi biên dịch với <code class="inline-code">--release</code>:</p>
+<ol class="md-ol">
+<li>Toàn bộ chuỗi <code class="inline-code">.iter().copied().filter(...).map(...).sum()</code> được compiler inline thành <strong>duy nhất một vòng lặp đơn</strong> trong mã máy.</li>
+<li>Không có cấp phát heap trung gian.</li>
+<li>LLVM chứng minh được con trỏ lặp nằm gọn trong <code class="inline-code">[start_ptr, end_ptr)</code>, từ đó <strong>loại bỏ hoàn toàn lệnh bounds check</strong> trên từng phần tử và thường tự động vector hóa bằng <strong>SIMD</strong> (NEON/SSE/AVX) — đạt hiệu năng ngang bằng hoặc vượt vòng lặp <code class="inline-code">for</code> viết tay bằng C do không dính rủi ro pointer aliasing.</li>
+</ol>
+
+<div class="svg-card" data-diagram="llvm-opt">
+    <div class="svg-card-header">
+        <div class="svg-header-left">
+            <span>🚀 BOUNDS-CHECK ELIMINATION &amp; SIMD VECTORIZATION (--RELEASE)</span>
+        </div>
+        <span class="pill pill-emerald">Interactive SVG</span>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 740 200" width="740" height="200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="So sánh indexing truyền thống có bounds check với Rust Iterator sau khi LLVM tối ưu">
+            <defs>
+                <marker id="arrow-opt-emerald" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-emerald)" />
+                </marker>
+            </defs>
+
+            <!-- Indexing loop -->
+            <g class="svg-node" data-node="indexing" tabindex="0">
+                <rect class="node-box" x="18" y="24" width="320" height="152" rx="7" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.6" />
+                <text x="34" y="48" fill="var(--accent-amber)" font-family="var(--font-mono)" font-size="12" font-weight="800">Vòng lặp Indexing: samples[i]</text>
+                <rect x="34" y="62" width="288" height="44" rx="4" fill="var(--code-bg)" stroke="var(--border-subtle)" />
+                <text x="44" y="80" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="10.5">if i &gt;= samples.len() { panic!(); }</text>
+                <text x="44" y="96" fill="var(--accent-red)" font-family="var(--font-mono)" font-size="10">• Branch kiểm tra biên ở mỗi phần tử</text>
+                <text x="34" y="130" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="10">Cản trở pipelining &amp; vectorization nếu</text>
+                <text x="34" y="146" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="10">LLVM chưa chứng minh được cận i</text>
+            </g>
+
+            <!-- Arrow -->
+            <line x1="338" y1="100" x2="388" y2="100" stroke="var(--accent-emerald)" stroke-width="1.8" marker-end="url(#arrow-opt-emerald)" />
+
+            <!-- Iterator release -->
+            <g class="svg-node active" data-node="simd" tabindex="0">
+                <rect class="node-box" x="392" y="24" width="330" height="152" rx="7" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.8" />
+                <text x="408" y="48" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="12" font-weight="800">Iterator --release (LLVM + No-Alias)</text>
+                <rect x="408" y="62" width="298" height="44" rx="4" fill="var(--code-bg)" stroke="var(--border-subtle)" />
+                <text x="418" y="80" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="10.5">ptr in [start_ptr, end_ptr) → 0 check</text>
+                <text x="418" y="96" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="10">✓ Inline thành 1 vòng lặp đơn + SIMD</text>
+                <text x="408" y="130" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="10">Tự động vector hóa NEON / SSE / AVX</text>
+                <text x="408" y="146" fill="var(--accent-blue)" font-family="var(--font-mono)" font-size="10">Hiệu năng ≥ C for-loop (noalias guarantee)</text>
+            </g>
+        </svg>
+    </div>
+    <div class="node-inspector" id="opt-inspector">
+        <div class="inspector-head">
+            <span class="inspector-title" id="opt-insp-title">Iterator --release — Bounds-Check Elimination &amp; SIMD</span>
+            <span class="inspector-hint">Nhấp vào từng phương án để so sánh</span>
+        </div>
+        <div class="inspector-body" id="opt-insp-body">
+            LLVM chứng minh con trỏ duyệt chỉ tăng từ <code class="inline-code">start_ptr</code> đến <code class="inline-code">end_ptr</code> nên loại bỏ hoàn toàn lệnh kiểm tra biên, kết hợp cam kết không aliasing của tham chiếu Rust để sinh mã SIMD (NEON/SSE/AVX).
+        </div>
+    </div>
+</div>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    (function initDiagrams()
+    {
+        function bindInspector(cardSelector, titleId, bodyId, detailsMap)
+        {
+            const card = document.querySelector(cardSelector);
+            if (!card) { return; }
+            const nodes = card.querySelectorAll('.svg-node');
+            const titleEl = document.getElementById(titleId);
+            const bodyEl = document.getElementById(bodyId);
+
+            function selectNode(node)
+            {
+                const key = node.getAttribute('data-node');
+                const info = detailsMap[key];
+                if (!info) { return; }
+                nodes.forEach((n) => n.classList.remove('active'));
+                node.classList.add('active');
+                if (titleEl) { titleEl.textContent = info.title; }
+                if (bodyEl) { bodyEl.innerHTML = info.body; }
+            }
+
+            nodes.forEach((node) =>
+            {
+                node.addEventListener('click', () => selectNode(node));
+                node.addEventListener('keydown', (e) =>
+                {
+                    if (e.key === 'Enter' || e.key === ' ')
+                    {
+                        e.preventDefault();
+                        selectNode(node);
+                    }
+                });
+            });
+        }
+
+        bindInspector('[data-diagram="closure-hierarchy"]', 'cl-insp-title', 'cl-insp-body', {
+            anon: {
+                title: 'Anonymous Struct — Cấu trúc ẩn danh mang ngữ cảnh',
+                body: 'Khi closure capture biến từ scope bên ngoài, compiler tự sinh một struct ẩn danh chứa các field tương ứng và implement <code class="inline-code">Fn</code>, <code class="inline-code">FnMut</code>, hoặc <code class="inline-code">FnOnce</code> dựa trên cách closure sử dụng các biến đó.'
+            },
+            fnonce: {
+                title: 'FnOnce — Chiếm ownership (self), gọi tối đa 1 lần',
+                body: 'Mọi closure đều implement <code class="inline-code">FnOnce</code>. Nếu closure di chuyển (consume) một biến đã capture ra ngoài hoặc drop nó bên trong, closure chỉ có thể gọi đúng một lần.'
+            },
+            fnmut: {
+                title: 'FnMut — Mượn khả biến (&mut self), gọi nhiều lần',
+                body: 'Kế thừa <code class="inline-code">FnOnce</code> (<code class="inline-code">FnMut : FnOnce</code>). Cho phép thay đổi trạng thái biến môi trường qua các lần gọi liên tiếp, tương đương <code class="inline-code">[&amp;]</code> hoặc <code class="inline-code">[=]() mutable</code> trong C++.'
+            },
+            fn: {
+                title: 'Fn — Mượn bất biến (&self), hỗ trợ gọi đồng thời',
+                body: 'Kế thừa <code class="inline-code">FnMut : FnOnce</code>. Chỉ đọc biến capture nên gọi được nhiều lần và đồng thời nếu thỏa <code class="inline-code">Sync</code>. Closure không capture biến nào có thể ép kiểu trực tiếp thành <code class="inline-code">fn(...) ➔ ...</code>.'
+            }
+        });
+
+        bindInspector('[data-diagram="iter-pipeline"]', 'it-insp-title', 'it-insp-body', {
+            src: {
+                title: 'samples.iter() — Con trỏ duyệt bất biến [start_ptr, end_ptr)',
+                body: 'Tạo ra struct <code class="inline-code">Iter&lt;u16&gt;</code> chỉ chứa hai con trỏ đầu và cuối slice. Chưa có phần tử nào được đọc cho tới khi consumer gọi <code class="inline-code">.next()</code>.'
+            },
+            copied: {
+                title: '.copied() — Adaptor chuyển &u16 thành u16 (Copy)',
+                body: 'Bọc <code class="inline-code">Iter&lt;u16&gt;</code> trong struct <code class="inline-code">Copied&lt;I&gt;</code>. Không cấp phát bộ nhớ, chỉ dereference giá trị <code class="inline-code">u16</code> mỗi lần <code class="inline-code">next()</code> được kéo.'
+            },
+            filter: {
+                title: '.filter(|&v| v > threshold) — Lọc điều kiện lười biếng',
+                body: 'Bọc tiếp trong <code class="inline-code">Filter&lt;I, P&gt;</code>. Khi được gọi <code class="inline-code">next()</code>, nó tự kéo phần tử từ tầng trước cho tới khi gặp mẫu <code class="inline-code">v &gt; threshold</code>.'
+            },
+            map: {
+                title: '.map(|v| v as u32) — Biến đổi kiểu Zero-Cost',
+                body: 'Bọc trong <code class="inline-code">Map&lt;I, F&gt;</code>, chuyển đổi từng mẫu đạt ngưỡng từ <code class="inline-code">u16</code> sang <code class="inline-code">u32</code> ngay trên thanh ghi CPU mà không tạo mảng trung gian.'
+            },
+            sum: {
+                title: '.sum() — Consuming Adaptor kích hoạt toàn pipeline',
+                body: 'Các consuming adaptor (<code class="inline-code">.sum()</code>, <code class="inline-code">.collect()</code>, <code class="inline-code">.fold()</code>, <code class="inline-code">.for_each()</code>, <code class="inline-code">.find()</code>) liên tục gọi <code class="inline-code">next()</code>, khiến compiler inline toàn bộ chuỗi thành một vòng lặp duy nhất.'
+            }
+        });
+
+        bindInspector('[data-diagram="llvm-opt"]', 'opt-insp-title', 'opt-insp-body', {
+            indexing: {
+                title: 'Vòng lặp Indexing (samples[i]) — Kiểm tra biên mỗi bước',
+                body: 'Truy cập chỉ số <code class="inline-code">samples[i]</code> buộc phải đảm bảo <code class="inline-code">i &lt; samples.len()</code> ở từng vòng lặp để chống Buffer Overflow, có thể phát sinh nhánh rẽ kiểm tra biên nếu trình tối ưu không loại bỏ được.'
+            },
+            simd: {
+                title: 'Iterator --release — Bounds-Check Elimination & SIMD',
+                body: 'LLVM chứng minh con trỏ duyệt chỉ tăng từ <code class="inline-code">start_ptr</code> đến <code class="inline-code">end_ptr</code> nên loại bỏ hoàn toàn lệnh kiểm tra biên, kết hợp cam kết không aliasing của tham chiếu Rust để sinh mã SIMD (NEON/SSE/AVX).'
+            }
+        });
+    })();
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    </script>
+</body>
+</html>

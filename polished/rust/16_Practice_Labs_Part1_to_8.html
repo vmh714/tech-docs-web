@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-scalable="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bài Tập Luyện Tập CORE Rust (Phần 1 – 8)</title>
+    <meta name="doc-title" content="Bài Tập Luyện Tập CORE Rust (Phần 1 – 8)">
+    <meta name="doc-tag" content="Rust">
+    <meta name="source-md-sha256" content="e38d940edc52f776">
+    <meta name="description" content="Hệ thống 16 bài tập thực hành Core Rust từ Phần 1 đến Phần 8: ADC saturating math, zero-copy UART slices, ADT protocol state machine, kiến trúc module & build.rs, Error handling, Trait dispatch, Iterators và mpsc + Arc<Mutex<T>>.">
+    <meta name="keywords" content="Rust, Core Rust, Cargo, Ownership, Borrowing, Slices, Enums, Pattern Matching, NPO, build.rs, Error Handling, Generics, Traits, Lifetimes, Closures, Iterators, Arc, Mutex, mpsc, Compile-Fail Lab">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+    <style>
+        html, body
+        {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        .svg-card
+        {
+            background: var(--bg-card-subtle);
+            border: 1.5px solid var(--border-medium);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            margin: 22px 0;
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.16);
+        }
+
+        .svg-card-header
+        {
+            background: var(--code-header-bg);
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-family: var(--font-mono);
+            font-size: 0.76rem;
+            font-weight: 800;
+            letter-spacing: 0.05em;
+            color: var(--text-primary);
+        }
+
+        .diagram-scroll
+        {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 18px 14px;
+            background-color: var(--code-bg);
+            background-image: radial-gradient(var(--border-subtle) 1px, transparent 1px);
+            background-size: 18px 18px;
+        }
+
+        .diagram-scroll svg
+        {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            margin: 0 auto;
+            font-family: var(--font-sans);
+        }
+
+        .svg-node
+        {
+            cursor: pointer;
+            transition: opacity 0.15s ease, transform 0.15s ease;
+        }
+
+        .svg-node:hover rect,
+        .svg-node:hover polygon
+        {
+            stroke-width: 2.4;
+        }
+
+        .svg-node.active rect
+        {
+            stroke-width: 2.6;
+            filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.28));
+        }
+
+        .node-inspector
+        {
+            border-top: 1px solid var(--border-subtle);
+            background: var(--bg-surface);
+            padding: 14px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .inspector-head
+        {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .inspector-title
+        {
+            font-family: var(--font-mono);
+            font-size: 0.84rem;
+            font-weight: 800;
+            color: var(--accent-blue);
+        }
+
+        .inspector-desc
+        {
+            font-size: 0.88rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            margin: 0;
+            text-align: left;
+        }
+
+        .inspector-link
+        {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-family: var(--font-mono);
+            font-size: 0.74rem;
+            font-weight: 700;
+            color: var(--accent-blue);
+            text-decoration: none !important;
+            padding: 3px 10px;
+            border: 1px solid var(--accent-blue);
+            border-radius: var(--radius-sm);
+            background: var(--accent-blue-bg);
+            width: fit-content;
+        }
+
+        .pill
+        {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-family: var(--font-mono);
+            font-size: 0.68rem;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            padding: 2px 8px;
+            border-radius: var(--radius-full);
+            border: 1px solid var(--border-medium);
+            background: var(--bg-surface);
+            color: var(--text-secondary);
+            white-space: nowrap;
+        }
+
+        .pill-blue
+        {
+            background: var(--accent-blue-bg);
+            border-color: var(--accent-blue);
+            color: var(--accent-blue);
+        }
+
+        .pill-emerald
+        {
+            background: var(--accent-emerald-bg);
+            border-color: var(--accent-emerald);
+            color: var(--accent-emerald);
+        }
+
+        .pill-amber
+        {
+            background: var(--accent-amber-bg);
+            border-color: var(--accent-amber);
+            color: var(--accent-amber);
+        }
+
+        .pill-red
+        {
+            background: var(--accent-red-bg);
+            border-color: var(--accent-red);
+            color: var(--accent-red);
+        }
+
+        .pill-purple
+        {
+            background: var(--accent-purple-bg);
+            border-color: var(--accent-purple);
+            color: var(--accent-purple);
+        }
+
+        .lab-grid
+        {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 14px;
+            margin: 14px 0 22px 0;
+        }
+
+        .lab-card
+        {
+            background: var(--bg-card);
+            border: 1px solid var(--border-medium);
+            border-left: 4px solid var(--accent-blue);
+            border-radius: var(--radius-md);
+            padding: 14px 18px;
+        }
+
+        .lab-card.lab-compile-fail
+        {
+            border-left-color: var(--accent-amber);
+        }
+
+        .lab-card.lab-invariant
+        {
+            border-left-color: var(--accent-purple);
+        }
+
+        .lab-card-head
+        {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .lab-card-head h3
+        {
+            margin: 0 !important;
+            font-size: 1.04rem;
+        }
+
+        .lab-card .md-list,
+        .lab-card .md-ol
+        {
+            margin-bottom: 8px;
+        }
+
+        .lab-card .md-list:last-child,
+        .lab-card .md-ol:last-child
+        {
+            margin-bottom: 0;
+        }
+
+        .compare-grid
+        {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 14px;
+            margin: 18px 0;
+        }
+
+        .info-card
+        {
+            background: var(--bg-card);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-md);
+            padding: 14px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .info-card-head
+        {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .info-card-title
+        {
+            font-family: var(--font-mono);
+            font-size: 0.88rem;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+
+        .info-card p
+        {
+            margin: 0;
+            font-size: 0.86rem;
+            line-height: 1.6;
+            text-align: left;
+        }
+
+        .doc-accordion
+        {
+            background: var(--bg-card-subtle);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-md);
+            margin: 14px 0;
+            overflow: hidden;
+        }
+
+        .doc-accordion summary
+        {
+            padding: 11px 16px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 0.88rem;
+            font-family: var(--font-mono);
+            color: var(--text-primary);
+            background: var(--bg-card);
+            list-style: none;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .doc-accordion summary::-webkit-details-marker
+        {
+            display: none;
+        }
+
+        .doc-accordion summary::after
+        {
+            content: "▾";
+            font-family: var(--font-mono);
+            color: var(--accent-blue);
+            transition: transform 0.15s ease;
+        }
+
+        .doc-accordion[open] summary::after
+        {
+            transform: rotate(180deg);
+        }
+
+        .doc-accordion-body
+        {
+            padding: 12px 16px;
+            border-top: 1px solid var(--border-subtle);
+        }
+
+        .part-jump-bar
+        {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 14px 0 20px 0;
+        }
+
+        .part-jump-pill
+        {
+            font-family: var(--font-mono);
+            font-size: 0.74rem;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-medium);
+            background: var(--bg-card);
+            color: var(--text-primary);
+            text-decoration: none !important;
+            transition: border-color 0.15s ease, background 0.15s ease;
+        }
+
+        .part-jump-pill:hover
+        {
+            border-color: var(--accent-blue);
+            background: var(--accent-blue-bg);
+            color: var(--accent-blue);
+        }
+
+        @media (max-width: 680px)
+        {
+            .lab-card
+            {
+                padding: 12px 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">Rust</span>
+                <span class="doc-read-time">⏱️ ~9 phút đọc (1,584 từ)</span>
+                <span class="pill pill-emerald">16 Practice Labs</span>
+            </div>
+            <h1 class="doc-main-title">Bài Tập Luyện Tập CORE Rust (Phần 1 – 8)</h1>
+        </header>
+        <article class="doc-body">
+            <h1 id="sec-bài-tập-luyện-tập-core-rust-phần-1-8-1">🧪 BÀI TẬP LUYỆN TẬP CORE RUST (PHẦN 1 – 8)</h1>
+            <div class="callout-box callout-info">
+                <div class="callout-header">ℹ️ THÔNG TIN / INFO</div>
+                <div class="callout-content">
+                    <p>Liên kết Lộ trình</p>
+                    <p>Mục lục: <a href="00_Rust_Master_Roadmap.html" data-internal-doc="00_Rust_Master_Roadmap" class="doc-internal-link">📄 00 Rust Master Roadmap</a> | Đồ án tổng hợp: <a href="17_Mock_Project_CLI_App.html" data-internal-doc="17_Mock_Project_CLI_App" class="doc-internal-link">📄 17 Mock Project CLI App</a></p>
+                </div>
+            </div>
+            <div class="callout-box callout-note">
+                <div class="callout-header">ℹ️ GHI CHÚ / NOTE</div>
+                <div class="callout-content">
+                    <p>Phương pháp Thực hành</p>
+                    <p>Mỗi phần gồm <strong>2 bài tập cốt lõi</strong> (1 bài xây dựng logic an toàn bộ nhớ + 1 bài <strong>Compile-Fail Lab</strong> cố ý viết sai để quan sát trực tiếp cách <code class="inline-code">rustc</code> / Borrow Checker chặn lỗi tại compile-time). Khuyến nghị tạo một Cargo workspace <code class="inline-code">d:\rust_program\labs</code> hoặc từng package riêng bằng <code class="inline-code">cargo new</code> và kiểm chứng bằng <code class="inline-code">cargo test</code>.</p>
+                </div>
+            </div>
+
+            <div class="part-jump-bar" aria-label="Điều hướng nhanh 8 phần">
+                <a class="part-jump-pill" href="#sec-phần-1-cú-pháp-cargo-kiểu-dữ-liệu-01_core_syntax_cargo_memory_model-2">P1 · Syntax &amp; ADC</a>
+                <a class="part-jump-pill" href="#sec-phần-2-ownership-borrowing-slices-02_ownership_borrowing_slices-5">P2 · Slices &amp; Borrow</a>
+                <a class="part-jump-pill" href="#sec-phần-3-structs-enums-pattern-matching-03_structs_enums_pattern_matching-8">P3 · ADT &amp; NPO</a>
+                <a class="part-jump-pill" href="#sec-phần-4-kiến-trúc-dự-án-modules-buildrs-04_project_architecture_modules-11">P4 · Modules &amp; build.rs</a>
+                <a class="part-jump-pill" href="#sec-phần-5-collections-xử-lý-lỗi-không-exceptions-05_collections_error_handling-14">P5 · Error &amp; UTF-8</a>
+                <a class="part-jump-pill" href="#sec-phần-6-generics-traits-lifetimes-06_generics_traits_lifetimes-17">P6 · Traits &amp; 'a</a>
+                <a class="part-jump-pill" href="#sec-phần-7-functional-features-closures-iterators-07_functional_closures_iterators-20">P7 · DSP Iterators</a>
+                <a class="part-jump-pill" href="#sec-phần-8-smart-pointers-fearless-concurrency-08_smart_pointers_fearless_concurrency-23">P8 · mpsc &amp; Arc&lt;Mutex&gt;</a>
+            </div>
+
+            <div class="svg-card">
+                <div class="svg-card-header">
+                    <span>🧭 CORE RUST LAB TRACKS (PART 1 → PART 8)</span>
+                    <span class="pill pill-blue">Interactive Map · Nhấn vào từng phần</span>
+                </div>
+                <div class="diagram-scroll">
+                    <svg viewBox="0 0 780 260" width="780" height="260" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <marker id="lab-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-blue)" />
+                            </marker>
+                            <marker id="lab-arrow-em" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-emerald)" />
+                            </marker>
+                        </defs>
+
+                        <text x="20" y="22" fill="var(--text-tertiary)" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">PHASE A · MEMORY MODEL, SLICES, ADT &amp; CRATE BOUNDARIES</text>
+
+                        <g class="svg-node active" data-lab="p1" onclick="selectLabNode('p1')">
+                            <rect x="20" y="34" width="165" height="74" rx="7" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.8" />
+                            <text x="32" y="54" fill="var(--accent-blue)" font-size="10" font-weight="800" font-family="JetBrains Mono, monospace">PART 1</text>
+                            <text x="32" y="73" fill="var(--text-primary)" font-size="12.5" font-weight="800">Syntax &amp; ADC Math</text>
+                            <text x="32" y="92" fill="var(--text-tertiary)" font-size="10.5">saturating_* · const/mut</text>
+                        </g>
+                        <line x1="185" y1="71" x2="208" y2="71" stroke="var(--accent-blue)" stroke-width="1.8" marker-end="url(#lab-arrow)" />
+
+                        <g class="svg-node" data-lab="p2" onclick="selectLabNode('p2')">
+                            <rect x="212" y="34" width="165" height="74" rx="7" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.5" />
+                            <text x="224" y="54" fill="var(--accent-blue)" font-size="10" font-weight="800" font-family="JetBrains Mono, monospace">PART 2</text>
+                            <text x="224" y="73" fill="var(--text-primary)" font-size="12.5" font-weight="800">UART Zero-Copy</text>
+                            <text x="224" y="92" fill="var(--text-tertiary)" font-size="10.5">split_at_mut · Compile-Fail</text>
+                        </g>
+                        <line x1="377" y1="71" x2="400" y2="71" stroke="var(--accent-blue)" stroke-width="1.8" marker-end="url(#lab-arrow)" />
+
+                        <g class="svg-node" data-lab="p3" onclick="selectLabNode('p3')">
+                            <rect x="404" y="34" width="165" height="74" rx="7" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.5" />
+                            <text x="416" y="54" fill="var(--accent-blue)" font-size="10" font-weight="800" font-family="JetBrains Mono, monospace">PART 3</text>
+                            <text x="416" y="73" fill="var(--text-primary)" font-size="12.5" font-weight="800">AT / CAN ADT</text>
+                            <text x="416" y="92" fill="var(--text-tertiary)" font-size="10.5">let..else · NPO size_of</text>
+                        </g>
+                        <line x1="569" y1="71" x2="592" y2="71" stroke="var(--accent-blue)" stroke-width="1.8" marker-end="url(#lab-arrow)" />
+
+                        <g class="svg-node" data-lab="p4" onclick="selectLabNode('p4')">
+                            <rect x="596" y="34" width="165" height="74" rx="7" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.5" />
+                            <text x="608" y="54" fill="var(--accent-blue)" font-size="10" font-weight="800" font-family="JetBrains Mono, monospace">PART 4</text>
+                            <text x="608" y="73" fill="var(--text-primary)" font-size="12.5" font-weight="800">HAL Modules</text>
+                            <text x="608" y="92" fill="var(--text-tertiary)" font-size="10.5">pub(crate) · build.rs</text>
+                        </g>
+
+                        <path d="M 678 108 L 678 128 L 102 128 L 102 148" fill="none" stroke="var(--accent-emerald)" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#lab-arrow-em)" />
+
+                        <text x="20" y="146" fill="var(--text-tertiary)" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">PHASE B · ERRORS, POLYMORPHISM, ITERATORS &amp; CONCURRENCY</text>
+
+                        <g class="svg-node" data-lab="p5" onclick="selectLabNode('p5')">
+                            <rect x="20" y="158" width="165" height="74" rx="7" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.5" />
+                            <text x="32" y="178" fill="var(--accent-emerald)" font-size="10" font-weight="800" font-family="JetBrains Mono, monospace">PART 5</text>
+                            <text x="32" y="197" fill="var(--text-primary)" font-size="12.5" font-weight="800">Error &amp; Entry API</text>
+                            <text x="32" y="216" fill="var(--text-tertiary)" font-size="10.5">From + ? · UTF-8 Strict</text>
+                        </g>
+                        <line x1="185" y1="195" x2="208" y2="195" stroke="var(--accent-emerald)" stroke-width="1.8" marker-end="url(#lab-arrow-em)" />
+
+                        <g class="svg-node" data-lab="p6" onclick="selectLabNode('p6')">
+                            <rect x="212" y="158" width="165" height="74" rx="7" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.5" />
+                            <text x="224" y="178" fill="var(--accent-emerald)" font-size="10" font-weight="800" font-family="JetBrains Mono, monospace">PART 6</text>
+                            <text x="224" y="197" fill="var(--text-primary)" font-size="12.5" font-weight="800">Sensor Traits</text>
+                            <text x="224" y="216" fill="var(--text-tertiary)" font-size="10.5">dyn Sensor · KeyValue&lt;'a&gt;</text>
+                        </g>
+                        <line x1="377" y1="195" x2="400" y2="195" stroke="var(--accent-emerald)" stroke-width="1.8" marker-end="url(#lab-arrow-em)" />
+
+                        <g class="svg-node" data-lab="p7" onclick="selectLabNode('p7')">
+                            <rect x="404" y="158" width="165" height="74" rx="7" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.5" />
+                            <text x="416" y="178" fill="var(--accent-emerald)" font-size="10" font-weight="800" font-family="JetBrains Mono, monospace">PART 7</text>
+                            <text x="416" y="197" fill="var(--text-primary)" font-size="12.5" font-weight="800">DSP Pipeline</text>
+                            <text x="416" y="216" fill="var(--text-tertiary)" font-size="10.5">windows(3) · RingIter&lt;'a,T&gt;</text>
+                        </g>
+                        <line x1="569" y1="195" x2="592" y2="195" stroke="var(--accent-emerald)" stroke-width="1.8" marker-end="url(#lab-arrow-em)" />
+
+                        <g class="svg-node" data-lab="p8" onclick="selectLabNode('p8')">
+                            <rect x="596" y="158" width="165" height="74" rx="7" fill="var(--bg-card)" stroke="var(--accent-purple)" stroke-width="1.5" />
+                            <text x="608" y="178" fill="var(--accent-purple)" font-size="10" font-weight="800" font-family="JetBrains Mono, monospace">PART 8</text>
+                            <text x="608" y="197" fill="var(--text-primary)" font-size="12.5" font-weight="800">mpsc + Arc&lt;Mutex&gt;</text>
+                            <text x="608" y="216" fill="var(--text-tertiary)" font-size="10.5">Send · RefCell Panic</text>
+                        </g>
+                    </svg>
+                </div>
+                <div class="node-inspector" id="lab-roadmap-inspector">
+                    <div class="inspector-head">
+                        <span class="inspector-title" id="lab-ins-title">PART 1 · Cú pháp, Cargo &amp; Kiểu Dữ liệu</span>
+                        <span class="pill pill-blue" id="lab-ins-badge">Lab 1.1 + Lab 1.2</span>
+                    </div>
+                    <p class="inspector-desc" id="lab-ins-desc">Xây dựng bộ chuyển đổi ADC 12-bit chống tràn/wrap-around với <code>saturating_add_signed</code>, cấu hình profile release tối ưu kích thước (<code>opt-level = "z"</code>, LTO, abort), và thực nghiệm <code>const</code> vs <code>static</code>, shadowing, immutability mặc định.</p>
+                    <a class="inspector-link" id="lab-ins-link" href="#sec-phần-1-cú-pháp-cargo-kiểu-dữ-liệu-01_core_syntax_cargo_memory_model-2">Nhảy tới Phần 1 ↓</a>
+                </div>
+            </div>
+
+            <hr>
+            <h2 id="sec-phần-1-cú-pháp-cargo-kiểu-dữ-liệu-01_core_syntax_cargo_memory_model-2">Phần 1: Cú pháp, Cargo &amp; Kiểu Dữ liệu (<a href="01_Core_Syntax_Cargo_Memory_Model.html" data-internal-doc="01_Core_Syntax_Cargo_Memory_Model" class="doc-internal-link">📄 01 Core Syntax Cargo Memory Model</a>)</h2>
+            <div class="lab-grid">
+                <section class="lab-card">
+                    <div class="lab-card-head">
+                        <h3 id="sec-lab-11-bộ-chuyển-đổi-bảo-hòa-tín-hiệu-adc-adc_math-3">Lab 1.1 — Bộ Chuyển đổi &amp; Bảo hòa Tín hiệu ADC (<code class="inline-code">adc_math</code>)</h3>
+                        <span class="pill pill-emerald">Build Lab</span>
+                    </div>
+                    <ul class="md-list">
+                        <li><strong>Mục tiêu:</strong> Thành thạo <code class="inline-code">cargo new</code>, <code class="inline-code">let</code> / <code class="inline-code">let mut</code>, shadowing, ép kiểu tường minh (<code class="inline-code">as</code>), số học bảo hòa (<code class="inline-code">saturating_*</code>) và expression-oriented control flow.</li>
+                        <li><strong>Yêu cầu kỹ thuật:</strong></li>
+                    </ul>
+                    <ol class="md-ol">
+                        <li>Tạo crate bằng <code class="inline-code">cargo new lab01_adc</code>.</li>
+                        <li>Viết hàm <code class="inline-code">adc_to_millivolts(raw: u16, vref_mv: u16) ➔ u32</code> giả lập ADC 12-bit (<code class="inline-code">0..=4095</code>). Nếu <code class="inline-code">raw &gt; 4095</code>, kẹp giá trị bằng <code class="inline-code">4095</code> (clamping qua biểu thức <code class="inline-code">if/else</code> gán trực tiếp vào <code class="inline-code">let</code>).</li>
+                        <li>Viết hàm <code class="inline-code">apply_offset_saturating(mv: u16, offset: i16) ➔ u16</code> cộng bù trôi cảm biến mà <strong>không được phép panic ở debug mode hay wrap-around ở release mode</strong> (gợi ý: dùng <code class="inline-code">saturating_add_signed</code>).</li>
+                        <li>Cấu hình <code class="inline-code">[profile.release]</code> trong <code class="inline-code">Cargo.toml</code> với <code class="inline-code">opt-level = &quot;z&quot;</code>, <code class="inline-code">lto = true</code>, <code class="inline-code">panic = &quot;abort&quot;</code>.</li>
+                    </ol>
+                    <ul class="md-list">
+                        <li><strong>Tiêu chí kiểm chứng (<code class="inline-code">cargo test</code>):</strong></li>
+                        <li><code class="inline-code">adc_to_millivolts(4095, 3300) == 3300</code></li>
+                        <li><code class="inline-code">adc_to_millivolts(5000, 3300) == 3300</code></li>
+                        <li><code class="inline-code">apply_offset_saturating(100, -200) == 0</code></li>
+                        <li><code class="inline-code">apply_offset_saturating(65500, 100) == 65535</code></li>
+                    </ul>
+                </section>
+
+                <section class="lab-card lab-compile-fail">
+                    <div class="lab-card-head">
+                        <h3 id="sec-lab-12-phân-biệt-const-static-shadowing-4">Lab 1.2 — Phân biệt <code class="inline-code">const</code>, <code class="inline-code">static</code> &amp; Shadowing</h3>
+                        <span class="pill pill-amber">Compile-Fail Lab</span>
+                    </div>
+                    <ul class="md-list">
+                        <li><strong>Yêu cầu:</strong> Khai báo <code class="inline-code">const FRAME_SIZE: usize = 16;</code>, khởi tạo mảng <code class="inline-code">[u8; FRAME_SIZE]</code>, dùng shadowing để đọc chuỗi <code class="inline-code">&quot; 115200 &quot;</code> → <code class="inline-code">.trim()</code> → <code class="inline-code">.parse::&lt;u32&gt;()</code>. Thử bỏ <code class="inline-code">mut</code> khi sửa phần tử mảng để quan sát thông báo lỗi immutability mặc định của <code class="inline-code">rustc</code>.</li>
+                    </ul>
+                </section>
+            </div>
+
+            <hr>
+            <h2 id="sec-phần-2-ownership-borrowing-slices-02_ownership_borrowing_slices-5">Phần 2: Ownership, Borrowing &amp; Slices (<a href="02_Ownership_Borrowing_Slices.html" data-internal-doc="02_Ownership_Borrowing_Slices" class="doc-internal-link">📄 02 Ownership Borrowing Slices</a>)</h2>
+
+            <div class="svg-card">
+                <div class="svg-card-header">
+                    <span>📡 LAB 2.1 · ZERO-COPY UART FRAME &amp; split_at_mut</span>
+                    <span class="pill pill-emerald">Zero Heap Allocation</span>
+                </div>
+                <div class="diagram-scroll">
+                    <svg viewBox="0 0 740 185" width="740" height="185" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <marker id="uart-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-blue)" />
+                            </marker>
+                        </defs>
+                        <text x="20" y="22" fill="var(--text-tertiary)" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">buf: &amp;[u8] (len = 2 + LEN + 1)</text>
+
+                        <rect x="20" y="34" width="90" height="52" rx="4" fill="var(--bg-card)" stroke="var(--accent-purple)" stroke-width="1.6" />
+                        <text x="65" y="55" text-anchor="middle" fill="var(--accent-purple)" font-size="12" font-weight="800" font-family="JetBrains Mono, monospace">0xAA</text>
+                        <text x="65" y="73" text-anchor="middle" fill="var(--text-tertiary)" font-size="10">buf[0] · SOF</text>
+
+                        <rect x="114" y="34" width="90" height="52" rx="4" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.6" />
+                        <text x="159" y="55" text-anchor="middle" fill="var(--accent-amber)" font-size="12" font-weight="800" font-family="JetBrains Mono, monospace">LEN</text>
+                        <text x="159" y="73" text-anchor="middle" fill="var(--text-tertiary)" font-size="10">buf[1] · Size</text>
+
+                        <rect x="208" y="34" width="380" height="52" rx="4" fill="var(--accent-blue-bg)" stroke="var(--accent-blue)" stroke-width="2" />
+                        <text x="398" y="55" text-anchor="middle" fill="var(--text-primary)" font-size="12.5" font-weight="800" font-family="JetBrains Mono, monospace">PAYLOAD[0 .. LEN]</text>
+                        <text x="398" y="73" text-anchor="middle" fill="var(--accent-blue)" font-size="10.5">Some(&amp;buf[2 .. 2 + len]) · Zero-Copy Fat Pointer (ptr, len)</text>
+
+                        <rect x="592" y="34" width="128" height="52" rx="4" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.6" />
+                        <text x="656" y="55" text-anchor="middle" fill="var(--accent-emerald)" font-size="12" font-weight="800" font-family="JetBrains Mono, monospace">CHECKSUM</text>
+                        <text x="656" y="73" text-anchor="middle" fill="var(--text-tertiary)" font-size="10">XOR(payload)</text>
+
+                        <text x="20" y="114" fill="var(--text-tertiary)" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">buf.split_at_mut(split_idx) ➔ Disjoint &amp;mut [u8] Halves</text>
+                        <rect x="20" y="126" width="320" height="40" rx="4" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.6" />
+                        <text x="180" y="150" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="700" font-family="JetBrains Mono, monospace">left: &amp;mut [u8] (^ key_left)</text>
+
+                        <line x1="348" y1="120" x2="348" y2="172" stroke="var(--accent-red)" stroke-width="1.8" stroke-dasharray="4 3" />
+
+                        <rect x="356" y="126" width="364" height="40" rx="4" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.6" />
+                        <text x="538" y="150" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="700" font-family="JetBrains Mono, monospace">right: &amp;mut [u8] (^ key_right)</text>
+                    </svg>
+                </div>
+            </div>
+
+            <div class="lab-grid">
+                <section class="lab-card">
+                    <div class="lab-card-head">
+                        <h3 id="sec-lab-21-zero-copy-uart-frame-extractor-frame_slice-6">Lab 2.1 — Zero-Copy UART Frame Extractor (<code class="inline-code">frame_slice</code>)</h3>
+                        <span class="pill pill-emerald">Build Lab</span>
+                    </div>
+                    <ul class="md-list">
+                        <li><strong>Mục tiêu:</strong> Thao tác <code class="inline-code">&amp;[u8]</code>, <code class="inline-code">&amp;mut [u8]</code>, <code class="inline-code">split_at_mut</code>, không cấp phát <code class="inline-code">Vec</code> trung gian.</li>
+                        <li><strong>Định dạng Frame đầu vào:</strong> <code class="inline-code">[0xAA, LEN, PAYLOAD..., CHECKSUM]</code></li>
+                        <li>Byte <code class="inline-code">0</code>: Start of Frame (<code class="inline-code">0xAA</code>)</li>
+                        <li>Byte <code class="inline-code">1</code>: <code class="inline-code">LEN</code> (độ dài payload)</li>
+                        <li><code class="inline-code">LEN</code> bytes tiếp theo: Payload</li>
+                        <li>Byte cuối: <code class="inline-code">CHECKSUM</code> = XOR toàn bộ các byte payload.</li>
+                        <li><strong>Yêu cầu hàm:</strong></li>
+                    </ul>
+                    <div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-1">  <span class="tok-kw">fn</span> extract_payload(buf: &amp;[<span class="tok-type">u8</span>]) -&gt; <span class="tok-type">Option</span>&lt;&amp;[<span class="tok-type">u8</span>]&gt;</code></pre></div>
+                    <ul class="md-list">
+                        <li>Trả về <code class="inline-code">None</code> nếu buffer quá ngắn, sai <code class="inline-code">0xAA</code>, độ dài không khớp <code class="inline-code">2 + LEN + 1</code>, hoặc sai checksum.</li>
+                        <li>Trả về <code class="inline-code">Some(&amp;buf[2..2 + len])</code> (zero-copy slice trỏ thẳng vào <code class="inline-code">buf</code>).</li>
+                        <li><strong>Mở rộng <code class="inline-code">&amp;mut [u8]</code>:</strong> Viết hàm <code class="inline-code">xor_mask_in_place(buf: &amp;mut [u8], split_idx: usize, key_left: u8, key_right: u8)</code> sử dụng <code class="inline-code">buf.split_at_mut(split_idx)</code> để xử lý 2 nửa buffer độc lập.</li>
+                    </ul>
+                </section>
+
+                <section class="lab-card lab-compile-fail">
+                    <div class="lab-card-head">
+                        <h3 id="sec-lab-22-compile-fail-lab-chặn-aliased-mutability-dangling-slice-7">Lab 2.2 — Compile-Fail Lab: Chặn Aliased Mutability &amp; Dangling Slice</h3>
+                        <span class="pill pill-amber">Compile-Fail Lab</span>
+                    </div>
+                    <ul class="md-list">
+                        <li><strong>Thực nghiệm bắt buộc:</strong></li>
+                    </ul>
+                    <ol class="md-ol">
+                        <li>Tạo một <code class="inline-code">Vec&lt;u8&gt;</code>, lấy <code class="inline-code">let first: &amp;u8 = &amp;v[0];</code>, ngay sau đó gọi <code class="inline-code">v.push(99);</code>, rồi in <code class="inline-code">first</code>. Quan sát lỗi <code class="inline-code">cannot borrow v as mutable because it is also borrowed as immutable</code> (ngăn Iterator Invalidation).</li>
+                        <li>Viết hàm trả về <code class="inline-code">&amp;[u8]</code> trỏ vào mảng cục bộ <code class="inline-code">[0u8; 8]</code> tạo bên trong hàm. Quan sát compiler từ chối Dangling Reference.</li>
+                    </ol>
+                </section>
+            </div>
+
+            <hr>
+            <h2 id="sec-phần-3-structs-enums-pattern-matching-03_structs_enums_pattern_matching-8">Phần 3: Structs, Enums &amp; Pattern Matching (<a href="03_Structs_Enums_Pattern_Matching.html" data-internal-doc="03_Structs_Enums_Pattern_Matching" class="doc-internal-link">📄 03 Structs Enums Pattern Matching</a>)</h2>
+            <div class="lab-grid">
+                <section class="lab-card">
+                    <div class="lab-card-head">
+                        <h3 id="sec-lab-31-bộ-giải-mã-lệnh-at-can-state-machine-protocol_adt-9">Lab 3.1 — Bộ Giải mã Lệnh AT / CAN State Machine (<code class="inline-code">protocol_adt</code>)</h3>
+                        <span class="pill pill-emerald">Build Lab</span>
+                    </div>
+                    <ul class="md-list">
+                        <li><strong>Mục tiêu:</strong> Kết hợp Newtype pattern, Tagged Union <code class="inline-code">enum</code>, <code class="inline-code">Option&lt;T&gt;</code>, <code class="inline-code">match</code> exhaustiveness và <code class="inline-code">let ... else</code>.</li>
+                        <li><strong>Yêu cầu kỹ thuật:</strong></li>
+                    </ul>
+                    <ol class="md-ol">
+                        <li>Định nghĩa Newtype <code class="inline-code">struct NodeId(u16);</code> và <code class="inline-code">struct Milliseconds(u32);</code>.</li>
+                        <li>Định nghĩa <code class="inline-code">enum DeviceCommand</code>:</li>
+                    </ol>
+                    <ul class="md-list">
+                        <li><code class="inline-code">SetBaud(u32)</code></li>
+                        <li><code class="inline-code">WriteRegister { addr: u8, value: u8 }</code></li>
+                        <li><code class="inline-code">ReadSensor { id: NodeId, timeout: Milliseconds }</code></li>
+                        <li><code class="inline-code">Reset</code></li>
+                    </ul>
+                    <ol class="md-ol">
+                        <li>Viết method <code class="inline-code">impl DeviceCommand</code> với <code class="inline-code">fn describe(&amp;self) ➔ &amp;&#x27;static str</code> và <code class="inline-code">fn validate(&amp;self) ➔ Option&lt;u8&gt;</code> dùng <code class="inline-code">match</code> (có match guard kiểm tra <code class="inline-code">baud</code> nằm trong <code class="inline-code">[9600, 115200, 921600]</code>).</li>
+                        <li>Viết hàm <code class="inline-code">parse_header(bytes: &amp;[u8]) ➔ Option&lt;DeviceCommand&gt;</code> sử dụng <code class="inline-code">let ... else</code> để early-return <code class="inline-code">None</code> khi thiếu byte.</li>
+                    </ol>
+                </section>
+
+                <section class="lab-card lab-invariant">
+                    <div class="lab-card-head">
+                        <h3 id="sec-lab-32-kiểm-chứng-null-pointer-optimization-npo-10">Lab 3.2 — Kiểm chứng Null Pointer Optimization (NPO)</h3>
+                        <span class="pill pill-purple">Memory Layout Test</span>
+                    </div>
+                    <ul class="md-list">
+                        <li><strong>Yêu cầu:</strong> Viết unit test kiểm chứng bằng <code class="inline-code">std::mem::size_of</code>:</li>
+                        <li><code class="inline-code">size_of::&lt;Option&lt;&amp;u64&gt;&gt;() == size_of::&lt;&amp;u64&gt;()</code></li>
+                        <li><code class="inline-code">size_of::&lt;Option&lt;u64&gt;&gt;() &gt; size_of::&lt;u64&gt;()</code> (vì <code class="inline-code">u64</code> không có niche bit pattern nên tốn thêm tag + padding).</li>
+                    </ul>
+                </section>
+            </div>
+
+            <div class="svg-card">
+                <div class="svg-card-header">
+                    <span>🧱 LAB 3.2 · NULL POINTER OPTIMIZATION (64-BIT LAYOUT)</span>
+                    <span class="pill pill-purple">Niche Optimization</span>
+                </div>
+                <div class="diagram-scroll">
+                    <svg viewBox="0 0 740 160" width="740" height="160" xmlns="http://www.w3.org/2000/svg">
+                        <text x="20" y="24" fill="var(--accent-emerald)" font-size="11.5" font-weight="800" font-family="JetBrains Mono, monospace">Option&lt;&amp;u64&gt; ➔ 8 Bytes (Niche 0x0000_0000_0000_0000 = None)</text>
+                        <rect x="20" y="34" width="320" height="42" rx="5" fill="var(--accent-emerald-bg)" stroke="var(--accent-emerald)" stroke-width="1.8" />
+                        <text x="180" y="59" text-anchor="middle" fill="var(--text-primary)" font-size="12" font-weight="700" font-family="JetBrains Mono, monospace">NonNull Pointer (8 bytes) · 0 = None</text>
+
+                        <text x="20" y="102" fill="var(--accent-amber)" font-size="11.5" font-weight="800" font-family="JetBrains Mono, monospace">Option&lt;u64&gt; ➔ 16 Bytes (Tag + Padding + u64 Payload)</text>
+                        <rect x="20" y="112" width="70" height="40" rx="5" fill="var(--accent-amber-bg)" stroke="var(--accent-amber)" stroke-width="1.6" />
+                        <text x="55" y="136" text-anchor="middle" fill="var(--accent-amber)" font-size="11" font-weight="800" font-family="JetBrains Mono, monospace">Tag 1B</text>
+
+                        <rect x="94" y="112" width="246" height="40" rx="5" fill="var(--bg-card)" stroke="var(--border-medium)" stroke-width="1.5" stroke-dasharray="4 3" />
+                        <text x="217" y="136" text-anchor="middle" fill="var(--text-tertiary)" font-size="11" font-family="JetBrains Mono, monospace">Alignment Padding (7 bytes)</text>
+
+                        <rect x="344" y="112" width="360" height="40" rx="5" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.6" />
+                        <text x="524" y="136" text-anchor="middle" fill="var(--text-primary)" font-size="12" font-weight="700" font-family="JetBrains Mono, monospace">u64 Payload (0..=u64::MAX, 8 bytes)</text>
+                    </svg>
+                </div>
+            </div>
+
+            <hr>
+            <h2 id="sec-phần-4-kiến-trúc-dự-án-modules-buildrs-04_project_architecture_modules-11">Phần 4: Kiến trúc Dự án, Modules &amp; <code class="inline-code">build.rs</code> (<a href="04_Project_Architecture_Modules.html" data-internal-doc="04_Project_Architecture_Modules" class="doc-internal-link">📄 04 Project Architecture Modules</a>)</h2>
+            <div class="lab-grid">
+                <section class="lab-card">
+                    <div class="lab-card-head">
+                        <h3 id="sec-lab-41-đóng-gói-thư-viện-driver-mô-phỏng-sensor_arch-12">Lab 4.1 — Đóng gói Thư viện Driver Mô phỏng (<code class="inline-code">sensor_arch</code>)</h3>
+                        <span class="pill pill-emerald">Build Lab</span>
+                    </div>
+                    <ul class="md-list">
+                        <li><strong>Mục tiêu:</strong> Tổ chức cây module hiện đại (<code class="inline-code">lib.rs</code>, <code class="inline-code">hal.rs</code>, <code class="inline-code">hal/spi.rs</code>, <code class="inline-code">hal/gpio.rs</code>), kiểm soát <code class="inline-code">pub</code> / <code class="inline-code">pub(crate)</code> và <code class="inline-code">pub use</code>.</li>
+                        <li><strong>Yêu cầu kỹ thuật:</strong></li>
+                    </ul>
+                    <ol class="md-ol">
+                        <li>Tạo <code class="inline-code">src/hal/spi.rs</code> chứa <code class="inline-code">pub struct SpiBus { base_addr: usize, clock_hz: u32 }</code> với <strong><code class="inline-code">base_addr</code> là private</strong> (bên ngoài không thể tự gán địa chỉ tùy tiện).</li>
+                        <li>Cung cấp <code class="inline-code">pub fn new(clock_hz: u32) ➔ Option&lt;Self&gt;</code> kiểm tra <code class="inline-code">clock_hz &gt; 0</code>, và hàm <code class="inline-code">pub(crate) fn raw_addr(&amp;self) ➔ usize</code> chỉ nội bộ crate đọc được.</li>
+                        <li>Dùng <code class="inline-code">pub use crate::hal::spi::SpiBus;</code> trong <code class="inline-code">src/lib.rs</code> để người dùng gọi thẳng <code class="inline-code">sensor_arch::SpiBus</code>.</li>
+                        <li>Tạo integration test tại <code class="inline-code">tests/api_test.rs</code> gọi <code class="inline-code">SpiBus::new(...)</code> và xác nhận <code class="inline-code">tests/</code> <strong>không</strong> truy cập được <code class="inline-code">base_addr</code> hay <code class="inline-code">raw_addr()</code>.</li>
+                    </ol>
+                </section>
+
+                <section class="lab-card lab-invariant">
+                    <div class="lab-card-head">
+                        <h3 id="sec-lab-42-build-script-buildrs-ghi-metadata-biên-dịch-13">Lab 4.2 — Build Script (<code class="inline-code">build.rs</code>) Ghi Metadata Biên dịch</h3>
+                        <span class="pill pill-purple">Codegen &amp; Env</span>
+                    </div>
+                    <ul class="md-list">
+                        <li><strong>Yêu cầu:</strong> Thêm file <code class="inline-code">build.rs</code> tại gốc crate để xuất biến môi trường compile-time qua <code class="inline-code">println!(&quot;cargo:rustc-env=BUILD_TARGET=...&quot;)</code> hoặc sinh một file hằng số <code class="inline-code">const MAX_CHANNELS: usize = 8;</code> vào <code class="inline-code">OUT_DIR</code> rồi nạp vào <code class="inline-code">src/lib.rs</code> bằng <code class="inline-code">include!(concat!(env!(&quot;OUT_DIR&quot;), &quot;/config.rs&quot;))</code>. Thêm <code class="inline-code">cargo:rerun-if-changed=build.rs</code>.</li>
+                    </ul>
+                </section>
+            </div>
+
+            <hr>
+            <h2 id="sec-phần-5-collections-xử-lý-lỗi-không-exceptions-05_collections_error_handling-14">Phần 5: Collections &amp; Xử lý Lỗi Không Exceptions (<a href="05_Collections_Error_Handling.html" data-internal-doc="05_Collections_Error_Handling" class="doc-internal-link">📄 05 Collections Error Handling</a>)</h2>
+            <div class="lab-grid">
+                <section class="lab-card">
+                    <div class="lab-card-head">
+                        <h3 id="sec-lab-51-phân-tích-thống-kê-log-lỗi-phần-cứng-err_stats-15">Lab 5.1 — Phân tích Thống kê Log Lỗi Phần cứng (<code class="inline-code">err_stats</code>)</h3>
+                        <span class="pill pill-emerald">Build Lab</span>
+                    </div>
+                    <ul class="md-list">
+                        <li><strong>Mục tiêu:</strong> Dùng <code class="inline-code">Vec&lt;T&gt;</code>, <code class="inline-code">String</code>/<code class="inline-code">&amp;str</code>, <code class="inline-code">HashMap</code> Entry API, custom <code class="inline-code">enum Error</code>, <code class="inline-code">From</code> trait và toán tử <code class="inline-code">?</code>.</li>
+                        <li><strong>Yêu cầu kỹ thuật:</strong></li>
+                    </ul>
+                    <ol class="md-ol">
+                        <li>Định nghĩa 2 tầng lỗi:</li>
+                    </ol>
+                    <ul class="md-list">
+                        <li><code class="inline-code">enum ParseError { EmptyLine, MissingColon, InvalidCode(std::num::ParseIntError) }</code></li>
+                        <li><code class="inline-code">enum AppError { Parse(ParseError), EmptyInput }</code></li>
+                        <li>Implement <code class="inline-code">From&lt;ParseError&gt; for AppError</code> và <code class="inline-code">From&lt;std::num::ParseIntError&gt; for ParseError</code>.</li>
+                    </ul>
+                    <ol class="md-ol">
+                        <li>Nhận đầu vào chuỗi nhiều dòng dạng <code class="inline-code">&quot;UART:101\nSPI:204\nUART:101\nI2C:300&quot;</code>.</li>
+                        <li>Viết hàm <code class="inline-code">aggregate_errors(raw: &amp;str) ➔ Result&lt;HashMap&lt;String, Vec&lt;u16&gt;&gt;, AppError&gt;</code> dùng <code class="inline-code">.lines()</code>, <code class="inline-code">.split_once(&#x27;:&#x27;)</code>, toán tử <code class="inline-code">?</code>, và <code class="inline-code">map.entry(module).or_default().push(code)</code>.</li>
+                    </ol>
+                    <ul class="md-list">
+                        <li><strong>Ràng buộc:</strong> Không dùng <code class="inline-code">.unwrap()</code> hay <code class="inline-code">.expect()</code> trong toàn bộ code chính (chỉ dùng trong <code class="inline-code">#[cfg(test)]</code>).</li>
+                    </ul>
+                </section>
+
+                <section class="lab-card lab-invariant">
+                    <div class="lab-card-head">
+                        <h3 id="sec-lab-52-kiểm-tra-utf-8-invariant-trên-string-16">Lab 5.2 — Kiểm tra UTF-8 Invariant trên <code class="inline-code">String</code></h3>
+                        <span class="pill pill-purple">Invariant Test</span>
+                    </div>
+                    <ul class="md-list">
+                        <li><strong>Yêu cầu:</strong> Thử <code class="inline-code">String::from_utf8(vec![0xFF, 0xFE])</code> để nhận <code class="inline-code">Err(FromUtf8Error)</code> và viết hàm chuyển đổi lossy vs strict (<code class="inline-code">str::from_utf8(&amp;bytes) ➔ Result&lt;&amp;str, Utf8Error&gt;</code>).</li>
+                    </ul>
+                </section>
+            </div>
+
+            <hr>
+            <h2 id="sec-phần-6-generics-traits-lifetimes-06_generics_traits_lifetimes-17">Phần 6: Generics, Traits &amp; Lifetimes (<a href="06_Generics_Traits_Lifetimes.html" data-internal-doc="06_Generics_Traits_Lifetimes" class="doc-internal-link">📄 06 Generics Traits Lifetimes</a>)</h2>
+            <div class="compare-grid">
+                <div class="info-card">
+                    <div class="info-card-head">
+                        <span class="info-card-title">Static Dispatch (&lt;S: Sensor&gt;)</span>
+                        <span class="pill pill-blue">Monomorphization</span>
+                    </div>
+                    <p>Compiler sinh bản sao mã máy riêng cho từng kiểu cụ thể (<code>TempSensor</code>, <code>PressureSensor</code>) — inline trực tiếp, zero vtable overhead.</p>
+                </div>
+                <div class="info-card">
+                    <div class="info-card-head">
+                        <span class="info-card-title">Dynamic Dispatch (Box&lt;dyn Sensor&gt;)</span>
+                        <span class="pill pill-emerald">Fat Pointer + vtable</span>
+                    </div>
+                    <p>Cho phép gom nhiều kiểu driver khác nhau vào cùng <code>Vec&lt;Box&lt;dyn Sensor&gt;&gt;</code> và gọi method qua vtable tại runtime.</p>
+                </div>
+            </div>
+
+            <div class="lab-grid">
+                <section class="lab-card">
+                    <div class="lab-card-head">
+                        <h3 id="sec-lab-61-trừu-tượng-hóa-driver-cảm-biến-với-static-dynamic-dispatch-sensor_trait-18">Lab 6.1 — Trừu tượng hóa Driver Cảm biến với Static &amp; Dynamic Dispatch (<code class="inline-code">sensor_trait</code>)</h3>
+                        <span class="pill pill-emerald">Build Lab</span>
+                    </div>
+                    <ul class="md-list">
+                        <li><strong>Mục tiêu:</strong> Thiết kế Trait dùng chung, phân biệt <code class="inline-code">impl Trait</code> / <code class="inline-code">&lt;T: Sensor&gt;</code> vs <code class="inline-code">Box&lt;dyn Sensor&gt;</code>, và struct mang lifetime <code class="inline-code">&#x27;a</code>.</li>
+                        <li><strong>Yêu cầu kỹ thuật:</strong></li>
+                    </ul>
+                    <ol class="md-ol">
+                        <li>Định nghĩa <code class="inline-code">trait Sensor { fn name(&amp;self) ➔ &amp;str; fn read_raw(&amp;mut self) ➔ Result&lt;i32, &amp;&#x27;static str&gt;; }</code>.</li>
+                        <li>Tạo 2 struct: <code class="inline-code">TempSensor</code> và <code class="inline-code">PressureSensor</code> đều implement <code class="inline-code">Sensor</code>.</li>
+                        <li>Viết hàm generic <strong>Static Dispatch</strong>: <code class="inline-code">fn sample_twice&lt;S: Sensor&gt;(sensor: &amp;mut S) ➔ Result&lt;(i32, i32), &amp;&#x27;static str&gt;</code>.</li>
+                        <li>Lưu cả 2 cảm biến vào cùng một <code class="inline-code">Vec&lt;Box&lt;dyn Sensor&gt;&gt;</code> (<strong>Dynamic Dispatch</strong>) và viết hàm duyệt đọc toàn bộ mảng cảm biến.</li>
+                    </ol>
+                </section>
+
+                <section class="lab-card lab-compile-fail">
+                    <div class="lab-card-head">
+                        <h3 id="sec-lab-62-zero-copy-line-tokenizer-với-lifetime-a-19">Lab 6.2 — Zero-Copy Line Tokenizer với Lifetime <code class="inline-code">&#x27;a</code></h3>
+                        <span class="pill pill-amber">Lifetime Verification</span>
+                    </div>
+                    <ul class="md-list">
+                        <li><strong>Yêu cầu:</strong> Viết struct <code class="inline-code">struct KeyValue&lt;&#x27;a&gt; { key: &amp;&#x27;a str, value: &amp;&#x27;a str }</code> và hàm <code class="inline-code">fn parse_kv&lt;&#x27;a&gt;(line: &amp;&#x27;a str) ➔ Option&lt;KeyValue&lt;&#x27;a&gt;&gt;</code>. Chứng minh bằng test rằng <code class="inline-code">KeyValue</code> vẫn sống hợp lệ miễn là buffer gốc chưa bị drop, và bị compiler chặn nếu buffer gốc bị drop trước.</li>
+                    </ul>
+                </section>
+            </div>
+
+            <hr>
+            <h2 id="sec-phần-7-functional-features-closures-iterators-07_functional_closures_iterators-20">Phần 7: Functional Features — Closures &amp; Iterators (<a href="07_Functional_Closures_Iterators.html" data-internal-doc="07_Functional_Closures_Iterators" class="doc-internal-link">📄 07 Functional Closures Iterators</a>)</h2>
+            <div class="lab-grid">
+                <section class="lab-card">
+                    <div class="lab-card-head">
+                        <h3 id="sec-lab-71-bộ-lọc-tín-hiệu-dsp-pipeline-không-vòng-lặp-for-dsp_iter-21">Lab 7.1 — Bộ lọc Tín hiệu DSP Pipeline Không Vòng lặp <code class="inline-code">for</code> (<code class="inline-code">dsp_iter</code>)</h3>
+                        <span class="pill pill-emerald">Build Lab</span>
+                    </div>
+                    <ul class="md-list">
+                        <li><strong>Mục tiêu:</strong> Thành thạo <code class="inline-code">Fn</code> / <code class="inline-code">FnMut</code> / <code class="inline-code">FnOnce</code>, lazy iterator adaptors (<code class="inline-code">.windows()</code>, <code class="inline-code">.filter()</code>, <code class="inline-code">.map()</code>, <code class="inline-code">.fold()</code>).</li>
+                        <li><strong>Yêu cầu kỹ thuật:</strong></li>
+                    </ul>
+                    <ol class="md-ol">
+                        <li>Cho mảng mẫu ADC <code class="inline-code">&amp;[i32]</code>. Viết hàm tính trung bình trượt (Moving Average cửa sổ kích thước 3) bằng <code class="inline-code">samples.windows(3).map(...)</code> trả về <code class="inline-code">Vec&lt;i32&gt;</code> (không dùng index <code class="inline-code">[i]</code> thủ công).</li>
+                        <li>Viết hàm <code class="inline-code">filter_and_transform&lt;F&gt;(samples: &amp;[i32], predicate: F) ➔ Vec&lt;i32&gt;</code> với ràng buộc <code class="inline-code">F: Fn(i32) ➔ bool</code>.</li>
+                        <li>Viết hàm đếm số lần vượt ngưỡng dùng <code class="inline-code">FnMut</code> closure đếm trạng thái cục bộ (<code class="inline-code">let mut spike_count = 0;</code>) truyền vào <code class="inline-code">.inspect()</code> hoặc <code class="inline-code">.for_each()</code>.</li>
+                    </ol>
+                </section>
+
+                <section class="lab-card lab-invariant">
+                    <div class="lab-card-head">
+                        <h3 id="sec-lab-72-tạo-custom-iterator-cho-fibonacci-hoặc-ring-buffer-22">Lab 7.2 — Tạo Custom <code class="inline-code">Iterator</code> cho Fibonacci hoặc Ring Buffer</h3>
+                        <span class="pill pill-purple">Custom Iterator</span>
+                    </div>
+                    <ul class="md-list">
+                        <li><strong>Yêu cầu:</strong> Tạo <code class="inline-code">struct RingIter&lt;&#x27;a, T&gt;</code> và <code class="inline-code">impl&lt;&#x27;a, T&gt; Iterator for RingIter&lt;&#x27;a, T&gt;</code> duyệt qua các phần tử hợp lệ từ <code class="inline-code">tail</code> đến <code class="inline-code">head</code> của một circular buffer cố định trên stack.</li>
+                    </ul>
+                </section>
+            </div>
+
+            <hr>
+            <h2 id="sec-phần-8-smart-pointers-fearless-concurrency-08_smart_pointers_fearless_concurrency-23">Phần 8: Smart Pointers &amp; Fearless Concurrency (<a href="08_Smart_Pointers_Fearless_Concurrency.html" data-internal-doc="08_Smart_Pointers_Fearless_Concurrency" class="doc-internal-link">📄 08 Smart Pointers Fearless Concurrency</a>)</h2>
+
+            <div class="svg-card">
+                <div class="svg-card-header">
+                    <span>🧵 LAB 8.1 · MPSC + ARC&lt;MUTEX&lt;STATS&gt;&gt; CONCURRENCY PIPELINE</span>
+                    <span class="pill pill-purple">Interactive SVG · Click Nodes</span>
+                </div>
+                <div class="diagram-scroll">
+                    <svg viewBox="0 0 760 220" width="760" height="220" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <marker id="conc-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-blue)" />
+                            </marker>
+                            <marker id="conc-arrow-pu" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-purple)" />
+                            </marker>
+                        </defs>
+
+                        <g class="svg-node active" data-conc="producers" onclick="selectConcNode('producers')">
+                            <rect x="20" y="20" width="185" height="48" rx="6" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.6" />
+                            <text x="112" y="41" text-anchor="middle" fill="var(--text-primary)" font-size="12" font-weight="800">Producer Thread #1</text>
+                            <text x="112" y="57" text-anchor="middle" fill="var(--text-tertiary)" font-size="10.5" font-family="JetBrains Mono, monospace">tx1.send(Packet) × 100</text>
+
+                            <rect x="20" y="84" width="185" height="48" rx="6" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.6" />
+                            <text x="112" y="105" text-anchor="middle" fill="var(--text-primary)" font-size="12" font-weight="800">Producer Thread #2</text>
+                            <text x="112" y="121" text-anchor="middle" fill="var(--text-tertiary)" font-size="10.5" font-family="JetBrains Mono, monospace">tx2.send(Packet) × 100</text>
+
+                            <rect x="20" y="148" width="185" height="48" rx="6" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.6" />
+                            <text x="112" y="169" text-anchor="middle" fill="var(--text-primary)" font-size="12" font-weight="800">Producer Thread #3</text>
+                            <text x="112" y="185" text-anchor="middle" fill="var(--text-tertiary)" font-size="10.5" font-family="JetBrains Mono, monospace">tx3.send(Packet) × 100</text>
+                        </g>
+
+                        <line x1="205" y1="44" x2="258" y2="96" stroke="var(--accent-blue)" stroke-width="1.6" marker-end="url(#conc-arrow)" />
+                        <line x1="205" y1="108" x2="258" y2="108" stroke="var(--accent-blue)" stroke-width="1.6" marker-end="url(#conc-arrow)" />
+                        <line x1="205" y1="172" x2="258" y2="120" stroke="var(--accent-blue)" stroke-width="1.6" marker-end="url(#conc-arrow)" />
+
+                        <g class="svg-node" data-conc="channel" onclick="selectConcNode('channel')">
+                            <rect x="262" y="66" width="150" height="84" rx="8" fill="var(--accent-blue-bg)" stroke="var(--accent-blue)" stroke-width="1.8" />
+                            <text x="337" y="96" text-anchor="middle" fill="var(--accent-blue)" font-size="12.5" font-weight="800" font-family="JetBrains Mono, monospace">mpsc::channel</text>
+                            <text x="337" y="116" text-anchor="middle" fill="var(--text-primary)" font-size="11">300 Packets Total</text>
+                            <text x="337" y="134" text-anchor="middle" fill="var(--text-tertiary)" font-size="10">Move Ownership</text>
+                        </g>
+
+                        <line x1="412" y1="108" x2="454" y2="108" stroke="var(--accent-blue)" stroke-width="1.8" marker-end="url(#conc-arrow)" />
+
+                        <g class="svg-node" data-conc="consumer" onclick="selectConcNode('consumer')">
+                            <rect x="458" y="62" width="136" height="92" rx="8" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.8" />
+                            <text x="526" y="88" text-anchor="middle" fill="var(--accent-emerald)" font-size="12" font-weight="800">Consumer</text>
+                            <text x="526" y="108" text-anchor="middle" fill="var(--text-primary)" font-size="11" font-family="JetBrains Mono, monospace">for pkt in rx</text>
+                            <text x="526" y="128" text-anchor="middle" fill="var(--text-tertiary)" font-size="10">Short Lock Scope</text>
+                            <text x="526" y="142" text-anchor="middle" fill="var(--text-tertiary)" font-size="10">Drop(MutexGuard)</text>
+                        </g>
+
+                        <line x1="594" y1="108" x2="626" y2="108" stroke="var(--accent-purple)" stroke-width="1.8" marker-end="url(#conc-arrow-pu)" />
+
+                        <g class="svg-node" data-conc="stats" onclick="selectConcNode('stats')">
+                            <rect x="630" y="62" width="114" height="92" rx="8" fill="var(--accent-purple-bg)" stroke="var(--accent-purple)" stroke-width="1.8" />
+                            <text x="687" y="88" text-anchor="middle" fill="var(--accent-purple)" font-size="11.5" font-weight="800" font-family="JetBrains Mono, monospace">Arc&lt;Mutex&gt;</text>
+                            <text x="687" y="108" text-anchor="middle" fill="var(--text-primary)" font-size="11" font-weight="700">Stats</text>
+                            <text x="687" y="126" text-anchor="middle" fill="var(--text-tertiary)" font-size="10">min / max / sum</text>
+                            <text x="687" y="141" text-anchor="middle" fill="var(--text-tertiary)" font-size="10">count == 300</text>
+                        </g>
+                    </svg>
+                </div>
+                <div class="node-inspector" id="conc-inspector">
+                    <div class="inspector-head">
+                        <span class="inspector-title" id="conc-ins-title">3× Producer Threads (mpsc::Sender&lt;Packet&gt;)</span>
+                        <span class="pill pill-blue" id="conc-ins-badge">Thread-Safe Clone</span>
+                    </div>
+                    <p class="inspector-desc" id="conc-ins-desc">Mỗi Producer giữ một bản clone của <code>mpsc::Sender&lt;Packet&gt;</code> và gửi 100 gói tin. Khi tất cả <code>tx</code> (kể cả bản gốc ở <code>main</code>) bị drop, kênh tự động đóng để vòng lặp <code>for pkt in rx</code> kết thúc sạch sẽ.</p>
+                </div>
+            </div>
+
+            <div class="lab-grid">
+                <section class="lab-card">
+                    <div class="lab-card-head">
+                        <h3 id="sec-lab-81-pipeline-producer-consumer-đa-luồng-mpsc-arcmutext-24">Lab 8.1 — Pipeline Producer-Consumer Đa luồng (<code class="inline-code">mpsc</code> + <code class="inline-code">Arc&lt;Mutex&lt;T&gt;&gt;</code>)</h3>
+                        <span class="pill pill-emerald">Build Lab</span>
+                    </div>
+                    <ul class="md-list">
+                        <li><strong>Mục tiêu:</strong> Kết hợp <code class="inline-code">std::thread</code>, <code class="inline-code">mpsc::channel</code>, <code class="inline-code">Arc&lt;Mutex&lt;T&gt;&gt;</code> và <code class="inline-code">Drop</code> RAII.</li>
+                        <li><strong>Yêu cầu kỹ thuật:</strong></li>
+                    </ul>
+                    <ol class="md-ol">
+                        <li>Khởi tạo <code class="inline-code">let shared_stats = Arc::new(Mutex::new(Stats::default()));</code>.</li>
+                        <li>Spawn 3 <strong>Producer threads</strong>: mỗi thread tạo 100 gói tin <code class="inline-code">Packet { sensor_id: u8, value: i32 }</code>, gửi qua <code class="inline-code">mpsc::Sender&lt;Packet&gt;</code> tới 1 <strong>Consumer thread</strong>.</li>
+                        <li>Consumer thread nhận gói tin từ <code class="inline-code">rx.recv()</code> (vòng lặp <code class="inline-code">for pkt in rx</code>), cập nhật min/max/sum vào <code class="inline-code">shared_stats</code> (lưu ý <strong>nhả <code class="inline-code">MutexGuard</code> ngay sau khi cập nhật</strong>).</li>
+                        <li>Join tất cả thread ở <code class="inline-code">main</code> và kiểm chứng tổng số gói tin nhận được đúng bằng <code class="inline-code">300</code>.</li>
+                    </ol>
+                </section>
+
+                <section class="lab-card lab-compile-fail">
+                    <div class="lab-card-head">
+                        <h3 id="sec-lab-82-compile-fail-lab-rct-vs-arct-refcellt-panic-25">Lab 8.2 — Compile-Fail Lab: <code class="inline-code">Rc&lt;T&gt;</code> vs <code class="inline-code">Arc&lt;T&gt;</code> &amp; <code class="inline-code">RefCell&lt;T&gt;</code> Panic</h3>
+                        <span class="pill pill-amber">Compile-Fail &amp; Runtime Panic</span>
+                    </div>
+                    <ul class="md-list">
+                        <li><strong>Thực nghiệm bắt buộc:</strong></li>
+                    </ul>
+                    <ol class="md-ol">
+                        <li>Thử move một <code class="inline-code">Rc&lt;u32&gt;</code> vào <code class="inline-code">std::thread::spawn(move || ...)</code>. Quan sát compiler báo lỗi <code class="inline-code">`Rc&lt;u32&gt;` cannot be sent between threads safely</code> (trait <code class="inline-code">Send</code> không được cài đặt).</li>
+                        <li>Tạo <code class="inline-code">RefCell::new(10)</code>, giữ <code class="inline-code">let r1 = cell.borrow();</code> đồng thời gọi <code class="inline-code">let r2 = cell.borrow_mut();</code> trên cùng thread để quan sát runtime panic <code class="inline-code">already borrowed: BorrowMutError</code>.</li>
+                    </ol>
+                </section>
+            </div>
+
+            <details class="doc-accordion">
+                <summary>🧰 Gợi ý lệnh Cargo Workspace kiểm chứng nhanh 8 phần</summary>
+                <div class="doc-accordion-body">
+                    <div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">SHELL</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-ws', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-ws">cargo test --workspace
+cargo test --release
+cargo clippy --workspace --all-targets -- -D warnings</code></pre></div>
+                </div>
+            </details>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    const LAB_NODES = {
+        p1: {
+            title: 'PART 1 · Cú pháp, Cargo & Kiểu Dữ liệu',
+            badge: 'Lab 1.1 + Lab 1.2',
+            href: '#sec-phần-1-cú-pháp-cargo-kiểu-dữ-liệu-01_core_syntax_cargo_memory_model-2',
+            linkText: 'Nhảy tới Phần 1 ↓',
+            desc: 'Xây dựng bộ chuyển đổi ADC 12-bit chống tràn/wrap-around với <code>saturating_add_signed</code>, cấu hình profile release tối ưu kích thước (<code>opt-level = "z"</code>, LTO, abort), và thực nghiệm <code>const</code> vs <code>static</code>, shadowing, immutability mặc định.'
+        },
+        p2: {
+            title: 'PART 2 · Ownership, Borrowing & Slices',
+            badge: 'Lab 2.1 + Lab 2.2',
+            href: '#sec-phần-2-ownership-borrowing-slices-02_ownership_borrowing_slices-5',
+            linkText: 'Nhảy tới Phần 2 ↓',
+            desc: 'Trích xuất payload khung UART zero-copy bằng <code>&amp;[u8]</code> và chia đôi buffer bằng <code>split_at_mut</code>; đồng thời dùng Compile-Fail Lab để chứng minh Borrow Checker chặn Iterator Invalidation và Dangling Reference.'
+        },
+        p3: {
+            title: 'PART 3 · Structs, Enums & Pattern Matching',
+            badge: 'Lab 3.1 + Lab 3.2',
+            href: '#sec-phần-3-structs-enums-pattern-matching-03_structs_enums_pattern_matching-8',
+            linkText: 'Nhảy tới Phần 3 ↓',
+            desc: 'Thiết kế <code>DeviceCommand</code> ADT với Newtype, match guards, <code>let ... else</code>, và kiểm chứng Null Pointer Optimization qua <code>size_of::&lt;Option&lt;&amp;u64&gt;&gt;() == 8</code>.'
+        },
+        p4: {
+            title: 'PART 4 · Kiến trúc Dự án, Modules & build.rs',
+            badge: 'Lab 4.1 + Lab 4.2',
+            href: '#sec-phần-4-kiến-trúc-dự-án-modules-buildrs-04_project_architecture_modules-11',
+            linkText: 'Nhảy tới Phần 4 ↓',
+            desc: 'Đóng gói driver mô phỏng với visibility boundary (<code>private</code> field, <code>pub(crate)</code>, <code>pub use</code> re-export) và sinh cấu hình compile-time từ <code>build.rs</code> vào <code>OUT_DIR</code>.'
+        },
+        p5: {
+            title: 'PART 5 · Collections & Xử lý Lỗi Không Exceptions',
+            badge: 'Lab 5.1 + Lab 5.2',
+            href: '#sec-phần-5-collections-xử-lý-lỗi-không-exceptions-05_collections_error_handling-14',
+            linkText: 'Nhảy tới Phần 5 ↓',
+            desc: 'Phân tích log phần cứng bằng <code>HashMap</code> Entry API, chuyển tầng lỗi qua <code>From</code> + toán tử <code>?</code> (cấm tuyệt đối <code>unwrap/expect</code> trong logic chính) và kiểm tra UTF-8 invariant.'
+        },
+        p6: {
+            title: 'PART 6 · Generics, Traits & Lifetimes',
+            badge: 'Lab 6.1 + Lab 6.2',
+            href: '#sec-phần-6-generics-traits-lifetimes-06_generics_traits_lifetimes-17',
+            linkText: 'Nhảy tới Phần 6 ↓',
+            desc: 'Phân biệt Static Dispatch (<code>&lt;S: Sensor&gt;</code>) với Dynamic Dispatch (<code>Vec&lt;Box&lt;dyn Sensor&gt;&gt;</code>) và thiết kế zero-copy tokenizer <code>KeyValue&lt;\'a&gt;</code> gắn chặt vào lifetime buffer gốc.'
+        },
+        p7: {
+            title: 'PART 7 · Functional Features — Closures & Iterators',
+            badge: 'Lab 7.1 + Lab 7.2',
+            href: '#sec-phần-7-functional-features-closures-iterators-07_functional_closures_iterators-20',
+            linkText: 'Nhảy tới Phần 7 ↓',
+            desc: 'Xây dựng pipeline DSP Moving Average với <code>.windows(3)</code>, dùng closure traits <code>Fn</code>/<code>FnMut</code>, và tự implement <code>Iterator</code> cho <code>RingIter&lt;\'a, T&gt;</code>.'
+        },
+        p8: {
+            title: 'PART 8 · Smart Pointers & Fearless Concurrency',
+            badge: 'Lab 8.1 + Lab 8.2',
+            href: '#sec-phần-8-smart-pointers-fearless-concurrency-08_smart_pointers_fearless_concurrency-23',
+            linkText: 'Nhảy tới Phần 8 ↓',
+            desc: 'Xây dựng pipeline 3 Producer + 1 Consumer qua <code>mpsc</code> và <code>Arc&lt;Mutex&lt;Stats&gt;&gt;</code>, kết hợp thử nghiệm <code>Rc&lt;u32&gt;</code> thiếu <code>Send</code> và <code>RefCell</code> runtime panic.'
+        }
+    };
+
+    function selectLabNode(key)
+    {
+        const info = LAB_NODES[key];
+        if (!info) { return; }
+        document.querySelectorAll('[data-lab]').forEach((el) =>
+        {
+            el.classList.toggle('active', el.getAttribute('data-lab') === key);
+        });
+        document.getElementById('lab-ins-title').textContent = info.title;
+        document.getElementById('lab-ins-badge').textContent = info.badge;
+        document.getElementById('lab-ins-desc').innerHTML = info.desc;
+        const link = document.getElementById('lab-ins-link');
+        link.setAttribute('href', info.href);
+        link.textContent = info.linkText;
+    }
+
+    const CONC_NODES = {
+        producers: {
+            title: '3× Producer Threads (mpsc::Sender<Packet>)',
+            badge: 'Thread-Safe Clone',
+            desc: 'Mỗi Producer giữ một bản clone của <code>mpsc::Sender&lt;Packet&gt;</code> và gửi 100 gói tin. Khi tất cả <code>tx</code> (kể cả bản gốc ở <code>main</code>) bị drop, kênh tự động đóng để vòng lặp <code>for pkt in rx</code> kết thúc sạch sẽ.'
+        },
+        channel: {
+            title: 'mpsc::channel<Packet> (Multi-Producer Single-Consumer)',
+            badge: 'Move Semantics',
+            desc: 'Ownership của từng <code>Packet { sensor_id, value }</code> được chuyển trực tiếp qua kênh sang Consumer mà không cần lock chung cho hàng đợi thu thập.'
+        },
+        consumer: {
+            title: 'Consumer Thread + RAII MutexGuard Scope',
+            badge: 'Minimal Critical Section',
+            desc: 'Nhận packet qua <code>for pkt in rx</code>, gọi <code>shared_stats.lock()</code> trong một block nhỏ (hoặc gán biến tạm kết thúc ngay) để <code>MutexGuard</code> tự động <code>Drop</code> và nhả khóa ngay lập tức.'
+        },
+        stats: {
+            title: 'Arc<Mutex<Stats>> Shared State',
+            badge: 'Verified Count == 300',
+            desc: '<code>Arc</code> cấp atomic reference counting giữa <code>main</code> và Consumer thread; <code>Mutex</code> đảm bảo truy cập độc quyền vào <code>min/max/sum</code> trước khi <code>main</code> đọc tổng kết sau <code>join()</code>.'
+        }
+    };
+
+    function selectConcNode(key)
+    {
+        const info = CONC_NODES[key];
+        if (!info) { return; }
+        document.querySelectorAll('[data-conc]').forEach((el) =>
+        {
+            el.classList.toggle('active', el.getAttribute('data-conc') === key);
+        });
+        document.getElementById('conc-ins-title').textContent = info.title;
+        document.getElementById('conc-ins-badge').textContent = info.badge;
+        document.getElementById('conc-ins-desc').innerHTML = info.desc;
+    }
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    </script>
+</body>
+</html>

@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-techdocs-scalable="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trái Tim Của Rust — Ownership, Borrowing &amp; Slices (Chương 4)</title>
+    <meta name="doc-title" content="Trái Tim Của Rust — Ownership, Borrowing &amp; Slices (Chương 4)">
+    <meta name="doc-tag" content="Rust">
+    <meta name="source-md-sha256" content="514135f0b624a03e">
+    <meta name="description" content="Phân tích chuyên sâu hệ thống Ownership, Destructive Move, Aliasing XOR Mutability, Non-Lexical Lifetimes (NLL) và Fat Pointer Slices (&amp;[T], &amp;str) trong Rust không cần Garbage Collector.">
+    <meta name="keywords" content="Rust, Ownership, Borrowing, Slices, Move Semantics, Copy Trait, NLL, Aliasing XOR Mutability, Fat Pointer, Memory Safety">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/doc_base.css">
+    <style>
+        html, body
+        {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        .svg-card
+        {
+            background: var(--bg-card-subtle);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            margin: 22px 0;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.14);
+        }
+
+        .svg-card-header
+        {
+            background: var(--code-header-bg);
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 10px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            letter-spacing: 0.04em;
+        }
+
+        .svg-header-left
+        {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .pill
+        {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            border-radius: var(--radius-sm);
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            border: 1px solid transparent;
+            white-space: nowrap;
+        }
+
+        .pill-blue
+        {
+            background: var(--accent-blue-bg);
+            color: var(--accent-blue);
+            border-color: var(--accent-blue);
+        }
+
+        .pill-emerald
+        {
+            background: var(--accent-emerald-bg);
+            color: var(--accent-emerald);
+            border-color: var(--accent-emerald);
+        }
+
+        .pill-amber
+        {
+            background: var(--accent-amber-bg);
+            color: var(--accent-amber);
+            border-color: var(--accent-amber);
+        }
+
+        .pill-red
+        {
+            background: var(--accent-red-bg);
+            color: var(--accent-red);
+            border-color: var(--accent-red);
+        }
+
+        .pill-purple
+        {
+            background: var(--accent-purple-bg);
+            color: var(--accent-purple);
+            border-color: var(--accent-purple);
+        }
+
+        .diagram-scroll
+        {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 18px 14px;
+            background: var(--code-bg);
+        }
+
+        .diagram-scroll svg
+        {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .svg-node
+        {
+            cursor: pointer;
+            transition: opacity 0.16s ease, filter 0.16s ease;
+        }
+
+        .svg-node:hover rect.node-box,
+        .svg-node:focus-visible rect.node-box
+        {
+            stroke-width: 2.5;
+            filter: drop-shadow(0 0 6px var(--accent-blue-bg));
+        }
+
+        .svg-node.active rect.node-box
+        {
+            stroke-width: 2.5;
+        }
+
+        .svg-node:focus
+        {
+            outline: none;
+        }
+
+        .node-inspector
+        {
+            background: var(--bg-surface);
+            border-top: 1px solid var(--border-subtle);
+            padding: 14px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .inspector-head
+        {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .inspector-title
+        {
+            font-family: var(--font-mono);
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .inspector-body
+        {
+            font-size: 0.88rem;
+            line-height: 1.6;
+            color: var(--text-secondary);
+        }
+
+        .inspector-hint
+        {
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            color: var(--text-tertiary);
+        }
+
+        .diagram-tabs
+        {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            padding: 10px 16px;
+            background: var(--bg-card-subtle);
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .diagram-tab-btn
+        {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-medium);
+            color: var(--text-secondary);
+            font-family: var(--font-mono);
+            font-size: 0.74rem;
+            font-weight: 700;
+            padding: 5px 11px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .diagram-tab-btn:hover
+        {
+            border-color: var(--accent-blue);
+            color: var(--text-primary);
+        }
+
+        .diagram-tab-btn.active
+        {
+            background: var(--accent-blue-bg);
+            border-color: var(--accent-blue);
+            color: var(--accent-blue);
+        }
+
+        .compare-grid
+        {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 14px;
+            margin: 18px 0;
+        }
+
+        .info-card
+        {
+            background: var(--bg-card);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-md);
+            padding: 14px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .info-card-head
+        {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .info-card-title
+        {
+            font-size: 0.92rem;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+
+        .info-card p
+        {
+            margin: 0 !important;
+            font-size: 0.86rem;
+            line-height: 1.6;
+            text-align: left !important;
+        }
+
+        @media (max-width: 640px)
+        {
+            .diagram-scroll
+            {
+                padding: 12px 8px;
+            }
+
+            .node-inspector
+            {
+                padding: 12px 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="doc-page">
+        <header class="doc-header-card">
+            <div class="doc-tag-row">
+                <span class="doc-tag">Rust</span>
+                <span class="doc-read-time">⏱️ ~6 phút đọc (1,066 từ)</span>
+            </div>
+            <h1 class="doc-main-title">Trái Tim Của Rust — Ownership, Borrowing &amp; Slices (Chương 4)</h1>
+        </header>
+        <article class="doc-body">
+<h1 id="sec-phần-2-trái-tim-của-rust-ownership-borrowing-slices-chương-4-1">PHẦN 2: TRÁI TIM CỦA RUST — OWNERSHIP, BORROWING &amp; SLICES (CHƯƠNG 4)</h1>
+<div class="callout-box callout-info"><div class="callout-header">ℹ️ THÔNG TIN / INFO</div><div class="callout-content"><p>Liên kết Lộ trình</p><p>Trước: <a href="01_Core_Syntax_Cargo_Memory_Model.html" data-internal-doc="01_Core_Syntax_Cargo_Memory_Model" class="doc-internal-link">📄 01 Core Syntax Cargo Memory Model</a> | Mục lục: <a href="00_Rust_Master_Roadmap.html" data-internal-doc="00_Rust_Master_Roadmap" class="doc-internal-link">📄 00 Rust Master Roadmap</a> | Tiếp theo: <a href="03_Structs_Enums_Pattern_Matching.html" data-internal-doc="03_Structs_Enums_Pattern_Matching" class="doc-internal-link">📄 03 Structs Enums Pattern Matching</a></p></div></div>
+<hr>
+<h2 id="sec-1-bản-chất-memory-safety-không-cần-garbage-collector-2">1. Bản chất Memory-Safety Không Cần Garbage Collector</h2>
+<p>C/C++ giao quyền giải phóng bộ nhớ cho lập trình viên (<code class="inline-code">free</code>/<code class="inline-code">delete</code> hoặc RAII), dẫn đến hai nhóm lỗi chí mạng:</p>
+<ul class="md-list">
+<li><strong>Temporal Memory Safety Errors</strong>: Use-After-Free (UAF), Double Free, Dangling Pointer.</li>
+<li><strong>Spatial Memory Safety Errors</strong>: Buffer Overflow, Out-of-Bounds Read/Write.</li>
+</ul>
+<p>Java/Go dùng Garbage Collector (GC) ở runtime, gây pause bất định (không chấp nhận được trong Hard Real-Time / RTOS / ISR). Rust giải quyết triệt để cả hai nhóm lỗi <strong>tại compile-time</strong> thông qua <strong>Ownership System</strong> và <strong>Borrow Checker</strong>.</p>
+<div class="compare-grid">
+    <div class="info-card">
+        <div class="info-card-head">
+            <span class="info-card-title">C / C++ (Manual / RAII)</span>
+            <span class="pill pill-red">Manual / Risky</span>
+        </div>
+        <p>Tốc độ tối đa nhưng dễ phát sinh Temporal Errors (UAF, Double Free) và Spatial Errors (Buffer Overflow) nếu lệch vòng đời con trỏ.</p>
+    </div>
+    <div class="info-card">
+        <div class="info-card-head">
+            <span class="info-card-title">Java / Go (Runtime GC)</span>
+            <span class="pill pill-amber">STW Pause</span>
+        </div>
+        <p>An toàn bộ nhớ nhờ bộ thu gom rác lúc chạy, nhưng chi phí RAM và pause bất định không phù hợp Hard Real-Time / RTOS / ISR.</p>
+    </div>
+    <div class="info-card">
+        <div class="info-card-head">
+            <span class="info-card-title">Rust (Compile-Time Checks)</span>
+            <span class="pill pill-emerald">Zero-Cost Safety</span>
+        </div>
+        <p>Ownership System + Borrow Checker xác minh tĩnh 100% vòng đời và biên vùng nhớ lúc biên dịch, thu hồi qua <code class="inline-code">Drop::drop()</code>.</p>
+    </div>
+</div>
+<hr>
+<h2 id="sec-2-ba-quy-tắc-ownership-move-semantics-3">2. Ba Quy tắc Ownership &amp; Move Semantics</h2>
+<h3 id="sec-21-quy-tắc-cốt-lõi-4">2.1 Quy tắc Cốt lõi</h3>
+<ol class="md-ol">
+<li>Mỗi giá trị (value) trong Rust có duy nhất một biến làm <strong>chủ sở hữu (owner)</strong>.</li>
+<li>Tại một thời điểm, chỉ có <strong>đúng 1 owner</strong>.</li>
+<li>Khi owner ra khỏi scope (<code class="inline-code">}</code>), giá trị bị thu hồi tự động qua <code class="inline-code">Drop::drop()</code> (tương đương Destructor trong C++ RAII).</li>
+</ol>
+<h3 id="sec-22-stack-vs-heap-destructive-move-vs-c-stdmove-5">2.2 Stack vs Heap &amp; Destructive Move vs C++ <code class="inline-code">std::move</code></h3>
+<p>Xét <code class="inline-code">String</code> (cấu trúc gồm 3 word trên Stack: <code class="inline-code">ptr</code>, <code class="inline-code">len</code>, <code class="inline-code">capacity</code>; buffer thực tế nằm trên Heap):</p>
+
+<div class="svg-card" data-diagram="ownership-move">
+    <div class="svg-card-header">
+        <div class="svg-header-left">
+            <span>📐 BỐ CỤC BỘ NHỚ STRING &amp; DESTRUCTIVE MOVE</span>
+        </div>
+        <span class="pill pill-blue">Interactive SVG</span>
+    </div>
+    <div class="diagram-tabs" role="tablist" aria-label="Trạng thái Ownership">
+        <button type="button" class="diagram-tab-btn active" data-mode="before">1. Khởi tạo s1</button>
+        <button type="button" class="diagram-tab-btn" data-mode="after">2. Sau let s2 = s1; (Move)</button>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 740 275" width="740" height="275" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sơ đồ Stack Frame s1, s2 và Heap buffer của String">
+            <defs>
+                <marker id="arrow-blue-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-blue)" />
+                </marker>
+                <marker id="arrow-emerald-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-emerald)" />
+                </marker>
+                <marker id="arrow-muted-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--border-medium)" />
+                </marker>
+            </defs>
+
+            <!-- Zone backgrounds -->
+            <rect x="16" y="14" width="275" height="245" rx="8" fill="var(--bg-card-subtle)" stroke="var(--border-subtle)" stroke-width="1" stroke-dasharray="5 4" />
+            <text x="30" y="34" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="11" font-weight="700">STACK FRAME (24 bytes / 64-bit)</text>
+
+            <rect x="420" y="14" width="304" height="245" rx="8" fill="var(--bg-card-subtle)" stroke="var(--border-subtle)" stroke-width="1" stroke-dasharray="5 4" />
+            <text x="434" y="34" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="11" font-weight="700">HEAP ALLOCATION</text>
+
+            <!-- s1 Node -->
+            <g class="svg-node active" id="node-s1" data-node="s1" tabindex="0">
+                <rect class="node-box" id="box-s1" x="30" y="48" width="246" height="94" rx="6" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.8" />
+                <text x="42" y="68" fill="var(--accent-blue)" id="title-s1" font-family="var(--font-mono)" font-size="12" font-weight="800">s1: String (Owner)</text>
+                <rect x="42" y="76" width="222" height="18" rx="3" fill="var(--code-bg)" stroke="var(--border-subtle)" />
+                <text x="50" y="89" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="11">ptr  ──► 0x6000_1000</text>
+                <rect x="42" y="98" width="108" height="18" rx="3" fill="var(--code-bg)" stroke="var(--border-subtle)" />
+                <text x="50" y="111" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="11">len: 4</text>
+                <rect x="156" y="98" width="108" height="18" rx="3" fill="var(--code-bg)" stroke="var(--border-subtle)" />
+                <text x="164" y="111" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="11">cap: 5</text>
+                <text x="42" y="134" id="status-s1" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="10" font-weight="700">● ACTIVE — Drop khi hết scope</text>
+            </g>
+
+            <!-- s2 Node (shown dimmed in 'before', active in 'after') -->
+            <g class="svg-node" id="node-s2" data-node="s2" tabindex="0" opacity="0.28">
+                <rect class="node-box" id="box-s2" x="30" y="156" width="246" height="92" rx="6" fill="var(--bg-card)" stroke="var(--border-medium)" stroke-width="1.5" />
+                <text x="42" y="175" id="title-s2" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="12" font-weight="800">s2: String (Chưa khởi tạo)</text>
+                <rect x="42" y="183" width="222" height="18" rx="3" fill="var(--code-bg)" stroke="var(--border-subtle)" />
+                <text x="50" y="196" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="11">ptr  ──► 0x6000_1000</text>
+                <rect x="42" y="205" width="108" height="18" rx="3" fill="var(--code-bg)" stroke="var(--border-subtle)" />
+                <text x="50" y="218" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="11">len: 4</text>
+                <rect x="156" y="205" width="108" height="18" rx="3" fill="var(--code-bg)" stroke="var(--border-subtle)" />
+                <text x="164" y="218" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="11">cap: 5</text>
+                <text x="42" y="240" id="status-s2" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10" font-weight="700">○ Đợi lệnh let s2 = s1;</text>
+            </g>
+
+            <!-- Move arrow between s1 and s2 -->
+            <path id="move-arc" d="M 282 95 C 318 95, 318 200, 282 200" fill="none" stroke="var(--accent-amber)" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arrow-blue-1)" opacity="0.25" />
+            <text id="move-label" x="305" y="150" fill="var(--accent-amber)" font-family="var(--font-mono)" font-size="10" font-weight="700" opacity="0.25">O(1) memcpy</text>
+
+            <!-- Heap Node -->
+            <g class="svg-node" id="node-heap" data-node="heap" tabindex="0">
+                <rect class="node-box" x="438" y="68" width="268" height="122" rx="6" fill="var(--bg-card)" stroke="var(--accent-purple)" stroke-width="1.8" />
+                <text x="452" y="90" fill="var(--accent-purple)" font-family="var(--font-mono)" font-size="12" font-weight="800">Buffer @ 0x6000_1000</text>
+                <text x="452" y="106" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10">0 byte được copy trên Heap khi Move</text>
+
+                <!-- 5 Heap cells: R u s t [empty] -->
+                <rect x="452" y="118" width="44" height="44" rx="4" fill="var(--code-bg)" stroke="var(--accent-emerald)" stroke-width="1.3" />
+                <text x="474" y="145" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="14" font-weight="700">R</text>
+                <text x="474" y="176" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="9">[0]</text>
+
+                <rect x="500" y="118" width="44" height="44" rx="4" fill="var(--code-bg)" stroke="var(--accent-emerald)" stroke-width="1.3" />
+                <text x="522" y="145" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="14" font-weight="700">u</text>
+                <text x="522" y="176" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="9">[1]</text>
+
+                <rect x="548" y="118" width="44" height="44" rx="4" fill="var(--code-bg)" stroke="var(--accent-emerald)" stroke-width="1.3" />
+                <text x="570" y="145" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="14" font-weight="700">s</text>
+                <text x="570" y="176" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="9">[2]</text>
+
+                <rect x="596" y="118" width="44" height="44" rx="4" fill="var(--code-bg)" stroke="var(--accent-emerald)" stroke-width="1.3" />
+                <text x="618" y="145" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="14" font-weight="700">t</text>
+                <text x="618" y="176" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="9">[3]</text>
+
+                <rect x="644" y="118" width="44" height="44" rx="4" fill="var(--code-bg)" stroke="var(--border-medium)" stroke-dasharray="3 3" stroke-width="1.2" />
+                <text x="666" y="145" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="12">_</text>
+                <text x="666" y="176" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="9">[4]</text>
+            </g>
+
+            <!-- Pointer lines from Stack to Heap -->
+            <path id="ptr-s1" d="M 276 85 L 434 134" fill="none" stroke="var(--accent-blue)" stroke-width="2" marker-end="url(#arrow-blue-1)" />
+            <path id="ptr-s2" d="M 276 192 L 434 146" fill="none" stroke="var(--accent-emerald)" stroke-width="2" marker-end="url(#arrow-emerald-1)" opacity="0.15" />
+        </svg>
+    </div>
+    <div class="node-inspector" id="inspector-ownership">
+        <div class="inspector-head">
+            <span class="inspector-title" data-inspector-title>s1: String (Owner)</span>
+            <span class="inspector-hint">Nhấp từng khối trên SVG hoặc chuyển tab để xem Destructive Move</span>
+        </div>
+        <div class="inspector-body" data-inspector-body>
+            Trên kiến trúc 64-bit, <code class="inline-code">s1</code> chiếm đúng 3 machine words (24 bytes) trên Stack: <code class="inline-code">ptr</code>, <code class="inline-code">len = 4</code>, <code class="inline-code">cap = 5</code>. Chỉ duy nhất <code class="inline-code">s1</code> sở hữu buffer <code class="inline-code">"Rust"</code> trên Heap.
+        </div>
+    </div>
+</div>
+
+<p>Khi thực hiện <code class="inline-code">let s2 = s1;</code>:</p>
+<ul class="md-list">
+<li><strong>Trong C++</strong>: Copy constructor sao chép sâu buffer trên Heap, hoặc <code class="inline-code">std::move(s1)</code> chuyển con trỏ sang <code class="inline-code">s2</code> nhưng <strong><code class="inline-code">s1</code> vẫn truy cập được</strong> (moved-from state — nguồn gốc nhiều bug âm thầm).</li>
+<li><strong>Trong Rust (Destructive Move)</strong>: Chỉ copy 3 word <code class="inline-code">(ptr, len, cap)</code> trên Stack sang <code class="inline-code">s2</code> (chi phí <span class="complexity-badge">O(1)</span> như <code class="inline-code">memcpy</code> 24 bytes trên 64-bit) và <strong>compiler vô hiệu hóa <code class="inline-code">s1</code> ngay lập tức</strong>. Mọi truy cập tới <code class="inline-code">s1</code> sau đó đều bị từ chối lúc biên dịch, loại bỏ hoàn toàn <strong>Double Free</strong> và <strong>Use-After-Move</strong>.</li>
+</ul>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-2', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-2"><span class="tok-kw">fn</span> ownership_transfer()
+{
+    <span class="tok-kw">let</span> s1 = <span class="tok-type">String</span>::from("STM32F4");
+    <span class="tok-kw">let</span> s2 = s1; <span class="tok-comment">// Ownership chuyển từ s1 -&gt; s2 (Move)</span>
+    <span class="tok-comment">// println!("{}", s1); // LỖI BIÊN DỊCH: borrow of moved value: `s1`</span>
+    println!("{}", s2);    <span class="tok-comment">// Hợp lệ; khi s2 ra khỏi scope, heap được free đúng 1 lần</span>
+}</code></pre></div>
+<h3 id="sec-23-move-vs-copy-trait-6">2.3 <code class="inline-code">Move</code> vs <code class="inline-code">Copy</code> Trait</h3>
+<ul class="md-list">
+<li>Các kiểu chỉ nằm trên Stack (không sở hữu tài nguyên ngoài như heap/fd/socket) và implement trait <code class="inline-code">Copy</code> (<code class="inline-code">i32</code>, <code class="inline-code">u8</code>, <code class="inline-code">bool</code>, <code class="inline-code">f64</code>, <code class="inline-code">&amp;T</code>, <code class="inline-code">[u8; 16]</code>) sẽ <strong>tự động sao chép bit-wise</strong> thay vì Move khi gán hoặc truyền vào hàm.</li>
+<li>Bất kỳ kiểu nào implement <code class="inline-code">Drop</code> đều <strong>không thể</strong> implement <code class="inline-code">Copy</code>.</li>
+<li>Để sao chép sâu dữ liệu Heap, phải gọi tường minh <code class="inline-code">.clone()</code>.</li>
+</ul>
+<hr>
+<h2 id="sec-3-references-borrowing-tham-chiếu-mượn-7">3. References &amp; Borrowing (Tham chiếu Mượn)</h2>
+<p>Thay vì chuyển quyền sở hữu liên tục qua tham số hàm rồi trả ngược lại, Rust sử dụng <strong>References</strong> (mượn quyền truy cập tạm thời, <strong>không sở hữu</strong>, không gọi <code class="inline-code">drop</code> khi hết scope).</p>
+<h3 id="sec-31-quy-tắc-vàng-aliasing-xor-mutability-8">3.1 Quy tắc Vàng: Aliasing XOR Mutability</h3>
+<p>Tại bất kỳ thời điểm nào trên một vùng dữ liệu, compiler chỉ cho phép <strong>một trong hai trạng thái</strong>:</p>
+<ol class="md-ol">
+<li><strong>Nhiều Immutable References (<code class="inline-code">&amp;T</code>)</strong>: Cho phép đọc đồng thời (Multiple Readers).</li>
+<li><strong>Duy nhất 1 Mutable Reference (<code class="inline-code">&amp;mut T</code>)</strong>: Độc quyền ghi (Single Writer), nghiêm cấm tồn tại bất kỳ <code class="inline-code">&amp;T</code> hay <code class="inline-code">&amp;mut T</code> nào khác song song.</li>
+</ol>
+<div class="callout-box callout-important"><div class="callout-header">⭐ ĐIỂM NEO TƯ DUY / IMPORTANT</div><div class="callout-content"><p>Ý nghĩa Hệ thống của Aliasing XOR Mutability</p><p>Quy tắc này loại bỏ đồng thời:</p><p>- <strong>Iterator Invalidation</strong> trên single-thread (ví dụ vừa giữ tham chiếu phần tử trong <code class="inline-code">Vec</code>, vừa gọi <code class="inline-code">vec.push()</code> làm reallocate heap).</p><p>- <strong>Data Race</strong> trên multi-thread (Data Race chỉ xảy ra khi có ≥ 2 luồng cùng trỏ vào một ô nhớ, ít nhất 1 luồng ghi, và không đồng bộ).</p><p>- Cho phép compiler thực hiện các tối ưu hóa tương đương từ khóa <code class="inline-code">restrict</code> trong C một cách an toàn tuyệt đối.</p></div></div>
+
+<div class="svg-card" data-diagram="borrowing-nll">
+    <div class="svg-card-header">
+        <div class="svg-header-left">
+            <span>📐 ALIASING XOR MUTABILITY &amp; NON-LEXICAL LIFETIMES (NLL)</span>
+        </div>
+        <span class="pill pill-emerald">Interactive SVG</span>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 740 230" width="740" height="230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Biểu đồ dòng thời gian Non-Lexical Lifetimes và quy tắc Aliasing XOR Mutability">
+            <defs>
+                <marker id="arrow-nll" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--text-tertiary)" />
+                </marker>
+            </defs>
+
+            <!-- Timeline axis -->
+            <line x1="150" y1="36" x2="710" y2="36" stroke="var(--border-medium)" stroke-width="1.5" marker-end="url(#arrow-nll)" />
+            <text x="150" y="22" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10" font-weight="700">let mut rx_count</text>
+            <text x="340" y="22" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10" font-weight="700">println!(r1, r2)</text>
+            <text x="530" y="22" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10" font-weight="700">*r3 += 1</text>
+            <text x="695" y="22" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10" font-weight="700">}</text>
+
+            <!-- Vertical marker lines -->
+            <line x1="205" y1="36" x2="205" y2="208" stroke="var(--border-subtle)" stroke-dasharray="3 3" />
+            <line x1="395" y1="36" x2="395" y2="208" stroke="var(--accent-amber)" stroke-dasharray="4 3" stroke-width="1.4" />
+            <line x1="590" y1="36" x2="590" y2="208" stroke="var(--border-subtle)" stroke-dasharray="3 3" />
+            <line x1="695" y1="36" x2="695" y2="208" stroke="var(--border-subtle)" stroke-dasharray="3 3" />
+
+            <!-- Owner bar -->
+            <g class="svg-node active" data-node="owner" tabindex="0">
+                <rect class="node-box" x="20" y="54" width="118" height="34" rx="5" fill="var(--bg-card)" stroke="var(--accent-purple)" stroke-width="1.6" />
+                <text x="79" y="75" text-anchor="middle" fill="var(--accent-purple)" font-family="var(--font-mono)" font-size="11" font-weight="700">rx_count: u32</text>
+                <rect x="150" y="61" width="545" height="20" rx="4" fill="var(--accent-purple-bg)" stroke="var(--accent-purple)" stroke-width="1.2" />
+                <text x="422" y="75" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="10" font-weight="600">Owner Scope (tồn tại đến cuối hàm)</text>
+            </g>
+
+            <!-- Shared Readers r1, r2 -->
+            <g class="svg-node" data-node="readers" tabindex="0">
+                <rect class="node-box" x="20" y="102" width="118" height="34" rx="5" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.6" />
+                <text x="79" y="123" text-anchor="middle" fill="var(--accent-blue)" font-family="var(--font-mono)" font-size="11" font-weight="700">r1, r2: &amp;u32</text>
+                <rect x="205" y="109" width="190" height="20" rx="4" fill="var(--accent-blue-bg)" stroke="var(--accent-blue)" stroke-width="1.4" />
+                <text x="300" y="123" text-anchor="middle" fill="var(--accent-blue)" font-family="var(--font-mono)" font-size="10" font-weight="700">Multiple Readers (&amp;T)</text>
+                <rect x="398" y="109" width="297" height="20" rx="4" fill="var(--bg-card-subtle)" stroke="var(--border-subtle)" stroke-dasharray="3 3" />
+                <text x="546" y="123" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10">NLL kết thúc borrow tại đây</text>
+            </g>
+
+            <!-- Exclusive Writer r3 -->
+            <g class="svg-node" data-node="writer" tabindex="0">
+                <rect class="node-box" x="20" y="150" width="118" height="34" rx="5" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.6" />
+                <text x="79" y="171" text-anchor="middle" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="11" font-weight="700">r3: &amp;mut u32</text>
+                <rect x="205" y="157" width="190" height="20" rx="4" fill="var(--accent-red-bg)" stroke="var(--accent-red)" stroke-dasharray="3 3" />
+                <text x="300" y="171" text-anchor="middle" fill="var(--accent-red)" font-family="var(--font-mono)" font-size="10" font-weight="700">✕ Cấm &amp;mut khi &amp;T còn sống</text>
+                <rect x="430" y="157" width="160" height="20" rx="4" fill="var(--accent-emerald-bg)" stroke="var(--accent-emerald)" stroke-width="1.4" />
+                <text x="510" y="171" text-anchor="middle" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="10" font-weight="700">Single Writer (&amp;mut T)</text>
+            </g>
+        </svg>
+    </div>
+    <div class="node-inspector" id="inspector-nll">
+        <div class="inspector-head">
+            <span class="inspector-title" data-inspector-title>Quy tắc Aliasing XOR Mutability &amp; NLL</span>
+            <span class="inspector-hint">Nhấp các làn rx_count, r1/r2, hoặc r3 để xem chi tiết</span>
+        </div>
+        <div class="inspector-body" data-inspector-body>
+            Trong Rust hiện đại (Non-Lexical Lifetimes), lifetime của <code class="inline-code">r1</code> và <code class="inline-code">r2</code> chấm dứt ngay tại <code class="inline-code">println!()</code> (lần sử dụng cuối), giúp <code class="inline-code">r3 = &amp;mut rx_count</code> hoàn toàn hợp lệ mà không cần mở block <code class="inline-code">{ ... }</code> thủ công.
+        </div>
+    </div>
+</div>
+
+<h3 id="sec-32-non-lexical-lifetimes-nll-9">3.2 Non-Lexical Lifetimes (NLL)</h3>
+<p>Lifetime của một reference kết thúc tại <strong>lần sử dụng cuối cùng</strong> của reference đó, không phải tại dấu <code class="inline-code">}</code> cuối scope:</p>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-3', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-3"><span class="tok-kw">fn</span> nll_example()
+{
+    <span class="tok-kw">let</span> <span class="tok-kw">mut</span> rx_count: <span class="tok-type">u32</span> = <span class="tok-num">10</span>;
+
+    <span class="tok-kw">let</span> r1 = &amp;rx_count;
+    <span class="tok-kw">let</span> r2 = &amp;rx_count;
+    println!("{} {}", r1, r2);
+    <span class="tok-comment">// r1 và r2 không còn được dùng sau dòng trên -&gt; borrow kết thúc tại đây</span>
+
+    <span class="tok-kw">let</span> r3 = &amp;<span class="tok-kw">mut</span> rx_count; <span class="tok-comment">// Hợp lệ vì r1, r2 đã hết vùng hoạt động (NLL)</span>
+    *r3 += <span class="tok-num">1</span>;
+}</code></pre></div>
+<h3 id="sec-33-chặn-dangling-reference-tại-compile-time-10">3.3 Chặn Dangling Reference tại Compile-Time</h3>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-4', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-4"><span class="tok-comment">// LỖI BIÊN DỊCH: missing lifetime specifier / returns a reference to data owned by current function</span>
+<span class="tok-comment">// fn dangle() -&gt; &amp;String</span>
+<span class="tok-comment">// {</span>
+<span class="tok-comment">//     let s = String::from("hello");</span>
+<span class="tok-comment">//     &amp;s // s bị drop khi hàm kết thúc -&gt; &amp;s trỏ vào vùng stack đã giải phóng</span>
+<span class="tok-comment">// }</span></code></pre></div>
+<hr>
+<h2 id="sec-4-slice-types-t-str-an-toàn-buffer-liên-tục-11">4. Slice Types (<code class="inline-code">&amp;[T]</code> &amp; <code class="inline-code">&amp;str</code>): An toàn Buffer Liên tục</h2>
+<p>Trong C/Embedded, hàm xử lý frame truyền thông thường có chữ ký:</p>
+<p><code class="inline-code">int parse_frame(const uint8_t *buf, size_t len);</code> — dễ sai lệch <code class="inline-code">len</code> hoặc trỏ nhầm vùng nhớ.</p>
+<p>Rust gộp con trỏ và độ dài thành một <strong>Fat Pointer (2 machine words)</strong> gọi là <strong>Slice</strong>:</p>
+
+<div class="svg-card" data-diagram="slice-fatptr">
+    <div class="svg-card-header">
+        <div class="svg-header-left">
+            <span>📐 FAT POINTER SLICE &amp;[u8] &amp; ZERO-COPY BUFFER</span>
+        </div>
+        <span class="pill pill-purple">Interactive SVG</span>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 740 230" width="740" height="230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sơ đồ Fat Pointer Slice &[u8] trên Stack trỏ tới buffer liên tục">
+            <defs>
+                <marker id="arrow-slice" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-blue)" />
+                </marker>
+                <marker id="arrow-subslice" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-emerald)" />
+                </marker>
+            </defs>
+
+            <!-- Fat Pointer Stack Box -->
+            <g class="svg-node active" data-node="fatptr" tabindex="0">
+                <rect class="node-box" x="20" y="24" width="236" height="96" rx="6" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.8" />
+                <text x="34" y="45" fill="var(--accent-blue)" font-family="var(--font-mono)" font-size="12" font-weight="800">frame: &amp;[u8] (Stack)</text>
+                <text x="34" y="61" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="10">16 bytes (64-bit) / 8 bytes (32-bit MCU)</text>
+                <rect x="34" y="70" width="208" height="19" rx="3" fill="var(--code-bg)" stroke="var(--border-subtle)" />
+                <text x="42" y="83" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="11">ptr  ──► &amp;rx_buf[0]</text>
+                <rect x="34" y="93" width="208" height="19" rx="3" fill="var(--code-bg)" stroke="var(--border-subtle)" />
+                <text x="42" y="106" fill="var(--accent-amber)" font-family="var(--font-mono)" font-size="11">len: 4  (bounds-checked)</text>
+            </g>
+
+            <!-- Subslice Fat Pointer Box -->
+            <g class="svg-node" data-node="subslice" tabindex="0">
+                <rect class="node-box" x="20" y="138" width="236" height="72" rx="6" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.6" />
+                <text x="34" y="158" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="11" font-weight="800">payload = &amp;frame[1..]</text>
+                <rect x="34" y="166" width="208" height="17" rx="3" fill="var(--code-bg)" stroke="var(--border-subtle)" />
+                <text x="42" y="178" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="10">ptr  ──► &amp;rx_buf[1]  (0 byte copy)</text>
+                <rect x="34" y="186" width="208" height="17" rx="3" fill="var(--code-bg)" stroke="var(--border-subtle)" />
+                <text x="42" y="198" fill="var(--accent-emerald)" font-family="var(--font-mono)" font-size="10">len: 3  (A1, FF, 0D)</text>
+            </g>
+
+            <!-- Contiguous Buffer Box -->
+            <g class="svg-node" data-node="buffer" tabindex="0">
+                <rect class="node-box" x="330" y="34" width="390" height="162" rx="6" fill="var(--bg-card)" stroke="var(--accent-purple)" stroke-width="1.8" />
+                <text x="346" y="56" fill="var(--accent-purple)" font-family="var(--font-mono)" font-size="12" font-weight="800">Buffer Liên Tục (Stack / Heap / .rodata Flash)</text>
+
+                <!-- Active slice window highlight -->
+                <rect x="344" y="72" width="244" height="72" rx="5" fill="var(--accent-blue-bg)" stroke="var(--accent-blue)" stroke-width="1.2" stroke-dasharray="4 2" />
+                <text x="466" y="158" text-anchor="middle" fill="var(--accent-blue)" font-family="var(--font-mono)" font-size="10" font-weight="700">frame: len = 4</text>
+
+                <!-- Byte cells -->
+                <rect x="352" y="82" width="52" height="44" rx="4" fill="var(--code-bg)" stroke="var(--accent-amber)" stroke-width="1.5" />
+                <text x="378" y="108" text-anchor="middle" fill="var(--accent-amber)" font-family="var(--font-mono)" font-size="13" font-weight="800">02</text>
+                <text x="378" y="138" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="9">msg_id</text>
+
+                <rect x="410" y="82" width="52" height="44" rx="4" fill="var(--code-bg)" stroke="var(--accent-emerald)" stroke-width="1.5" />
+                <text x="436" y="108" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="13" font-weight="700">A1</text>
+                <text x="436" y="138" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="9">[1]</text>
+
+                <rect x="468" y="82" width="52" height="44" rx="4" fill="var(--code-bg)" stroke="var(--accent-emerald)" stroke-width="1.5" />
+                <text x="494" y="108" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="13" font-weight="700">FF</text>
+                <text x="494" y="138" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="9">[2]</text>
+
+                <rect x="526" y="82" width="52" height="44" rx="4" fill="var(--code-bg)" stroke="var(--accent-emerald)" stroke-width="1.5" />
+                <text x="552" y="108" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="13" font-weight="700">0D</text>
+                <text x="552" y="138" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="9">[3]</text>
+
+                <rect x="596" y="82" width="50" height="44" rx="4" fill="var(--code-bg)" stroke="var(--border-medium)" stroke-dasharray="3 3" />
+                <text x="621" y="108" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="13">..</text>
+                <text x="621" y="138" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="9">[4]</text>
+
+                <rect x="652" y="82" width="50" height="44" rx="4" fill="var(--code-bg)" stroke="var(--border-medium)" stroke-dasharray="3 3" />
+                <text x="677" y="108" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="13">..</text>
+                <text x="677" y="138" text-anchor="middle" fill="var(--text-tertiary)" font-family="var(--font-mono)" font-size="9">[5]</text>
+            </g>
+
+            <!-- Arrows -->
+            <path d="M 256 80 L 348 100" fill="none" stroke="var(--accent-blue)" stroke-width="2" marker-end="url(#arrow-slice)" />
+            <path d="M 256 174 L 406 114" fill="none" stroke="var(--accent-emerald)" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arrow-subslice)" />
+        </svg>
+    </div>
+    <div class="node-inspector" id="inspector-slice">
+        <div class="inspector-head">
+            <span class="inspector-title" data-inspector-title>frame: &amp;[u8] (Fat Pointer)</span>
+            <span class="inspector-hint">Nhấp từng khối trên SVG để kiểm tra cơ chế Zero-Copy Slice</span>
+        </div>
+        <div class="inspector-body" data-inspector-body>
+            Slice gộp <code class="inline-code">ptr</code> và <code class="inline-code">len</code> vào một cặp từ máy (16 bytes trên 64-bit, 8 bytes trên MCU 32-bit), loại bỏ hoàn toàn lỗi lệch tham số <code class="inline-code">(buf, len)</code> thường gặp trong C.
+        </div>
+    </div>
+</div>
+
+<h3 id="sec-41-ứng-dụng-xử-lý-buffer-không-copy-zero-copy-12">4.1 Ứng dụng Xử lý Buffer Không Copy (Zero-Copy)</h3>
+<div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">RUST</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-6', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-6"><span class="tok-kw">fn</span> parse_uart_header(frame: &amp;[<span class="tok-type">u8</span>]) -&gt; <span class="tok-type">Option</span>&lt;(<span class="tok-type">u8</span>, &amp;[<span class="tok-type">u8</span>])&gt;
+{
+    <span class="tok-kw">if</span> frame.len() &lt; <span class="tok-num">2</span>
+    {
+        <span class="tok-kw">return</span> None;
+    }
+    <span class="tok-kw">let</span> msg_id = frame[<span class="tok-num">0</span>];
+    <span class="tok-kw">let</span> payload = &amp;frame[<span class="tok-num">1</span>..]; <span class="tok-comment">// Slice trỏ trực tiếp vào phần còn lại, 0 byte copy</span>
+    Some((msg_id, payload))
+}
+
+<span class="tok-kw">fn</span> slice_demo()
+{
+    <span class="tok-kw">let</span> rx_dma_buffer: [<span class="tok-type">u8</span>; <span class="tok-num">64</span>] = [<span class="tok-num">0x10</span>; <span class="tok-num">64</span>];
+    <span class="tok-comment">// Array tự động coerce sang slice &amp;[u8]</span>
+    <span class="tok-kw">if</span> <span class="tok-kw">let</span> Some((id, data)) = parse_uart_header(&amp;rx_dma_buffer[<span class="tok-num">0</span>..<span class="tok-num">12</span>])
+    {
+        println!("ID={:#X}, payload_len={}", id, data.len());
+    }
+}</code></pre></div>
+<ul class="md-list">
+<li><strong><code class="inline-code">&amp;str</code> (String Slice)</strong>: Thực chất là <code class="inline-code">&amp;[u8]</code> kèm bất biến (invariant) do type system bảo đảm luôn là chuỗi <strong>UTF-8 hợp lệ</strong>.</li>
+<li><strong>Mutable Slice (<code class="inline-code">&amp;mut [T]</code>)</strong>: Cho phép ghi trực tiếp vào buffer (như DMA TX buffer) hoặc tách làm 2 nửa không giao nhau qua <code class="inline-code">buf.split_at_mut(mid)</code> để xử lý song song an toàn mà không vi phạm quy tắc borrowing.</li>
+</ul>
+        </article>
+    </main>
+    <script>
+    (function()
+    {
+        try
+        {
+            const savedTheme = localStorage.getItem('techdocs_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark')
+            {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+            const fontIdx = parseInt(localStorage.getItem('techdocs_font_size'), 10);
+            const sizes = ['14px', '16px', '18px', '20px'];
+            if (!Number.isNaN(fontIdx) && sizes[fontIdx])
+            {
+                document.documentElement.style.fontSize = sizes[fontIdx];
+            }
+        }
+        catch (e) {}
+    })();
+
+    function copyCode(elemId, btn)
+    {
+        const elem = document.getElementById(elemId);
+        if (!elem || !navigator.clipboard) { return; }
+        navigator.clipboard.writeText(elem.innerText).then(() =>
+        {
+            const textSpan = btn.querySelector('.btn-copy-text');
+            const iconSpan = btn.querySelector('.btn-copy-icon');
+            const origText = textSpan ? textSpan.textContent : btn.textContent;
+            if (textSpan) { textSpan.textContent = 'Đã chép!'; }
+            if (iconSpan) { iconSpan.textContent = '✔️'; }
+            btn.classList.add('copied');
+            setTimeout(() =>
+            {
+                if (textSpan) { textSpan.textContent = origText; }
+                if (iconSpan) { iconSpan.textContent = '📋'; }
+                btn.classList.remove('copied');
+            }, 1800);
+        });
+    }
+
+    (function initDiagrams()
+    {
+        const inspectors = {
+            'ownership-move': {
+                s1: {
+                    title: 's1: String (Stack Frame — 24 bytes / 64-bit)',
+                    body: 'Chứa 3 word <code class="inline-code">(ptr, len: 4, cap: 5)</code>. Trước lệnh Move, <code class="inline-code">s1</code> là owner duy nhất chịu trách nhiệm gọi <code class="inline-code">Drop::drop()</code> giải phóng Heap. Sau <code class="inline-code">let s2 = s1;</code>, compiler vô hiệu hóa <code class="inline-code">s1</code> hoàn toàn tại compile-time.'
+                },
+                s2: {
+                    title: 's2: String (Destructive Move Target)',
+                    body: 'Nhận bản sao shallow 3 word từ <code class="inline-code">s1</code> với chi phí <code class="inline-code">O(1)</code> (24 bytes <code class="inline-code">memcpy</code>), đồng thời tiếp nhận quyền sở hữu duy nhất đối với vùng Heap <code class="inline-code">0x6000_1000</code>.'
+                },
+                heap: {
+                    title: 'Heap Allocation @ 0x6000_1000',
+                    body: 'Buffer chứa 4 byte đang dùng (<code class="inline-code">R u s t</code>, <code class="inline-code">len=4</code>) và tổng dung lượng 5 byte (<code class="inline-code">cap=5</code>). Khi Move xảy ra, 0 byte trên Heap bị sao chép và vùng này chỉ bị <code class="inline-code">free()</code> đúng 1 lần khi owner cuối cùng ra khỏi scope.'
+                }
+            },
+            'borrowing-nll': {
+                owner: {
+                    title: 'rx_count: u32 (Owner)',
+                    body: 'Biến gốc sở hữu giá trị <code class="inline-code">10</code> trên Stack. Vòng đời sở hữu kéo dài đến dấu <code class="inline-code">}</code> cuối hàm, nhưng các lượt mượn (<code class="inline-code">&amp;</code> và <code class="inline-code">&amp;mut</code>) phải tuân theo quy tắc Aliasing XOR Mutability.'
+                },
+                readers: {
+                    title: 'r1, r2: &u32 (Multiple Readers)',
+                    body: 'Nhiều immutable references được phép đọc đồng thời. Nhờ Non-Lexical Lifetimes (NLL), borrow của <code class="inline-code">r1</code> và <code class="inline-code">r2</code> kết thúc ngay sau <code class="inline-code">println!()</code>.'
+                },
+                writer: {
+                    title: 'r3: &mut u32 (Single Writer)',
+                    body: 'Chỉ được cấp phát khi không còn bất kỳ <code class="inline-code">&amp;T</code> hay <code class="inline-code">&amp;mut T</code> nào đang hoạt động. Ngăn chặn Iterator Invalidation trên single-thread và Data Race trên multi-thread.'
+                }
+            },
+            'slice-fatptr': {
+                fatptr: {
+                    title: 'frame: &[u8] (Fat Pointer trên Stack)',
+                    body: 'Gồm 2 machine words: <code class="inline-code">ptr</code> trỏ tới phần tử đầu của slice và <code class="inline-code">len: 4</code>. Kích thước là 16 bytes trên CPU 64-bit hoặc 8 bytes trên MCU 32-bit.'
+                },
+                subslice: {
+                    title: 'payload = &frame[1..] (Zero-Copy Sub-Slice)',
+                    body: 'Hàm <code class="inline-code">parse_uart_header</code> tạo slice mới trỏ thẳng vào byte <code class="inline-code">A1</code> với <code class="inline-code">len = 3</code> mà không cấp phát Heap hay copy byte nào.'
+                },
+                buffer: {
+                    title: 'Buffer Liên Tục (Stack / Heap / .rodata Flash)',
+                    body: 'Mảng byte vật lý nằm liên tiếp trong bộ nhớ (ví dụ <code class="inline-code">rx_dma_buffer: [u8; 64]</code>). Mọi truy cập qua slice đều được kiểm tra biên so với <code class="inline-code">len</code>.'
+                }
+            }
+        };
+
+        document.querySelectorAll('.svg-card').forEach((card) =>
+        {
+            const key = card.getAttribute('data-diagram');
+            const map = inspectors[key];
+            if (!map) { return; }
+
+            const titleEl = card.querySelector('[data-inspector-title]');
+            const bodyEl = card.querySelector('[data-inspector-body]');
+            const nodes = card.querySelectorAll('.svg-node');
+
+            function selectNode(node)
+            {
+                const nodeKey = node.getAttribute('data-node');
+                const info = map[nodeKey];
+                if (!info) { return; }
+                nodes.forEach((n) => n.classList.remove('active'));
+                node.classList.add('active');
+                if (titleEl) { titleEl.textContent = info.title; }
+                if (bodyEl) { bodyEl.innerHTML = info.body; }
+            }
+
+            nodes.forEach((node) =>
+            {
+                node.addEventListener('click', () => selectNode(node));
+                node.addEventListener('keydown', (e) =>
+                {
+                    if (e.key === 'Enter' || e.key === ' ')
+                    {
+                        e.preventDefault();
+                        selectNode(node);
+                    }
+                });
+            });
+
+            // Mode switcher for ownership-move diagram
+            if (key === 'ownership-move')
+            {
+                const tabBtns = card.querySelectorAll('.diagram-tab-btn');
+                const nodeS1 = card.querySelector('#node-s1');
+                const boxS1 = card.querySelector('#box-s1');
+                const titleS1 = card.querySelector('#title-s1');
+                const statusS1 = card.querySelector('#status-s1');
+                const nodeS2 = card.querySelector('#node-s2');
+                const boxS2 = card.querySelector('#box-s2');
+                const titleS2 = card.querySelector('#title-s2');
+                const statusS2 = card.querySelector('#status-s2');
+                const ptrS1 = card.querySelector('#ptr-s1');
+                const ptrS2 = card.querySelector('#ptr-s2');
+                const moveArc = card.querySelector('#move-arc');
+                const moveLabel = card.querySelector('#move-label');
+
+                function setMoveMode(mode)
+                {
+                    tabBtns.forEach((b) => b.classList.toggle('active', b.getAttribute('data-mode') === mode));
+                    if (mode === 'before')
+                    {
+                        nodeS1.setAttribute('opacity', '1');
+                        boxS1.setAttribute('stroke', 'var(--accent-blue)');
+                        titleS1.setAttribute('fill', 'var(--accent-blue)');
+                        titleS1.textContent = 's1: String (Owner)';
+                        statusS1.setAttribute('fill', 'var(--accent-emerald)');
+                        statusS1.textContent = '● ACTIVE — Drop khi hết scope';
+
+                        nodeS2.setAttribute('opacity', '0.28');
+                        boxS2.setAttribute('stroke', 'var(--border-medium)');
+                        titleS2.setAttribute('fill', 'var(--text-tertiary)');
+                        titleS2.textContent = 's2: String (Chưa khởi tạo)';
+                        statusS2.setAttribute('fill', 'var(--text-tertiary)');
+                        statusS2.textContent = '○ Đợi lệnh let s2 = s1;';
+
+                        ptrS1.setAttribute('opacity', '1');
+                        ptrS2.setAttribute('opacity', '0.15');
+                        moveArc.setAttribute('opacity', '0.25');
+                        moveLabel.setAttribute('opacity', '0.25');
+                        selectNode(nodeS1);
+                    }
+                    else
+                    {
+                        nodeS1.setAttribute('opacity', '0.52');
+                        boxS1.setAttribute('stroke', 'var(--accent-red)');
+                        titleS1.setAttribute('fill', 'var(--accent-red)');
+                        titleS1.textContent = 's1: String (MOVED / INVALID)';
+                        statusS1.setAttribute('fill', 'var(--accent-red)');
+                        statusS1.textContent = '✕ Vô hiệu hóa lúc Compile-time';
+
+                        nodeS2.setAttribute('opacity', '1');
+                        boxS2.setAttribute('stroke', 'var(--accent-emerald)');
+                        titleS2.setAttribute('fill', 'var(--accent-emerald)');
+                        titleS2.textContent = 's2: String (New Owner)';
+                        statusS2.setAttribute('fill', 'var(--accent-emerald)');
+                        statusS2.textContent = '● ACTIVE — Heap free đúng 1 lần';
+
+                        ptrS1.setAttribute('opacity', '0.15');
+                        ptrS2.setAttribute('opacity', '1');
+                        moveArc.setAttribute('opacity', '1');
+                        moveLabel.setAttribute('opacity', '1');
+                        selectNode(nodeS2);
+                    }
+                }
+
+                tabBtns.forEach((btn) =>
+                {
+                    btn.addEventListener('click', () => setMoveMode(btn.getAttribute('data-mode')));
+                });
+            }
+        });
+    })();
+
+    window.addEventListener('message', function(e)
+    {
+        const data = e.data;
+        if (!data || typeof data !== 'object') { return; }
+        if (data.type === 'techdocs:theme' && (data.theme === 'dark' || data.theme === 'light'))
+        {
+            document.documentElement.setAttribute('data-theme', data.theme);
+            if (typeof renderAllMermaidDiagrams === 'function')
+            {
+                renderAllMermaidDiagrams();
+            }
+        }
+        else if (data.type === 'techdocs:fontsize' && data.fontSize)
+        {
+            document.documentElement.style.fontSize = data.fontSize;
+        }
+    });
+    </script>
+</body>
+</html>

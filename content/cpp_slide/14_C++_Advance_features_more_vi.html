@@ -1,16 +1,247 @@
 <!DOCTYPE html>
-<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<html lang="vi" data-theme="dark" data-techdocs-scalable="true">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Khóa Học Lập Trình C++: Các Tính Năng Nâng Cao (Files, Streams &amp; Exception Handling)</title>
-    <meta name="doc-title" content="Khóa Học Lập Trình C++: Các Tính Năng Nâng Cao (Files, Streams &amp; Exception Handling)">
+    <title>Các Tính Năng Nâng Cao (Files, Streams &amp; Exception Handling)</title>
+    <meta name="doc-title" content="Các Tính Năng Nâng Cao (Files, Streams &amp; Exception Handling)">
     <meta name="doc-tag" content="C++ Slide">
     <meta name="source-md-sha256" content="3f70d1672bd6ef5f">
+    <meta name="description" content="Khóa học C++ nâng cao: Luồng dữ liệu (Console, File, String Streams), iomanip, đọc ghi file văn bản & nhị phân, cây phân cấp std::exception, try/catch/throw và noexcept.">
+    <meta name="keywords" content="C++, Streams, iostream, iomanip, fstream, ifstream, ofstream, sstream, istringstream, ostringstream, Binary File, Exception Handling, try, catch, throw, std::exception, noexcept">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../../css/doc_base.css">
+    <style>
+        html, body
+        {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        .svg-card
+        {
+            background: var(--bg-card-subtle);
+            border: 1.5px solid var(--border-medium);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            margin: 22px 0;
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.16);
+        }
+
+        .svg-card-header
+        {
+            background: var(--code-header-bg);
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-family: var(--font-mono);
+            font-size: 0.76rem;
+            font-weight: 800;
+            letter-spacing: 0.05em;
+            color: var(--text-primary);
+        }
+
+        .diagram-scroll
+        {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 18px 14px;
+            background-color: var(--code-bg);
+            background-image: radial-gradient(var(--border-subtle) 1px, transparent 1px);
+            background-size: 18px 18px;
+        }
+
+        .diagram-scroll svg
+        {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            margin: 0 auto;
+            font-family: var(--font-sans);
+        }
+
+        .svg-node
+        {
+            cursor: pointer;
+            transition: opacity 0.15s ease;
+        }
+
+        .svg-node:hover rect
+        {
+            stroke-width: 2.4;
+        }
+
+        .svg-node.active rect
+        {
+            stroke-width: 2.8;
+            filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.3));
+        }
+
+        .node-inspector
+        {
+            border-top: 1px solid var(--border-subtle);
+            background: var(--bg-surface);
+            padding: 14px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .inspector-head
+        {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .inspector-title
+        {
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            font-weight: 800;
+            color: var(--accent-blue);
+        }
+
+        .inspector-desc
+        {
+            font-size: 0.88rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            margin: 0;
+            text-align: left !important;
+        }
+
+        .pill
+        {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-family: var(--font-mono);
+            font-size: 0.68rem;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            padding: 2px 8px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-medium);
+            background: var(--bg-surface);
+            color: var(--text-secondary);
+            white-space: nowrap;
+        }
+
+        .pill-blue
+        {
+            background: var(--accent-blue-bg);
+            border-color: var(--accent-blue);
+            color: var(--accent-blue);
+        }
+
+        .pill-emerald
+        {
+            background: var(--accent-emerald-bg);
+            border-color: var(--accent-emerald);
+            color: var(--accent-emerald);
+        }
+
+        .pill-amber
+        {
+            background: var(--accent-amber-bg);
+            border-color: var(--accent-amber);
+            color: var(--accent-amber);
+        }
+
+        .pill-red
+        {
+            background: var(--accent-red-bg);
+            border-color: var(--accent-red);
+            color: var(--accent-red);
+        }
+
+        .pill-purple
+        {
+            background: var(--accent-purple-bg);
+            border-color: var(--accent-purple);
+            color: var(--accent-purple);
+        }
+
+        .compare-grid
+        {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 14px;
+            margin: 18px 0;
+        }
+
+        .info-card
+        {
+            background: var(--bg-card);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-md);
+            padding: 14px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .info-card-head
+        {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .info-card-title
+        {
+            font-family: var(--font-mono);
+            font-size: 0.9rem;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+
+        .info-card p
+        {
+            margin: 0;
+            font-size: 0.87rem;
+            line-height: 1.58;
+            text-align: left !important;
+            color: var(--text-secondary);
+        }
+
+        .info-card .md-list
+        {
+            margin: 4px 0 0 0;
+            padding-left: 18px;
+        }
+
+        .info-card .md-list li
+        {
+            font-size: 0.87rem;
+            margin-bottom: 6px;
+        }
+
+        @media (max-width: 680px)
+        {
+            .diagram-scroll
+            {
+                padding: 12px 8px;
+            }
+            .compare-grid
+            {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
 </head>
 <body>
     <main class="doc-page">
@@ -18,8 +249,9 @@
             <div class="doc-tag-row">
                 <span class="doc-tag">C++ Slide</span>
                 <span class="doc-read-time">⏱️ ~17 phút đọc (2,923 từ)</span>
+                <span class="pill pill-blue">Interactive SVG</span>
             </div>
-            <h1 class="doc-main-title">Khóa Học Lập Trình C++: Các Tính Năng Nâng Cao (Files, Streams &amp; Exception Handling)</h1>
+            <h1 class="doc-main-title">Các Tính Năng Nâng Cao (Files, Streams &amp; Exception Handling)</h1>
         </header>
         <article class="doc-body">
 <p>Dưới đây là toàn bộ nội dung slide bài giảng đã được chuyển đổi sang định dạng Markdown chuẩn đẹp, kèm theo lời dịch và diễn giải theo ngôn ngữ sư phạm chuyên ngành C/C++.</p>
@@ -32,19 +264,31 @@
 </ol>
 <hr>
 <h2 id="sec-mục-tiêu-bài-học-3">Mục Tiêu Bài Học</h2>
-<ul class="md-list">
-<li><strong>Mục tiêu phần Tệp tin và Luồng dữ liệu (Files and Streams):</strong></li>
-<li><strong>Hiểu:</strong> Khái niệm <code class="inline-code">cin</code>/<code class="inline-code">cout</code>, cơ chế đọc/ghi tệp.</li>
-<li><strong>Giải thích:</strong> Lợi ích của luồng dữ liệu vào (input stream) và luồng dữ liệu ra (output stream).</li>
-<li><strong>Phân biệt:</strong> Các phương pháp thao tác với <code class="inline-code">cin</code>/<code class="inline-code">cout</code>, các chế độ đọc và ghi tệp.</li>
-<li><strong>Vận dụng:</strong> Làm việc trên màn hình điều khiển (console), thực hiện đọc/ghi tệp.</li>
-</ul>
-<ul class="md-list">
-<li><strong>Mục tiêu phần Xử lý ngoại lệ (Exception Handling):</strong></li>
-<li><strong>Hiểu:</strong> Khái niệm ngoại lệ (exception).</li>
-<li><strong>Giải thích:</strong> Lợi ích của việc xử lý ngoại lệ.</li>
-<li><strong>Phân biệt:</strong> Các trường hợp sử dụng ngoại lệ trong thực tế.</li>
-</ul>
+<div class="compare-grid">
+    <div class="info-card">
+        <div class="info-card-head">
+            <span class="info-card-title">Mục tiêu phần Tệp tin và Luồng dữ liệu (Files and Streams)</span>
+            <span class="pill pill-blue">Phần 1</span>
+        </div>
+        <ul class="md-list">
+            <li><strong>Hiểu:</strong> Khái niệm <code class="inline-code">cin</code>/<code class="inline-code">cout</code>, cơ chế đọc/ghi tệp.</li>
+            <li><strong>Giải thích:</strong> Lợi ích của luồng dữ liệu vào (input stream) và luồng dữ liệu ra (output stream).</li>
+            <li><strong>Phân biệt:</strong> Các phương pháp thao tác với <code class="inline-code">cin</code>/<code class="inline-code">cout</code>, các chế độ đọc và ghi tệp.</li>
+            <li><strong>Vận dụng:</strong> Làm việc trên màn hình điều khiển (console), thực hiện đọc/ghi tệp.</li>
+        </ul>
+    </div>
+    <div class="info-card">
+        <div class="info-card-head">
+            <span class="info-card-title">Mục tiêu phần Xử lý ngoại lệ (Exception Handling)</span>
+            <span class="pill pill-amber">Phần 2</span>
+        </div>
+        <ul class="md-list">
+            <li><strong>Hiểu:</strong> Khái niệm ngoại lệ (exception).</li>
+            <li><strong>Giải thích:</strong> Lợi ích của việc xử lý ngoại lệ.</li>
+            <li><strong>Phân biệt:</strong> Các trường hợp sử dụng ngoại lệ trong thực tế.</li>
+        </ul>
+    </div>
+</div>
 <hr>
 <h2 id="sec-từ-khóa-chính-key-terms-4">Từ Khóa Chính (Key Terms)</h2>
 <ul class="md-list">
@@ -80,6 +324,87 @@
 <li><strong>Luồng Tệp (File streams):</strong> Đọc và ghi dữ liệu lên các tệp tin lưu trên đĩa cứng.</li>
 <li><strong>Luồng Chuỗi (String streams):</strong> Coi các chuỗi ký tự (string) là nguồn dữ liệu hoặc đích đến của dữ liệu.</li>
 </ol>
+
+<div class="svg-card" data-diagram="stream-arch">
+    <div class="svg-card-header">
+        <span>📐 KIẾN TRÚC LUỒNG DỮ LIỆU C++ STL (STREAMS ARCHITECTURE)</span>
+        <span class="pill pill-blue">Click Node để xem chi tiết</span>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 760 250" width="760" height="250" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <marker id="arrow-st-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-blue)" />
+                </marker>
+                <marker id="arrow-st-emerald" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-emerald)" />
+                </marker>
+                <marker id="arrow-st-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-purple)" />
+                </marker>
+            </defs>
+
+            <!-- Console Stream -->
+            <g class="svg-node active" data-node="console-stream">
+                <rect x="20" y="20" width="215" height="64" rx="7" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.8" />
+                <text x="127" y="44" text-anchor="middle" fill="var(--text-primary)" font-size="13" font-weight="800">1. Console Streams</text>
+                <text x="127" y="63" text-anchor="middle" fill="var(--accent-blue)" font-size="11" font-family="var(--font-mono)">&lt;iostream&gt;: cin / cout</text>
+            </g>
+
+            <!-- File Stream -->
+            <g class="svg-node" data-node="file-stream">
+                <rect x="20" y="96" width="215" height="64" rx="7" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.6" />
+                <text x="127" y="120" text-anchor="middle" fill="var(--text-primary)" font-size="13" font-weight="800">2. File Streams</text>
+                <text x="127" y="139" text-anchor="middle" fill="var(--accent-emerald)" font-size="11" font-family="var(--font-mono)">&lt;fstream&gt;: ifstream / ofstream</text>
+            </g>
+
+            <!-- String Stream -->
+            <g class="svg-node" data-node="string-stream">
+                <rect x="20" y="172" width="215" height="64" rx="7" fill="var(--bg-card)" stroke="var(--accent-purple)" stroke-width="1.6" />
+                <text x="127" y="196" text-anchor="middle" fill="var(--text-primary)" font-size="13" font-weight="800">3. String Streams</text>
+                <text x="127" y="215" text-anchor="middle" fill="var(--accent-purple)" font-size="11" font-family="var(--font-mono)">&lt;sstream&gt;: istringstream / oss</text>
+            </g>
+
+            <!-- C++ Program Core -->
+            <g class="svg-node" data-node="cpp-program">
+                <rect x="295" y="72" width="175" height="108" rx="8" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.8" />
+                <text x="382" y="102" text-anchor="middle" fill="var(--text-primary)" font-size="13.5" font-weight="800">Chương Trình C++</text>
+                <text x="382" y="124" text-anchor="middle" fill="var(--accent-amber)" font-size="11" font-family="var(--font-mono)">&gt;&gt; Trích xuất (Input)</text>
+                <text x="382" y="144" text-anchor="middle" fill="var(--accent-emerald)" font-size="11" font-family="var(--font-mono)">&lt;&lt; Chèn dữ liệu (Output)</text>
+                <text x="382" y="164" text-anchor="middle" fill="var(--text-tertiary)" font-size="10.5">get(), getline(), write()</text>
+            </g>
+
+            <!-- Targets -->
+            <g class="svg-node" data-node="io-targets">
+                <rect x="530" y="20" width="210" height="216" rx="7" fill="var(--bg-card)" stroke="var(--border-medium)" stroke-width="1.6" />
+                <text x="635" y="46" text-anchor="middle" fill="var(--text-primary)" font-size="13" font-weight="800">Nguồn / Đích Dữ Liệu</text>
+                <rect x="546" y="62" width="178" height="44" rx="5" fill="var(--bg-card-subtle)" stroke="var(--accent-blue)" stroke-width="1.2" />
+                <text x="635" y="88" text-anchor="middle" fill="var(--text-secondary)" font-size="11.5">Bàn phím &amp; Màn hình Console</text>
+                <rect x="546" y="118" width="178" height="44" rx="5" fill="var(--bg-card-subtle)" stroke="var(--accent-emerald)" stroke-width="1.2" />
+                <text x="635" y="144" text-anchor="middle" fill="var(--text-secondary)" font-size="11.5">Tệp Text (.txt) / Binary (.bin)</text>
+                <rect x="546" y="174" width="178" height="44" rx="5" fill="var(--bg-card-subtle)" stroke="var(--accent-purple)" stroke-width="1.2" />
+                <text x="635" y="200" text-anchor="middle" fill="var(--text-secondary)" font-size="11.5">Bộ đệm chuỗi std::string</text>
+            </g>
+
+            <!-- Connectors -->
+            <line x1="235" y1="52" x2="293" y2="102" stroke="var(--accent-blue)" stroke-width="1.6" marker-end="url(#arrow-st-blue)" />
+            <line x1="235" y1="128" x2="293" y2="128" stroke="var(--accent-emerald)" stroke-width="1.6" marker-end="url(#arrow-st-emerald)" />
+            <line x1="235" y1="204" x2="293" y2="152" stroke="var(--accent-purple)" stroke-width="1.6" marker-end="url(#arrow-st-purple)" />
+
+            <line x1="470" y1="102" x2="528" y2="84" stroke="var(--accent-blue)" stroke-width="1.6" marker-end="url(#arrow-st-blue)" />
+            <line x1="470" y1="128" x2="528" y2="140" stroke="var(--accent-emerald)" stroke-width="1.6" marker-end="url(#arrow-st-emerald)" />
+            <line x1="470" y1="152" x2="528" y2="196" stroke="var(--accent-purple)" stroke-width="1.6" marker-end="url(#arrow-st-purple)" />
+        </svg>
+    </div>
+    <div class="node-inspector" id="inspector-stream-arch">
+        <div class="inspector-head">
+            <span class="inspector-title">1. Console Streams (&lt;iostream&gt;)</span>
+            <span class="pill pill-blue">std::cin &amp; std::cout</span>
+        </div>
+        <p class="inspector-desc">Kết nối mặc định tới bàn phím (std::cin - Input Stream) và màn hình console (std::cout - Output Stream), hỗ trợ định dạng nâng cao qua &lt;iomanip&gt;.</p>
+    </div>
+</div>
+
 <hr>
 <h2 id="sec-13-luồng-thao-tác-với-màn-hình-điều-khiển-consoleterminal-streams-9">1.3. Luồng Thao Tác Với Màn Hình Điều Khiển (Console/Terminal Streams)</h2>
 <p>Thao tác console bao gồm:</p>
@@ -98,7 +423,23 @@
 <hr>
 <h3 id="sec-132-các-cờ-định-dạng-flags-trong-cincout-11">1.3.2. Các Cờ Định Dạng (Flags) Trong cin/cout</h3>
 <p>C++ cung cấp các cờ (Flags) để điều khiển định dạng dữ liệu đầu ra:</p>
-<div class="table-wrapper"><table class="md-table"><thead><tr><th>Tên Cờ (Flag Name)</th><th>Nhóm Cờ (Flag Group)</th><th>Chức Năng (Function Explanation)</th></tr></thead><tbody><tr><td><code class="inline-code">std::ios::dec</code></td><td>Basefield</td><td>Hiển thị số nguyên ở hệ cơ số 10 (mặc định).</td></tr><tr><td><code class="inline-code">std::ios::oct</code></td><td>Basefield</td><td>Hiển thị số nguyên ở hệ cơ số 8 (Octal).</td></tr><tr><td><code class="inline-code">std::ios::hex</code></td><td>Basefield</td><td>Hiển thị số nguyên ở hệ cơ số 16 (Hexadecimal).</td></tr><tr><td><code class="inline-code">std::ios::left</code></td><td>Adjustfield</td><td>Căn trái dữ liệu trong khoảng độ rộng được thiết lập.</td></tr><tr><td><code class="inline-code">std::ios::right</code></td><td>Adjustfield</td><td>Căn phải dữ liệu (mặc định).</td></tr><tr><td><code class="inline-code">std::ios::internal</code></td><td>Adjustfield</td><td>Căn chỉnh khoảng trống nằm giữa dấu/tiền tố và giá trị.</td></tr><tr><td><code class="inline-code">std::ios::scientific</code></td><td>Floatfield</td><td>Định dạng số thực theo dạng ký hiệu khoa học (e-notation).</td></tr><tr><td><code class="inline-code">std::ios::fixed</code></td><td>Floatfield</td><td>Định dạng số thực theo dạng điểm tĩnh (thập phân cố định).</td></tr><tr><td><code class="inline-code">std::ios::boolalpha</code></td><td>-</td><td>Xuất giá trị <code class="inline-code">bool</code> dưới dạng <code class="inline-code">true</code>/<code class="inline-code">false</code> thay vì <code class="inline-code">1</code>/<code class="inline-code">0</code>.</td></tr><tr><td><code class="inline-code">std::ios::showbase</code></td><td>-</td><td>Hiển thị tiền tố cơ số (ví dụ: <code class="inline-code">0</code> cho octal, <code class="inline-code">0x</code> cho hex).</td></tr><tr><td><code class="inline-code">std::ios::showpoint</code></td><td>-</td><td>Luôn hiển thị dấu chấm thập phân và các số 0 thừa phía sau.</td></tr><tr><td><code class="inline-code">std::ios::showpos</code></td><td>-</td><td>Hiển thị dấu cộng <code class="inline-code">+</code> trước các số dương.</td></tr><tr><td><code class="inline-code">std::ios::uppercase</code></td><td>-</td><td>In hoa các chữ số Hex (A-F) và ký tự khoa học <code class="inline-code">E</code>.</td></tr><tr><td><code class="inline-code">std::ios::unitbuf</code></td><td>-</td><td>Xả bộ nhớ đệm (flush buffer) ngay sau mỗi thao tác xuất.</td></tr><tr><td><code class="inline-code">std::ios::stdio</code></td><td>-</td><td>Đồng bộ hóa luồng C++ với các hàm stdio dạng C.</td></tr></tbody></table></div>
+<div class="table-wrapper"><table class="md-table"><thead><tr><th>Tên Cờ (Flag Name)</th><th>Nhóm Cờ (Flag Group)</th><th>Chức Năng (Function Explanation)</th></tr></thead><tbody>
+<tr><td><code class="inline-code">std::ios::dec</code></td><td><span class="pill pill-blue">Basefield</span></td><td>Hiển thị số nguyên ở hệ cơ số 10 (mặc định).</td></tr>
+<tr><td><code class="inline-code">std::ios::oct</code></td><td><span class="pill pill-blue">Basefield</span></td><td>Hiển thị số nguyên ở hệ cơ số 8 (Octal).</td></tr>
+<tr><td><code class="inline-code">std::ios::hex</code></td><td><span class="pill pill-blue">Basefield</span></td><td>Hiển thị số nguyên ở hệ cơ số 16 (Hexadecimal).</td></tr>
+<tr><td><code class="inline-code">std::ios::left</code></td><td><span class="pill pill-purple">Adjustfield</span></td><td>Căn trái dữ liệu trong khoảng độ rộng được thiết lập.</td></tr>
+<tr><td><code class="inline-code">std::ios::right</code></td><td><span class="pill pill-purple">Adjustfield</span></td><td>Căn phải dữ liệu (mặc định).</td></tr>
+<tr><td><code class="inline-code">std::ios::internal</code></td><td><span class="pill pill-purple">Adjustfield</span></td><td>Căn chỉnh khoảng trống nằm giữa dấu/tiền tố và giá trị.</td></tr>
+<tr><td><code class="inline-code">std::ios::scientific</code></td><td><span class="pill pill-amber">Floatfield</span></td><td>Định dạng số thực theo dạng ký hiệu khoa học (e-notation).</td></tr>
+<tr><td><code class="inline-code">std::ios::fixed</code></td><td><span class="pill pill-amber">Floatfield</span></td><td>Định dạng số thực theo dạng điểm tĩnh (thập phân cố định).</td></tr>
+<tr><td><code class="inline-code">std::ios::boolalpha</code></td><td><span class="pill">-</span></td><td>Xuất giá trị <code class="inline-code">bool</code> dưới dạng <code class="inline-code">true</code>/<code class="inline-code">false</code> thay vì <code class="inline-code">1</code>/<code class="inline-code">0</code>.</td></tr>
+<tr><td><code class="inline-code">std::ios::showbase</code></td><td><span class="pill">-</span></td><td>Hiển thị tiền tố cơ số (ví dụ: <code class="inline-code">0</code> cho octal, <code class="inline-code">0x</code> cho hex).</td></tr>
+<tr><td><code class="inline-code">std::ios::showpoint</code></td><td><span class="pill">-</span></td><td>Luôn hiển thị dấu chấm thập phân và các số 0 thừa phía sau.</td></tr>
+<tr><td><code class="inline-code">std::ios::showpos</code></td><td><span class="pill">-</span></td><td>Hiển thị dấu cộng <code class="inline-code">+</code> trước các số dương.</td></tr>
+<tr><td><code class="inline-code">std::ios::uppercase</code></td><td><span class="pill">-</span></td><td>In hoa các chữ số Hex (A-F) và ký tự khoa học <code class="inline-code">E</code>.</td></tr>
+<tr><td><code class="inline-code">std::ios::unitbuf</code></td><td><span class="pill">-</span></td><td>Xả bộ nhớ đệm (flush buffer) ngay sau mỗi thao tác xuất.</td></tr>
+<tr><td><code class="inline-code">std::ios::stdio</code></td><td><span class="pill">-</span></td><td>Đồng bộ hóa luồng C++ với các hàm stdio dạng C.</td></tr>
+</tbody></table></div>
 <h4 id="sec-bật-tắt-cờ-định-dạng-12">Bật / Tắt Cờ Định Dạng:</h4>
 <ul class="md-list">
 <li>Sử dụng hàm <code class="inline-code">setf()</code> của đối tượng <code class="inline-code">std::cout</code>:</li>
@@ -160,10 +501,22 @@
 <hr>
 <h2 id="sec-14-luồng-tệp-tin-file-streams-15">1.4. Luồng Tệp Tin (File Streams)</h2>
 <p>Tệp tin (File) là tập hợp dữ liệu được lưu trữ trên bộ nhớ ngoài (như ổ cứng).</p>
-<ul class="md-list">
-<li><strong>Tệp văn bản (Text file):</strong> Dữ liệu được lưu trữ dưới dạng ký tự văn bản có thể đọc trực tiếp (ví dụ: <code class="inline-code">.txt</code>, <code class="inline-code">.csv</code>).</li>
-<li><strong>Tệp nhị phân (Binary file):</strong> Dữ liệu lưu dưới dạng mã nhị phân <code class="inline-code">0</code> và <code class="inline-code">1</code>, tối ưu dung lượng nhưng cần chương trình chuyên dụng để đọc.</li>
-</ul>
+<div class="compare-grid">
+    <div class="info-card">
+        <div class="info-card-head">
+            <span class="info-card-title">Tệp văn bản (Text file)</span>
+            <span class="pill pill-blue">.txt / .csv</span>
+        </div>
+        <p>Dữ liệu được lưu trữ dưới dạng ký tự văn bản có thể đọc trực tiếp (ví dụ: <code class="inline-code">.txt</code>, <code class="inline-code">.csv</code>).</p>
+    </div>
+    <div class="info-card">
+        <div class="info-card-head">
+            <span class="info-card-title">Tệp nhị phân (Binary file)</span>
+            <span class="pill pill-purple">0 / 1 Raw Bytes</span>
+        </div>
+        <p>Dữ liệu lưu dưới dạng mã nhị phân <code class="inline-code">0</code> và <code class="inline-code">1</code>, tối ưu dung lượng nhưng cần chương trình chuyên dụng để đọc.</p>
+    </div>
+</div>
 <p>Thư viện <code class="inline-code">&lt;fstream&gt;</code> cung cấp 3 lớp chính:</p>
 <ul class="md-list">
 <li><code class="inline-code">std::ifstream</code> (Input File Stream): Dùng để <strong>đọc</strong> dữ liệu từ tệp.</li>
@@ -178,6 +531,70 @@
 <li><strong>Thực hiện thao tác:</strong> Đọc hoặc Ghi dữ liệu.</li>
 <li><strong>Đóng tệp:</strong> Dùng phương thức <code class="inline-code">.close()</code> để giải phóng tài nguyên hệ thống.</li>
 </ol>
+
+<div class="svg-card" data-diagram="file-lifecycle">
+    <div class="svg-card-header">
+        <span>💾 QUY TRÌNH 5 BƯỚC THAO TÁC TỆP TIN (&lt;fstream&gt;)</span>
+        <span class="pill pill-emerald">Click từng bước để xem chi tiết</span>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 760 155" width="760" height="155" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <marker id="arrow-fl-emerald" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-emerald)" />
+                </marker>
+            </defs>
+
+            <g class="svg-node active" data-node="step1">
+                <rect x="14" y="34" width="128" height="84" rx="7" fill="var(--bg-card)" stroke="var(--accent-purple)" stroke-width="1.8" />
+                <text x="78" y="60" text-anchor="middle" fill="var(--accent-purple)" font-size="11" font-weight="800">BƯỚC 1</text>
+                <text x="78" y="80" text-anchor="middle" fill="var(--text-primary)" font-size="12.5" font-weight="800">Include</text>
+                <text x="78" y="99" text-anchor="middle" fill="var(--text-tertiary)" font-size="10.5" font-family="var(--font-mono)">&lt;fstream&gt;</text>
+            </g>
+
+            <g class="svg-node" data-node="step2">
+                <rect x="166" y="34" width="132" height="84" rx="7" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.6" />
+                <text x="232" y="60" text-anchor="middle" fill="var(--accent-blue)" font-size="11" font-weight="800">BƯỚC 2</text>
+                <text x="232" y="80" text-anchor="middle" fill="var(--text-primary)" font-size="12.5" font-weight="800">Mở tệp</text>
+                <text x="232" y="99" text-anchor="middle" fill="var(--text-tertiary)" font-size="10.5" font-family="var(--font-mono)">.open() / ctor</text>
+            </g>
+
+            <g class="svg-node" data-node="step3">
+                <rect x="322" y="34" width="132" height="84" rx="7" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.6" />
+                <text x="388" y="60" text-anchor="middle" fill="var(--accent-amber)" font-size="11" font-weight="800">BƯỚC 3</text>
+                <text x="388" y="80" text-anchor="middle" fill="var(--text-primary)" font-size="12.5" font-weight="800">Kiểm tra</text>
+                <text x="388" y="99" text-anchor="middle" fill="var(--text-tertiary)" font-size="10.5" font-family="var(--font-mono)">if (!file)</text>
+            </g>
+
+            <g class="svg-node" data-node="step4">
+                <rect x="478" y="34" width="132" height="84" rx="7" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.6" />
+                <text x="544" y="60" text-anchor="middle" fill="var(--accent-emerald)" font-size="11" font-weight="800">BƯỚC 4</text>
+                <text x="544" y="80" text-anchor="middle" fill="var(--text-primary)" font-size="12.5" font-weight="800">Đọc / Ghi</text>
+                <text x="544" y="99" text-anchor="middle" fill="var(--text-tertiary)" font-size="10.5" font-family="var(--font-mono)">&lt;&lt;, getline, read</text>
+            </g>
+
+            <g class="svg-node" data-node="step5">
+                <rect x="634" y="34" width="112" height="84" rx="7" fill="var(--bg-card)" stroke="var(--accent-red)" stroke-width="1.6" />
+                <text x="690" y="60" text-anchor="middle" fill="var(--accent-red)" font-size="11" font-weight="800">BƯỚC 5</text>
+                <text x="690" y="80" text-anchor="middle" fill="var(--text-primary)" font-size="12.5" font-weight="800">Đóng tệp</text>
+                <text x="690" y="99" text-anchor="middle" fill="var(--text-tertiary)" font-size="10.5" font-family="var(--font-mono)">.close()</text>
+            </g>
+
+            <line x1="142" y1="76" x2="164" y2="76" stroke="var(--accent-emerald)" stroke-width="1.6" marker-end="url(#arrow-fl-emerald)" />
+            <line x1="298" y1="76" x2="320" y2="76" stroke="var(--accent-emerald)" stroke-width="1.6" marker-end="url(#arrow-fl-emerald)" />
+            <line x1="454" y1="76" x2="476" y2="76" stroke="var(--accent-emerald)" stroke-width="1.6" marker-end="url(#arrow-fl-emerald)" />
+            <line x1="610" y1="76" x2="632" y2="76" stroke="var(--accent-emerald)" stroke-width="1.6" marker-end="url(#arrow-fl-emerald)" />
+        </svg>
+    </div>
+    <div class="node-inspector" id="inspector-file-lifecycle">
+        <div class="inspector-head">
+            <span class="inspector-title">Bước 1: #include &lt;fstream&gt;</span>
+            <span class="pill pill-purple">Header Thư Viện</span>
+        </div>
+        <p class="inspector-desc">Khai báo thư viện &lt;fstream&gt; để sử dụng 3 lớp thao tác tệp: std::ifstream (đọc), std::ofstream (ghi), và std::fstream (cả đọc và ghi).</p>
+    </div>
+</div>
+
 <hr>
 <h3 id="sec-các-ví-dụ-thao-tác-với-tệp-tin-17">Các Ví Dụ Thao Tác Với Tệp Tin</h3>
 <h4 id="sec-1-ghi-tệp-văn-bản-ofstream-18">1. Ghi tệp văn bản (<code class="inline-code">ofstream</code>)</h4>
@@ -336,6 +753,66 @@
 <li><code class="inline-code">catch</code>: Bắt và xử lý ngoại lệ cụ thể.</li>
 <li><code class="inline-code">catch(...)</code>: Bắt <strong>mọi</strong> loại ngoại lệ không được liệt kê cụ thể trước đó.</li>
 </ul>
+
+<div class="svg-card" data-diagram="try-catch-flow">
+    <div class="svg-card-header">
+        <span>🛡️ LUỒNG XỬ LÝ NGOẠI LỆ: TRY / THROW / CATCH</span>
+        <span class="pill pill-amber">Click Node để xem chi tiết</span>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 760 190" width="760" height="190" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <marker id="arrow-ex-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-red)" />
+                </marker>
+                <marker id="arrow-ex-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-blue)" />
+                </marker>
+                <marker id="arrow-ex-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-amber)" />
+                </marker>
+            </defs>
+
+            <g class="svg-node active" data-node="try-block">
+                <rect x="20" y="45" width="165" height="96" rx="7" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.8" />
+                <text x="102" y="72" text-anchor="middle" fill="var(--text-primary)" font-size="13" font-weight="800">try { ... }</text>
+                <text x="102" y="94" text-anchor="middle" fill="var(--accent-blue)" font-size="11" font-family="var(--font-mono)">denominator == 0?</text>
+                <text x="102" y="116" text-anchor="middle" fill="var(--text-tertiary)" font-size="10.5">Mã nguồn có rủi ro lỗi</text>
+            </g>
+
+            <g class="svg-node" data-node="throw-stmt">
+                <rect x="225" y="45" width="175" height="96" rx="7" fill="var(--bg-card)" stroke="var(--accent-red)" stroke-width="1.6" />
+                <text x="312" y="72" text-anchor="middle" fill="var(--text-primary)" font-size="13" font-weight="800">throw</text>
+                <text x="312" y="94" text-anchor="middle" fill="var(--accent-red)" font-size="11" font-family="var(--font-mono)">std::runtime_error</text>
+                <text x="312" y="116" text-anchor="middle" fill="var(--text-tertiary)" font-size="10.5">Ngắt luồng, ném đối tượng lỗi</text>
+            </g>
+
+            <g class="svg-node" data-node="catch-specific">
+                <rect x="440" y="20" width="300" height="66" rx="7" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.6" />
+                <text x="590" y="45" text-anchor="middle" fill="var(--text-primary)" font-size="12.5" font-weight="800">catch (const std::runtime_error&amp; e)</text>
+                <text x="590" y="67" text-anchor="middle" fill="var(--accent-emerald)" font-size="11" font-family="var(--font-mono)">std::cerr &lt;&lt; e.what(); (Khớp kiểu)</text>
+            </g>
+
+            <g class="svg-node" data-node="catch-all">
+                <rect x="440" y="104" width="300" height="66" rx="7" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.6" />
+                <text x="590" y="129" text-anchor="middle" fill="var(--text-primary)" font-size="12.5" font-weight="800">catch (...)</text>
+                <text x="590" y="151" text-anchor="middle" fill="var(--accent-amber)" font-size="11" font-family="var(--font-mono)">Bắt mọi ngoại lệ còn lại (Fallback)</text>
+            </g>
+
+            <line x1="185" y1="93" x2="223" y2="93" stroke="var(--accent-red)" stroke-width="1.6" marker-end="url(#arrow-ex-red)" />
+            <line x1="400" y1="78" x2="438" y2="55" stroke="var(--accent-blue)" stroke-width="1.6" marker-end="url(#arrow-ex-blue)" />
+            <line x1="400" y1="110" x2="438" y2="135" stroke="var(--accent-amber)" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arrow-ex-amber)" />
+        </svg>
+    </div>
+    <div class="node-inspector" id="inspector-try-catch-flow">
+        <div class="inspector-head">
+            <span class="inspector-title">Khối try { ... }</span>
+            <span class="pill pill-blue">Vùng Giám Sát</span>
+        </div>
+        <p class="inspector-desc">Bao bọc đoạn mã có thể xảy ra ngoại lệ. Nếu không có lỗi, các khối catch phía sau bị bỏ qua; nếu gặp lệnh throw, chương trình nhảy ngay tới khối catch phù hợp.</p>
+    </div>
+</div>
+
 <div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-15', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-15"><span class="tok-kw">try</span> {
     <span class="tok-comment">// Đoạn mã có thể quăng ra (throw) ngoại lệ</span>
     <span class="tok-kw">if</span> (denominator == <span class="tok-num">0</span>) {
@@ -350,33 +827,139 @@
     <span class="tok-comment">// Bắt tất cả các loại ngoại lệ khác</span>
     <span class="tok-type">std::cerr</span> &lt;&lt; "Đã xảy ra ngoại lệ không xác định!" &lt;&lt; <span class="tok-type">std::endl</span>;
 }</code></pre></div>
-<blockquote class="md-quote"><strong>Lưu ý:</strong> Bạn có thể <code class="inline-code">throw</code> bất kỳ kiểu dữ liệu nào (ví dụ: <code class="inline-code">throw 404;</code> hoặc <code class="inline-code">throw &quot;Error&quot;;</code>), tuy nhiên khuyến nghị nên throw các đối tượng kế thừa từ lớp <code class="inline-code">std::exception</code> để quản lý chuyên nghiệp hơn.</blockquote>
+<div class="callout-box callout-note">
+    <div class="callout-header"><span>📌 Lưu ý</span></div>
+    Bạn có thể <code class="inline-code">throw</code> bất kỳ kiểu dữ liệu nào (ví dụ: <code class="inline-code">throw 404;</code> hoặc <code class="inline-code">throw &quot;Error&quot;;</code>), tuy nhiên khuyến nghị nên throw các đối tượng kế thừa từ lớp <code class="inline-code">std::exception</code> để quản lý chuyên nghiệp hơn.
+</div>
 <hr>
 <h2 id="sec-22-cây-phân-cấp-ngoại-lệ-chuẩn-trong-c-exception-hierarchy-32">2.2. Cây Phân Cấp Ngoại Lệ Chuẩn Trong C++ (Exception Hierarchy)</h2>
 <p>Tất cả ngoại lệ chuẩn trong C++ đều kế thừa từ lớp cơ sở <code class="inline-code">std::exception</code>:</p>
-<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-16', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-16">std::exception
- ├── std::logic_error (Lỗi logic lập trình)
- │    ├── std::invalid_argument (Đối số không hợp lệ)
- │    ├── std::length_error (Kích thước quá lớn)
- │    └── std::out_of_range (Truy cập ngoài phạm vi)
- ├── std::runtime_error (Lỗi trong quá trình thực thi)
- │    ├── std::overflow_error (Tràn số dương)
- │    └── std::underflow_error (Tràn số âm)
- ├── std::bad_alloc (Lỗi không cấp phát được bộ nhớ)
- ├── std::bad_cast (Lỗi ép kiểu không hợp lệ)
- └── std::bad_typeid (Lỗi typeid không hợp lệ)</code></pre></div>
+
+<div class="svg-card" data-diagram="exception-tree">
+    <div class="svg-card-header">
+        <span>🌳 CÂY PHÂN CẤP NGOẠI LỆ CHUẨN C++ (std::exception)</span>
+        <span class="pill pill-purple">Click từng lớp để xem ý nghĩa</span>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 780 330" width="780" height="330" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <marker id="arrow-tree-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--border-medium)" />
+                </marker>
+            </defs>
+
+            <!-- Root: std::exception -->
+            <g class="svg-node active" data-node="std-exception">
+                <rect x="20" y="132" width="145" height="62" rx="7" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="2" />
+                <text x="92" y="159" text-anchor="middle" fill="var(--text-primary)" font-size="13" font-weight="800" font-family="var(--font-mono)">std::exception</text>
+                <text x="92" y="179" text-anchor="middle" fill="var(--accent-blue)" font-size="10.5">Lớp cơ sở chuẩn (.what())</text>
+            </g>
+
+            <!-- Level 1 Branches -->
+            <g class="svg-node" data-node="logic-error">
+                <rect x="220" y="42" width="215" height="58" rx="7" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.6" />
+                <text x="327" y="67" text-anchor="middle" fill="var(--text-primary)" font-size="12.5" font-weight="800" font-family="var(--font-mono)">std::logic_error</text>
+                <text x="327" y="86" text-anchor="middle" fill="var(--accent-amber)" font-size="10.5">Lỗi logic lập trình</text>
+            </g>
+
+            <g class="svg-node" data-node="runtime-error">
+                <rect x="220" y="136" width="215" height="58" rx="7" fill="var(--bg-card)" stroke="var(--accent-red)" stroke-width="1.6" />
+                <text x="327" y="161" text-anchor="middle" fill="var(--text-primary)" font-size="12.5" font-weight="800" font-family="var(--font-mono)">std::runtime_error</text>
+                <text x="327" y="180" text-anchor="middle" fill="var(--accent-red)" font-size="10.5">Lỗi trong quá trình thực thi</text>
+            </g>
+
+            <g class="svg-node" data-node="bad-alloc">
+                <rect x="220" y="210" width="215" height="34" rx="6" fill="var(--bg-card)" stroke="var(--accent-purple)" stroke-width="1.5" />
+                <text x="327" y="232" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="700" font-family="var(--font-mono)">std::bad_alloc (Cấp phát RAM)</text>
+            </g>
+
+            <g class="svg-node" data-node="bad-cast">
+                <rect x="220" y="250" width="215" height="34" rx="6" fill="var(--bg-card)" stroke="var(--accent-purple)" stroke-width="1.5" />
+                <text x="327" y="272" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="700" font-family="var(--font-mono)">std::bad_cast (Ép kiểu lỗi)</text>
+            </g>
+
+            <g class="svg-node" data-node="bad-typeid">
+                <rect x="220" y="290" width="215" height="34" rx="6" fill="var(--bg-card)" stroke="var(--accent-purple)" stroke-width="1.5" />
+                <text x="327" y="312" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="700" font-family="var(--font-mono)">std::bad_typeid (typeid lỗi)</text>
+            </g>
+
+            <!-- Level 2: logic_error children -->
+            <g class="svg-node" data-node="invalid-arg">
+                <rect x="490" y="14" width="270" height="34" rx="6" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.4" />
+                <text x="625" y="36" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-family="var(--font-mono)">std::invalid_argument (Đối số sai)</text>
+            </g>
+
+            <g class="svg-node" data-node="length-error">
+                <rect x="490" y="54" width="270" height="34" rx="6" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.4" />
+                <text x="625" y="76" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-family="var(--font-mono)">std::length_error (Kích thước quá lớn)</text>
+            </g>
+
+            <g class="svg-node" data-node="out-of-range">
+                <rect x="490" y="94" width="270" height="34" rx="6" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.4" />
+                <text x="625" y="116" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-family="var(--font-mono)">std::out_of_range (Ngoài phạm vi)</text>
+            </g>
+
+            <!-- Level 2: runtime_error children -->
+            <g class="svg-node" data-node="overflow-error">
+                <rect x="490" y="142" width="270" height="34" rx="6" fill="var(--bg-card)" stroke="var(--accent-red)" stroke-width="1.4" />
+                <text x="625" y="164" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-family="var(--font-mono)">std::overflow_error (Tràn số dương)</text>
+            </g>
+
+            <g class="svg-node" data-node="underflow-error">
+                <rect x="490" y="182" width="270" height="34" rx="6" fill="var(--bg-card)" stroke="var(--accent-red)" stroke-width="1.4" />
+                <text x="625" y="204" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-family="var(--font-mono)">std::underflow_error (Tràn số âm)</text>
+            </g>
+
+            <!-- Tree Connector Lines -->
+            <path d="M 165 163 L 192 163 L 192 71 L 218 71" fill="none" stroke="var(--border-medium)" stroke-width="1.5" marker-end="url(#arrow-tree-blue)" />
+            <path d="M 165 163 L 218 163" fill="none" stroke="var(--border-medium)" stroke-width="1.5" marker-end="url(#arrow-tree-blue)" />
+            <path d="M 192 163 L 192 227 L 218 227" fill="none" stroke="var(--border-medium)" stroke-width="1.5" marker-end="url(#arrow-tree-blue)" />
+            <path d="M 192 227 L 192 267 L 218 267" fill="none" stroke="var(--border-medium)" stroke-width="1.5" marker-end="url(#arrow-tree-blue)" />
+            <path d="M 192 267 L 192 307 L 218 307" fill="none" stroke="var(--border-medium)" stroke-width="1.5" marker-end="url(#arrow-tree-blue)" />
+
+            <!-- logic_error to children -->
+            <path d="M 435 71 L 462 71 L 462 31 L 488 31" fill="none" stroke="var(--accent-amber)" stroke-width="1.4" marker-end="url(#arrow-tree-blue)" />
+            <path d="M 435 71 L 488 71" fill="none" stroke="var(--accent-amber)" stroke-width="1.4" marker-end="url(#arrow-tree-blue)" />
+            <path d="M 462 71 L 462 111 L 488 111" fill="none" stroke="var(--accent-amber)" stroke-width="1.4" marker-end="url(#arrow-tree-blue)" />
+
+            <!-- runtime_error to children -->
+            <path d="M 435 165 L 462 165 L 462 159 L 488 159" fill="none" stroke="var(--accent-red)" stroke-width="1.4" marker-end="url(#arrow-tree-blue)" />
+            <path d="M 462 165 L 462 199 L 488 199" fill="none" stroke="var(--accent-red)" stroke-width="1.4" marker-end="url(#arrow-tree-blue)" />
+        </svg>
+    </div>
+    <div class="node-inspector" id="inspector-exception-tree">
+        <div class="inspector-head">
+            <span class="inspector-title">std::exception</span>
+            <span class="pill pill-blue">Base Class</span>
+        </div>
+        <p class="inspector-desc">Lớp cơ sở cho mọi ngoại lệ chuẩn trong C++. Cung cấp phương thức ảo <code class="inline-code">what()</code> trả về chuỗi mô tả nguyên nhân lỗi.</p>
+    </div>
+</div>
+
 <hr>
 <h2 id="sec-23-chỉ-định-ngoại-lệ-exception-specifications-và-noexcept-33">2.3. Chỉ Định Ngoại Lệ (Exception Specifications) Và <code class="inline-code">noexcept</code></h2>
-<h3 id="sec-1-chỉ-định-ngoại-lệ-cũ-c03-hiện-đã-bị-gỡ-bỏ-từ-c11c17-34">1. Chỉ định ngoại lệ cũ (C++03 - Hiện đã bị gỡ bỏ từ C++11/C++17):</h3>
-<ul class="md-list">
-<li>Syntax: <code class="inline-code">void func() throw(int, std::runtime_error);</code></li>
-<li>Khai báo các kiểu ngoại lệ mà hàm có thể ném ra. Nếu ném ra loại khác, chương trình sẽ gọi <code class="inline-code">std::unexpected()</code>.</li>
-</ul>
-<h3 id="sec-2-từ-khóa-noexcept-chuẩn-c11-trở-về-sau-35">2. Từ khóa <code class="inline-code">noexcept</code> (Chuẩn C++11 trở về sau):</h3>
-<ul class="md-list">
-<li><code class="inline-code">noexcept</code> hoặc <code class="inline-code">noexcept(true)</code>: Cam kết hàm <strong>không bao giờ</strong> quăng ra bất kỳ ngoại lệ nào. Giúp trình biên dịch tối ưu hóa hiệu năng tốt hơn.</li>
-<li><code class="inline-code">noexcept(false)</code>: Khai báo rõ ràng rằng hàm <strong>có thể</strong> quăng ra ngoại lệ trong quá trình thực thi.</li>
-</ul>
+<div class="compare-grid">
+    <div class="info-card">
+        <div class="info-card-head">
+            <h3 id="sec-1-chỉ-định-ngoại-lệ-cũ-c03-hiện-đã-bị-gỡ-bỏ-từ-c11c17-34" class="info-card-title" style="margin:0;">1. Chỉ định ngoại lệ cũ (C++03 - Hiện đã bị gỡ bỏ từ C++11/C++17):</h3>
+            <span class="pill pill-red">Đã gỡ bỏ</span>
+        </div>
+        <ul class="md-list">
+            <li>Syntax: <code class="inline-code">void func() throw(int, std::runtime_error);</code></li>
+            <li>Khai báo các kiểu ngoại lệ mà hàm có thể ném ra. Nếu ném ra loại khác, chương trình sẽ gọi <code class="inline-code">std::unexpected()</code>.</li>
+        </ul>
+    </div>
+    <div class="info-card">
+        <div class="info-card-head">
+            <h3 id="sec-2-từ-khóa-noexcept-chuẩn-c11-trở-về-sau-35" class="info-card-title" style="margin:0;">2. Từ khóa <code class="inline-code">noexcept</code> (Chuẩn C++11 trở về sau):</h3>
+            <span class="pill pill-emerald">Chuẩn C++11+</span>
+        </div>
+        <ul class="md-list">
+            <li><code class="inline-code">noexcept</code> hoặc <code class="inline-code">noexcept(true)</code>: Cam kết hàm <strong>không bao giờ</strong> quăng ra bất kỳ ngoại lệ nào. Giúp trình biên dịch tối ưu hóa hiệu năng tốt hơn.</li>
+            <li><code class="inline-code">noexcept(false)</code>: Khai báo rõ ràng rằng hàm <strong>có thể</strong> quăng ra ngoại lệ trong quá trình thực thi.</li>
+        </ul>
+    </div>
+</div>
 <div class="code-editor-card"><div class="code-editor-header"><div class="code-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="code-lang-badge">C++</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-17', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre><code id="code-snip-17"><span class="tok-kw">void</span> safeFunction() <span class="tok-kw">noexcept</span> {
     <span class="tok-comment">// Hàm này cam kết không bắn ra Exception</span>
 }
@@ -445,6 +1028,203 @@
         });
     }
 
+    (function initDiagrams()
+    {
+        const details = {
+            'stream-arch': {
+                'console-stream': {
+                    title: '1. Console Streams (<iostream>)',
+                    badge: 'std::cin & std::cout',
+                    badgeClass: 'pill-blue',
+                    desc: 'Kết nối mặc định tới bàn phím (std::cin - Input Stream) và màn hình console (std::cout - Output Stream), hỗ trợ định dạng nâng cao qua <iomanip>.'
+                },
+                'file-stream': {
+                    title: '2. File Streams (<fstream>)',
+                    badge: 'ifstream / ofstream / fstream',
+                    badgeClass: 'pill-emerald',
+                    desc: 'Đọc và ghi dữ liệu trực tiếp lên tệp tin trên ổ cứng (cả chế độ Text và Binary) thông qua các lớp std::ifstream, std::ofstream và std::fstream.'
+                },
+                'string-stream': {
+                    title: '3. String Streams (<sstream>)',
+                    badge: 'istringstream / ostringstream',
+                    badgeClass: 'pill-purple',
+                    desc: 'Coi đối tượng std::string như một luồng dữ liệu, cho phép ép kiểu/tách từ chuỗi (istringstream) hoặc ghép chuỗi định dạng (ostringstream) dễ dàng.'
+                },
+                'cpp-program': {
+                    title: 'Chương Trình C++ (Toán tử << và >>)',
+                    badge: 'Stream Operators',
+                    badgeClass: 'pill-amber',
+                    desc: 'Dùng cùng một giao diện toán tử >> (trích xuất), << (chèn), get(), getline(), write(), read() nhất quán cho cả Console, File và String Stream.'
+                },
+                'io-targets': {
+                    title: 'Nguồn & Đích Dữ Liệu',
+                    badge: 'Devices / Files / Memory',
+                    badgeClass: 'pill-blue',
+                    desc: 'Stream đóng vai trò trừu tượng hóa dòng chảy dữ liệu giữa bộ nhớ chương trình với thiết bị ngoại vi (console), tệp đĩa cứng (.txt/.bin) hoặc bộ đệm chuỗi.'
+                }
+            },
+            'file-lifecycle': {
+                'step1': {
+                    title: 'Bước 1: #include <fstream>',
+                    badge: 'Header Thư Viện',
+                    badgeClass: 'pill-purple',
+                    desc: 'Khai báo thư viện <fstream> để sử dụng 3 lớp thao tác tệp: std::ifstream (đọc), std::ofstream (ghi), và std::fstream (cả đọc và ghi).'
+                },
+                'step2': {
+                    title: 'Bước 2: Mở tệp (.open() hoặc Constructor)',
+                    badge: 'File Opening Modes',
+                    badgeClass: 'pill-blue',
+                    desc: 'Mở tệp với chế độ phù hợp: std::ios::in (đọc), std::ios::out (ghi), std::ios::app (ghi tiếp), std::ios::trunc (xóa cũ), std::ios::binary (nhị phân).'
+                },
+                'step3': {
+                    title: 'Bước 3: Kiểm tra trạng thái mở tệp',
+                    badge: 'Error Guard',
+                    badgeClass: 'pill-amber',
+                    desc: 'Luôn kiểm tra if (!file) trước khi đọc/ghi để phát hiện trường hợp tệp không tồn tại hoặc không có quyền truy cập.'
+                },
+                'step4': {
+                    title: 'Bước 4: Thực hiện Đọc / Ghi dữ liệu',
+                    badge: 'Text & Binary I/O',
+                    badgeClass: 'pill-emerald',
+                    desc: 'Dùng <<, >>, std::getline() cho tệp văn bản; hoặc .write() / .read() với reinterpret_cast<char*> cho tệp nhị phân; dùng seekg(0) để tua con trỏ đọc.'
+                },
+                'step5': {
+                    title: 'Bước 5: Đóng tệp (.close())',
+                    badge: 'Giải phóng tài nguyên',
+                    badgeClass: 'pill-red',
+                    desc: 'Gọi file.close() sau khi hoàn tất để xả bộ đệm ghi xuống đĩa và giải phóng file descriptor của hệ điều hành.'
+                }
+            },
+            'try-catch-flow': {
+                'try-block': {
+                    title: 'Khối try { ... }',
+                    badge: 'Vùng Giám Sát',
+                    badgeClass: 'pill-blue',
+                    desc: 'Bao bọc đoạn mã có thể xảy ra ngoại lệ. Nếu không có lỗi, các khối catch phía sau bị bỏ qua; nếu gặp lệnh throw, chương trình nhảy ngay tới khối catch phù hợp.'
+                },
+                'throw-stmt': {
+                    title: 'Lệnh throw',
+                    badge: 'Phát sinh ngoại lệ',
+                    badgeClass: 'pill-red',
+                    desc: 'Ném ra một đối tượng ngoại lệ (khuyến nghị kế thừa từ std::exception như std::runtime_error) khi gặp điều kiện bất thường như denominator == 0.'
+                },
+                'catch-specific': {
+                    title: 'Khối catch (const std::runtime_error& e)',
+                    badge: 'Bắt ngoại lệ cụ thể',
+                    badgeClass: 'pill-emerald',
+                    desc: 'Bắt đúng kiểu ngoại lệ được ném ra theo tham chiếu hằng (&) và gọi e.what() để in thông báo lỗi có kiểm soát mà không làm crash ứng dụng.'
+                },
+                'catch-all': {
+                    title: 'Khối catch (...)',
+                    badge: 'Catch-All Fallback',
+                    badgeClass: 'pill-amber',
+                    desc: 'Đặt ở cuối chuỗi catch để bắt mọi loại ngoại lệ khác không khớp với các khối catch cụ thể phía trên.'
+                }
+            },
+            'exception-tree': {
+                'std-exception': {
+                    title: 'std::exception',
+                    badge: 'Base Class',
+                    badgeClass: 'pill-blue',
+                    desc: 'Lớp cơ sở cho mọi ngoại lệ chuẩn trong C++. Cung cấp phương thức ảo what() trả về chuỗi mô tả nguyên nhân lỗi.'
+                },
+                'logic-error': {
+                    title: 'std::logic_error',
+                    badge: 'Lỗi logic lập trình',
+                    badgeClass: 'pill-amber',
+                    desc: 'Nhóm lỗi phát sinh do vi phạm tiền điều kiện hoặc logic lập trình có thể phát hiện trước khi chạy (invalid_argument, length_error, out_of_range).'
+                },
+                'runtime-error': {
+                    title: 'std::runtime_error',
+                    badge: 'Lỗi thực thi',
+                    badgeClass: 'pill-red',
+                    desc: 'Nhóm lỗi chỉ có thể phát hiện trong quá trình chương trình đang chạy (runtime), như tràn số dương/âm hoặc lỗi hệ thống.'
+                },
+                'bad-alloc': {
+                    title: 'std::bad_alloc',
+                    badge: 'Lỗi cấp phát bộ nhớ',
+                    badgeClass: 'pill-purple',
+                    desc: 'Được ném ra bởi toán tử new khi hệ thống không đủ bộ nhớ để cấp phát.'
+                },
+                'bad-cast': {
+                    title: 'std::bad_cast',
+                    badge: 'Lỗi ép kiểu',
+                    badgeClass: 'pill-purple',
+                    desc: 'Được ném ra khi phép ép kiểu động dynamic_cast sang kiểu tham chiếu thất bại.'
+                },
+                'bad-typeid': {
+                    title: 'std::bad_typeid',
+                    badge: 'Lỗi typeid',
+                    badgeClass: 'pill-purple',
+                    desc: 'Được ném ra khi toán tử typeid được áp dụng trên con trỏ đa hình đang mang giá trị null.'
+                },
+                'invalid-arg': {
+                    title: 'std::invalid_argument',
+                    badge: 'Kế thừa std::logic_error',
+                    badgeClass: 'pill-amber',
+                    desc: 'Báo hiệu đối số truyền vào hàm không hợp lệ về mặt ngữ nghĩa.'
+                },
+                'length-error': {
+                    title: 'std::length_error',
+                    badge: 'Kế thừa std::logic_error',
+                    badgeClass: 'pill-amber',
+                    desc: 'Báo hiệu kích thước yêu cầu vượt quá giới hạn tối đa cho phép (ví dụ vượt max_size của std::string hoặc std::vector).'
+                },
+                'out-of-range': {
+                    title: 'std::out_of_range',
+                    badge: 'Kế thừa std::logic_error',
+                    badgeClass: 'pill-amber',
+                    desc: 'Báo hiệu truy cập phần tử ngoài phạm vi hợp lệ (ví dụ gọi .at() với chỉ số vượt kích thước container).'
+                },
+                'overflow-error': {
+                    title: 'std::overflow_error',
+                    badge: 'Kế thừa std::runtime_error',
+                    badgeClass: 'pill-red',
+                    desc: 'Báo hiệu kết quả tính toán số học vượt quá giá trị dương lớn nhất mà kiểu dữ liệu biểu diễn được.'
+                },
+                'underflow-error': {
+                    title: 'std::underflow_error',
+                    badge: 'Kế thừa std::runtime_error',
+                    badgeClass: 'pill-red',
+                    desc: 'Báo hiệu kết quả tính toán số học tràn số âm hoặc nhỏ hơn ngưỡng biểu diễn tối thiểu.'
+                }
+            }
+        };
+
+        document.querySelectorAll('.svg-card[data-diagram]').forEach((card) =>
+        {
+            const diagramId = card.getAttribute('data-diagram');
+            const inspector = card.querySelector('.node-inspector');
+            const map = details[diagramId];
+            if (!inspector || !map) { return; }
+
+            card.querySelectorAll('.svg-node[data-node]').forEach((node) =>
+            {
+                node.addEventListener('click', () =>
+                {
+                    const key = node.getAttribute('data-node');
+                    const info = map[key];
+                    if (!info) { return; }
+
+                    card.querySelectorAll('.svg-node').forEach((n) => n.classList.remove('active'));
+                    node.classList.add('active');
+
+                    const titleEl = inspector.querySelector('.inspector-title');
+                    const badgeEl = inspector.querySelector('.pill');
+                    const descEl = inspector.querySelector('.inspector-desc');
+
+                    if (titleEl) { titleEl.textContent = info.title; }
+                    if (badgeEl)
+                    {
+                        badgeEl.className = 'pill ' + info.badgeClass;
+                        badgeEl.textContent = info.badge;
+                    }
+                    if (descEl) { descEl.textContent = info.desc; }
+                });
+            });
+        });
+    })();
+
     window.addEventListener('message', function(e)
     {
         const data = e.data;
@@ -462,7 +1242,6 @@
             document.documentElement.style.fontSize = data.fontSize;
         }
     });
-    
     </script>
 </body>
 </html>

@@ -1,16 +1,247 @@
 <!DOCTYPE html>
-<html lang="vi" data-theme="dark" data-techdocs-compiled="true">
+<html lang="vi" data-theme="dark" data-techdocs-scalable="true">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bài giảng 5: Gỡ lỗi chương trình C++ (Debugging C++ Program)</title>
-    <meta name="doc-title" content="Bài giảng 5: Gỡ lỗi chương trình C++ (Debugging C++ Program)">
+    <title>Gỡ lỗi chương trình C++ (Debugging C++ Program)</title>
+    <meta name="doc-title" content="Gỡ lỗi chương trình C++ (Debugging C++ Program)">
     <meta name="doc-tag" content="C++ Slide">
     <meta name="source-md-sha256" content="0557de461b4f95b2">
+    <meta name="description" content="Phân loại lỗi trong lập trình C++ (Compile-time Syntax, Runtime, Logic Errors), các ví dụ thường gặp, cờ cảnh báo -Wall/-Werror và quy trình gỡ lỗi bằng Print, Logging, GDB/IDE Debugger.">
+    <meta name="keywords" content="C++, Debugging, Syntax Error, Runtime Error, Logic Error, Segmentation Fault, -Wall, -Werror, GDB, Logging, plog, Call Stack">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../../css/doc_base.css">
+    <style>
+        html, body
+        {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        .svg-card
+        {
+            background: var(--bg-card-subtle);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            margin: 22px 0;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.14);
+        }
+
+        .svg-card-header
+        {
+            background: var(--code-header-bg);
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 10px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            letter-spacing: 0.04em;
+        }
+
+        .svg-header-left
+        {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .pill
+        {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            border-radius: var(--radius-sm);
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            border: 1px solid transparent;
+            white-space: nowrap;
+        }
+
+        .pill-blue
+        {
+            background: var(--accent-blue-bg);
+            color: var(--accent-blue);
+            border-color: var(--accent-blue);
+        }
+
+        .pill-emerald
+        {
+            background: var(--accent-emerald-bg);
+            color: var(--accent-emerald);
+            border-color: var(--accent-emerald);
+        }
+
+        .pill-amber
+        {
+            background: var(--accent-amber-bg);
+            color: var(--accent-amber);
+            border-color: var(--accent-amber);
+        }
+
+        .pill-red
+        {
+            background: var(--accent-red-bg);
+            color: var(--accent-red);
+            border-color: var(--accent-red);
+        }
+
+        .pill-purple
+        {
+            background: var(--accent-purple-bg);
+            color: var(--accent-purple);
+            border-color: var(--accent-purple);
+        }
+
+        .diagram-scroll
+        {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 18px 14px;
+            background: var(--code-bg);
+        }
+
+        .diagram-scroll svg
+        {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .svg-node
+        {
+            cursor: pointer;
+            transition: opacity 0.16s ease, filter 0.16s ease;
+        }
+
+        .svg-node:hover rect.node-box,
+        .svg-node:focus-visible rect.node-box
+        {
+            stroke-width: 2.5;
+            filter: drop-shadow(0 0 6px var(--accent-blue-bg));
+        }
+
+        .svg-node.active rect.node-box
+        {
+            stroke-width: 2.5;
+        }
+
+        .svg-node:focus
+        {
+            outline: none;
+        }
+
+        .node-inspector
+        {
+            background: var(--bg-surface);
+            border-top: 1px solid var(--border-subtle);
+            padding: 14px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .inspector-head
+        {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .inspector-title
+        {
+            font-family: var(--font-mono);
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .inspector-body
+        {
+            font-size: 0.88rem;
+            line-height: 1.6;
+            color: var(--text-secondary);
+        }
+
+        .inspector-hint
+        {
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            color: var(--text-tertiary);
+        }
+
+        .compare-grid
+        {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+            gap: 14px;
+            margin: 18px 0;
+        }
+
+        .info-card
+        {
+            background: var(--bg-card);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-md);
+            padding: 14px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .info-card-head
+        {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .info-card-title
+        {
+            font-size: 0.92rem;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+
+        .info-card p
+        {
+            margin: 0 !important;
+            font-size: 0.86rem;
+            line-height: 1.6;
+            text-align: left !important;
+        }
+
+        @media (max-width: 640px)
+        {
+            .diagram-scroll
+            {
+                padding: 12px 8px;
+            }
+
+            .node-inspector
+            {
+                padding: 12px 14px;
+            }
+        }
+    </style>
 </head>
 <body>
     <main class="doc-page">
@@ -19,7 +250,7 @@
                 <span class="doc-tag">C++ Slide</span>
                 <span class="doc-read-time">⏱️ ~11 phút đọc (1,933 từ)</span>
             </div>
-            <h1 class="doc-main-title">Bài giảng 5: Gỡ lỗi chương trình C++ (Debugging C++ Program)</h1>
+            <h1 class="doc-main-title">Gỡ lỗi chương trình C++ (Debugging C++ Program)</h1>
         </header>
         <article class="doc-body">
 <p>Dưới đây là nội dung bài giảng đã được chuyển đổi toàn bộ sang định dạng <strong>Markdown</strong> chuẩn, đẹp mắt và biên dịch/dịch thuật chuẩn xác bằng tiếng Việt sư phạm.</p>
@@ -35,16 +266,117 @@
 <hr>
 <h2 id="sec-slide-2-phân-loại-lỗi-trong-lập-trình-error-classification-3">Slide 2: Phân loại lỗi trong lập trình (Error Classification)</h2>
 <p>Chương trình C++ có thể gặp các loại lỗi sau:</p>
-<div class="ascii-diagram-card"><div class="ascii-diagram-header"><div class="ascii-header-left"><span class="editor-dot dot-red"></span><span class="editor-dot dot-yellow"></span><span class="editor-dot dot-green"></span><span class="ascii-lang-badge">📐 SƠ ĐỒ / TOPOLOGY</span></div><button class="btn-copy-code" onclick="copyCode('code-snip-1', this)"><span class="btn-copy-icon">📋</span><span class="btn-copy-text">Sao chép</span></button></div><pre class="ascii-art"><code id="code-snip-1">                          CÁC LOẠI LỖI (ERRORS)
-                                   │
-         ┌─────────────────────────┴─────────────────────────┐
-         ▼                                                   ▼
-Lỗi lúc biên dịch (Compile-time)                  Lỗi lúc chạy (Running-time)
-         │                                                   │
-         ▼                                         ┌─────────┴─────────┐
-  Lỗi cú pháp (Syntax)                             ▼                   ▼
-                                            Lỗi thực thi        Lỗi logic
-                                             (Runtime)           (Logic)</code></pre></div>
+
+<div class="svg-card" data-diagram="error-tree">
+    <div class="svg-card-header">
+        <div class="svg-header-left">
+            <span>📐 PHÂN LOẠI LỖI TRONG C++ (ERROR CLASSIFICATION)</span>
+        </div>
+        <span class="pill pill-blue">Interactive SVG</span>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 740 310" width="740" height="310" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sơ đồ phân loại lỗi trong C++: Compile-time Syntax Error và Running-time Runtime/Logic Error">
+            <defs>
+                <marker id="err-arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-blue)" />
+                </marker>
+                <marker id="err-arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-red)" />
+                </marker>
+                <marker id="err-arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-amber)" />
+                </marker>
+                <marker id="err-arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-purple)" />
+                </marker>
+            </defs>
+
+            <!-- Connectors -->
+            <path d="M 370 72 L 370 96 L 165 96 L 165 116" fill="none" stroke="var(--accent-red)" stroke-width="1.8" marker-end="url(#err-arrow-red)" />
+            <path d="M 370 72 L 370 96 L 545 96 L 545 116" fill="none" stroke="var(--accent-amber)" stroke-width="1.8" marker-end="url(#err-arrow-amber)" />
+            <line x1="165" y1="178" x2="165" y2="216" stroke="var(--accent-red)" stroke-width="1.8" marker-end="url(#err-arrow-red)" />
+            <path d="M 545 178 L 545 198 L 430 198 L 430 216" fill="none" stroke="var(--accent-amber)" stroke-width="1.8" marker-end="url(#err-arrow-amber)" />
+            <path d="M 545 178 L 545 198 L 645 198 L 645 216" fill="none" stroke="var(--accent-purple)" stroke-width="1.8" marker-end="url(#err-arrow-purple)" />
+
+            <!-- Root Node -->
+            <g class="svg-node active" data-node="root" tabindex="0" role="button" aria-label="Các loại lỗi Errors">
+                <rect class="node-box" x="235" y="18" width="270" height="54" rx="8" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.8" />
+                <text x="370" y="42" text-anchor="middle" fill="var(--text-primary)" font-size="14" font-weight="800" font-family="var(--font-sans)">CÁC LOẠI LỖI (ERRORS)</text>
+                <text x="370" y="60" text-anchor="middle" fill="var(--accent-blue)" font-size="11" font-weight="600" font-family="var(--font-mono)">Phân chia theo giai đoạn phát sinh</text>
+            </g>
+
+            <!-- Compile-time Branch -->
+            <g class="svg-node" data-node="compile" tabindex="0" role="button" aria-label="Lỗi lúc biên dịch Compile-time">
+                <rect class="node-box" x="35" y="120" width="260" height="58" rx="8" fill="var(--bg-card)" stroke="var(--accent-red)" stroke-width="1.5" />
+                <text x="165" y="145" text-anchor="middle" fill="var(--text-primary)" font-size="13" font-weight="800" font-family="var(--font-sans)">Lỗi lúc biên dịch (Compile-time)</text>
+                <text x="165" y="164" text-anchor="middle" fill="var(--accent-red)" font-size="11" font-family="var(--font-mono)">Ngăn tạo file thực thi (.exe)</text>
+            </g>
+
+            <!-- Running-time Branch -->
+            <g class="svg-node" data-node="running" tabindex="0" role="button" aria-label="Lỗi lúc chạy Running-time">
+                <rect class="node-box" x="415" y="120" width="260" height="58" rx="8" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.5" />
+                <text x="545" y="145" text-anchor="middle" fill="var(--text-primary)" font-size="13" font-weight="800" font-family="var(--font-sans)">Lỗi lúc chạy (Running-time)</text>
+                <text x="545" y="164" text-anchor="middle" fill="var(--accent-amber)" font-size="11" font-family="var(--font-mono)">Biên dịch thành công, lỗi khi thực thi</text>
+            </g>
+
+            <!-- Leaf 1: Syntax -->
+            <g class="svg-node" data-node="syntax" tabindex="0" role="button" aria-label="Lỗi cú pháp Syntax">
+                <rect class="node-box" x="45" y="220" width="240" height="68" rx="8" fill="var(--bg-surface)" stroke="var(--accent-red)" stroke-width="1.5" />
+                <text x="165" y="246" text-anchor="middle" fill="var(--accent-red)" font-size="13.5" font-weight="800" font-family="var(--font-sans)">Lỗi cú pháp (Syntax)</text>
+                <text x="165" y="264" text-anchor="middle" fill="var(--text-secondary)" font-size="11" font-family="var(--font-mono)">Thiếu ';', sai tên biến, thiếu header</text>
+                <text x="165" y="279" text-anchor="middle" fill="var(--text-tertiary)" font-size="10.5" font-family="var(--font-mono)">Phát hiện: Compiler</text>
+            </g>
+
+            <!-- Leaf 2: Runtime -->
+            <g class="svg-node" data-node="runtime" tabindex="0" role="button" aria-label="Lỗi thực thi Runtime">
+                <rect class="node-box" x="330" y="220" width="200" height="68" rx="8" fill="var(--bg-surface)" stroke="var(--accent-amber)" stroke-width="1.5" />
+                <text x="430" y="246" text-anchor="middle" fill="var(--accent-amber)" font-size="13.5" font-weight="800" font-family="var(--font-sans)">Lỗi thực thi (Runtime)</text>
+                <text x="430" y="264" text-anchor="middle" fill="var(--text-secondary)" font-size="11" font-family="var(--font-mono)">Chia 0, nullptr, tràn mảng</text>
+                <text x="430" y="279" text-anchor="middle" fill="var(--text-tertiary)" font-size="10.5" font-family="var(--font-mono)">Hậu quả: Crash / Hang</text>
+            </g>
+
+            <!-- Leaf 3: Logic -->
+            <g class="svg-node" data-node="logic" tabindex="0" role="button" aria-label="Lỗi logic Logic">
+                <rect class="node-box" x="550" y="220" width="175" height="68" rx="8" fill="var(--bg-surface)" stroke="var(--accent-purple)" stroke-width="1.5" />
+                <text x="637" y="246" text-anchor="middle" fill="var(--accent-purple)" font-size="13.5" font-weight="800" font-family="var(--font-sans)">Lỗi logic (Logic)</text>
+                <text x="637" y="264" text-anchor="middle" fill="var(--text-secondary)" font-size="11" font-family="var(--font-mono)">Vòng lặp vô tận, '=' vs '=='</text>
+                <text x="637" y="279" text-anchor="middle" fill="var(--text-tertiary)" font-size="10.5" font-family="var(--font-mono)">Hậu quả: Sai Output</text>
+            </g>
+        </svg>
+    </div>
+    <div class="node-inspector">
+        <div class="inspector-head">
+            <span class="inspector-title" data-inspector-title>CÁC LOẠI LỖI (ERRORS)</span>
+            <span class="inspector-hint">Nhấp vào từng khối trên sơ đồ để xem chi tiết</span>
+        </div>
+        <div class="inspector-body" data-inspector-body>Lỗi trong chương trình C++ được chia làm 2 nhóm lớn theo thời điểm phát hiện: <strong>Compile-time</strong> (lúc biên dịch) và <strong>Running-time</strong> (lúc chương trình đang chạy).</div>
+    </div>
+</div>
+
+<div class="compare-grid">
+    <div class="info-card">
+        <div class="info-card-head">
+            <span class="info-card-title">Lỗi cú pháp (Syntax)</span>
+            <span class="pill pill-red">Compile-time</span>
+        </div>
+        <p>Vi phạm quy tắc ngữ pháp C++. Trình biên dịch tự động báo dòng lỗi và chặn tạo file <code class="inline-code">.exe</code> cho đến khi sửa hết.</p>
+    </div>
+    <div class="info-card">
+        <div class="info-card-head">
+            <span class="info-card-title">Lỗi thực thi (Runtime)</span>
+            <span class="pill pill-amber">Crash / Segfault</span>
+        </div>
+        <p>Biên dịch thành công nhưng gặp thao tác bất hợp pháp khi chạy (chia cho 0, truy cập <code class="inline-code">nullptr</code>, vượt chỉ số mảng).</p>
+    </div>
+    <div class="info-card">
+        <div class="info-card-head">
+            <span class="info-card-title">Lỗi logic (Logic)</span>
+            <span class="pill pill-purple">Sai kết quả</span>
+        </div>
+        <p>Chương trình vẫn chạy bình thường nhưng output sai kỳ vọng do thuật toán, độ ưu tiên toán tử hoặc điều kiện rẽ nhánh.</p>
+    </div>
+</div>
+
 <hr>
 <h2 id="sec-slide-3-lỗi-cú-pháp-khái-niệm-syntax-errors-definition-4">Slide 3: Lỗi cú pháp: Khái niệm (Syntax Errors: Definition)</h2>
 <ul class="md-list">
@@ -243,6 +575,88 @@ Lỗi lúc biên dịch (Compile-time)                  Lỗi lúc chạy (Runni
 <li><strong>Ghi log ra file (Logging):</strong> Ghi thông tin của biến/sự kiện vào file log nếu không thể theo dõi trực tiếp khi chương trình đang chạy.</li>
 <li><strong>Sử dụng công cụ Gỡ lỗi (Debugger):</strong> Sử dụng các công cụ chuyên dụng như <code class="inline-code">gdb</code> hoặc trình gỡ lỗi tích hợp sẵn trên các IDE.</li>
 </ol>
+
+<div class="svg-card" data-diagram="debug-pipeline">
+    <div class="svg-card-header">
+        <div class="svg-header-left">
+            <span>📐 QUY TRÌNH &amp; CHIẾN LƯỢC GỠ LỖI (DEBUGGING WORKFLOW)</span>
+        </div>
+        <span class="pill pill-emerald">Interactive SVG</span>
+    </div>
+    <div class="diagram-scroll">
+        <svg viewBox="0 0 760 220" width="760" height="220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Quy trình 5 bước chiến lược gỡ lỗi trong C++ từ rà soát mã nguồn đến Debugger">
+            <defs>
+                <marker id="dbg-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-blue)" />
+                </marker>
+            </defs>
+
+            <!-- Connectors -->
+            <line x1="142" y1="95" x2="162" y2="95" stroke="var(--accent-blue)" stroke-width="1.8" marker-end="url(#dbg-arrow)" />
+            <line x1="292" y1="95" x2="312" y2="95" stroke="var(--accent-blue)" stroke-width="1.8" marker-end="url(#dbg-arrow)" />
+            <line x1="442" y1="95" x2="462" y2="95" stroke="var(--accent-blue)" stroke-width="1.8" marker-end="url(#dbg-arrow)" />
+            <line x1="592" y1="95" x2="612" y2="95" stroke="var(--accent-blue)" stroke-width="1.8" marker-end="url(#dbg-arrow)" />
+
+            <!-- Escalation Axis -->
+            <line x1="20" y1="185" x2="735" y2="185" stroke="var(--border-medium)" stroke-width="1.4" stroke-dasharray="4 4" />
+            <text x="24" y="176" fill="var(--text-tertiary)" font-size="10.5" font-family="var(--font-mono)">Can thiệp tối thiểu (Static Inspection)</text>
+            <text x="735" y="176" text-anchor="end" fill="var(--accent-emerald)" font-size="10.5" font-weight="700" font-family="var(--font-mono)">Kiểm soát toàn diện Runtime (Step &amp; Call Stack)</text>
+
+            <!-- Step 1 -->
+            <g class="svg-node active" data-node="review" tabindex="0" role="button" aria-label="Bước 1 Rà soát mã nguồn">
+                <rect class="node-box" x="14" y="45" width="128" height="100" rx="8" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.6" />
+                <text x="78" y="68" text-anchor="middle" fill="var(--accent-blue)" font-size="10.5" font-weight="800" font-family="var(--font-mono)">BƯỚC 1</text>
+                <text x="78" y="91" text-anchor="middle" fill="var(--text-primary)" font-size="12.5" font-weight="800" font-family="var(--font-sans)">Rà soát</text>
+                <text x="78" y="108" text-anchor="middle" fill="var(--text-primary)" font-size="12.5" font-weight="800" font-family="var(--font-sans)">mã nguồn</text>
+                <text x="78" y="130" text-anchor="middle" fill="var(--text-tertiary)" font-size="10" font-family="var(--font-mono)">Code Review</text>
+            </g>
+
+            <!-- Step 2 -->
+            <g class="svg-node" data-node="repro" tabindex="0" role="button" aria-label="Bước 2 Tái hiện sự cố">
+                <rect class="node-box" x="164" y="45" width="128" height="100" rx="8" fill="var(--bg-card)" stroke="var(--accent-amber)" stroke-width="1.5" />
+                <text x="228" y="68" text-anchor="middle" fill="var(--accent-amber)" font-size="10.5" font-weight="800" font-family="var(--font-mono)">BƯỚC 2</text>
+                <text x="228" y="91" text-anchor="middle" fill="var(--text-primary)" font-size="12.5" font-weight="800" font-family="var(--font-sans)">Tái hiện</text>
+                <text x="228" y="108" text-anchor="middle" fill="var(--text-primary)" font-size="12.5" font-weight="800" font-family="var(--font-sans)">sự cố</text>
+                <text x="228" y="130" text-anchor="middle" fill="var(--text-tertiary)" font-size="10" font-family="var(--font-mono)">Comment Isolate</text>
+            </g>
+
+            <!-- Step 3 -->
+            <g class="svg-node" data-node="print" tabindex="0" role="button" aria-label="Bước 3 In giá trị biến">
+                <rect class="node-box" x="314" y="45" width="128" height="100" rx="8" fill="var(--bg-card)" stroke="var(--accent-purple)" stroke-width="1.5" />
+                <text x="378" y="68" text-anchor="middle" fill="var(--accent-purple)" font-size="10.5" font-weight="800" font-family="var(--font-mono)">BƯỚC 3</text>
+                <text x="378" y="91" text-anchor="middle" fill="var(--text-primary)" font-size="12.5" font-weight="800" font-family="var(--font-sans)">Print</text>
+                <text x="378" y="108" text-anchor="middle" fill="var(--text-primary)" font-size="12.5" font-weight="800" font-family="var(--font-sans)">Debugging</text>
+                <text x="378" y="130" text-anchor="middle" fill="var(--text-tertiary)" font-size="10" font-family="var(--font-mono)">std::cout</text>
+            </g>
+
+            <!-- Step 4 -->
+            <g class="svg-node" data-node="logging" tabindex="0" role="button" aria-label="Bước 4 Ghi Log ra File">
+                <rect class="node-box" x="464" y="45" width="128" height="100" rx="8" fill="var(--bg-card)" stroke="var(--accent-blue)" stroke-width="1.5" />
+                <text x="528" y="68" text-anchor="middle" fill="var(--accent-blue)" font-size="10.5" font-weight="800" font-family="var(--font-mono)">BƯỚC 4</text>
+                <text x="528" y="91" text-anchor="middle" fill="var(--text-primary)" font-size="12.5" font-weight="800" font-family="var(--font-sans)">Ghi Log</text>
+                <text x="528" y="108" text-anchor="middle" fill="var(--text-primary)" font-size="12.5" font-weight="800" font-family="var(--font-sans)">ra File</text>
+                <text x="528" y="130" text-anchor="middle" fill="var(--text-tertiary)" font-size="10" font-family="var(--font-mono)">plog / File I/O</text>
+            </g>
+
+            <!-- Step 5 -->
+            <g class="svg-node" data-node="debugger" tabindex="0" role="button" aria-label="Bước 5 Công cụ Debugger">
+                <rect class="node-box" x="614" y="45" width="132" height="100" rx="8" fill="var(--bg-card)" stroke="var(--accent-emerald)" stroke-width="1.8" />
+                <text x="680" y="68" text-anchor="middle" fill="var(--accent-emerald)" font-size="10.5" font-weight="800" font-family="var(--font-mono)">BƯỚC 5</text>
+                <text x="680" y="91" text-anchor="middle" fill="var(--text-primary)" font-size="12.5" font-weight="800" font-family="var(--font-sans)">Debugger</text>
+                <text x="680" y="108" text-anchor="middle" fill="var(--text-primary)" font-size="12.5" font-weight="800" font-family="var(--font-sans)">chuyên dụng</text>
+                <text x="680" y="130" text-anchor="middle" fill="var(--accent-emerald)" font-size="10" font-family="var(--font-mono)">GDB / VS IDE</text>
+            </g>
+        </svg>
+    </div>
+    <div class="node-inspector">
+        <div class="inspector-head">
+            <span class="inspector-title" data-inspector-title>Bước 1: Rà soát mã nguồn (Code Review)</span>
+            <span class="inspector-hint">Nhấp từng bước để xem vai trò và kỹ thuật áp dụng</span>
+        </div>
+        <div class="inspector-body" data-inspector-body>Đọc lại mã nguồn và kiểm tra kỹ logic từng câu lệnh (điều kiện rẽ nhánh, biên vòng lặp, khởi tạo biến) trước khi chèn mã theo dõi.</div>
+    </div>
+</div>
+
 <hr>
 <h2 id="sec-slide-21-gỡ-lỗi-ghi-log-ra-file-write-log-to-file-21">Slide 21: Gỡ lỗi: Ghi Log ra File (Write Log to File)</h2>
 <ul class="md-list">
@@ -293,6 +707,92 @@ Lỗi lúc biên dịch (Compile-time)                  Lỗi lúc chạy (Runni
             }
         }
         catch (e) {}
+
+        const inspectors = {
+            'error-tree': {
+                root: {
+                    title: 'CÁC LOẠI LỖI (ERRORS)',
+                    body: 'Lỗi trong chương trình C++ được chia làm 2 nhóm lớn theo thời điểm phát hiện: <strong>Compile-time</strong> (lúc biên dịch) và <strong>Running-time</strong> (lúc chương trình đang chạy).'
+                },
+                compile: {
+                    title: 'Lỗi lúc biên dịch (Compile-time)',
+                    body: 'Phát sinh khi Compiler phân tích mã nguồn. Chừng nào còn lỗi Compile-time, trình biên dịch sẽ không thể tạo file thực thi (<code class="inline-code">.exe</code>).'
+                },
+                running: {
+                    title: 'Lỗi lúc chạy (Running-time)',
+                    body: 'Chương trình đã biên dịch thành công nhưng gặp sự cố trong quá trình CPU thực thi mã máy: hoặc bị crash (Runtime) hoặc sai kết quả (Logic).'
+                },
+                syntax: {
+                    title: 'Lỗi cú pháp (Syntax Errors)',
+                    body: 'Vi phạm ngữ pháp C++ (thiếu <code class="inline-code">;</code>, sai tên biến, thiếu <code class="inline-code">#include</code>/namespace, dùng biến ngoài scope, thiếu ngoặc, sai L-Value hoặc sai tham số hàm). Compiler tự động chỉ ra dòng lỗi.'
+                },
+                runtime: {
+                    title: 'Lỗi thực thi (Runtime Errors)',
+                    body: 'Khiến chương trình treo hoặc crash đột ngột: chia cho 0, truy cập vượt biên mảng (<code class="inline-code">arr[10]</code>), giải tham chiếu <code class="inline-code">nullptr</code> hoặc <code class="inline-code">delete</code> con trỏ stack.'
+                },
+                logic: {
+                    title: 'Lỗi logic (Logical Errors)',
+                    body: 'Output sai kỳ vọng do vòng lặp vô tận, sai độ ưu tiên toán tử, dangling <code class="inline-code">else</code>, thiếu <code class="inline-code">break</code> trong <code class="inline-code">switch</code>, nhầm <code class="inline-code">=</code> với <code class="inline-code">==</code> hoặc biến chưa khởi tạo. Phòng tránh hiệu quả bằng <code class="inline-code">-Wall -Werror</code>.'
+                }
+            },
+            'debug-pipeline': {
+                review: {
+                    title: 'Bước 1: Rà soát mã nguồn (Code Review)',
+                    body: 'Đọc lại mã nguồn và kiểm tra kỹ logic từng câu lệnh (điều kiện rẽ nhánh, biên vòng lặp, khởi tạo biến) trước khi chèn mã theo dõi.'
+                },
+                repro: {
+                    title: 'Bước 2: Tái hiện sự cố (Reproduce Issue)',
+                    body: 'Chạy lại chương trình để xác định điều kiện đầu vào chính xác gây lỗi; có thể tạm <code class="inline-code">comment</code> từng vùng code nghi ngờ để khoanh vùng phạm vi.'
+                },
+                print: {
+                    title: 'Bước 3: In giá trị biến (Print Debugging)',
+                    body: 'Dùng <code class="inline-code">std::cout</code> in giá trị biến tại các mốc thực thi khác nhau để xác định thời điểm trạng thái chương trình bắt đầu lệch kỳ vọng.'
+                },
+                logging: {
+                    title: 'Bước 4: Ghi Log ra File (Logging)',
+                    body: 'Ghi sự kiện và giá trị biến vào file log (tự viết hoặc dùng thư viện như <code class="inline-code">plog</code>) khi không thể quan sát trực tiếp luồng chạy thời gian thực.'
+                },
+                debugger: {
+                    title: 'Bước 5: Công cụ Debugger (GDB / Visual Studio)',
+                    body: 'Hỗ trợ chạy từng dòng (Step-by-step), xem <strong>Call Stack</strong>, kiểm tra biến trực tiếp, thu thập <strong>Stack Trace</strong> khi crash và chẩn đoán ứng dụng bị treo (infinite loop / deadlock).'
+                }
+            }
+        };
+
+        document.querySelectorAll('.svg-card').forEach((card) =>
+        {
+            const key = card.getAttribute('data-diagram');
+            const map = inspectors[key];
+            if (!map) { return; }
+
+            const titleEl = card.querySelector('[data-inspector-title]');
+            const bodyEl = card.querySelector('[data-inspector-body]');
+            const nodes = card.querySelectorAll('.svg-node');
+
+            function selectNode(node)
+            {
+                const nodeKey = node.getAttribute('data-node');
+                const info = map[nodeKey];
+                if (!info) { return; }
+                nodes.forEach((n) => n.classList.remove('active'));
+                node.classList.add('active');
+                if (titleEl) { titleEl.textContent = info.title; }
+                if (bodyEl) { bodyEl.innerHTML = info.body; }
+            }
+
+            nodes.forEach((node) =>
+            {
+                node.addEventListener('click', () => selectNode(node));
+                node.addEventListener('keydown', (e) =>
+                {
+                    if (e.key === 'Enter' || e.key === ' ')
+                    {
+                        e.preventDefault();
+                        selectNode(node);
+                    }
+                });
+            });
+        });
     })();
 
     function copyCode(elemId, btn)
@@ -333,7 +833,6 @@ Lỗi lúc biên dịch (Compile-time)                  Lỗi lúc chạy (Runni
             document.documentElement.style.fontSize = data.fontSize;
         }
     });
-    
     </script>
 </body>
 </html>
