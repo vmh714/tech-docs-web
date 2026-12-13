@@ -13,6 +13,7 @@ html
     font-size: 16px;
     scroll-behavior: smooth;
     scroll-padding-top: calc(var(--topbar-h) + 20px);
+    overflow-x: clip;
 }
 
 body
@@ -22,7 +23,7 @@ body
     color: var(--text-primary);
     font-family: var(--font-sans);
     line-height: 1.6;
-    overflow-x: hidden;
+    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     transition: background-color 0.2s ease, color 0.2s ease;
 }
@@ -619,6 +620,8 @@ a.collection-box:hover
     line-height: 1.72;
     color: var(--text-primary);
     min-width: 0;
+    max-width: 100%;
+    overflow-wrap: break-word;
 }
 
 .prose h1,
@@ -686,6 +689,8 @@ a.collection-box:hover
     text-decoration: underline;
     text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent);
     text-underline-offset: 3px;
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 .prose a:hover
@@ -781,13 +786,15 @@ a.collection-box:hover
 .callout
 {
     --callout-color: var(--callout-imp-border);
-    max-width: var(--measure);
+    max-width: min(var(--measure), 100%);
+    min-width: 0;
     margin: 22px 0;
     padding: 14px 16px;
     border-radius: 10px;
     background: color-mix(in srgb, var(--callout-color) 8%, transparent);
     border: 1px solid color-mix(in srgb, var(--callout-color) 28%, transparent);
     border-left: 3.5px solid var(--callout-color);
+    overflow-wrap: anywhere;
 }
 
 .callout-note,
