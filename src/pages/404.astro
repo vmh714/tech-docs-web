@@ -1,0 +1,39 @@
+---
+import ReaderLayout from '../layouts/ReaderLayout.astro';
+
+export const prerender = false;
+
+Astro.response.status = 404;
+---
+
+<ReaderLayout
+    title="404 — Không tìm thấy trang — TechDocs"
+    description="Trang tài liệu yêu cầu không tồn tại hoặc đã được di chuyển."
+    showRightToc={false}
+>
+    <div class="library-hub">
+        <div class="article-breadcrumb">404 / Không tìm thấy tài liệu</div>
+
+        <header class="hub-header">
+            <h1 class="hub-title">Không tìm thấy trang yêu cầu</h1>
+            <p class="hub-subtitle">
+                Đường dẫn không tồn tại hoặc tài liệu đã được cập nhật tên mới trong thư viện.
+            </p>
+        </header>
+
+        <div>
+            <a class="sidebar-home-link" href="/" style="display: inline-flex; width: fit-content;">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path
+                        d="M2.5 7.5L8 2.5L13.5 7.5M4 6.5V13.5H12V6.5"
+                        stroke="currentColor"
+                        stroke-width="1.5"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    />
+                </svg>
+                <span>Quay về Thư viện chính (/)</span>
+            </a>
+        </div>
+    </div>
+</ReaderLayout>

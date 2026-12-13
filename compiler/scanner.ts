@@ -348,6 +348,17 @@ export function walkDirectorySafe(
     return [];
   }
 
+  const warnedAccessDirs = new Set<string>();
+  const warnIfAccessDenied = (dirPath: string, err: unknown): void =>
+  {
+    const code = (err as NodeJS.ErrnoException | null | undefined)?.code;
+    if ((code === 'EPERM' || code === 'EACCES') && !warnedAccessDirs.has(dirPath))
+    {
+      warnedAccessDirs.add(dirPath);
+      console.warn(`[scanner] Access denied (${code}) reading "${dirPath}". Check permissions or run outside restricted sandbox for external junctions.`);
+    }
+  };
+
   let rootReal: string;
   try
   {
@@ -357,8 +368,9 @@ export function walkDirectorySafe(
       return [];
     }
   }
-  catch
+  catch (err)
   {
+    warnIfAccessDenied(resolvedRoot, err);
     return [];
   }
 
@@ -373,8 +385,9 @@ export function walkDirectorySafe(
     {
       realDir = fs.realpathSync(currentDir);
     }
-    catch
+    catch (err)
     {
+      warnIfAccessDenied(currentDir, err);
       return;
     }
 
@@ -390,8 +403,9 @@ export function walkDirectorySafe(
     {
       dirEntries = fs.readdirSync(currentDir, { withFileTypes: true });
     }
-    catch
+    catch (err)
     {
+      warnIfAccessDenied(currentDir, err);
       return;
     }
 
@@ -414,8 +428,9 @@ export function walkDirectorySafe(
         stat = fs.statSync(entryAbs);
         entryReal = fs.realpathSync(entryAbs);
       }
-      catch
+      catch (err)
       {
+        warnIfAccessDenied(currentDir, err);
         continue;
       }
 

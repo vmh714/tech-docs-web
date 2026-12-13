@@ -1,0 +1,134 @@
+---
+import type { Client } from '@libsql/client';
+import { getDbClient } from '../../../db/client.js';
+import { runMigrations } from '../../../db/migrate.js';
+import {
+  getCollectionById,
+  listCollections,
+  listDocsByCollection,
+} from '../../../db/repository.js';
+import Sidebar from '../../components/Sidebar.astro';
+import ReaderLayout from '../../layouts/ReaderLayout.astro';
+
+export const prerender = false;
+
+interface MigrationState
+{
+  client: Client;
+  promise: Promise<void>;
+}
+
+const globalState = globalThis as typeof globalThis & {
+  __techdocsMigration?: MigrationState;
+};
+
+async function ensureMigrated(client: Client): Promise<void>
+{
+  let current = globalState.__techdocsMigration;
+  if (!current || current.client !== client)
+  {
+    const promise = runMigrations(client).catch((err: unknown) =>
+    {
+      if (globalState.__techdocsMigration?.promise === promise)
+      {
+        globalState.__techdocsMigration = undefined;
+      }
+      throw err;
+    });
+    current = { client, promise };
+    globalState.__techdocsMigration = current;
+  }
+
+  await current.promise;
+}
+
+function getDocHref(
+  collectionId: string,
+  doc: { slug: string; mode: 'article' | 'standalone' },
+): string
+{
+  if (doc.mode === 'standalone')
+  {
+    return `/standalone/${collectionId}/${doc.slug}`;
+  }
+  return `/${collectionId}/${doc.slug}/`;
+}
+
+const collectionId = Astro.params.collection?.trim() ?? '';
+if (collectionId.length === 0)
+{
+  Astro.response.status = 404;
+  return Astro.rewrite('/404');
+}
+
+const client = getDbClient();
+await ensureMigrated(client);
+
+const collection = await getCollectionById(client, collectionId);
+if (!collection)
+{
+  Astro.response.status = 404;
+  return Astro.rewrite('/404');
+}
+
+const [docs, allCollections] = await Promise.all([
+  listDocsByCollection(client, collection.id),
+  listCollections(client),
+]);
+
+Astro.response.headers.set('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=300');
+
+const collectionsForSearch = allCollections.map((col) => ({
+  id: col.id,
+  tag: col.tag,
+  title: col.title,
+}));
+---
+
+<ReaderLayout
+    title={`${collection.title} — TechDocs`}
+    description={collection.description}
+    showRightToc={false}
+    collectionsForSearch={collectionsForSearch}
+>
+    <Sidebar slot="sidebar" collection={collection} docs={docs} />
+
+    <div class="library-hub">
+        <div class="article-breadcrumb">
+            <a href="/">Thư viện chính</a>
+            <span aria-hidden="true">/</span>
+            <span>{collection.title}</span>
+        </div>
+
+        <header class="hub-header">
+            <h1 class="hub-title">
+                {collection.icon ? `${collection.icon} ` : ''}
+                {collection.title}
+            </h1>
+            <p class="hub-subtitle">{collection.description}</p>
+        </header>
+
+        {
+            docs.length > 0 ? (
+                <ol class="collection-index-list">
+                    {docs.map((doc) => (
+                        <li>
+                            <a class="collection-index-item" href={getDocHref(collection.id, doc)}>
+                                <span class="chap-num">{doc.chapterLabel}</span>
+                                <span>{doc.title}</span>
+                                {doc.mode === 'standalone' && (
+                                    <span class="sidebar-col-count">HTML+SVG</span>
+                                )}
+                            </a>
+                        </li>
+                    ))}
+                </ol>
+            ) : (
+                <div class="callout callout-note">
+                    <div class="callout-title">Bộ sưu tập chưa có bài học</div>
+                    <p>Chưa có tài liệu nào được đồng bộ vào bộ sưu tập này.</p>
+                </div>
+            )
+        }
+    </div>
+</ReaderLayout>
