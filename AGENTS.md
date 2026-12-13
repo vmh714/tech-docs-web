@@ -79,3 +79,32 @@ Các hành vi sau bị **NGHIÊM CẤM** trong toàn bộ codebase:
 - **Formatting Code:** Áp dụng **Allman brace style** (dấu `{` xuống dòng mới) cho TypeScript/JavaScript/CSS/C++/Rust theo quy ước nhất quán của hệ sinh thái dự án (trừ cấu hình bắt buộc bởi AST template hoặc tool chuẩn).
 - **Naming:** `snake_case` cho tên file biên dịch/ID bộ sưu tập, `camelCase` cho biến/hàm TypeScript, `PascalCase` cho Type/Interface/Astro Component, `kebab-case` cho CSS class và Design Tokens.
 - **Văn phong tài liệu (`specs/`):** Trực diện, kỹ thuật, súc tích, không dùng đại từ nhân xưng ngôi thứ nhất và thứ hai.
+
+---
+
+## 6. Ngữ cảnh Kỹ thuật & Bài học Vận hành (Context for Continued Development)
+
+Tóm tắt các quyết định kỹ thuật đã triển khai và ràng buộc môi trường để các phiên phát triển tiếp theo kế thừa trực tiếp:
+
+1. **Compiler & Phân loại (`compiler/`):**
+   - `normalizer.ts`: loại bỏ YAML frontmatter, callout điều hướng `[[wikilinks]]` trong 20 dòng đầu, bảng mục lục trích từ PDF (`stripTopPdfTocTable`), neo chết `#page-XX-0`, sửa `## include|define` trong code fence, và chuẩn hóa tiêu đề tiếng Việt giữ nguyên `TECH_ACRONYMS`.
+   - `classifier.ts`: `SOURCE_CODE_LANGS` bao gồm đầy đủ ngôn ngữ lập trình, cấu hình và tài liệu (`markdown`, `md`, `mdx`, `capnp`, `proto`, `protobuf`, `ignore`, `no_run`, `compile_fail`, `should_panic`) để tránh rơi nhầm sang `ascii-diagram` khi có mũi tên `->` hoặc bảng pipe.
+   - `markdown.ts` (`rehypeWrapTables`): chèn `<colgroup><col style="width: ...%" /></colgroup>` trước khi bọc `.table-wrap` (giữ nguyên thẻ `<table>` không thêm attribute), tính trọng số từ `0.5 * mean + 0.5 * p90` của nội dung ô kèm sàn từ dài nhất `max(8, min(maxWordLen * 1.15, 18))`.
+
+2. **Design System & Responsive CSS (`src/styles/`):**
+   - `tokens.css`: 4 theme Anti-Halation (`paper`, `light`, `charcoal`, `navy`) kèm `--svg-*` và `--tok-*`. Mọi Inline SVG trong `diagrams/` bắt buộc dùng CSS variables thay cho màu hex cứng và đặt `<marker id="...">` duy nhất theo từng sơ đồ.
+   - `reader.css` & `mobile.css`:
+     - Dùng `overflow-x: clip` trên `html`, `body`, `.layout-shell` (không dùng `overflow-x: hidden` để bảo toàn `position: sticky` trên Desktop).
+     - Áp dụng `overflow-wrap: anywhere` cho `.prose a`, `.callout`, `.doc-missing-badge` và `max-width: 100vw` tại `<= 820px`.
+     - Bảng `.table-wrap table:has(> colgroup)` dùng `table-layout: auto`, `overflow-wrap: normal; word-break: normal` trên `th, td` (chống gãy giữa từ tiếng Việt trên mobile `360px`) và `min-width: 540px / 700px` cho bảng `>= 4 / >= 6` cột để cuộn ngang mượt.
+     - Trên mobile (`<= 820px`), điều hướng mục lục chỉ nằm ở `.mobile-bottom-bar` (đã loại bỏ nút `#btn-topbar-toc` khỏi `Topbar.astro`).
+
+3. **Taxonomy 2 cấp, Turso & Vercel Serverless (`db/`, `sources.config.json`):**
+   - `collections` hỗ trợ `category` và `subcategory` (cập nhật schema idempotent qua `db/migrate.ts`). `autoDiscover.enabled` hiện đặt `false` trong `sources.config.json`.
+   - **Quy tắc đóng gói Vercel:** Không đọc file tĩnh `db/schema.sql` bằng `fs.readFileSync` ở runtime (sẽ lỗi `ENOENT` trong `/var/task`); giữ DDL đồng bộ trong hằng `SCHEMA_SQL` của `db/schema.ts`.
+   - **Windows PowerShell 5.1:** Chuỗi lệnh dùng `;` + kiểm tra `$LASTEXITCODE` (không dùng `&&`/`||`). Các thao tác đọc thư mục qua Windows NTFS Junction (`rust`, `cpp`, `tlpi`, `eldd`, `ldd3`) và sync Turso Cloud cần `BypassSandbox: true`.
+
+4. **Trạng thái kho Diagram & Nợ kỹ thuật hiện hữu (xem chi tiết tại [TEMP_MD_TO_HTML_LESSONS.md](./TEMP_MD_TO_HTML_LESSONS.md)):**
+   - `rust`: `25` docs — `asciiPending=0` (`17` Inline SVGs trong `diagrams/rust/`).
+   - Các bộ còn tồn đọng `asciiPending`: `cpp_slide` (`2`), `tlpi` (`59`), `eldd` (`63`), `ldd3` (`34`), `cpp` (`80`).
+   - Hạng mục cần xử lý tiếp theo: khử cảnh báo KaTeX `[unknownSymbol]`/`[unicodeTextInMathMode]` cho chữ tiếng Việt trong `$...$`, thay phụ thuộc `:has()` trên bảng bằng class tĩnh song song, viết lại `compileHtmlSource()` bằng `rehype-parse` thay regex, và bổ sung kiểm thử viewport regression trên `360px`.
