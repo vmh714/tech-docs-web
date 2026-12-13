@@ -160,4 +160,46 @@ describe('normalizeMarkdown', () =>
     expect(result.title).toBe('STM32 DMA Notes');
     expect(result.brokenFenceCount).toBe(0);
   });
+
+  it('strips empty fenced blocks and stray prose fence openers without breaking subsequent code blocks', () =>
+  {
+    const raw = [
+      '# Chương 2: Khái niệm cơ bản (Fundamental Concepts)',
+      '',
+      'Đoạn văn bản trước khối nhiễu PDF.',
+      '',
+      '```',
+      '',
+      '```',
+      '',
+      '```',
+      '   ',
+      '```',
+      '',
+      '```',
+      '```',
+      '',
+      '``` [Lions, 1996] là một tài liệu kinh điển về mã nguồn UNIX.',
+      '',
+      '',
+      '',
+      'Đoạn văn sau các dòng trống thừa.',
+      '',
+      '```c',
+      'int main(void)',
+      '{',
+      '    return 0;',
+      '}',
+      '```',
+    ].join('\n');
+
+    const result = normalizeMarkdown(raw, 'ch02_fundamental_concepts.md');
+
+    expect(result.brokenFenceCount).toBe(0);
+    expect(result.markdown).toContain('[Lions, 1996] là một tài liệu kinh điển về mã nguồn UNIX.');
+    expect(result.markdown).not.toContain('``` [Lions, 1996]');
+    expect(result.markdown).not.toMatch(/```\s*\n\s*```/);
+    expect(result.markdown).not.toContain('\n\n\n');
+    expect(result.markdown).toContain('```c\nint main(void)\n{\n    return 0;\n}\n```');
+  });
 });

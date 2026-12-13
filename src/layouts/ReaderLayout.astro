@@ -83,7 +83,7 @@ const lastReadJson = saveLastRead ? JSON.stringify(saveLastRead) : undefined;
         <div class="progress-fill" id="progress-fill"></div>
     </div>
 
-    <Topbar showMenuButton={hasSidebar} showBrandOnDesktop={true} />
+    <Topbar showMenuButton={hasSidebar} showTocButton={hasToc} showBrandOnDesktop={true} />
 
     <div class="drawer-backdrop" id="drawer-backdrop"></div>
 
@@ -116,6 +116,17 @@ const lastReadJson = saveLastRead ? JSON.stringify(saveLastRead) : undefined;
             dot: string;
         }
 
+        interface MermaidApi
+        {
+            initialize: (config: { startOnLoad: boolean; theme: 'default' | 'dark' }) => void;
+            run: (options?: { nodes?: ArrayLike<HTMLElement> }) => Promise<void>;
+        }
+
+        interface MermaidModule
+        {
+            default?: MermaidApi;
+        }
+
         (function ()
         {
             const THEME_STORAGE_KEY = 'techdocs_theme';
@@ -135,6 +146,97 @@ const lastReadJson = saveLastRead ? JSON.stringify(saveLastRead) : undefined;
             const activeLabel = document.getElementById('active-theme-label');
             const searchModal = document.getElementById('search-modal');
             const searchInput = document.getElementById('search-input') as HTMLInputElement | null;
+            let mermaidApiCache: MermaidApi | null = null;
+            let mermaidLoadPromise: Promise<MermaidApi | null> | null = null;
+            let lastMermaidTheme: 'dark' | 'default' | null = null;
+            let mermaidRenderSeq = 0;
+
+            function getMermaidTheme(theme: ThemeId): 'dark' | 'default'
+            {
+                return theme === 'charcoal' || theme === 'navy' ? 'dark' : 'default';
+            }
+
+            async function loadMermaid(): Promise<MermaidApi | null>
+            {
+                if (mermaidApiCache)
+                {
+                    return mermaidApiCache;
+                }
+                if (!mermaidLoadPromise)
+                {
+                    mermaidLoadPromise = (async () =>
+                    {
+                        try
+                        {
+                            const mermaidUrl: string =
+                                'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+                            const mod = (await import(/* @vite-ignore */ mermaidUrl)) as MermaidModule;
+                            mermaidApiCache = mod.default ?? null;
+                            return mermaidApiCache;
+                        }
+                        catch
+                        {
+                            mermaidLoadPromise = null;
+                            return null;
+                        }
+                    })();
+                }
+                return mermaidLoadPromise;
+            }
+
+            async function renderMermaidDiagrams(theme: ThemeId): Promise<void>
+            {
+                const nodes = Array.from(document.querySelectorAll<HTMLElement>('.mermaid'));
+                if (nodes.length === 0)
+                {
+                    return;
+                }
+
+                const targetTheme = getMermaidTheme(theme);
+                if (lastMermaidTheme === targetTheme)
+                {
+                    return;
+                }
+                lastMermaidTheme = targetTheme;
+                const seq = ++mermaidRenderSeq;
+
+                const mermaid = await loadMermaid();
+                if (!mermaid || seq !== mermaidRenderSeq)
+                {
+                    return;
+                }
+
+                try
+                {
+                    const renderNodes: HTMLElement[] = [];
+                    for (const el of nodes)
+                    {
+                        if (!el.hasAttribute('data-mermaid-src'))
+                        {
+                            el.setAttribute('data-mermaid-src', (el.textContent ?? '').trim());
+                        }
+                        const src = el.getAttribute('data-mermaid-src');
+                        if (src)
+                        {
+                            el.removeAttribute('data-processed');
+                            el.textContent = src;
+                            renderNodes.push(el);
+                        }
+                    }
+
+                    if (renderNodes.length === 0)
+                    {
+                        return;
+                    }
+
+                    mermaid.initialize({ startOnLoad: false, theme: targetTheme });
+                    await mermaid.run({ nodes: renderNodes });
+                }
+                catch
+                {
+                    // Keep fallback source text if Mermaid rendering fails
+                }
+            }
 
             function isThemeId(value: string | null): value is ThemeId
             {
@@ -178,6 +280,8 @@ const lastReadJson = saveLastRead ? JSON.stringify(saveLastRead) : undefined;
                     activeDot.style.background = meta.dot;
                     activeLabel.textContent = meta.label;
                 }
+
+                void renderMermaidDiagrams(theme);
             }
 
             function isMobileViewport(): boolean
@@ -349,13 +453,16 @@ const lastReadJson = saveLastRead ? JSON.stringify(saveLastRead) : undefined;
             });
 
             // Mobile TOC sheet & backdrop
-            document.getElementById('btn-mob-toc')?.addEventListener('click', () =>
+            function toggleTocSheet(): void
             {
                 setMobileDrawer(false);
                 setThemePopover(false);
                 const sheet = document.getElementById('toc-sheet');
                 setTocSheet(!(sheet?.classList.contains('open') ?? false));
-            });
+            }
+
+            document.getElementById('btn-mob-toc')?.addEventListener('click', toggleTocSheet);
+            document.getElementById('btn-topbar-toc')?.addEventListener('click', toggleTocSheet);
 
             document.getElementById('btn-toc-close')?.addEventListener('click', closeOverlays);
             document.getElementById('drawer-backdrop')?.addEventListener('click', closeOverlays);

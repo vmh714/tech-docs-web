@@ -1,7 +1,13 @@
 {
   "hashes": {
     "de47e31918aecbd4dab85fede9fc39edc19ed7142bcce9c0485f96ef146cfa28": "string-stack-heap-move",
-    "7a3e316a093e75aa81b3a783225d14827b23ca78bf267a7c4c43059d62cfa59f": "slice-fat-pointer-buffer"
+    "7a3e316a093e75aa81b3a783225d14827b23ca78bf267a7c4c43059d62cfa59f": "slice-fat-pointer-buffer",
+    "e6fc44f6cf0935327a46add9f117b0ab82467da3e2a99f868106bab9b4f12b61": "rust-learning-roadmap",
+    "7a74ec01b361ea3866123c9c842c564055a52ba37f0ce670b9ad86e0fcc36727": "trait-object-fat-pointer",
+    "8dd1835ea13513ccb1c0eb1ac59350c41a2c9900f6a735df669743b00eac8b67": "nostd-core-alloc-std",
+    "9010d2dc49f9d9d8721d645c94dcd0a904ab194d2546a799c31684c17f971e86": "embedded-hal-pac-stack",
+    "7d268da971d231da9109b0e4079475766f52e26c3436a4de5e9ab9cdd100adf1": "defmt-rtt-logging",
+    "a5b525e5cf216cdb2289700f29f986a2cb78d2670c9f3b650260cabf36dd066e": "cli-threadpool-pipeline"
   },
   "substrings": [
     {
@@ -13,10 +19,46 @@
       "contains": ["Slice &[u8] trên Stack", "ptr", "len: 4", "02 │ A1 │ FF │ 0D"],
       "diagramId": "slice-fat-pointer-buffer",
       "title": "Cấu trúc Fat Pointer Slice &[u8] trỏ tới Buffer liên tục"
+    },
+    {
+      "contains": ["[Ch. 1-3: Cú pháp & Cargo]", "[Ch. 4: Ownership & Borrowing]", "[Bare-Metal / RTOS MCU]", "[Embedded Linux / Userspace]"],
+      "diagramId": "rust-learning-roadmap",
+      "title": "Kiến trúc Luồng Tiến hóa Tư duy từ Rust Core đến Systems"
+    },
+    {
+      "contains": ["Trait Object (&dyn Sensor)", "data_ptr", "vtable_ptr", "Bme280 struct data"],
+      "diagramId": "trait-object-fat-pointer",
+      "title": "Bố cục bộ nhớ Fat Pointer của Trait Object (&dyn Sensor)"
+    },
+    {
+      "contains": ["std (OS-dependent", "alloc (Cần Heap Allocator", "core (Thuần túy ngôn ngữ"],
+      "diagramId": "nostd-core-alloc-std",
+      "title": "Phân tầng Thư viện Rust: std, alloc và core (#![no_std])"
+    },
+    {
+      "contains": ["Application / RTOS / Async Framework", "Portable Drivers", "embedded-hal traits", "svd2rust", "Micro-Architecture Crate"],
+      "diagramId": "embedded-hal-pac-stack",
+      "title": "Kiến trúc Phân tầng Embedded Rust (Application → HAL → PAC → Micro-Arch)"
+    },
+    {
+      "contains": ["[MCU Target]", "[Host PC qua probe-rs / SWD]", "defmt::info!", "RTT RAM Buffer"],
+      "diagramId": "defmt-rtt-logging",
+      "title": "Cơ chế Deferred Formatting (defmt) qua Segger RTT và probe-rs"
+    },
+    {
+      "contains": ["[Main Thread: Quét danh sách file]", "[Worker 1]", "RecordView<'_>", "mpsc::Sender<WorkerSummary>"],
+      "diagramId": "cli-threadpool-pipeline",
+      "title": "Luồng Dữ liệu Đa luồng Producer–Worker–Aggregator của logscope"
     }
   ],
   "titles": {
     "string-stack-heap-move": "Bố cục bộ nhớ String trên Stack/Heap và Destructive Move",
-    "slice-fat-pointer-buffer": "Cấu trúc Fat Pointer Slice &[u8] trỏ tới Buffer liên tục"
+    "slice-fat-pointer-buffer": "Cấu trúc Fat Pointer Slice &[u8] trỏ tới Buffer liên tục",
+    "rust-learning-roadmap": "Kiến trúc Luồng Tiến hóa Tư duy từ Rust Core đến Systems",
+    "trait-object-fat-pointer": "Bố cục bộ nhớ Fat Pointer của Trait Object (&dyn Sensor)",
+    "nostd-core-alloc-std": "Phân tầng Thư viện Rust: std, alloc và core (#![no_std])",
+    "embedded-hal-pac-stack": "Kiến trúc Phân tầng Embedded Rust (Application → HAL → PAC → Micro-Arch)",
+    "defmt-rtt-logging": "Cơ chế Deferred Formatting (defmt) qua Segger RTT và probe-rs",
+    "cli-threadpool-pipeline": "Luồng Dữ liệu Đa luồng Producer–Worker–Aggregator của logscope"
   }
 }

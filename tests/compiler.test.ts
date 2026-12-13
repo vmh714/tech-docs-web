@@ -263,6 +263,79 @@ describe('AST Markdown & HTML Compiler (markdown.ts)', () =>
     expect(article.headings).toEqual([{ level: 2, id: 'khung', text: 'Khung truyền' }]);
     expect(article.searchAscii).toContain('du lieu noi tiep');
   });
+
+  it('wraps Markdown tables in .table-wrap and renders mermaid blocks cleanly', async () =>
+  {
+    const md = [
+      '# System Primitives & Flows',
+      '',
+      '## 1. Comparison Table',
+      '',
+      '| Syscall | Description |',
+      '| :--- | :--- |',
+      '| `fork()` | Creates child process |',
+      '| `execve()` | Replaces process image |',
+      '',
+      '## 2. Architecture Flow',
+      '',
+      '```mermaid',
+      'flowchart TD',
+      '  A["User Space"] --> B["Kernel Space"]',
+      '  B --> C{"errno < 0?"}',
+      '```',
+    ].join('\n');
+
+    const compiled = await compileMarkdown(md, {
+      collectionId: 'tlpi',
+      filename: 'ch02_fundamental_concepts.md',
+    });
+
+    expect(compiled.asciiPendingCount).toBe(0);
+    expect(compiled.canonicalHtml).toMatch(/<div class="table-wrap">\s*<table>[\s\S]*<\/table>\s*<\/div>/);
+    expect(compiled.canonicalHtml).toContain(
+      '<figure class="diagram-card mermaid-card"><div class="mermaid-stage"><pre class="mermaid">flowchart TD\n  A[&quot;User Space&quot;] --&gt; B[&quot;Kernel Space&quot;]\n  B --&gt; C{&quot;errno &lt; 0?&quot;}</pre></div></figure>'
+    );
+    expect(compiled.canonicalHtml).not.toContain('shiki');
+
+    const report = validateCompiledBatch(
+      [
+        {
+          id: 'tlpi',
+          title: 'TLPI',
+          icon: '🐧',
+          tag: 'TLPI',
+          description: 'TLPI docs',
+          sortOrder: 0,
+          configHash: 'tlpi-hash',
+        },
+      ],
+      [
+        {
+          id: 'tlpi/ch02_fundamental_concepts',
+          collectionId: 'tlpi',
+          slug: 'ch02_fundamental_concepts',
+          docOrder: 0,
+          chapterLabel: '02',
+          title: compiled.title,
+          tag: 'TLPI',
+          mode: 'article',
+          canonicalHtml: compiled.canonicalHtml,
+          headings: compiled.headings,
+          plainText: compiled.plainText,
+          searchAscii: compiled.searchAscii,
+          sourceRelPath: 'ch02_fundamental_concepts.md',
+          contentHash: 'doc-hash-mermaid-table',
+          asciiPendingCount: compiled.asciiPendingCount,
+          brokenFenceCount: 0,
+          prevSlug: null,
+          nextSlug: null,
+        },
+      ]
+    );
+
+    expect(report.ok).toBe(true);
+    expect(report.errors).toEqual([]);
+  });
 });
 
 describe('Contract Validator (validator.ts)', () =>

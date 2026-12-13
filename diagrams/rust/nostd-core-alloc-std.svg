@@ -1,0 +1,40 @@
+<svg viewBox="0 0 400 356" role="img" aria-label="Sơ đồ phân tầng thư viện chuẩn Rust gồm std, alloc và core cho môi trường no_std" font-family="var(--font-sans)">
+    <defs>
+        <marker id="arrow-nostd-accent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--text-muted)" />
+        </marker>
+    </defs>
+
+    <text x="200" y="20" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--text-muted)" letter-spacing="0.7">PHÂN TẦNG THƯ VIỆN RUST (#![no_std])</text>
+
+    <!-- Layer 1: std -->
+    <rect x="12" y="34" width="376" height="86" rx="11" fill="var(--svg-danger-soft)" stroke="var(--svg-danger)" stroke-width="1.4" stroke-dasharray="5 4" />
+    <text x="28" y="58" font-family="var(--font-mono)" font-size="14" font-weight="700" fill="var(--svg-danger)">std</text>
+    <rect x="200" y="42" width="174" height="22" rx="5" fill="var(--bg-card)" stroke="var(--svg-danger)" stroke-width="1" />
+    <text x="287" y="57" text-anchor="middle" font-size="11" font-weight="600" fill="var(--svg-danger)">Cắt bỏ khi dùng #![no_std]</text>
+    <text x="28" y="81" font-size="11.5" fill="var(--text-primary)">Phụ thuộc OS: Threads, Filesystem, TCP, Allocator</text>
+    <text x="28" y="103" font-size="11" fill="var(--text-muted)">Dùng trên Desktop, Server, Embedded Linux</text>
+
+    <!-- Upward dependency arrow alloc -> std -->
+    <path d="M 200 134 L 200 122" fill="none" stroke="var(--text-muted)" stroke-width="1.4" marker-end="url(#arrow-nostd-accent)" />
+
+    <!-- Layer 2: alloc -->
+    <rect x="12" y="136" width="376" height="86" rx="11" fill="var(--svg-highlight-fill)" stroke="var(--accent)" stroke-width="1.5" />
+    <text x="28" y="160" font-family="var(--font-mono)" font-size="14" font-weight="700" fill="var(--accent)">alloc</text>
+    <rect x="200" y="144" width="174" height="22" rx="5" fill="var(--bg-card)" stroke="var(--accent)" stroke-width="1" />
+    <text x="287" y="159" text-anchor="middle" font-size="11" font-weight="600" fill="var(--accent)">Tùy chọn (extern crate alloc)</text>
+    <text x="28" y="183" font-family="var(--font-mono)" font-size="11.5" fill="var(--text-primary)">Vec&lt;T&gt;, String, Box&lt;T&gt;, Arc&lt;T&gt;, BTreeMap</text>
+    <text x="28" y="205" font-size="11" fill="var(--text-secondary)">Yêu cầu #[global_allocator] (vd: embedded-alloc)</text>
+
+    <!-- Upward dependency arrow core -> alloc -->
+    <path d="M 200 236 L 200 224" fill="none" stroke="var(--text-muted)" stroke-width="1.4" marker-end="url(#arrow-nostd-accent)" />
+
+    <!-- Layer 3: core -->
+    <rect x="12" y="238" width="376" height="106" rx="11" fill="var(--svg-green-soft)" stroke="var(--svg-green)" stroke-width="1.8" />
+    <text x="28" y="262" font-family="var(--font-mono)" font-size="14" font-weight="700" fill="var(--svg-green)">core</text>
+    <rect x="200" y="246" width="174" height="22" rx="5" fill="var(--bg-card)" stroke="var(--svg-green)" stroke-width="1" />
+    <text x="287" y="261" text-anchor="middle" font-size="11" font-weight="600" fill="var(--svg-green)">Luôn sẵn sàng trên mọi MCU</text>
+    <text x="28" y="285" font-family="var(--font-mono)" font-size="11.5" fill="var(--text-primary)">Option, Result, Iterators, Atomics, Slices</text>
+    <text x="28" y="305" font-size="11.5" fill="var(--text-secondary)">Primitives &amp; Traits thuần túy ngôn ngữ</text>
+    <text x="28" y="328" font-size="11" font-weight="700" fill="var(--svg-green)">✓ 0 phụ thuộc OS · 0 Heap · Chạy trên MCU 8KB RAM</text>
+</svg>

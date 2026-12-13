@@ -1047,6 +1047,25 @@ a.collection-box:hover
     color: var(--text-muted);
 }
 
+.mermaid-card
+{
+    max-width: var(--measure);
+    margin: 24px 0;
+    padding: 14px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-card);
+    overflow-x: auto;
+}
+
+.mermaid-card svg
+{
+    display: block;
+    width: 100%;
+    height: auto;
+    margin: 0 auto;
+}
+
 /* ==================================================================
    8. RESPONSIVE TABLES
    ================================================================== */
@@ -1595,6 +1614,11 @@ a.collection-box:hover
 }
 
 .toc-sheet
+{
+    display: none;
+}
+
+.mobile-only
 {
     display: none;
 }

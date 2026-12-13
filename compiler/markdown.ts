@@ -804,44 +804,54 @@ function remarkFencedBlocks(
     }
 
     const hasSourceCode = targets.some(
-      ({ node }) => classifyFencedBlock(node.lang ?? '', node.value).kind === 'source-code'
+      ({ node }) =>
+        node.lang?.trim().toLowerCase() !== 'mermaid' &&
+        classifyFencedBlock(node.lang ?? '', node.value).kind === 'source-code'
     );
     const highlighter = hasSourceCode ? await getShikiHighlighter() : null;
 
     for (const target of targets)
     {
       const { node, index, parent } = target;
-      const classified = classifyFencedBlock(node.lang ?? '', node.value);
       let htmlValue: string;
 
-      if (classified.kind === 'source-code' && highlighter)
+      if (node.lang?.trim().toLowerCase() === 'mermaid')
       {
-        const highlighted = await highlightSourceCode(highlighter, classified.lang, node.value);
-        const displayLang = escapeHtml(classified.lang || 'text');
-        htmlValue = `<div class="code-block"><div class="code-header"><span class="code-lang">${displayLang}</span><button class="copy-btn" type="button" data-copy>Copy</button></div>${highlighted}</div>`;
-      }
-      else if (classified.kind === 'file-tree')
-      {
-        htmlValue = `<div class="file-tree"><pre>${escapeHtml(node.value)}</pre></div>`;
-      }
-      else if (classified.kind === 'ascii-diagram')
-      {
-        const resolvedId = resolveAsciiDiagramId(collectionId, node.value, diagramsDir);
-        const svg = resolvedId ? loadDiagramSvg(collectionId, resolvedId, diagramsDir) : null;
-        if (svg && resolvedId)
-        {
-          const title = (node.meta ?? '').trim() || loadDiagramTitle(collectionId, resolvedId, diagramsDir) || '';
-          htmlValue = buildDiagramCardHtml(svg, title);
-        }
-        else
-        {
-          state.asciiPendingCount += 1;
-          htmlValue = buildAsciiFallbackHtml(node.value);
-        }
+        htmlValue = `<figure class="diagram-card mermaid-card"><div class="mermaid-stage"><pre class="mermaid">${escapeHtml(node.value)}</pre></div></figure>`;
       }
       else
       {
-        htmlValue = `<div class="terminal-block"><div class="terminal-head">OUTPUT / SHELL</div><pre>${escapeHtml(node.value)}</pre></div>`;
+        const classified = classifyFencedBlock(node.lang ?? '', node.value);
+
+        if (classified.kind === 'source-code' && highlighter)
+        {
+          const highlighted = await highlightSourceCode(highlighter, classified.lang, node.value);
+          const displayLang = escapeHtml(classified.lang || 'text');
+          htmlValue = `<div class="code-block"><div class="code-header"><span class="code-lang">${displayLang}</span><button class="copy-btn" type="button" data-copy>Copy</button></div>${highlighted}</div>`;
+        }
+        else if (classified.kind === 'file-tree')
+        {
+          htmlValue = `<div class="file-tree"><pre>${escapeHtml(node.value)}</pre></div>`;
+        }
+        else if (classified.kind === 'ascii-diagram')
+        {
+          const resolvedId = resolveAsciiDiagramId(collectionId, node.value, diagramsDir);
+          const svg = resolvedId ? loadDiagramSvg(collectionId, resolvedId, diagramsDir) : null;
+          if (svg && resolvedId)
+          {
+            const title = (node.meta ?? '').trim() || loadDiagramTitle(collectionId, resolvedId, diagramsDir) || '';
+            htmlValue = buildDiagramCardHtml(svg, title);
+          }
+          else
+          {
+            state.asciiPendingCount += 1;
+            htmlValue = buildAsciiFallbackHtml(node.value);
+          }
+        }
+        else
+        {
+          htmlValue = `<div class="terminal-block"><div class="terminal-head">OUTPUT / SHELL</div><pre>${escapeHtml(node.value)}</pre></div>`;
+        }
       }
 
       parent.children.splice(index, 1, {
@@ -891,6 +901,66 @@ function rehypeStripDangerousElements()
           rawNode.value = cleaned;
         }
       }
+    });
+  };
+}
+
+function isTableWrapElement(node: unknown): boolean
+{
+  if (!node || typeof node !== 'object')
+  {
+    return false;
+  }
+
+  const el = node as Partial<Element>;
+  if (el.type !== 'element' || el.tagName?.toLowerCase() !== 'div')
+  {
+    return false;
+  }
+
+  const className: unknown = el.properties?.className;
+  if (Array.isArray(className))
+  {
+    return className.some((cls) => String(cls) === 'table-wrap');
+  }
+  if (typeof className === 'string')
+  {
+    return className.split(/\s+/).includes('table-wrap');
+  }
+
+  return false;
+}
+
+function rehypeWrapTables()
+{
+  return (tree: HastRoot): void =>
+  {
+    visit(tree, 'element', (node: Element, index, parent) =>
+    {
+      if (!parent || index === undefined)
+      {
+        return;
+      }
+
+      if (node.tagName.toLowerCase() !== 'table')
+      {
+        return;
+      }
+
+      if (isTableWrapElement(parent))
+      {
+        return;
+      }
+
+      const wrapper: Element = {
+        type: 'element',
+        tagName: 'div',
+        properties: { className: ['table-wrap'] },
+        children: [node],
+      };
+
+      (parent.children as ElementContent[]).splice(index, 1, wrapper);
+      return index + 1;
     });
   };
 }
@@ -1027,6 +1097,7 @@ export async function compileMarkdown(
     .use(rehypeStripDangerousElements)
     .use(rehypeKatex)
     .use(rehypeCanonicalStructure, fallbackTitle, state)
+    .use(rehypeWrapTables)
     .use(rehypeStringify, { allowDangerousHtml: true });
 
   const file = await processor.process(markdown);

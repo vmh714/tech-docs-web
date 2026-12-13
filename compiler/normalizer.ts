@@ -319,6 +319,105 @@ function stripTopPdfTocTable(lines: string[]): { lines: string[]; stripped: bool
   return { lines: out, stripped };
 }
 
+const STRAY_PROSE_FENCE_RE = /^\s{0,3}`{3,}\s+\[[^\]]+\]/;
+const STRAY_PROSE_PREFIX_RE = /^\s{0,3}`{3,}\s+/;
+
+function stripStrayProseOpeners(lines: string[]): string[]
+{
+  let inFence = false;
+  let fenceChar = '';
+  let fenceLen = 0;
+
+  return lines.map((line) =>
+  {
+    if (!inFence)
+    {
+      if (STRAY_PROSE_FENCE_RE.test(line))
+      {
+        return line.replace(STRAY_PROSE_PREFIX_RE, '');
+      }
+
+      const open = isFenceOpen(line);
+      if (open)
+      {
+        inFence = true;
+        fenceChar = open.char;
+        fenceLen = open.len;
+      }
+      return line;
+    }
+
+    if (isFenceClose(line, fenceChar, fenceLen))
+    {
+      inFence = false;
+      fenceChar = '';
+      fenceLen = 0;
+    }
+
+    return line;
+  });
+}
+
+function stripEmptyFencedBlocks(lines: string[]): string[]
+{
+  const out: string[] = [];
+  let i = 0;
+
+  while (i < lines.length)
+  {
+    const open = isFenceOpen(lines[i]);
+    if (open)
+    {
+      let closeIdx = -1;
+      for (let j = i + 1; j < lines.length; j++)
+      {
+        if (isFenceClose(lines[j], open.char, open.len))
+        {
+          closeIdx = j;
+          break;
+        }
+      }
+
+      if (closeIdx !== -1)
+      {
+        let hasNonWhitespace = false;
+        for (let k = i + 1; k < closeIdx; k++)
+        {
+          if (lines[k].trim().length > 0)
+          {
+            hasNonWhitespace = true;
+            break;
+          }
+        }
+
+        if (!hasNonWhitespace)
+        {
+          i = closeIdx + 1;
+          continue;
+        }
+
+        for (let k = i; k <= closeIdx; k++)
+        {
+          out.push(lines[k]);
+        }
+        i = closeIdx + 1;
+        continue;
+      }
+
+      for (let k = i; k < lines.length; k++)
+      {
+        out.push(lines[k]);
+      }
+      break;
+    }
+
+    out.push(lines[i]);
+    i++;
+  }
+
+  return out;
+}
+
 function replaceDeadPageAnchors(lines: string[]): { lines: string[]; count: number }
 {
   let inFence = false;
@@ -526,15 +625,19 @@ export function normalizeMarkdown(rawMd: string, filename: string): NormalizedMa
   lines = tocResult.lines;
   const strippedPdfToc = tocResult.stripped;
 
-  // 5) Replace dead PDF page anchors [label](#page-XX-0) -> label
+  // 5) Clean PDF extraction noise (stray inline backtick-fence prose openers & empty fenced blocks)
+  lines = stripStrayProseOpeners(lines);
+  lines = stripEmptyFencedBlocks(lines);
+
+  // 6) Replace dead PDF page anchors [label](#page-XX-0) -> label
   const anchorResult = replaceDeadPageAnchors(lines);
   lines = anchorResult.lines;
   const strippedDeadAnchors = anchorResult.count;
 
-  // 6) Detect broken fences outside normal closed code blocks
+  // 7) Detect broken fences outside normal closed code blocks
   const brokenFenceCount = countBrokenFences(lines);
 
-  // 7) Extract and normalize H1 title (and update first # Heading in markdown)
+  // 8) Extract and normalize H1 title (and update first # Heading in markdown)
   const h1Result = extractAndNormalizeH1(lines, filename);
   lines = collapseExcessBlankLines(h1Result.lines);
 

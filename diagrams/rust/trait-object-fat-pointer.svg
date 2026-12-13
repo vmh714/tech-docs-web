@@ -1,0 +1,52 @@
+<svg viewBox="0 0 400 378" role="img" aria-label="Sơ đồ bố cục bộ nhớ Fat Pointer của Trait Object &amp;dyn Sensor gồm data_ptr và vtable_ptr" font-family="var(--font-sans)">
+    <defs>
+        <marker id="arrow-dyn-accent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+        </marker>
+        <marker id="arrow-dyn-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--svg-green)" />
+        </marker>
+    </defs>
+
+    <!-- Top Stack Fat Pointer Card -->
+    <rect x="12" y="12" width="376" height="114" rx="12" fill="var(--bg-surface)" stroke="var(--border-strong)" stroke-width="1.5" />
+    <text x="28" y="36" font-size="12.5" font-weight="700" fill="var(--text-primary)">TRAIT OBJECT (&amp;dyn Sensor) TRÊN STACK</text>
+    <text x="28" y="55" font-size="11.5" fill="var(--text-muted)">Fat Pointer 2 words: 16B (64-bit) · 8B (32-bit MCU)</text>
+
+    <rect x="26" y="68" width="166" height="44" rx="8" fill="var(--bg-card)" stroke="var(--accent)" stroke-width="1.6" />
+    <text x="109" y="95" text-anchor="middle" font-family="var(--font-mono)" font-size="12.5" font-weight="700" fill="var(--accent)">data_ptr</text>
+
+    <rect x="208" y="68" width="166" height="44" rx="8" fill="var(--bg-card)" stroke="var(--svg-green)" stroke-width="1.6" />
+    <text x="291" y="95" text-anchor="middle" font-family="var(--font-mono)" font-size="12.5" font-weight="700" fill="var(--svg-green)">vtable_ptr</text>
+
+    <!-- Downward Arrows -->
+    <path d="M 109 112 L 109 166" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrow-dyn-accent)" />
+    <rect x="47" y="131" width="124" height="20" rx="5" fill="var(--accent-soft)" />
+    <text x="109" y="145" text-anchor="middle" font-size="11" font-weight="600" fill="var(--accent)">Trỏ tới dữ liệu</text>
+
+    <path d="M 291 112 L 291 166" fill="none" stroke="var(--svg-green)" stroke-width="2" marker-end="url(#arrow-dyn-green)" />
+    <rect x="234" y="131" width="114" height="20" rx="5" fill="var(--svg-green-soft)" />
+    <text x="291" y="145" text-anchor="middle" font-size="11" font-weight="600" fill="var(--svg-green)">Trỏ tới hàm</text>
+
+    <!-- Left Target: Concrete Struct Data -->
+    <rect x="12" y="172" width="176" height="156" rx="11" fill="var(--svg-highlight-fill)" stroke="var(--accent)" stroke-width="1.6" />
+    <text x="100" y="196" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--accent)">Bme280 struct data</text>
+    <text x="100" y="214" text-anchor="middle" font-size="11" fill="var(--text-muted)">(Nằm trên Stack / Heap)</text>
+    <rect x="24" y="226" width="152" height="86" rx="7" fill="var(--bg-card)" stroke="var(--border-subtle)" />
+    <text x="34" y="248" font-family="var(--font-mono)" font-size="11.5" fill="var(--text-primary)">i2c_addr: 0x76</text>
+    <text x="34" y="270" font-family="var(--font-mono)" font-size="11.5" fill="var(--text-secondary)">calib: [u16; 6]</text>
+    <text x="34" y="294" font-size="11" fill="var(--text-muted)">State thực tế của cảm biến</text>
+
+    <!-- Right Target: vtable in .rodata -->
+    <rect x="200" y="172" width="188" height="156" rx="11" fill="var(--svg-green-soft)" stroke="var(--svg-green)" stroke-width="1.6" />
+    <text x="294" y="196" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--svg-green)">vtable (.rodata)</text>
+    <text x="294" y="214" text-anchor="middle" font-size="11" fill="var(--text-muted)">(Tĩnh trong Flash / Binary)</text>
+    <rect x="212" y="226" width="164" height="86" rx="7" fill="var(--bg-card)" stroke="var(--border-subtle)" />
+    <text x="222" y="248" font-family="var(--font-mono)" font-size="11.5" fill="var(--text-primary)">• drop_in_place</text>
+    <text x="222" y="270" font-family="var(--font-mono)" font-size="11.5" fill="var(--text-secondary)">• size, align</text>
+    <text x="222" y="292" font-family="var(--font-mono)" font-size="11.5" font-weight="600" fill="var(--svg-green)">• read_temp() ptr</text>
+
+    <!-- Bottom Caption -->
+    <rect x="12" y="340" width="376" height="26" rx="6" fill="var(--bg-surface)" stroke="var(--border-subtle)" />
+    <text x="200" y="357" text-anchor="middle" font-size="11" fill="var(--text-secondary)">Dynamic dispatch: 1 lần nhảy qua vtable · hỗ trợ &amp;[&amp;dyn Sensor] dị kiểu</text>
+</svg>

@@ -21,10 +21,20 @@
         display: none;
     }
 
+    .mobile-only
+    {
+        display: inline-flex;
+    }
+
     .topbar
     {
         padding: 0 12px;
         gap: 8px;
+    }
+
+    .topbar-left
+    {
+        gap: 6px;
     }
 
     .theme-pills

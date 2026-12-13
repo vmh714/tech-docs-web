@@ -57,7 +57,7 @@ const UNICODE_BOX_RE = /[┌┐└┘├┤┬┴┼╔╗╚╝═║]|─{3,}|
 const ASCII_BOX_RE = /\+[-=]{2,}(?:[^+\n]*[-=]{2,})?\+/;
 const SHELL_PROMPT_RE = /^(?:%|root#|\$)\s+\S/m;
 const KERNEL_LOG_RE = /Linux version |BIOS-e820:|^\[\s*\d+\.\d+\]\s/m;
-const FLOW_ARROW_RE = /(?:-->|<--|--->|<---|==>|===|<-+|-+>)/;
+const FLOW_ARROW_RE = /(?:-->|<--|--->|<---|==>|===|<-+|-+>|──+►|◄──+|──+→|←──+|[▼▲])/;
 
 function isPlainTextLang(lang: string): boolean
 {
