@@ -446,6 +446,44 @@
             padding-right: 6px;
         }
 
+        .sidebar-home-link
+        {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            min-height: 40px;
+            padding: 8px 12px;
+            margin-bottom: 12px;
+            border-radius: 10px;
+            border: 1px solid var(--border-subtle);
+            background: var(--bg-card);
+            color: var(--text-primary);
+            text-decoration: none;
+            font-size: 0.84rem;
+            font-weight: 600;
+            box-shadow: var(--shadow-card);
+            transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+        }
+
+        .sidebar-home-link:hover
+        {
+            border-color: var(--accent);
+            background: var(--bg-active);
+            color: var(--accent);
+        }
+
+        .sidebar-home-link .home-hint
+        {
+            margin-left: auto;
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            font-weight: 600;
+            padding: 2px 6px;
+            border-radius: 999px;
+            background: var(--bg-surface);
+            color: var(--text-muted);
+        }
+
         .collection-box
         {
             padding: 10px 12px;
@@ -1202,6 +1240,13 @@
     <div class="layout-shell" id="top">
         <!-- Left Sidebar -->
         <aside class="sidebar-left" id="sidebar-left" aria-label="Danh mục chương">
+            <a class="sidebar-home-link" href="#library-home" title="Quay về trang chủ chọn bộ tài liệu">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path d="M2.5 7.5L8 2.5L13.5 7.5M4 6.5V13.5H12V6.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span>Thư viện chính</span>
+                <span class="home-hint">7 bộ</span>
+            </a>
             <div class="collection-box">
                 <div class="collection-kicker">Bộ sưu tập • Rust</div>
                 <div class="collection-name">Rust Systems Programming</div>
@@ -1758,7 +1803,7 @@
             document.getElementById('btn-toc-close')?.addEventListener('click', closeOverlays);
             document.getElementById('drawer-backdrop')?.addEventListener('click', closeOverlays);
 
-            document.querySelectorAll('.toc-sheet-link, .chapter-link').forEach(link =>
+            document.querySelectorAll('.toc-sheet-link, .chapter-link, .sidebar-home-link').forEach(link =>
             {
                 link.addEventListener('click', () =>
                 {

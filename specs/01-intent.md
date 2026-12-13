@@ -1,6 +1,6 @@
 # 01 — Plan & Intent: Tái thiết kế TechDocs Web Reader (v4)
 
-> **Trạng thái:** Chờ phê duyệt tại **Human Gate #1**  
+> **Trạng thái:** Đã duyệt bản mẫu giao diện tại **Human Gate #1** — Chuyển sang **Bước 2 (Design & Spec)**  
 > **Phạm vi:** Định hình mục tiêu dài hạn, bài toán chuẩn hóa nguồn Markdown Obsidian, định hướng UI/UX đọc thoải mái, tiêu chí nghiệm thu và mẫu đối chiếu (Golden Sample).
 
 ---
@@ -102,6 +102,7 @@ Tổng hợp từ 5 hệ quy chiếu (*Rust Book*, *LearnCpp*, *Crafting Interpr
    - **Loại bỏ nút chuyển Sans/Serif, nút `A-`/`A+` và trường số phút đọc (`~N phút đọc`)** để giữ giao diện đọc sạch sẽ, không nhiễu thị giác.
 3. **Thanh điều hướng tối giản, Bố cục thích ứng & Mobile Thumb-Zone:**
    - **Top Navbar tối giản:** Bên trái chỉ hiển thị icon nút 3 gạch ngang (`☰` — mở ngăn kéo chương trên Mobile, bật/tắt sidebar Focus Mode trên Desktop); bên phải đặt bộ chọn 4 theme (dạng pill trên Desktop, nút gọn mở popover 4 theme trên Mobile). Không nhồi nhét badge/tiêu đề gây chồng chéo trên màn hình nhỏ.
+   - **Đầu ngăn kéo menu dẫn về Trang chủ (`/`)**: Khi mở menu (`☰` trên Mobile hoặc Sidebar trái trên Desktop), mục đầu tiên luôn là liên kết nổi bật **Thư viện chính (`/`)** để chuyển nhanh ra màn hình chọn 7 bộ tài liệu (`TLPI`, `ELDD`, `LDD3`, `C++ Core`, `C++ Slides`, `Rust`, `Tri Thức Kỹ Thuật`), ngay phía trên hộp tên bộ sưu tập và danh sách chương.
    - **Desktop:** 3 cột (Sidebar điều hướng \| Cột đọc + Breadcrumb tối giản + Prev/Next \| Sticky Scroll-Spy TOC).
    - **Mobile (`<= 820px`):** Thanh tác vụ dưới đáy gồm 3 nút cân đối (`‹ Trước` | `Mục lục` mở Bottom Sheet đề mục trong bài | `Sau ›`).
 4. **Thành phần kỹ thuật sắc nét & SVG Mobile-First:**
@@ -118,7 +119,7 @@ Tổng hợp từ 5 hệ quy chiếu (*Rust Book*, *LearnCpp*, *Crafting Interpr
 
 | Nhóm | Tính năng |
 | :--- | :--- |
-| **MVP v1** | - Compiler CLI chuẩn hóa nguồn Obsidian + validator (`sources.json`, `manifest.json`, broken-link check, fence check).<br>- Custom Astro Static Reader tối giản: 4 themes (popover trên Mobile), Top Navbar chỉ với nút `☰` + Theme, cỡ chữ `clamp()` tự động, Desktop 3 cột + Focus toggle, Mobile Bottom Bar 3 nút + TOC Bottom Sheet.<br>- Shiki code highlight tĩnh, KaTeX tĩnh, Inline SVG luồng dọc Mobile-first (không cuộn ngang), Callout ngữ nghĩa, File Tree & Terminal Block.<br>- Pagefind Full-Text Search (`Cmd/Ctrl + K`) và lưu lịch sử bài gần nhất.<br>- Bộ kiểm thử Vitest tự động + hướng dẫn quy trình mới trong skill `knowledge-web-publisher`. |
+| **MVP v1** | - Compiler CLI chuẩn hóa nguồn Obsidian + validator (`sources.json`, `manifest.json`, broken-link check, fence check).<br>- Trang chủ **Thư viện chính (`/`)** hiển thị thẻ 7 bộ sưu tập, lối tắt "Đọc tiếp gần đây" từ `localStorage` và thanh kích hoạt tìm kiếm toàn văn.<br>- Custom Astro Static Reader tối giản: 4 themes (popover trên Mobile), Top Navbar chỉ với nút `☰` + Theme, đầu menu có nút **Thư viện chính (`/`)**, cỡ chữ `clamp()` tự động, Desktop 3 cột + Focus toggle, Mobile Bottom Bar 3 nút + TOC Bottom Sheet.<br>- Shiki code highlight tĩnh, KaTeX tĩnh, Inline SVG luồng dọc Mobile-first (không cuộn ngang), Callout ngữ nghĩa, File Tree & Terminal Block.<br>- Pagefind Full-Text Search (`Cmd/Ctrl + K`) và lưu lịch sử bài gần nhất.<br>- Bộ kiểm thử Vitest tự động + hướng dẫn quy trình mới trong skill `knowledge-web-publisher`. |
 | **Roadmap v2** | - Ghi chú cá nhân / Highlight đoạn văn lưu local + Export/Import JSON.<br>- Theo dõi % tiến độ hoàn thành theo từng bộ sách.<br>- Chế độ đọc Offline (PWA / Service Worker).<br>- Pipeline hỗ trợ AI chuyển đổi bán tự động hàng loạt ASCII Map còn lại sang SVG chuẩn hóa. |
 | **Non-Goals (v1)** | - Không xây dựng Backend/Database/Đăng nhập người dùng.<br>- Không biên tập nội dung Markdown trực tiếp trên trình duyệt.<br>- Không tự động sửa đè các tệp gốc trong Obsidian Vault khi chưa có bước duyệt thủ công. |
 
