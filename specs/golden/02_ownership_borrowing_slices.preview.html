@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html lang="vi" data-theme="paper" data-font="sans">
+<html lang="vi" data-theme="paper">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ownership, Borrowing &amp; Slices — TechDocs v4 Golden Preview</title>
-    <meta name="description" content="Golden Sample Preview cho TechDocs v4: 4 theme chống lóa, Typography Sans/Serif, Inline SVG &amp; Code Highlight chuẩn hóa.">
+    <title>Ownership, Borrowing &amp; Slices — TechDocs v4</title>
+    <meta name="description" content="Golden Sample v2 cho TechDocs v4: Topbar tối giản, 4 theme chống lóa, Typography Tiếng Việt tối ưu và Inline SVG vừa khít mobile.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <style>
         /* ==================================================================
            1. ANTI-HALATION THEME TOKENS (4 THEMES)
@@ -46,6 +46,7 @@
             --tok-comment: #78716C;
             --body-weight: 400;
             --shadow-card: 0 1px 2px rgba(31, 35, 40, 0.04);
+            --shadow-popover: 0 10px 28px rgba(31, 35, 40, 0.14);
         }
 
         [data-theme="light"]
@@ -81,6 +82,7 @@
             --tok-comment: #6B7280;
             --body-weight: 400;
             --shadow-card: 0 1px 3px rgba(17, 24, 39, 0.05);
+            --shadow-popover: 0 10px 28px rgba(17, 24, 39, 0.12);
         }
 
         [data-theme="charcoal"]
@@ -116,6 +118,7 @@
             --tok-comment: #6E7687;
             --body-weight: 380;
             --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.30);
+            --shadow-popover: 0 12px 32px rgba(0, 0, 0, 0.45);
         }
 
         [data-theme="navy"]
@@ -151,6 +154,7 @@
             --tok-comment: #6D7A92;
             --body-weight: 380;
             --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35);
+            --shadow-popover: 0 12px 32px rgba(0, 0, 0, 0.48);
         }
 
         /* ==================================================================
@@ -159,17 +163,10 @@
         :root
         {
             --font-sans: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            --font-serif: 'Lora', Georgia, 'Times New Roman', serif;
             --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-            --font-reading: var(--font-sans);
-            --reader-size: 16.5px;
+            --reader-size: clamp(15.5px, 0.35vw + 14.5px, 17px);
             --measure: 68ch;
-            --topbar-h: 56px;
-        }
-
-        [data-font="serif"]
-        {
-            --font-reading: var(--font-serif);
+            --topbar-h: 52px;
         }
 
         *, *::before, *::after
@@ -181,7 +178,7 @@
         {
             font-size: 16px;
             scroll-behavior: smooth;
-            scroll-padding-top: calc(var(--topbar-h) + 24px);
+            scroll-padding-top: calc(var(--topbar-h) + 20px);
         }
 
         body
@@ -191,12 +188,13 @@
             color: var(--text-primary);
             font-family: var(--font-sans);
             line-height: 1.6;
+            overflow-x: hidden;
             -webkit-font-smoothing: antialiased;
             transition: background-color 0.2s ease, color 0.2s ease;
         }
 
         /* ==================================================================
-           3. PROGRESS BAR & TOP NAVIGATION BAR
+           3. PROGRESS BAR & MINIMAL TOPBAR
            ================================================================== */
         .progress-track
         {
@@ -223,14 +221,14 @@
             top: 0;
             z-index: 50;
             height: var(--topbar-h);
-            background: color-mix(in srgb, var(--bg-page) 88%, transparent);
+            background: color-mix(in srgb, var(--bg-page) 90%, transparent);
             backdrop-filter: blur(10px);
             -webkit-backdrop-filter: blur(10px);
             border-bottom: 1px solid var(--border-subtle);
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 0 20px;
+            padding: 0 16px;
             gap: 12px;
         }
 
@@ -242,38 +240,47 @@
             min-width: 0;
         }
 
-        .brand
+        .menu-btn
         {
+            appearance: none;
+            width: 36px;
+            height: 36px;
+            padding: 0;
+            border: 1px solid var(--border-subtle);
+            background: var(--bg-surface);
+            color: var(--text-primary);
+            border-radius: 8px;
+            cursor: pointer;
             display: inline-flex;
             align-items: center;
-            gap: 8px;
+            justify-content: center;
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+        }
+
+        .menu-btn:hover
+        {
+            border-color: var(--border-strong);
+            background: var(--bg-card);
+        }
+
+        .brand
+        {
             font-weight: 700;
-            font-size: 0.95rem;
+            font-size: 0.94rem;
             color: var(--text-primary);
             text-decoration: none;
             letter-spacing: -0.01em;
         }
 
-        .brand-pill
+        .topbar-right
         {
-            font-size: 0.72rem;
-            font-weight: 600;
-            padding: 2px 7px;
-            border-radius: 999px;
-            background: var(--accent-soft);
-            color: var(--accent);
-            border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
-        }
-
-        .topbar-controls
-        {
+            position: relative;
             display: flex;
             align-items: center;
-            gap: 8px;
-            flex-wrap: nowrap;
         }
 
-        .control-group
+        /* Desktop Theme Pills */
+        .theme-pills
         {
             display: inline-flex;
             align-items: center;
@@ -284,7 +291,7 @@
             gap: 2px;
         }
 
-        .ctrl-btn
+        .theme-pill
         {
             appearance: none;
             border: 0;
@@ -303,13 +310,13 @@
             white-space: nowrap;
         }
 
-        .ctrl-btn:hover
+        .theme-pill:hover
         {
             color: var(--text-primary);
             background: var(--bg-hover);
         }
 
-        .ctrl-btn.active
+        .theme-pill.active
         {
             background: var(--bg-card);
             color: var(--accent);
@@ -324,55 +331,92 @@
             border-radius: 50%;
             border: 1px solid var(--border-strong);
             display: inline-block;
+            flex-shrink: 0;
         }
 
-        .icon-btn
+        /* Mobile Compact Theme Trigger + Popover */
+        .theme-trigger
         {
+            display: none;
             appearance: none;
+            height: 34px;
+            padding: 0 10px;
             border: 1px solid var(--border-subtle);
             background: var(--bg-surface);
-            color: var(--text-secondary);
+            color: var(--text-primary);
             font-family: var(--font-sans);
-            font-size: 0.8rem;
-            font-weight: 500;
-            height: 32px;
-            padding: 0 10px;
+            font-size: 0.78rem;
+            font-weight: 600;
             border-radius: 8px;
             cursor: pointer;
-            display: inline-flex;
             align-items: center;
             gap: 6px;
         }
 
-        .icon-btn:hover
+        .theme-popover
         {
-            border-color: var(--border-strong);
+            display: none;
+            position: absolute;
+            top: calc(100% + 8px);
+            right: 0;
+            min-width: 154px;
+            padding: 6px;
+            border-radius: 10px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-strong);
+            box-shadow: var(--shadow-popover);
+            z-index: 95;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .theme-popover.open
+        {
+            display: flex;
+        }
+
+        .theme-popover-item
+        {
+            appearance: none;
+            border: 0;
+            background: transparent;
+            color: var(--text-secondary);
+            font-family: var(--font-sans);
+            font-size: 0.82rem;
+            font-weight: 500;
+            padding: 8px 10px;
+            border-radius: 7px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-align: left;
+        }
+
+        .theme-popover-item:hover
+        {
+            background: var(--bg-hover);
             color: var(--text-primary);
         }
 
-        .icon-btn.active
+        .theme-popover-item.active
         {
-            border-color: var(--accent);
-            background: var(--accent-soft);
+            background: var(--bg-active);
             color: var(--accent);
-        }
-
-        .mobile-only
-        {
-            display: none;
+            font-weight: 600;
         }
 
         /* ==================================================================
-           4. THREE-COLUMN SHELL & ZEN/FOCUS MODE
+           4. THREE-COLUMN SHELL & DESKTOP FOCUS TOGGLE
            ================================================================== */
         .layout-shell
         {
-            max-width: 1440px;
+            max-width: 1400px;
             margin: 0 auto;
             display: grid;
-            grid-template-columns: 268px minmax(0, 1fr) 232px;
+            grid-template-columns: 264px minmax(0, 1fr) 224px;
             gap: 24px;
-            padding: 28px 24px 72px;
+            padding: 26px 24px 72px;
             align-items: start;
         }
 
@@ -399,7 +443,7 @@
             top: calc(var(--topbar-h) + 24px);
             max-height: calc(100vh - var(--topbar-h) - 48px);
             overflow-y: auto;
-            padding-right: 8px;
+            padding-right: 6px;
         }
 
         .collection-box
@@ -550,31 +594,24 @@
             min-width: 0;
         }
 
-        .article-meta-bar
+        .article-breadcrumb
         {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 8px 14px;
-            font-size: 0.8rem;
+            display: inline-block;
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            padding: 3px 8px;
+            border-radius: 6px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
             color: var(--text-muted);
             margin-bottom: 12px;
         }
 
-        .breadcrumb-tag
-        {
-            font-family: var(--font-mono);
-            font-size: 0.73rem;
-            padding: 2px 8px;
-            border-radius: 6px;
-            background: var(--bg-surface);
-            border: 1px solid var(--border-subtle);
-            color: var(--text-secondary);
-        }
-
         .prose
         {
-            font-family: var(--font-reading);
+            font-family: var(--font-sans);
             font-size: var(--reader-size);
             font-weight: var(--body-weight);
             line-height: 1.72;
@@ -594,8 +631,7 @@
 
         .prose h1
         {
-            font-family: var(--font-sans);
-            font-size: clamp(1.75rem, 3vw, 2.2rem);
+            font-size: clamp(1.65rem, 3vw, 2.15rem);
             line-height: 1.24;
             letter-spacing: -0.025em;
             font-weight: 700;
@@ -605,12 +641,11 @@
 
         .prose h2
         {
-            font-family: var(--font-sans);
-            font-size: 1.38rem;
+            font-size: 1.32rem;
             line-height: 1.35;
             letter-spacing: -0.015em;
             font-weight: 700;
-            margin: 44px 0 14px;
+            margin: 40px 0 14px;
             padding-top: 18px;
             border-top: 1px solid var(--border-subtle);
             color: var(--text-primary);
@@ -618,11 +653,10 @@
 
         .prose h3
         {
-            font-family: var(--font-sans);
-            font-size: 1.12rem;
+            font-size: 1.08rem;
             line-height: 1.4;
             font-weight: 600;
-            margin: 28px 0 10px;
+            margin: 26px 0 10px;
             color: var(--text-primary);
         }
 
@@ -642,7 +676,7 @@
         .prose ol
         {
             margin: 0 0 18px;
-            padding-left: 24px;
+            padding-left: 22px;
             color: var(--text-secondary);
         }
 
@@ -660,15 +694,14 @@
         {
             border: 0;
             border-top: 1px solid var(--border-subtle);
-            margin: 34px 0;
+            margin: 32px 0;
         }
 
-        /* Inline code */
         .prose :not(pre) > code
         {
             font-family: var(--font-mono);
             font-size: 0.86em;
-            padding: 2px 6px;
+            padding: 1.5px 6px;
             border-radius: 5px;
             background: var(--bg-surface);
             border: 1px solid var(--border-subtle);
@@ -676,23 +709,22 @@
             word-break: break-word;
         }
 
-        /* Math badge inline */
         .math-inline
         {
-            font-family: var(--font-serif);
             font-style: italic;
-            padding: 0 3px;
+            font-weight: 500;
+            padding: 0 2px;
             color: var(--text-primary);
         }
 
         /* ==================================================================
-           6. SEMANTIC CALLOUTS (LEARNCpp / FUMADOCS INSPIRED)
+           6. SEMANTIC CALLOUTS
            ================================================================== */
         .callout
         {
             max-width: var(--measure);
             margin: 22px 0;
-            padding: 15px 18px;
+            padding: 14px 16px;
             border-radius: 10px;
             background: var(--callout-imp-bg);
             border: 1px solid color-mix(in srgb, var(--callout-imp-border) 28%, transparent);
@@ -701,16 +733,12 @@
 
         .callout-title
         {
-            font-family: var(--font-sans);
-            font-size: 0.84rem;
+            font-size: 0.82rem;
             font-weight: 700;
             letter-spacing: 0.02em;
             text-transform: uppercase;
             color: var(--accent);
             margin-bottom: 8px;
-            display: flex;
-            align-items: center;
-            gap: 7px;
         }
 
         .callout p,
@@ -726,7 +754,7 @@
         }
 
         /* ==================================================================
-           7. CODE BLOCKS (MINIMAL HEADER, SHIKI-LIKE TOKENS, ZERO FAKE DOTS)
+           7. CODE BLOCKS
            ================================================================== */
         .code-block
         {
@@ -783,10 +811,10 @@
         .code-block pre
         {
             margin: 0;
-            padding: 15px 18px;
+            padding: 14px 16px;
             overflow-x: auto;
             font-family: var(--font-mono);
-            font-size: 0.875rem;
+            font-size: 0.86rem;
             line-height: 1.62;
             tab-size: 4;
             color: var(--text-primary);
@@ -801,63 +829,42 @@
         .tok-comment { color: var(--tok-comment); font-style: italic; }
 
         /* ==================================================================
-           8. THEME-AWARE INLINE SVG DIAGRAM CARDS + LIGHTBOX ZOOM
+           8. MOBILE-FIRST VERTICAL INLINE SVG CARDS (ZERO HORIZONTAL SCROLL)
            ================================================================== */
         .diagram-card
         {
+            max-width: var(--measure);
             margin: 24px 0;
+            padding: 14px 12px 12px;
             border-radius: 12px;
             border: 1px solid var(--border-subtle);
             background: var(--bg-card);
-            overflow: hidden;
             box-shadow: var(--shadow-card);
-        }
-
-        .diagram-bar
-        {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            padding: 9px 14px;
-            background: var(--bg-surface);
-            border-bottom: 1px solid var(--border-subtle);
-            font-family: var(--font-sans);
-            font-size: 0.8rem;
-            color: var(--text-secondary);
-        }
-
-        .diagram-badge
-        {
-            font-family: var(--font-mono);
-            font-size: 0.7rem;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            color: var(--accent);
-            margin-right: 8px;
         }
 
         .diagram-stage
         {
-            padding: 18px 16px 12px;
-            overflow-x: auto;
+            width: 100%;
+            overflow: visible;
         }
 
         .diagram-stage svg
         {
             display: block;
             width: 100%;
+            max-width: 440px;
+            min-width: 0;
             height: auto;
-            min-width: 540px;
+            margin: 0 auto;
             font-family: var(--font-sans);
         }
 
         .diagram-caption
         {
-            padding: 0 16px 13px;
-            font-family: var(--font-sans);
-            font-size: 0.8rem;
+            margin-top: 10px;
+            padding: 0 6px;
+            font-size: 0.81rem;
+            line-height: 1.5;
             color: var(--text-muted);
             text-align: center;
         }
@@ -868,12 +875,12 @@
         .chapter-footer
         {
             max-width: var(--measure);
-            margin-top: 48px;
-            padding-top: 24px;
+            margin-top: 44px;
+            padding-top: 22px;
             border-top: 1px solid var(--border-subtle);
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 14px;
+            gap: 12px;
         }
 
         .nav-card
@@ -881,7 +888,7 @@
             display: flex;
             flex-direction: column;
             gap: 4px;
-            padding: 14px 16px;
+            padding: 13px 15px;
             border-radius: 10px;
             border: 1px solid var(--border-subtle);
             background: var(--bg-card);
@@ -902,7 +909,7 @@
 
         .nav-dir
         {
-            font-size: 0.74rem;
+            font-size: 0.72rem;
             font-weight: 600;
             text-transform: uppercase;
             letter-spacing: 0.05em;
@@ -911,62 +918,14 @@
 
         .nav-title
         {
-            font-size: 0.92rem;
-            font-weight: 600;
-            color: var(--text-primary);
-        }
-
-        /* ==================================================================
-           10. LIGHTBOX & MOBILE THUMB-ZONE BAR / DRAWER
-           ================================================================== */
-        .lightbox
-        {
-            position: fixed;
-            inset: 0;
-            z-index: 100;
-            background: rgba(12, 14, 18, 0.82);
-            backdrop-filter: blur(4px);
-            display: none;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-        }
-
-        .lightbox.open
-        {
-            display: flex;
-        }
-
-        .lightbox-inner
-        {
-            width: min(1040px, 96vw);
-            max-height: 90vh;
-            background: var(--bg-card);
-            border: 1px solid var(--border-strong);
-            border-radius: 14px;
-            padding: 16px;
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-            overflow: auto;
-        }
-
-        .lightbox-head
-        {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
             font-size: 0.9rem;
             font-weight: 600;
             color: var(--text-primary);
         }
 
-        .lightbox-body svg
-        {
-            width: 100%;
-            height: auto;
-        }
-
+        /* ==================================================================
+           10. MOBILE BOTTOM BAR, DRAWER & TOC BOTTOM SHEET
+           ================================================================== */
         .mobile-bottom-bar
         {
             display: none;
@@ -984,6 +943,11 @@
         .drawer-backdrop.open
         {
             display: block;
+        }
+
+        .toc-sheet
+        {
+            display: none;
         }
 
         @media (max-width: 1080px)
@@ -1006,7 +970,12 @@
                 display: none;
             }
 
-            .mobile-only
+            .theme-pills
+            {
+                display: none;
+            }
+
+            .theme-trigger
             {
                 display: inline-flex;
             }
@@ -1014,7 +983,7 @@
             .layout-shell
             {
                 grid-template-columns: minmax(0, 1fr);
-                padding: 20px 16px 88px;
+                padding: 18px 16px 84px;
             }
 
             .sidebar-left
@@ -1027,7 +996,7 @@
                 max-height: 100vh;
                 z-index: 90;
                 background: var(--bg-page);
-                padding: 20px 14px;
+                padding: 18px 14px;
                 border-right: 1px solid var(--border-strong);
                 transform: translateX(-105%);
                 transition: transform 0.22s ease;
@@ -1036,6 +1005,11 @@
             .sidebar-left.open
             {
                 transform: translateX(0);
+            }
+
+            .diagram-card
+            {
+                padding: 10px 8px 10px;
             }
 
             .chapter-footer
@@ -1050,14 +1024,15 @@
                 left: 0;
                 right: 0;
                 z-index: 70;
-                height: 58px;
+                height: 56px;
                 background: color-mix(in srgb, var(--bg-page) 94%, transparent);
                 backdrop-filter: blur(10px);
+                -webkit-backdrop-filter: blur(10px);
                 border-top: 1px solid var(--border-subtle);
                 display: grid;
-                grid-template-columns: repeat(4, 1fr);
+                grid-template-columns: repeat(3, 1fr);
                 padding: 4px 8px;
-                gap: 4px;
+                gap: 6px;
             }
 
             .mob-action
@@ -1067,14 +1042,14 @@
                 background: transparent;
                 color: var(--text-secondary);
                 font-family: var(--font-sans);
-                font-size: 0.72rem;
-                font-weight: 500;
+                font-size: 0.78rem;
+                font-weight: 600;
                 border-radius: 8px;
                 display: flex;
-                flex-direction: column;
                 align-items: center;
                 justify-content: center;
-                gap: 2px;
+                gap: 6px;
+                text-decoration: none;
                 cursor: pointer;
             }
 
@@ -1082,6 +1057,89 @@
             {
                 background: var(--bg-hover);
                 color: var(--accent);
+            }
+
+            /* Mobile TOC Bottom Sheet */
+            .toc-sheet
+            {
+                display: block;
+                position: fixed;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                z-index: 95;
+                max-height: 70vh;
+                background: var(--bg-card);
+                border-top: 1px solid var(--border-strong);
+                border-radius: 16px 16px 0 0;
+                box-shadow: var(--shadow-popover);
+                transform: translateY(105%);
+                transition: transform 0.22s ease;
+                display: flex;
+                flex-direction: column;
+            }
+
+            .toc-sheet.open
+            {
+                transform: translateY(0);
+            }
+
+            .toc-sheet-head
+            {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                padding: 14px 16px 10px;
+                border-bottom: 1px solid var(--border-subtle);
+                font-size: 0.88rem;
+                font-weight: 700;
+                color: var(--text-primary);
+            }
+
+            .sheet-close
+            {
+                appearance: none;
+                border: 1px solid var(--border-subtle);
+                background: var(--bg-surface);
+                color: var(--text-secondary);
+                border-radius: 6px;
+                padding: 4px 10px;
+                font-size: 0.78rem;
+                cursor: pointer;
+            }
+
+            .toc-sheet-body
+            {
+                overflow-y: auto;
+                padding: 10px 16px 22px;
+                display: flex;
+                flex-direction: column;
+                gap: 2px;
+            }
+
+            .toc-sheet-link
+            {
+                display: block;
+                padding: 8px 10px;
+                border-radius: 7px;
+                text-decoration: none;
+                color: var(--text-secondary);
+                font-size: 0.86rem;
+                line-height: 1.4;
+            }
+
+            .toc-sheet-link.lvl-3
+            {
+                padding-left: 22px;
+                font-size: 0.81rem;
+                color: var(--text-muted);
+            }
+
+            .toc-sheet-link.active
+            {
+                background: var(--bg-active);
+                color: var(--accent);
+                font-weight: 600;
             }
         }
     </style>
@@ -1091,44 +1149,51 @@
 
     <header class="topbar">
         <div class="topbar-left">
-            <button class="icon-btn mobile-only" id="btn-mobile-menu" type="button" aria-label="Mở danh mục">☰ Mục</button>
-            <a class="brand" href="#top">
-                <span>TechDocs</span>
-                <span class="brand-pill">v4 Preview</span>
-            </a>
+            <button class="menu-btn" id="btn-menu" type="button" aria-label="Mở danh mục chương" title="Danh mục chương / Focus Mode">
+                <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                    <path d="M2.5 4.5H15.5M2.5 9H15.5M2.5 13.5H15.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+            </button>
+            <a class="brand desktop-only" href="#top">TechDocs</a>
         </div>
 
-        <div class="topbar-controls">
-            <!-- 4 Themes Selector -->
-            <div class="control-group" role="group" aria-label="Chọn giao diện đọc">
-                <button class="ctrl-btn active" type="button" data-theme-set="paper" title="Nền giấy ấm (1)">
+        <div class="topbar-right">
+            <!-- Desktop 4-Theme Selector -->
+            <div class="theme-pills" role="group" aria-label="Chọn giao diện đọc">
+                <button class="theme-pill active" type="button" data-theme-set="paper" title="Paper (1)">
                     <span class="theme-dot" style="background:#F7F4EC"></span>Paper
                 </button>
-                <button class="ctrl-btn" type="button" data-theme-set="light" title="Nền trắng dịu (2)">
+                <button class="theme-pill" type="button" data-theme-set="light" title="Light (2)">
                     <span class="theme-dot" style="background:#FCFCFD"></span>Light
                 </button>
-                <button class="ctrl-btn" type="button" data-theme-set="charcoal" title="Than chì chống chói (3)">
+                <button class="theme-pill" type="button" data-theme-set="charcoal" title="Charcoal (3)">
                     <span class="theme-dot" style="background:#14161A"></span>Charcoal
                 </button>
-                <button class="ctrl-btn" type="button" data-theme-set="navy" title="Đêm xanh trầm (4)">
+                <button class="theme-pill" type="button" data-theme-set="navy" title="Navy (4)">
                     <span class="theme-dot" style="background:#151B26"></span>Navy
                 </button>
             </div>
 
-            <!-- Font Family & Size -->
-            <div class="control-group desktop-only" role="group" aria-label="Kiểu chữ và cỡ chữ">
-                <button class="ctrl-btn active" type="button" data-font-set="sans">Sans</button>
-                <button class="ctrl-btn" type="button" data-font-set="serif">Serif</button>
-            </div>
-
-            <div class="control-group desktop-only" role="group" aria-label="Cỡ chữ">
-                <button class="ctrl-btn" type="button" id="btn-font-dec" title="Thu nhỏ cỡ chữ">A-</button>
-                <button class="ctrl-btn" type="button" id="btn-font-inc" title="Phóng to cỡ chữ">A+</button>
-            </div>
-
-            <button class="icon-btn desktop-only" type="button" id="btn-focus" title="Chế độ tập trung (phím F)">
-                Focus
+            <!-- Mobile Compact Theme Trigger + Popover -->
+            <button class="theme-trigger" id="btn-theme-trigger" type="button" aria-expanded="false" aria-haspopup="true">
+                <span class="theme-dot" id="active-theme-dot" style="background:#F7F4EC"></span>
+                <span id="active-theme-label">Paper</span>
+                <span aria-hidden="true">▾</span>
             </button>
+            <div class="theme-popover" id="theme-popover" role="menu" aria-label="Chọn giao diện đọc">
+                <button class="theme-popover-item active" type="button" data-theme-set="paper" role="menuitem">
+                    <span class="theme-dot" style="background:#F7F4EC"></span>Paper
+                </button>
+                <button class="theme-popover-item" type="button" data-theme-set="light" role="menuitem">
+                    <span class="theme-dot" style="background:#FCFCFD"></span>Light
+                </button>
+                <button class="theme-popover-item" type="button" data-theme-set="charcoal" role="menuitem">
+                    <span class="theme-dot" style="background:#14161A"></span>Charcoal
+                </button>
+                <button class="theme-popover-item" type="button" data-theme-set="navy" role="menuitem">
+                    <span class="theme-dot" style="background:#151B26"></span>Navy
+                </button>
+            </div>
         </div>
     </header>
 
@@ -1155,12 +1220,7 @@
 
         <!-- Center Article Column -->
         <main class="article-column">
-            <div class="article-meta-bar">
-                <span class="breadcrumb-tag">RUST / CHƯƠNG 02</span>
-                <span>⏱️ ~5 phút đọc</span>
-                <span>•</span>
-                <span>Golden Sample (Canonical HTML)</span>
-            </div>
+            <div class="article-breadcrumb">RUST / CHƯƠNG 02</div>
 
             <article class="prose" id="article-prose">
                 <h1>Ownership, Borrowing &amp; Slices</h1>
@@ -1193,92 +1253,88 @@
                     Xét <code>String</code> (cấu trúc gồm 3 word trên Stack: <code>ptr</code>, <code>len</code>, <code>capacity</code>; buffer thực tế nằm trên Heap):
                 </p>
 
-                <!-- Hand-crafted Theme-Aware Inline SVG #1 -->
+                <!-- SVG #1: Mobile-First Vertical Stack/Heap Move Diagram -->
                 <figure class="diagram-card">
-                    <div class="diagram-bar">
-                        <div>
-                            <span class="diagram-badge">SVG DIAGRAM</span>
-                            <span>Bố cục bộ nhớ <code>String</code> trên Stack / Heap &amp; Destructive Move</span>
-                        </div>
-                        <button class="copy-btn" type="button" data-zoom-target="svg-string-move">Phóng to</button>
-                    </div>
-                    <div class="diagram-stage" id="svg-string-move">
-                        <svg viewBox="0 0 760 285" role="img" aria-label="Sơ đồ Stack Frame và Heap của Rust String khi thực hiện Move">
+                    <div class="diagram-stage">
+                        <svg viewBox="0 0 400 412" role="img" aria-label="Sơ đồ Stack Frame và Heap của Rust String khi thực hiện Destructive Move">
                             <defs>
-                                <marker id="arrow-accent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                                <marker id="arrow-accent-1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
                                     <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
                                 </marker>
-                                <marker id="arrow-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <marker id="arrow-muted-1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
                                     <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--text-muted)" />
                                 </marker>
                             </defs>
 
-                            <!-- Column Headers -->
-                            <text x="140" y="24" text-anchor="middle" font-size="12" font-weight="700" fill="var(--text-muted)" letter-spacing="0.8">STACK FRAME</text>
-                            <text x="580" y="24" text-anchor="middle" font-size="12" font-weight="700" fill="var(--text-muted)" letter-spacing="0.8">HEAP ALLOCATION</text>
+                            <text x="200" y="20" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--text-muted)" letter-spacing="0.8">STACK FRAME (64-BIT · 24 BYTES)</text>
 
                             <!-- s1 (Moved / Invalidated) -->
                             <g>
-                                <rect x="28" y="42" width="224" height="106" rx="10" fill="var(--svg-danger-soft)" stroke="var(--svg-danger)" stroke-width="1.5" stroke-dasharray="6 4" />
-                                <text x="44" y="64" font-size="13" font-weight="700" fill="var(--svg-danger)">s1: String (đã bị vô hiệu)</text>
-                                <rect x="44" y="76" width="192" height="58" rx="6" fill="var(--bg-card)" stroke="var(--border-subtle)" />
-                                <text x="56" y="95" font-family="var(--font-mono)" font-size="12" fill="var(--text-muted)">ptr : 0x6000_1A00</text>
-                                <text x="56" y="112" font-family="var(--font-mono)" font-size="12" fill="var(--text-muted)">len : 4   |  cap : 5</text>
-                                <text x="56" y="128" font-size="11" fill="var(--svg-danger)">✕ Compile-time error nếu đọc sau move</text>
+                                <rect x="12" y="34" width="166" height="122" rx="10" fill="var(--svg-danger-soft)" stroke="var(--svg-danger)" stroke-width="1.5" stroke-dasharray="5 4" />
+                                <text x="24" y="56" font-size="12.5" font-weight="700" fill="var(--svg-danger)">s1 (đã move ✕)</text>
+                                <rect x="22" y="66" width="146" height="58" rx="6" fill="var(--bg-card)" stroke="var(--border-subtle)" />
+                                <text x="30" y="84" font-family="var(--font-mono)" font-size="11" fill="var(--text-muted)">ptr: 0x6000_1A00</text>
+                                <text x="30" y="101" font-family="var(--font-mono)" font-size="11" fill="var(--text-muted)">len: 4  | cap: 5</text>
+                                <text x="30" y="117" font-size="10" fill="var(--svg-danger)">Đọc lại = Lỗi biên dịch</text>
+                                <text x="95" y="144" text-anchor="middle" font-size="10.5" fill="var(--text-muted)">Không gọi Drop</text>
                             </g>
 
-                            <!-- Move Arrow s1 -> s2 -->
-                            <path d="M 140 152 L 140 176" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrow-accent)" />
-                            <rect x="150" y="153" width="128" height="20" rx="4" fill="var(--accent-soft)" />
-                            <text x="214" y="167" text-anchor="middle" font-size="11" font-weight="600" fill="var(--accent)">let s2 = s1; O(1)</text>
+                            <!-- Horizontal Move Arrow s1 -> s2 -->
+                            <path d="M 181 95 L 217 95" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrow-accent-1)" />
+                            <rect x="176" y="63" width="48" height="20" rx="4" fill="var(--accent-soft)" />
+                            <text x="200" y="77" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent)">O(1)</text>
 
                             <!-- s2 (Active Owner) -->
                             <g>
-                                <rect x="28" y="182" width="224" height="88" rx="10" fill="var(--svg-green-soft)" stroke="var(--svg-green)" stroke-width="1.8" />
-                                <text x="44" y="204" font-size="13" font-weight="700" fill="var(--svg-green)">s2: String (Owner duy nhất)</text>
-                                <rect x="44" y="214" width="192" height="44" rx="6" fill="var(--bg-card)" stroke="var(--border-subtle)" />
-                                <text x="56" y="233" font-family="var(--font-mono)" font-size="12" fill="var(--text-primary)">ptr : 0x6000_1A00</text>
-                                <text x="56" y="250" font-family="var(--font-mono)" font-size="12" fill="var(--text-secondary)">len : 4   |  cap : 5</text>
+                                <rect x="222" y="34" width="166" height="122" rx="10" fill="var(--svg-green-soft)" stroke="var(--svg-green)" stroke-width="1.8" />
+                                <text x="234" y="56" font-size="12.5" font-weight="700" fill="var(--svg-green)">s2 (Owner mới ✓)</text>
+                                <rect x="232" y="66" width="146" height="58" rx="6" fill="var(--bg-card)" stroke="var(--border-subtle)" />
+                                <text x="240" y="84" font-family="var(--font-mono)" font-size="11" fill="var(--text-primary)">ptr: 0x6000_1A00</text>
+                                <text x="240" y="101" font-family="var(--font-mono)" font-size="11" fill="var(--text-secondary)">len: 4  | cap: 5</text>
+                                <text x="240" y="117" font-size="10" fill="var(--svg-green)">Chủ sở hữu hợp lệ</text>
+                                <text x="305" y="144" text-anchor="middle" font-size="10.5" fill="var(--text-secondary)">Gọi Drop khi hết scope</text>
                             </g>
 
-                            <!-- Invalidated pointer from s1 -->
-                            <path d="M 252 95 C 330 95, 345 105, 422 105" fill="none" stroke="var(--text-muted)" stroke-width="1.4" stroke-dasharray="4 4" marker-end="url(#arrow-muted)" />
+                            <!-- Downward Pointers -->
+                            <path d="M 95 156 L 95 224" fill="none" stroke="var(--text-muted)" stroke-width="1.3" stroke-dasharray="4 4" marker-end="url(#arrow-muted-1)" />
+                            <circle cx="95" cy="190" r="9" fill="var(--bg-card)" stroke="var(--svg-danger)" stroke-width="1.2" />
+                            <text x="95" y="194" text-anchor="middle" font-size="11" font-weight="700" fill="var(--svg-danger)">✕</text>
 
-                            <!-- Active pointer from s2 to Heap -->
-                            <path d="M 252 228 C 340 228, 340 132, 422 132" fill="none" stroke="var(--accent)" stroke-width="2.2" marker-end="url(#arrow-accent)" />
-                            <text x="336" y="205" text-anchor="middle" font-size="11" font-weight="600" fill="var(--accent)">Chỉ copy 24B trên Stack</text>
+                            <path d="M 305 156 C 305 190, 225 192, 200 226" fill="none" stroke="var(--accent)" stroke-width="2.2" marker-end="url(#arrow-accent-1)" />
+                            <rect x="218" y="180" width="152" height="22" rx="5" fill="var(--accent-soft)" />
+                            <text x="294" y="195" text-anchor="middle" font-size="11" font-weight="600" fill="var(--accent)">Chỉ copy 24B trên Stack</text>
 
                             <!-- Heap Buffer Card -->
-                            <rect x="428" y="54" width="304" height="176" rx="12" fill="var(--bg-surface)" stroke="var(--border-strong)" stroke-width="1.4" />
-                            <text x="446" y="78" font-family="var(--font-mono)" font-size="12" font-weight="600" fill="var(--text-secondary)">Địa chỉ Heap: 0x6000_1A00</text>
+                            <rect x="12" y="232" width="376" height="168" rx="12" fill="var(--bg-surface)" stroke="var(--border-strong)" stroke-width="1.4" />
+                            <text x="200" y="255" text-anchor="middle" font-family="var(--font-mono)" font-size="11.5" font-weight="600" fill="var(--text-secondary)">HEAP ALLOCATION · 0x6000_1A00</text>
 
-                            <!-- 5 Heap Cells -->
+                            <!-- 5 Heap Cells: 5 * 62 + 4 * 8 = 342 -> start x = (400-342)/2 = 29 -->
                             <g font-family="var(--font-mono)" text-anchor="middle">
-                                <rect x="446" y="96" width="50" height="52" rx="6" fill="var(--svg-highlight-fill)" stroke="var(--accent)" stroke-width="1.5" />
-                                <text x="471" y="124" font-size="16" font-weight="700" fill="var(--text-primary)">'R'</text>
-                                <text x="471" y="142" font-size="10" fill="var(--text-muted)">[0]</text>
+                                <rect x="29" y="268" width="62" height="58" rx="7" fill="var(--svg-highlight-fill)" stroke="var(--accent)" stroke-width="1.6" />
+                                <text x="60" y="297" font-size="17" font-weight="700" fill="var(--text-primary)">'R'</text>
+                                <text x="60" y="317" font-size="11" fill="var(--text-muted)">[0]</text>
 
-                                <rect x="500" y="96" width="50" height="52" rx="6" fill="var(--svg-highlight-fill)" stroke="var(--accent)" stroke-width="1.5" />
-                                <text x="525" y="124" font-size="16" font-weight="700" fill="var(--text-primary)">'u'</text>
-                                <text x="525" y="142" font-size="10" fill="var(--text-muted)">[1]</text>
+                                <rect x="99" y="268" width="62" height="58" rx="7" fill="var(--svg-highlight-fill)" stroke="var(--accent)" stroke-width="1.6" />
+                                <text x="130" y="297" font-size="17" font-weight="700" fill="var(--text-primary)">'u'</text>
+                                <text x="130" y="317" font-size="11" fill="var(--text-muted)">[1]</text>
 
-                                <rect x="554" y="96" width="50" height="52" rx="6" fill="var(--svg-highlight-fill)" stroke="var(--accent)" stroke-width="1.5" />
-                                <text x="579" y="124" font-size="16" font-weight="700" fill="var(--text-primary)">'s'</text>
-                                <text x="579" y="142" font-size="10" fill="var(--text-muted)">[2]</text>
+                                <rect x="169" y="268" width="62" height="58" rx="7" fill="var(--svg-highlight-fill)" stroke="var(--accent)" stroke-width="1.6" />
+                                <text x="200" y="297" font-size="17" font-weight="700" fill="var(--text-primary)">'s'</text>
+                                <text x="200" y="317" font-size="11" fill="var(--text-muted)">[2]</text>
 
-                                <rect x="608" y="96" width="50" height="52" rx="6" fill="var(--svg-highlight-fill)" stroke="var(--accent)" stroke-width="1.5" />
-                                <text x="633" y="124" font-size="16" font-weight="700" fill="var(--text-primary)">'t'</text>
-                                <text x="633" y="142" font-size="10" fill="var(--text-muted)">[3]</text>
+                                <rect x="239" y="268" width="62" height="58" rx="7" fill="var(--svg-highlight-fill)" stroke="var(--accent)" stroke-width="1.6" />
+                                <text x="270" y="297" font-size="17" font-weight="700" fill="var(--text-primary)">'t'</text>
+                                <text x="270" y="317" font-size="11" fill="var(--text-muted)">[3]</text>
 
-                                <rect x="662" y="96" width="50" height="52" rx="6" fill="var(--svg-muted-fill)" stroke="var(--border-strong)" stroke-dasharray="3 3" />
-                                <text x="687" y="124" font-size="14" fill="var(--text-muted)">·</text>
-                                <text x="687" y="142" font-size="10" fill="var(--text-muted)">[4]</text>
+                                <rect x="309" y="268" width="62" height="58" rx="7" fill="var(--svg-muted-fill)" stroke="var(--border-strong)" stroke-dasharray="3 3" />
+                                <text x="340" y="297" font-size="16" fill="var(--text-muted)">·</text>
+                                <text x="340" y="317" font-size="11" fill="var(--text-muted)">[4]</text>
                             </g>
 
-                            <!-- Annotations on Heap -->
-                            <path d="M 446 164 L 446 172 L 658 172 L 658 164" fill="none" stroke="var(--accent)" stroke-width="1.4" />
-                            <text x="552" y="190" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--accent)">len = 4 bytes sử dụng</text>
-                            <text x="580" y="214" text-anchor="middle" font-size="11.5" fill="var(--text-muted)">Heap được free đúng 1 lần khi s2 rời scope (Drop)</text>
+                            <!-- Heap Bracket & Note -->
+                            <path d="M 29 336 L 29 344 L 301 344 L 301 336" fill="none" stroke="var(--accent)" stroke-width="1.5" />
+                            <text x="165" y="362" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--accent)">len = 4 bytes sử dụng</text>
+                            <text x="200" y="384" text-anchor="middle" font-size="11.5" fill="var(--text-muted)">Heap được free đúng 1 lần khi s2 rời scope</text>
                         </svg>
                     </div>
                     <figcaption class="diagram-caption">
@@ -1394,72 +1450,67 @@
                     Rust gộp con trỏ và độ dài thành một <strong>Fat Pointer (2 machine words)</strong> gọi là <strong>Slice</strong>:
                 </p>
 
-                <!-- Hand-crafted Theme-Aware Inline SVG #2 -->
+                <!-- SVG #2: Mobile-First Vertical Fat Pointer Slice Diagram -->
                 <figure class="diagram-card">
-                    <div class="diagram-bar">
-                        <div>
-                            <span class="diagram-badge">SVG DIAGRAM</span>
-                            <span>Cấu trúc Fat Pointer Slice <code>&amp;[u8]</code> trỏ tới Buffer liên tục</span>
-                        </div>
-                        <button class="copy-btn" type="button" data-zoom-target="svg-slice-fat-ptr">Phóng to</button>
-                    </div>
-                    <div class="diagram-stage" id="svg-slice-fat-ptr">
-                        <svg viewBox="0 0 760 220" role="img" aria-label="Sơ đồ Fat Pointer Slice &[u8] trên Stack trỏ tới cửa sổ buffer liên tục">
+                    <div class="diagram-stage">
+                        <svg viewBox="0 0 400 318" role="img" aria-label="Sơ đồ Fat Pointer Slice &[u8] trên Stack trỏ tới cửa sổ buffer liên tục">
                             <defs>
-                                <marker id="arrow-slice" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                                <marker id="arrow-slice-2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
                                     <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
                                 </marker>
                             </defs>
 
-                            <!-- Stack Fat Pointer -->
-                            <rect x="28" y="34" width="236" height="148" rx="12" fill="var(--bg-surface)" stroke="var(--border-strong)" stroke-width="1.5" />
-                            <text x="46" y="58" font-size="13" font-weight="700" fill="var(--text-primary)">Slice &amp;[u8] trên Stack</text>
-                            <text x="46" y="75" font-size="11.5" fill="var(--text-muted)">16B (64-bit) • 8B (32-bit MCU)</text>
+                            <!-- Stack Fat Pointer Card -->
+                            <rect x="12" y="12" width="376" height="108" rx="12" fill="var(--bg-surface)" stroke="var(--border-strong)" stroke-width="1.5" />
+                            <text x="28" y="36" font-size="13" font-weight="700" fill="var(--text-primary)">SLICE &amp;[u8] TRÊN STACK</text>
+                            <text x="28" y="54" font-size="11.5" fill="var(--text-muted)">Fat Pointer: 16B (64-bit) · 8B (32-bit MCU)</text>
 
-                            <rect x="46" y="90" width="200" height="36" rx="6" fill="var(--bg-card)" stroke="var(--accent)" stroke-width="1.4" />
-                            <text x="58" y="113" font-family="var(--font-mono)" font-size="12.5" font-weight="600" fill="var(--accent)">ptr : 0x2000_0400</text>
+                            <rect x="28" y="66" width="194" height="40" rx="7" fill="var(--bg-card)" stroke="var(--accent)" stroke-width="1.5" />
+                            <text x="125" y="91" text-anchor="middle" font-family="var(--font-mono)" font-size="12.5" font-weight="600" fill="var(--accent)">ptr: 0x2000_0400</text>
 
-                            <rect x="46" y="132" width="200" height="36" rx="6" fill="var(--bg-card)" stroke="var(--border-strong)" />
-                            <text x="58" y="155" font-family="var(--font-mono)" font-size="12.5" fill="var(--text-primary)">len : 4 bytes</text>
+                            <rect x="234" y="66" width="138" height="40" rx="7" fill="var(--bg-card)" stroke="var(--border-strong)" />
+                            <text x="303" y="91" text-anchor="middle" font-family="var(--font-mono)" font-size="12.5" font-weight="600" fill="var(--text-primary)">len: 4 bytes</text>
 
-                            <!-- Pointer Arrow -->
-                            <path d="M 246 108 L 352 108" stroke="var(--accent)" stroke-width="2.2" marker-end="url(#arrow-slice)" />
-                            <text x="300" y="98" text-anchor="middle" font-size="11" font-weight="600" fill="var(--accent)">0-copy view</text>
+                            <!-- Downward Arrow to Cell [0] -->
+                            <path d="M 125 106 C 125 142, 57 138, 57 170" fill="none" stroke="var(--accent)" stroke-width="2.2" marker-end="url(#arrow-slice-2)" />
+                            <rect x="136" y="130" width="96" height="22" rx="5" fill="var(--accent-soft)" />
+                            <text x="184" y="145" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--accent)">0-copy view</text>
 
-                            <!-- Contiguous Buffer -->
-                            <rect x="358" y="34" width="374" height="148" rx="12" fill="var(--bg-surface)" stroke="var(--border-strong)" stroke-width="1.5" />
-                            <text x="376" y="58" font-size="13" font-weight="700" fill="var(--text-primary)">Buffer liên tục (Stack / Heap / .rodata)</text>
-                            <text x="376" y="75" font-family="var(--font-mono)" font-size="11.5" fill="var(--text-muted)">rx_dma_buffer[0..6] @ 0x2000_0400</text>
+                            <!-- Contiguous Buffer Card -->
+                            <rect x="12" y="174" width="376" height="134" rx="12" fill="var(--bg-surface)" stroke="var(--border-strong)" stroke-width="1.5" />
+                            <text x="28" y="197" font-size="12.5" font-weight="700" fill="var(--text-primary)">BUFFER LIÊN TỤC (Stack / Heap / .rodata)</text>
+                            <text x="28" y="213" font-family="var(--font-mono)" font-size="11" fill="var(--text-muted)">rx_dma_buffer[0..6] @ 0x2000_0400</text>
 
+                            <!-- 6 Cells: 6 * 52 + 5 * 6 = 342 -> start x = 29 -->
                             <g font-family="var(--font-mono)" text-anchor="middle">
-                                <rect x="376" y="92" width="52" height="50" rx="6" fill="var(--svg-highlight-fill)" stroke="var(--accent)" stroke-width="1.6" />
-                                <text x="402" y="118" font-size="14" font-weight="700" fill="var(--text-primary)">02</text>
-                                <text x="402" y="135" font-size="10" fill="var(--text-muted)">[0]</text>
+                                <rect x="29" y="224" width="52" height="50" rx="6" fill="var(--svg-highlight-fill)" stroke="var(--accent)" stroke-width="1.6" />
+                                <text x="55" y="249" font-size="14" font-weight="700" fill="var(--text-primary)">02</text>
+                                <text x="55" y="266" font-size="10.5" fill="var(--text-muted)">[0]</text>
 
-                                <rect x="433" y="92" width="52" height="50" rx="6" fill="var(--svg-highlight-fill)" stroke="var(--accent)" stroke-width="1.6" />
-                                <text x="459" y="118" font-size="14" font-weight="700" fill="var(--text-primary)">A1</text>
-                                <text x="459" y="135" font-size="10" fill="var(--text-muted)">[1]</text>
+                                <rect x="87" y="224" width="52" height="50" rx="6" fill="var(--svg-highlight-fill)" stroke="var(--accent)" stroke-width="1.6" />
+                                <text x="113" y="249" font-size="14" font-weight="700" fill="var(--text-primary)">A1</text>
+                                <text x="113" y="266" font-size="10.5" fill="var(--text-muted)">[1]</text>
 
-                                <rect x="490" y="92" width="52" height="50" rx="6" fill="var(--svg-highlight-fill)" stroke="var(--accent)" stroke-width="1.6" />
-                                <text x="516" y="118" font-size="14" font-weight="700" fill="var(--text-primary)">FF</text>
-                                <text x="516" y="135" font-size="10" fill="var(--text-muted)">[2]</text>
+                                <rect x="145" y="224" width="52" height="50" rx="6" fill="var(--svg-highlight-fill)" stroke="var(--accent)" stroke-width="1.6" />
+                                <text x="171" y="249" font-size="14" font-weight="700" fill="var(--text-primary)">FF</text>
+                                <text x="171" y="266" font-size="10.5" fill="var(--text-muted)">[2]</text>
 
-                                <rect x="547" y="92" width="52" height="50" rx="6" fill="var(--svg-highlight-fill)" stroke="var(--accent)" stroke-width="1.6" />
-                                <text x="573" y="118" font-size="14" font-weight="700" fill="var(--text-primary)">0D</text>
-                                <text x="573" y="135" font-size="10" fill="var(--text-muted)">[3]</text>
+                                <rect x="203" y="224" width="52" height="50" rx="6" fill="var(--svg-highlight-fill)" stroke="var(--accent)" stroke-width="1.6" />
+                                <text x="229" y="249" font-size="14" font-weight="700" fill="var(--text-primary)">0D</text>
+                                <text x="229" y="266" font-size="10.5" fill="var(--text-muted)">[3]</text>
 
-                                <rect x="604" y="92" width="52" height="50" rx="6" fill="var(--svg-muted-fill)" stroke="var(--border-subtle)" />
-                                <text x="630" y="118" font-size="14" fill="var(--text-muted)">..</text>
-                                <text x="630" y="135" font-size="10" fill="var(--text-muted)">[4]</text>
+                                <rect x="261" y="224" width="52" height="50" rx="6" fill="var(--svg-muted-fill)" stroke="var(--border-subtle)" />
+                                <text x="287" y="249" font-size="14" fill="var(--text-muted)">..</text>
+                                <text x="287" y="266" font-size="10.5" fill="var(--text-muted)">[4]</text>
 
-                                <rect x="661" y="92" width="52" height="50" rx="6" fill="var(--svg-muted-fill)" stroke="var(--border-subtle)" />
-                                <text x="687" y="118" font-size="14" fill="var(--text-muted)">..</text>
-                                <text x="687" y="135" font-size="10" fill="var(--text-muted)">[5]</text>
+                                <rect x="319" y="224" width="52" height="50" rx="6" fill="var(--svg-muted-fill)" stroke="var(--border-subtle)" />
+                                <text x="345" y="249" font-size="14" fill="var(--text-muted)">..</text>
+                                <text x="345" y="266" font-size="10.5" fill="var(--text-muted)">[5]</text>
                             </g>
 
                             <!-- Borrowed window bracket -->
-                            <path d="M 376 152 L 376 160 L 599 160 L 599 152" fill="none" stroke="var(--accent)" stroke-width="1.5" />
-                            <text x="488" y="175" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--accent)">Vùng slice mượn (len = 4) kèm bounds check</text>
+                            <path d="M 29 280 L 29 287 L 255 287 L 255 280" fill="none" stroke="var(--accent)" stroke-width="1.5" />
+                            <text x="142" y="301" text-anchor="middle" font-size="11" font-weight="600" fill="var(--accent)">Vùng slice mượn (len = 4) + bounds check</text>
                         </svg>
                     </div>
                     <figcaption class="diagram-caption">
@@ -1513,7 +1564,7 @@
             </nav>
         </main>
 
-        <!-- Right Sticky TOC -->
+        <!-- Right Sticky TOC (Desktop) -->
         <aside class="toc-right" aria-label="Mục lục bài viết">
             <h2 class="toc-heading">Trong bài này</h2>
             <nav class="toc-nav" id="toc-nav">
@@ -1532,44 +1583,65 @@
         </aside>
     </div>
 
-    <!-- Mobile Thumb-Zone Bottom Bar -->
-    <nav class="mobile-bottom-bar" aria-label="Thanh thao tác nhanh">
-        <button class="mob-action" type="button" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">
-            <span>↑</span><span>Đầu trang</span>
+    <!-- Mobile 3-Button Bottom Bar -->
+    <nav class="mobile-bottom-bar" aria-label="Điều hướng bài viết">
+        <a class="mob-action" href="#prev-syntax">
+            <span>‹</span><span>Trước</span>
+        </a>
+        <button class="mob-action" type="button" id="btn-mob-toc">
+            <span>☰</span><span>Mục lục</span>
         </button>
-        <button class="mob-action" type="button" id="btn-mob-chapters">
-            <span>☰</span><span>Chương</span>
-        </button>
-        <button class="mob-action" type="button" id="btn-mob-theme">
-            <span>◐</span><span>Đổi Theme</span>
-        </button>
-        <button class="mob-action" type="button" id="btn-mob-font">
-            <span>Aa</span><span>Sans/Serif</span>
-        </button>
+        <a class="mob-action" href="#next-structs">
+            <span>Sau</span><span>›</span>
+        </a>
     </nav>
 
-    <!-- Lightbox Zoom Modal for SVGs -->
-    <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Phóng to sơ đồ">
-        <div class="lightbox-inner">
-            <div class="lightbox-head">
-                <span id="lightbox-title">Sơ đồ chi tiết</span>
-                <button class="icon-btn" type="button" id="btn-lightbox-close">Đóng (Esc)</button>
-            </div>
-            <div class="lightbox-body" id="lightbox-body"></div>
+    <!-- Mobile TOC Bottom Sheet -->
+    <section class="toc-sheet" id="toc-sheet" aria-label="Mục lục đề mục bài viết">
+        <div class="toc-sheet-head">
+            <span>Mục lục bài viết</span>
+            <button class="sheet-close" type="button" id="btn-toc-close">Đóng</button>
         </div>
-    </div>
+        <nav class="toc-sheet-body" id="toc-sheet-body">
+            <a class="toc-sheet-link active" href="#sec-1">1. Memory-Safety không GC</a>
+            <a class="toc-sheet-link" href="#sec-2">2. Ownership &amp; Move Semantics</a>
+            <a class="toc-sheet-link lvl-3" href="#sec-2-1">2.1 Quy tắc Cốt lõi</a>
+            <a class="toc-sheet-link lvl-3" href="#sec-2-2">2.2 Stack vs Heap &amp; Move</a>
+            <a class="toc-sheet-link lvl-3" href="#sec-2-3">2.3 Move vs Copy Trait</a>
+            <a class="toc-sheet-link" href="#sec-3">3. References &amp; Borrowing</a>
+            <a class="toc-sheet-link lvl-3" href="#sec-3-1">3.1 Aliasing XOR Mutability</a>
+            <a class="toc-sheet-link lvl-3" href="#sec-3-2">3.2 Non-Lexical Lifetimes</a>
+            <a class="toc-sheet-link lvl-3" href="#sec-3-3">3.3 Chặn Dangling Reference</a>
+            <a class="toc-sheet-link" href="#sec-4">4. Slice Types (&amp;[T] &amp; &amp;str)</a>
+            <a class="toc-sheet-link lvl-3" href="#sec-4-1">4.1 Zero-Copy Buffer</a>
+        </nav>
+    </section>
 
     <script>
         (function ()
         {
             const root = document.documentElement;
             const THEMES = ['paper', 'light', 'charcoal', 'navy'];
-            const SIZES = [15, 16.5, 18, 20];
+            const THEME_META = {
+                paper: { label: 'Paper', dot: '#F7F4EC' },
+                light: { label: 'Light', dot: '#FCFCFD' },
+                charcoal: { label: 'Charcoal', dot: '#14161A' },
+                navy: { label: 'Navy', dot: '#151B26' }
+            };
 
-            let sizeIndex = Number(localStorage.getItem('td_preview_size_idx') || 1);
-            if (Number.isNaN(sizeIndex) || sizeIndex < 0 || sizeIndex >= SIZES.length)
+            const themeTrigger = document.getElementById('btn-theme-trigger');
+            const themePopover = document.getElementById('theme-popover');
+            const activeDot = document.getElementById('active-theme-dot');
+            const activeLabel = document.getElementById('active-theme-label');
+
+            function setThemePopover(open)
             {
-                sizeIndex = 1;
+                if (!themePopover || !themeTrigger)
+                {
+                    return;
+                }
+                themePopover.classList.toggle('open', open);
+                themeTrigger.setAttribute('aria-expanded', String(open));
             }
 
             function applyTheme(theme)
@@ -1584,34 +1656,17 @@
                 {
                     btn.classList.toggle('active', btn.getAttribute('data-theme-set') === theme);
                 });
-            }
-
-            function applyFont(font)
-            {
-                const mode = font === 'serif' ? 'serif' : 'sans';
-                root.setAttribute('data-font', mode);
-                localStorage.setItem('td_preview_font', mode);
-                document.querySelectorAll('[data-font-set]').forEach(btn =>
+                const meta = THEME_META[theme];
+                if (activeDot && activeLabel && meta)
                 {
-                    btn.classList.toggle('active', btn.getAttribute('data-font-set') === mode);
-                });
-            }
-
-            function applyFontSize(idx)
-            {
-                sizeIndex = Math.max(0, Math.min(SIZES.length - 1, idx));
-                root.style.setProperty('--reader-size', SIZES[sizeIndex] + 'px');
-                localStorage.setItem('td_preview_size_idx', String(sizeIndex));
-            }
-
-            function toggleFocusMode()
-            {
-                document.body.classList.toggle('focus-mode');
-                const btn = document.getElementById('btn-focus');
-                if (btn)
-                {
-                    btn.classList.toggle('active', document.body.classList.contains('focus-mode'));
+                    activeDot.style.background = meta.dot;
+                    activeLabel.textContent = meta.label;
                 }
+            }
+
+            function isMobileViewport()
+            {
+                return window.matchMedia('(max-width: 820px)').matches;
             }
 
             function setMobileDrawer(open)
@@ -1621,46 +1676,97 @@
                 if (sb && bd)
                 {
                     sb.classList.toggle('open', open);
-                    bd.classList.toggle('open', open);
+                    bd.classList.toggle('open', open || document.getElementById('toc-sheet')?.classList.contains('open'));
                 }
             }
 
-            // Initialize persisted state
-            applyTheme(localStorage.getItem('td_preview_theme') || 'paper');
-            applyFont(localStorage.getItem('td_preview_font') || 'sans');
-            applyFontSize(sizeIndex);
+            function setTocSheet(open)
+            {
+                const sheet = document.getElementById('toc-sheet');
+                const bd = document.getElementById('drawer-backdrop');
+                if (sheet && bd)
+                {
+                    sheet.classList.toggle('open', open);
+                    bd.classList.toggle('open', open || document.getElementById('sidebar-left')?.classList.contains('open'));
+                }
+            }
 
-            // Theme & Font Listeners
+            function closeOverlays()
+            {
+                setMobileDrawer(false);
+                setTocSheet(false);
+                setThemePopover(false);
+                const bd = document.getElementById('drawer-backdrop');
+                if (bd)
+                {
+                    bd.classList.remove('open');
+                }
+            }
+
+            // Initialize persisted theme
+            applyTheme(localStorage.getItem('td_preview_theme') || 'paper');
+
+            // Menu button: Mobile -> Chapters drawer, Desktop -> Focus toggle
+            document.getElementById('btn-menu')?.addEventListener('click', () =>
+            {
+                if (isMobileViewport())
+                {
+                    setTocSheet(false);
+                    setThemePopover(false);
+                    const sb = document.getElementById('sidebar-left');
+                    setMobileDrawer(!sb?.classList.contains('open'));
+                }
+                else
+                {
+                    document.body.classList.toggle('focus-mode');
+                }
+            });
+
+            // Theme controls
             document.querySelectorAll('[data-theme-set]').forEach(btn =>
             {
-                btn.addEventListener('click', () => applyTheme(btn.getAttribute('data-theme-set')));
+                btn.addEventListener('click', () =>
+                {
+                    applyTheme(btn.getAttribute('data-theme-set'));
+                    setThemePopover(false);
+                });
             });
 
-            document.querySelectorAll('[data-font-set]').forEach(btn =>
+            themeTrigger?.addEventListener('click', (e) =>
             {
-                btn.addEventListener('click', () => applyFont(btn.getAttribute('data-font-set')));
+                e.stopPropagation();
+                setThemePopover(!themePopover?.classList.contains('open'));
             });
 
-            document.getElementById('btn-font-dec')?.addEventListener('click', () => applyFontSize(sizeIndex - 1));
-            document.getElementById('btn-font-inc')?.addEventListener('click', () => applyFontSize(sizeIndex + 1));
-            document.getElementById('btn-focus')?.addEventListener('click', toggleFocusMode);
-
-            // Mobile controls
-            document.getElementById('btn-mobile-menu')?.addEventListener('click', () => setMobileDrawer(true));
-            document.getElementById('btn-mob-chapters')?.addEventListener('click', () => setMobileDrawer(true));
-            document.getElementById('drawer-backdrop')?.addEventListener('click', () => setMobileDrawer(false));
-
-            document.getElementById('btn-mob-theme')?.addEventListener('click', () =>
+            document.addEventListener('click', (e) =>
             {
-                const cur = root.getAttribute('data-theme') || 'paper';
-                const next = THEMES[(THEMES.indexOf(cur) + 1) % THEMES.length];
-                applyTheme(next);
+                if (themePopover?.classList.contains('open') && !themePopover.contains(e.target) && e.target !== themeTrigger)
+                {
+                    setThemePopover(false);
+                }
             });
 
-            document.getElementById('btn-mob-font')?.addEventListener('click', () =>
+            // Mobile TOC sheet & backdrop
+            document.getElementById('btn-mob-toc')?.addEventListener('click', () =>
             {
-                const cur = root.getAttribute('data-font') || 'sans';
-                applyFont(cur === 'sans' ? 'serif' : 'sans');
+                setMobileDrawer(false);
+                setThemePopover(false);
+                const sheet = document.getElementById('toc-sheet');
+                setTocSheet(!sheet?.classList.contains('open'));
+            });
+
+            document.getElementById('btn-toc-close')?.addEventListener('click', closeOverlays);
+            document.getElementById('drawer-backdrop')?.addEventListener('click', closeOverlays);
+
+            document.querySelectorAll('.toc-sheet-link, .chapter-link').forEach(link =>
+            {
+                link.addEventListener('click', () =>
+                {
+                    if (isMobileViewport())
+                    {
+                        closeOverlays();
+                    }
+                });
             });
 
             // Copy buttons
@@ -1687,51 +1793,7 @@
                 });
             });
 
-            // Lightbox SVG Zoom
-            const lightbox = document.getElementById('lightbox');
-            const lightboxBody = document.getElementById('lightbox-body');
-            const lightboxTitle = document.getElementById('lightbox-title');
-
-            function closeLightbox()
-            {
-                lightbox?.classList.remove('open');
-                if (lightboxBody)
-                {
-                    lightboxBody.innerHTML = '';
-                }
-            }
-
-            document.querySelectorAll('[data-zoom-target]').forEach(btn =>
-            {
-                btn.addEventListener('click', () =>
-                {
-                    const id = btn.getAttribute('data-zoom-target');
-                    const stage = id ? document.getElementById(id) : null;
-                    const svg = stage?.querySelector('svg');
-                    if (!svg || !lightbox || !lightboxBody)
-                    {
-                        return;
-                    }
-                    lightboxBody.innerHTML = '';
-                    lightboxBody.appendChild(svg.cloneNode(true));
-                    if (lightboxTitle)
-                    {
-                        lightboxTitle.textContent = svg.getAttribute('aria-label') || 'Sơ đồ chi tiết';
-                    }
-                    lightbox.classList.add('open');
-                });
-            });
-
-            document.getElementById('btn-lightbox-close')?.addEventListener('click', closeLightbox);
-            lightbox?.addEventListener('click', (e) =>
-            {
-                if (e.target === lightbox)
-                {
-                    closeLightbox();
-                }
-            });
-
-            // Scroll Progress & Scroll-Spy TOC
+            // Scroll Progress & Scroll-Spy TOC (Desktop + Mobile Sheet)
             const progressEl = document.getElementById('progress-fill');
             window.addEventListener('scroll', () =>
             {
@@ -1743,10 +1805,9 @@
                 }
             }, { passive: true });
 
-            const tocLinks = Array.from(document.querySelectorAll('#toc-nav .toc-item'));
-            const headings = tocLinks
-                .map(a => document.getElementById(a.getAttribute('href')?.slice(1) || ''))
-                .filter(Boolean);
+            const tocLinks = Array.from(document.querySelectorAll('#toc-nav .toc-item, #toc-sheet-body .toc-sheet-link'));
+            const uniqueIds = Array.from(new Set(tocLinks.map(a => a.getAttribute('href')?.slice(1)).filter(Boolean)));
+            const headings = uniqueIds.map(id => document.getElementById(id)).filter(Boolean);
 
             if ('IntersectionObserver' in window && headings.length)
             {
@@ -1763,7 +1824,7 @@
                             });
                         }
                     });
-                }, { rootMargin: '-72px 0px -70% 0px', threshold: 0.05 });
+                }, { rootMargin: '-64px 0px -70% 0px', threshold: 0.05 });
 
                 headings.forEach(h => observer.observe(h));
             }
@@ -1777,20 +1838,18 @@
                 }
                 if (e.key === 'Escape')
                 {
-                    closeLightbox();
-                    setMobileDrawer(false);
+                    closeOverlays();
                 }
                 else if (e.key >= '1' && e.key <= '4')
                 {
                     applyTheme(THEMES[Number(e.key) - 1]);
                 }
-                else if (e.key.toLowerCase() === 'f')
+                else if (e.key.toLowerCase() === 'f' || e.key === '[')
                 {
-                    toggleFocusMode();
-                }
-                else if (e.key === '[')
-                {
-                    toggleFocusMode();
+                    if (!isMobileViewport())
+                    {
+                        document.body.classList.toggle('focus-mode');
+                    }
                 }
             });
         })();

@@ -96,17 +96,18 @@ Tổng hợp từ 5 hệ quy chiếu (*Rust Book*, *LearnCpp*, *Crafting Interpr
    - `Light` (nền trắng dịu `#FCFCFD`, chữ `#111827`).
    - `Charcoal` (mặc định ban đêm — nền than chì `#14161A`, chữ `#E2E5EB`, giảm đậm quang học nhẹ).
    - `Navy` (đọc đêm trầm — nền `#151B26`, chữ `#D8DEE9`).
-2. **Typography cho Tiếng Việt & Kỹ thuật:**
-   - Độ rộng cột văn bản khóa ở `68ch` (ngưỡng vàng `65ch–72ch`), `line-height: 1.72` cho thân bài; khối code/diagram/bảng được phép mở rộng nhẹ trong khung chứa.
-   - Nút chuyển nhanh **Sans** (`Be Vietnam Pro` / `Inter`) và **Serif** (`Lora` cho cảm giác đọc sách in).
-   - 4 nấc cỡ chữ (`15px / 16.5px / 18px / 20px`) lưu vào `localStorage`.
-3. **Bố cục thích ứng & Focus Mode:**
-   - **Desktop:** 3 cột (Sidebar điều hướng \| Cột đọc + Breadcrumb + Prev/Next \| Sticky Scroll-Spy TOC) + nút **Focus/Zen Mode** ẩn hai biên để tập trung hoàn toàn vào văn bản.
-   - **Mobile (`<= 960px`):** Thanh tác vụ dưới đáy trong vùng ngón cái (`Trước`, `Mục lục`, `Giao diện`, `Sau`) + Bottom Sheet trượt mượt.
-4. **Thành phần kỹ thuật sắc nét:**
+2. **Typography tối giản cho Tiếng Việt & Kỹ thuật:**
+   - Độ rộng cột văn bản khóa ở `68ch` (ngưỡng vàng `65ch–72ch`), `line-height: 1.72` cho thân bài; khối code/diagram/bảng mở rộng mượt trong khung chứa.
+   - Chuẩn hóa một bộ font tối ưu cho Tiếng Việt (`Be Vietnam Pro` cho văn bản + `JetBrains Mono` cho mã nguồn), cỡ chữ tự co giãn đáp ứng theo màn hình bằng `clamp()`.
+   - **Loại bỏ nút chuyển Sans/Serif, nút `A-`/`A+` và trường số phút đọc (`~N phút đọc`)** để giữ giao diện đọc sạch sẽ, không nhiễu thị giác.
+3. **Thanh điều hướng tối giản, Bố cục thích ứng & Mobile Thumb-Zone:**
+   - **Top Navbar tối giản:** Bên trái chỉ hiển thị icon nút 3 gạch ngang (`☰` — mở ngăn kéo chương trên Mobile, bật/tắt sidebar Focus Mode trên Desktop); bên phải đặt bộ chọn 4 theme (dạng pill trên Desktop, nút gọn mở popover 4 theme trên Mobile). Không nhồi nhét badge/tiêu đề gây chồng chéo trên màn hình nhỏ.
+   - **Desktop:** 3 cột (Sidebar điều hướng \| Cột đọc + Breadcrumb tối giản + Prev/Next \| Sticky Scroll-Spy TOC).
+   - **Mobile (`<= 820px`):** Thanh tác vụ dưới đáy gồm 3 nút cân đối (`‹ Trước` | `Mục lục` mở Bottom Sheet đề mục trong bài | `Sau ›`).
+4. **Thành phần kỹ thuật sắc nét & SVG Mobile-First:**
    - **Code Block:** Tô màu tĩnh lúc build bằng **Shiki** (dual theme, không nhấp nháy), header tối giản (tên ngôn ngữ/file + nút Copy), không dùng 3 chấm giả lập macOS.
    - **Callouts phân tầng ngữ nghĩa:** `NOTE`, `INFO`, `TIP`, `IMPORTANT`, `WARNING`, `CAUTION` với thanh nhấn màu tinh tế.
-   - **Inline SVG Diagram Card:** Sử dụng biến CSS theo theme nên đổi sắc độ tức thì khi chuyển 4 theme, đi kèm nút **Phóng to (Lightbox Zoom)** để xem chi tiết trên màn hình nhỏ.
+   - **Inline SVG Diagram Card (Zero Horizontal Scroll):** Toàn bộ sơ đồ thiết kế theo luồng dọc từ trên xuống dưới với `viewBox` rộng tối đa `420` (`width: 100%; min-width: 0; height: auto;`), cỡ chữ lớn (`12px–17px`) và biến CSS theo 4 theme để hiển thị trọn vẹn 100% trên màn hình `360px` mà không phải cuộn ngang hay bấm phóng to.
 5. **Tìm kiếm & Tiện ích cá nhân:**
    - Tìm kiếm toàn văn tĩnh bằng **Pagefind** (`Cmd/Ctrl + K`), lọc theo bộ sưu tập, hỗ trợ từ khóa tiếng Việt.
    - Lưu vị trí bài đang đọc gần nhất và trạng thái đã đọc trong `localStorage`.
@@ -117,7 +118,7 @@ Tổng hợp từ 5 hệ quy chiếu (*Rust Book*, *LearnCpp*, *Crafting Interpr
 
 | Nhóm | Tính năng |
 | :--- | :--- |
-| **MVP v1** | - Compiler CLI chuẩn hóa nguồn Obsidian + validator (`sources.json`, `manifest.json`, broken-link check, fence check).<br>- Custom Astro Static Reader hỗ trợ 4 themes, Sans/Serif, 4 cỡ chữ, Focus Mode, Desktop 3 cột, Mobile Thumb-Zone Bottom Bar.<br>- Shiki code highlight tĩnh, KaTeX tĩnh, Inline SVG + Lightbox Zoom, Callout ngữ nghĩa, File Tree & Terminal Block.<br>- Pagefind Full-Text Search (`Cmd/Ctrl + K`) và lưu lịch sử bài gần nhất.<br>- Bộ kiểm thử Vitest tự động + hướng dẫn quy trình mới trong skill `knowledge-web-publisher`. |
+| **MVP v1** | - Compiler CLI chuẩn hóa nguồn Obsidian + validator (`sources.json`, `manifest.json`, broken-link check, fence check).<br>- Custom Astro Static Reader tối giản: 4 themes (popover trên Mobile), Top Navbar chỉ với nút `☰` + Theme, cỡ chữ `clamp()` tự động, Desktop 3 cột + Focus toggle, Mobile Bottom Bar 3 nút + TOC Bottom Sheet.<br>- Shiki code highlight tĩnh, KaTeX tĩnh, Inline SVG luồng dọc Mobile-first (không cuộn ngang), Callout ngữ nghĩa, File Tree & Terminal Block.<br>- Pagefind Full-Text Search (`Cmd/Ctrl + K`) và lưu lịch sử bài gần nhất.<br>- Bộ kiểm thử Vitest tự động + hướng dẫn quy trình mới trong skill `knowledge-web-publisher`. |
 | **Roadmap v2** | - Ghi chú cá nhân / Highlight đoạn văn lưu local + Export/Import JSON.<br>- Theo dõi % tiến độ hoàn thành theo từng bộ sách.<br>- Chế độ đọc Offline (PWA / Service Worker).<br>- Pipeline hỗ trợ AI chuyển đổi bán tự động hàng loạt ASCII Map còn lại sang SVG chuẩn hóa. |
 | **Non-Goals (v1)** | - Không xây dựng Backend/Database/Đăng nhập người dùng.<br>- Không biên tập nội dung Markdown trực tiếp trên trình duyệt.<br>- Không tự động sửa đè các tệp gốc trong Obsidian Vault khi chưa có bước duyệt thủ công. |
 
@@ -132,7 +133,8 @@ Tổng hợp từ 5 hệ quy chiếu (*Rust Book*, *LearnCpp*, *Crafting Interpr
    - `100%` khối `<pre><code>` trong tài liệu mẫu chuẩn hóa là mã nguồn thực thụ (không chứa ASCII box hay cây thư mục thô).
 2. **Chất lượng Hiển thị & Đọc thoải mái:**
    - Chuyển đổi mượt cả 4 theme (`Paper`, `Light`, `Charcoal`, `Navy`) với tương phản văn bản đạt tối thiểu WCAG AA (`>= 4.5:1`), không nhấp nháy lúc tải trang (no FOUC).
-   - Độ rộng đoạn văn không vượt `72ch` ở mọi kích thước màn hình Desktop; không phát sinh cuộn ngang toàn trang (`overflow-x`) trên viewport Mobile `360px`.
+   - Độ rộng đoạn văn không vượt `72ch` ở mọi kích thước màn hình Desktop.
+   - `0px` tràn ngang toàn trang (`scrollWidth <= innerWidth`) trên viewport Mobile `360px`, bao gồm toàn bộ các sơ đồ Inline SVG (hiển thị trọn vẹn 100% không cần cuộn ngang hay modal zoom).
 3. **Hiệu năng & Chất lượng mã:**
    - `tsc --noEmit`, linter, và toàn bộ bộ test Vitest đạt `100%` pass.
    - Production build Astro + Pagefind hoàn tất với `0` lỗi và sẵn sàng deploy tĩnh trên Vercel.
@@ -150,7 +152,7 @@ Trước khi khóa đặc tả kỹ thuật (`specs/02-spec.md`) và viết code
 
 ## 9. Chốt Cổng Kiểm soát (Human Gate #1)
 
-Sau khi mở trực tiếp [02_ownership_borrowing_slices.preview.html](file:///c:/Users/vuman/Documents/Obsidian%20Vault/60_Apps_Tools/tech_docs_web/specs/golden/02_ownership_borrowing_slices.preview.html) trên trình duyệt và kiểm tra 4 theme (`Paper`, `Light`, `Charcoal`, `Navy`), chế độ `Sans`/`Serif`, `Focus Mode`, `Inline SVG` cùng modal phóng to:
+Sau khi mở trực tiếp [02_ownership_borrowing_slices.preview.html](file:///c:/Users/vuman/Documents/Obsidian%20Vault/60_Apps_Tools/tech_docs_web/specs/golden/02_ownership_borrowing_slices.preview.html) trên trình duyệt (cả Desktop và Mobile `360px`) và kiểm tra 4 theme (`Paper`, `Light`, `Charcoal`, `Navy`), navbar tối giản nút `☰`, hai sơ đồ Inline SVG hiển thị trọn vẹn không cuộn ngang cùng Bottom Bar 3 nút:
 
 - Xác nhận duyệt `specs/01-intent.md` để chuyển sang **Bước 2 (Thiết kế Kiến trúc `specs/02-spec.md` + Kế hoạch Atomic Tasks `specs/03-implementation-plan.md`)**.
 - Hoặc chỉ rõ các điểm cần tinh chỉnh về màu sắc, nhịp chữ, cách chuẩn hóa Markdown để cập nhật ngay vào tài liệu Intent trước khi thiết kế hệ thống.

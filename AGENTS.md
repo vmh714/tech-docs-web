@@ -26,11 +26,12 @@ Không viết mã ứng dụng theo lối "vibe coding". Mọi thay đổi kiế
 
 ---
 
-## 2. Ba nguyên tắc bất biến
+## 2. Nguyên tắc bất biến
 
 1. **Context Engineering > Prompt Engineering:** Kiến trúc, schema, quy ước đặt tên, bảng màu và giới hạn thư viện phải nằm trong repository (`AGENTS.md`, `specs/`), không dựa vào trí nhớ hội thoại.
 2. **Tách biệt Plan và Build:** Phiên thiết kế/phê duyệt đặc tả và phiên triển khai mã nguồn phải tách bạch; AI không tự duyệt cổng kiến trúc của chính mình.
 3. **Atomic Tasks:** Chia nhỏ tác vụ có đầu vào/đầu ra tường minh và kiểm chứng được ngay bằng kiểm thử tự động trước khi chuyển bước.
+4. **Phân tầng mô hình tối ưu chi phí (Cost-Aware Orchestration):** Tầng điều phối/lập kế hoạch (planning tier) đảm nhiệm thiết kế đặc tả, kiến trúc và rà soát cổng duyệt (Review Gates); các tác vụ thực thi có biên giới rõ ràng (boilerplate, chỉnh sửa lặp lại, cập nhật HTML/SVG theo mẫu, sinh unit test) được ủy quyền cho model thực thi nhẹ hơn và tiết kiệm chi phí hơn (`flash` / execution model).
 
 ---
 
@@ -58,6 +59,7 @@ Các hành vi sau bị **NGHIÊM CẤM** trong toàn bộ codebase:
 3. **Cấm nhốt nội dung phi-mã-nguồn vào hộp code (`<pre><code>`):**
    - Thẻ fenced code (` ``` `) và `<pre><code>` chỉ dành cho **mã nguồn thực thụ** (C++, Rust, C, Python, Bash/Shell script, TOML, CMake, Makefile, JSON/YAML config...).
    - Sơ đồ ASCII (memory layout, kiến trúc, luồng dữ liệu) phải chuyển đổi hoặc gắn directive để vẽ thành **Inline SVG** theme-aware (hoặc Mermaid).
+   - **Quy chuẩn SVG Mobile-First:** Mọi Inline SVG phải thiết kế theo luồng dọc từ trên xuống dưới với `viewBox` có chiều rộng `<= 420` và CSS `width: 100%; min-width: 0; height: auto;` để hiển thị trọn vẹn 100% trên màn hình mobile `360px` mà **không cần cuộn ngang** hay phóng to.
    - Cây thư mục (`├──`, `└──`) dùng component `.file-tree`.
    - Nhật ký terminal / đầu ra console dùng component `.terminal-block`.
 4. **Cấm sửa trực tiếp file nguồn trong Obsidian Vault:** Tầng 1 chỉ đọc nguồn (kể cả qua Windows NTFS Junction) và xuất kết quả chuẩn hóa sang `compiled/`, trừ khi có lệnh phê duyệt chỉnh sửa file nguồn rõ ràng.
