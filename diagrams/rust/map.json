@@ -16,9 +16,64 @@
       "title": "Bố cục bộ nhớ String trên Stack/Heap và Destructive Move"
     },
     {
+      "contains": ["Stack Frame (s1)", "Heap Buffer", "len: 5", "│ o │ r │ d │ e │ r │"],
+      "diagramId": "string-stack-heap-move",
+      "title": "Bố cục bộ nhớ String (\"order\") trên Stack/Heap và Destructive Move"
+    },
+    {
       "contains": ["Slice &[u8] trên Stack", "ptr", "len: 4", "02 │ A1 │ FF │ 0D"],
       "diagramId": "slice-fat-pointer-buffer",
       "title": "Cấu trúc Fat Pointer Slice &[u8] trỏ tới Buffer liên tục"
+    },
+    {
+      "contains": ["Slice &[u8] trên Stack", "ptr", "len: 4", "47 │ 45 │ 54 │ 20"],
+      "diagramId": "slice-fat-pointer-buffer",
+      "title": "Cấu trúc Fat Pointer Slice &[u8] trỏ tới vùng nhớ liên tục"
+    },
+    {
+      "contains": ["&T (Shared / Immutable)", "&mut T (Exclusive / Mutable)", "mut_r", "[ Vùng nhớ T ]"],
+      "diagramId": "borrowing-shared-vs-exclusive",
+      "title": "Quy tắc Aliasing XOR Mutability: &T (Shared) vs &mut T (Exclusive)"
+    },
+    {
+      "contains": ["struct Sample { a: u8, b: u32, c: u8 }", "#[repr(C)] -> 12 bytes", "#[repr(Rust)] -> 8 bytes (reordered)", "3B padding"],
+      "diagramId": "struct-repr-c-vs-rust-layout",
+      "title": "So sánh Memory Layout & Padding: #[repr(C)] (12B) vs #[repr(Rust)] (8B)"
+    },
+    {
+      "contains": ["Stack (Vec<T>, 24 bytes)", "ptr: NonNull<T>", "cap: usize (e.g., 5)", "len: usize (e.g., 3)"],
+      "diagramId": "vec-stack-heap-layout",
+      "title": "Bố cục bộ nhớ Vec<T> (24 bytes trên Stack) và Heap Buffer"
+    },
+    {
+      "contains": ["Fat Pointer trên Stack (&dyn Handler / Box<dyn Handler>)", "data_ptr", "vtable_ptr", "Concrete Handler State (Heap)"],
+      "diagramId": "dyn-handler-fat-pointer",
+      "title": "Bố cục Fat Pointer &dyn Handler / Box<dyn Handler> (data_ptr + vtable_ptr)"
+    },
+    {
+      "contains": ["*(Deref::deref(&y))", "*(DerefMut::deref_mut(&mut y)) = val", "*y = val"],
+      "diagramId": "deref-derefmut-coercion",
+      "title": "Cơ chế Desugar & Coercion của Deref và DerefMut"
+    },
+    {
+      "contains": ["Inbound Adapters (RPC / HTTP / CLI)", "app/ (Use Cases & Ports)", "domain/ (Pure Rust Core:", "Outbound Adapters (DB / Cap'nP RPC / Mocks)"],
+      "diagramId": "hexagonal-architecture-rust",
+      "title": "Kiến trúc Hexagonal (Ports & Adapters) & Dependency Rule trong Rust"
+    },
+    {
+      "contains": ["[Cap'n Proto Inbound]", "[Root Span: inbound_rpc]", "[app::CreateOrder]", "[C++ Payment Service]"],
+      "diagramId": "tracing-correlation-propagation",
+      "title": "Luồng lan truyền Tracing Span & request_id xuyên suốt Rust ↔ C++"
+    },
+    {
+      "contains": ["Truyền thống (2 RTT):", "Promise Pipelining (1 RTT):", "openSession()", "SessionCap.getBalance()"],
+      "diagramId": "capnp-promise-pipelining-rtt",
+      "title": "So sánh độ trễ mạng: RPC Truyền thống (2 RTT) vs Promise Pipelining (1 RTT)"
+    },
+    {
+      "contains": ["Tokio Multi-Thread Workers (Send + Sync)", "Dedicated LocalSet Thread (!Send)", "CapnpPaymentAdapter (Send + Sync)", "Cached payment_service::Client"],
+      "diagramId": "capnp-tokio-localset-bridge",
+      "title": "Cầu nối mpsc + oneshot giữa Tokio Multi-Thread (Send) và LocalSet (!Send)"
     },
     {
       "contains": ["[Ch. 1-3: Cú pháp & Cargo]", "[Ch. 4: Ownership & Borrowing]", "[Bare-Metal / RTOS MCU]", "[Embedded Linux / Userspace]"],
@@ -54,6 +109,15 @@
   "titles": {
     "string-stack-heap-move": "Bố cục bộ nhớ String trên Stack/Heap và Destructive Move",
     "slice-fat-pointer-buffer": "Cấu trúc Fat Pointer Slice &[u8] trỏ tới Buffer liên tục",
+    "borrowing-shared-vs-exclusive": "Quy tắc Aliasing XOR Mutability: &T (Shared) vs &mut T (Exclusive)",
+    "struct-repr-c-vs-rust-layout": "So sánh Memory Layout & Padding: #[repr(C)] (12B) vs #[repr(Rust)] (8B)",
+    "vec-stack-heap-layout": "Bố cục bộ nhớ Vec<T> (24 bytes trên Stack) và Heap Buffer",
+    "dyn-handler-fat-pointer": "Bố cục Fat Pointer &dyn Handler / Box<dyn Handler> (data_ptr + vtable_ptr)",
+    "deref-derefmut-coercion": "Cơ chế Desugar & Coercion của Deref và DerefMut",
+    "hexagonal-architecture-rust": "Kiến trúc Hexagonal (Ports & Adapters) & Dependency Rule trong Rust",
+    "tracing-correlation-propagation": "Luồng lan truyền Tracing Span & request_id xuyên suốt Rust ↔ C++",
+    "capnp-promise-pipelining-rtt": "So sánh độ trễ mạng: RPC Truyền thống (2 RTT) vs Promise Pipelining (1 RTT)",
+    "capnp-tokio-localset-bridge": "Cầu nối mpsc + oneshot giữa Tokio Multi-Thread (Send) và LocalSet (!Send)",
     "rust-learning-roadmap": "Kiến trúc Luồng Tiến hóa Tư duy từ Rust Core đến Systems",
     "trait-object-fat-pointer": "Bố cục bộ nhớ Fat Pointer của Trait Object (&dyn Sensor)",
     "nostd-core-alloc-std": "Phân tầng Thư viện Rust: std, alloc và core (#![no_std])",

@@ -1,0 +1,53 @@
+<svg viewBox="0 0 400 392" role="img" aria-label="Bố cục Fat Pointer &amp;dyn Handler hoặc Box&lt;dyn Handler&gt; gồm data_ptr và vtable_ptr" font-family="var(--font-sans)">
+    <defs>
+        <marker id="arrow-dynh-accent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+        </marker>
+        <marker id="arrow-dynh-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--svg-green)" />
+        </marker>
+    </defs>
+
+    <!-- Stack Fat Pointer Card -->
+    <rect x="12" y="12" width="376" height="114" rx="12" fill="var(--bg-surface)" stroke="var(--border-strong)" stroke-width="1.5" />
+    <text x="28" y="36" font-size="12.5" font-weight="700" fill="var(--text-primary)">FAT POINTER TRÊN STACK (16 BYTES)</text>
+    <text x="28" y="54" font-family="var(--font-mono)" font-size="11" fill="var(--text-muted)">&amp;dyn Handler  /  Box&lt;dyn Handler&gt; (64-bit)</text>
+
+    <rect x="26" y="68" width="166" height="44" rx="8" fill="var(--bg-card)" stroke="var(--accent)" stroke-width="1.6" />
+    <text x="109" y="95" text-anchor="middle" font-family="var(--font-mono)" font-size="12.5" font-weight="700" fill="var(--accent)">data_ptr</text>
+
+    <rect x="208" y="68" width="166" height="44" rx="8" fill="var(--bg-card)" stroke="var(--svg-green)" stroke-width="1.6" />
+    <text x="291" y="95" text-anchor="middle" font-family="var(--font-mono)" font-size="12.5" font-weight="700" fill="var(--svg-green)">vtable_ptr</text>
+
+    <!-- Downward Arrows -->
+    <path d="M 109 112 L 109 168" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrow-dynh-accent)" />
+    <rect x="44" y="131" width="130" height="20" rx="5" fill="var(--accent-soft)" />
+    <text x="109" y="145" text-anchor="middle" font-size="11" font-weight="600" fill="var(--accent)">Trỏ tới instance</text>
+
+    <path d="M 291 112 L 291 168" fill="none" stroke="var(--svg-green)" stroke-width="2" marker-end="url(#arrow-dynh-green)" />
+    <rect x="229" y="131" width="124" height="20" rx="5" fill="var(--svg-green-soft)" />
+    <text x="291" y="145" text-anchor="middle" font-size="11" font-weight="600" fill="var(--svg-green)">Trỏ tới bảng hàm</text>
+
+    <!-- Left Card: Concrete Handler State -->
+    <rect x="12" y="174" width="174" height="168" rx="11" fill="var(--svg-highlight-fill)" stroke="var(--accent)" stroke-width="1.6" />
+    <text x="99" y="198" text-anchor="middle" font-size="12" font-weight="700" fill="var(--accent)">Concrete Handler</text>
+    <text x="99" y="216" text-anchor="middle" font-size="11" fill="var(--text-muted)">State (trên Heap)</text>
+    <rect x="24" y="228" width="150" height="98" rx="7" fill="var(--bg-card)" stroke="var(--border-subtle)" />
+    <text x="34" y="252" font-family="var(--font-mono)" font-size="11" fill="var(--text-primary)">handler_id: u64</text>
+    <text x="34" y="274" font-family="var(--font-mono)" font-size="11" fill="var(--text-secondary)">queue: Vec&lt;u8&gt;</text>
+    <text x="34" y="302" font-size="10.5" fill="var(--text-muted)">Dữ liệu riêng của kiểu</text>
+
+    <!-- Right Card: vtable in .rodata -->
+    <rect x="196" y="174" width="192" height="168" rx="11" fill="var(--svg-green-soft)" stroke="var(--svg-green)" stroke-width="1.6" />
+    <text x="292" y="198" text-anchor="middle" font-size="12" font-weight="700" fill="var(--svg-green)">vtable (.rodata tĩnh)</text>
+    <text x="292" y="216" text-anchor="middle" font-size="11" fill="var(--text-muted)">(Chia sẻ chung theo kiểu)</text>
+    <rect x="206" y="228" width="172" height="98" rx="7" fill="var(--bg-card)" stroke="var(--border-subtle)" />
+    <text x="214" y="250" font-family="var(--font-mono)" font-size="10.5" fill="var(--text-primary)">• drop_in_place::&lt;C&gt;</text>
+    <text x="214" y="271" font-family="var(--font-mono)" font-size="10.5" fill="var(--text-secondary)">• size: usize</text>
+    <text x="214" y="292" font-family="var(--font-mono)" font-size="10.5" fill="var(--text-secondary)">• align: usize</text>
+    <text x="214" y="313" font-family="var(--font-mono)" font-size="10.5" font-weight="700" fill="var(--svg-green)">• handle() fn ptr</text>
+
+    <!-- Bottom Caption -->
+    <rect x="12" y="354" width="376" height="26" rx="6" fill="var(--bg-surface)" stroke="var(--border-subtle)" />
+    <text x="200" y="371" text-anchor="middle" font-size="11" fill="var(--text-secondary)">Dynamic dispatch: gián tiếp qua vtable · hỗ trợ Vec&lt;Box&lt;dyn Handler&gt;&gt;</text>
+</svg>

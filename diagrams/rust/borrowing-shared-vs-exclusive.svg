@@ -1,0 +1,54 @@
+<svg viewBox="0 0 400 416" role="img" aria-label="So sánh quy tắc Aliasing XOR Mutability giữa &amp;T Shared Immutable và &amp;mut T Exclusive Mutable" font-family="var(--font-sans)">
+    <defs>
+        <marker id="arrow-borrow-accent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+        </marker>
+        <marker id="arrow-borrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--svg-green)" />
+        </marker>
+    </defs>
+
+    <!-- Top Panel: &T Shared / Immutable -->
+    <rect x="12" y="12" width="376" height="190" rx="12" fill="var(--bg-surface)" stroke="var(--border-strong)" stroke-width="1.5" />
+    <text x="28" y="36" font-size="12.5" font-weight="700" fill="var(--accent)">&amp;T — SHARED / IMMUTABLE (N Readers)</text>
+    <text x="28" y="53" font-size="11" fill="var(--text-muted)">Cho phép đồng thời nhiều tham chiếu chỉ đọc</text>
+
+    <!-- 3 Reader boxes -->
+    <rect x="36" y="66" width="88" height="36" rx="7" fill="var(--bg-card)" stroke="var(--accent)" stroke-width="1.5" />
+    <text x="80" y="89" text-anchor="middle" font-family="var(--font-mono)" font-size="12.5" font-weight="700" fill="var(--accent)">r1: &amp;T</text>
+
+    <rect x="156" y="66" width="88" height="36" rx="7" fill="var(--bg-card)" stroke="var(--accent)" stroke-width="1.5" />
+    <text x="200" y="89" text-anchor="middle" font-family="var(--font-mono)" font-size="12.5" font-weight="700" fill="var(--accent)">r2: &amp;T</text>
+
+    <rect x="276" y="66" width="88" height="36" rx="7" fill="var(--bg-card)" stroke="var(--accent)" stroke-width="1.5" />
+    <text x="320" y="89" text-anchor="middle" font-family="var(--font-mono)" font-size="12.5" font-weight="700" fill="var(--accent)">r3: &amp;T</text>
+
+    <!-- Converging Arrows -->
+    <path d="M 80 102 L 80 120 L 200 120" fill="none" stroke="var(--accent)" stroke-width="1.7" />
+    <path d="M 320 102 L 320 120 L 200 120" fill="none" stroke="var(--accent)" stroke-width="1.7" />
+    <path d="M 200 102 L 200 140" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrow-borrow-accent)" />
+
+    <!-- Target Memory T (Shared) -->
+    <rect x="76" y="146" width="248" height="42" rx="8" fill="var(--svg-highlight-fill)" stroke="var(--accent)" stroke-width="1.6" />
+    <text x="200" y="167" text-anchor="middle" font-family="var(--font-mono)" font-size="12.5" font-weight="700" fill="var(--text-primary)">[ Vùng nhớ T ]</text>
+    <text x="200" y="182" text-anchor="middle" font-size="10.5" fill="var(--text-secondary)">Chỉ đọc · Dữ liệu bất biến khi &amp;T còn sống</text>
+
+    <!-- Bottom Panel: &mut T Exclusive / Mutable -->
+    <rect x="12" y="214" width="376" height="190" rx="12" fill="var(--bg-surface)" stroke="var(--border-strong)" stroke-width="1.5" />
+    <text x="28" y="238" font-size="12.5" font-weight="700" fill="var(--svg-green)">&amp;mut T — EXCLUSIVE / MUTABLE (1 Writer)</text>
+    <text x="28" y="255" font-size="11" fill="var(--text-muted)">Cấm mọi &amp;T hoặc &amp;mut T khác còn hiệu lực</text>
+
+    <!-- Exclusive Writer box -->
+    <rect x="76" y="268" width="248" height="38" rx="8" fill="var(--bg-card)" stroke="var(--svg-green)" stroke-width="1.8" />
+    <text x="200" y="292" text-anchor="middle" font-family="var(--font-mono)" font-size="12.5" font-weight="700" fill="var(--svg-green)">mut_r: &amp;mut T</text>
+
+    <!-- Downward Arrow with badge -->
+    <path d="M 200 306 L 200 342" fill="none" stroke="var(--svg-green)" stroke-width="2.2" marker-end="url(#arrow-borrow-green)" />
+    <rect x="214" y="313" width="146" height="20" rx="5" fill="var(--svg-green-soft)" />
+    <text x="287" y="327" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--svg-green)">Độc quyền hoàn toàn</text>
+
+    <!-- Target Memory T (Exclusive) -->
+    <rect x="76" y="348" width="248" height="42" rx="8" fill="var(--svg-green-soft)" stroke="var(--svg-green)" stroke-width="1.6" />
+    <text x="200" y="369" text-anchor="middle" font-family="var(--font-mono)" font-size="12.5" font-weight="700" fill="var(--text-primary)">[ Vùng nhớ T ]</text>
+    <text x="200" y="384" text-anchor="middle" font-size="10.5" fill="var(--text-secondary)">An toàn LLVM noalias · Triệt tiêu Data Race</text>
+</svg>

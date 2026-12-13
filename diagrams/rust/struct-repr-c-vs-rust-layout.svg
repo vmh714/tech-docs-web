@@ -1,0 +1,69 @@
+<svg viewBox="0 0 400 344" role="img" aria-label="So sánh bố cục bộ nhớ struct Sample giữa #[repr(C)] (12 bytes) và #[repr(Rust)] (8 bytes)" font-family="var(--font-sans)">
+    <!-- Header Card -->
+    <rect x="12" y="12" width="376" height="42" rx="9" fill="var(--bg-surface)" stroke="var(--border-strong)" stroke-width="1.4" />
+    <text x="200" y="37" text-anchor="middle" font-family="var(--font-mono)" font-size="12" font-weight="700" fill="var(--text-primary)">struct Sample { a: u8, b: u32, c: u8 }</text>
+
+    <!-- Panel 1: #[repr(C)] -> 12 bytes (30px per byte => 360px total, x=20..380) -->
+    <rect x="12" y="66" width="376" height="122" rx="12" fill="var(--bg-surface)" stroke="var(--border-strong)" stroke-width="1.5" />
+    <text x="24" y="89" font-family="var(--font-mono)" font-size="12.5" font-weight="700" fill="var(--svg-danger)">#[repr(C)] -&gt; 12 bytes</text>
+    <text x="24" y="106" font-size="11" fill="var(--text-muted)">Giữ nguyên thứ tự khai báo (FFI / C ABI)</text>
+
+    <g font-family="var(--font-mono)" text-anchor="middle">
+        <!-- a: 1B (30px) -->
+        <rect x="20" y="118" width="30" height="52" rx="5" fill="var(--svg-highlight-fill)" stroke="var(--accent)" stroke-width="1.6" />
+        <text x="35" y="141" font-size="12" font-weight="700" fill="var(--text-primary)">a</text>
+        <text x="35" y="159" font-size="10" fill="var(--text-muted)">1B</text>
+
+        <!-- 3B padding (90px) -->
+        <rect x="50" y="118" width="90" height="52" rx="5" fill="var(--svg-danger-soft)" stroke="var(--svg-danger)" stroke-width="1.2" stroke-dasharray="4 3" />
+        <text x="95" y="141" font-size="11" font-weight="600" fill="var(--svg-danger)">3B pad</text>
+        <text x="95" y="159" font-size="10" fill="var(--text-muted)">align 4</text>
+
+        <!-- b: u32 4B (120px) -->
+        <rect x="140" y="118" width="120" height="52" rx="5" fill="var(--svg-highlight-fill)" stroke="var(--accent)" stroke-width="1.6" />
+        <text x="200" y="141" font-size="12" font-weight="700" fill="var(--text-primary)">b (u32)</text>
+        <text x="200" y="159" font-size="10" fill="var(--text-muted)">4B</text>
+
+        <!-- c: 1B (30px) -->
+        <rect x="260" y="118" width="30" height="52" rx="5" fill="var(--svg-highlight-fill)" stroke="var(--accent)" stroke-width="1.6" />
+        <text x="275" y="141" font-size="12" font-weight="700" fill="var(--text-primary)">c</text>
+        <text x="275" y="159" font-size="10" fill="var(--text-muted)">1B</text>
+
+        <!-- 3B padding (90px) -->
+        <rect x="290" y="118" width="90" height="52" rx="5" fill="var(--svg-danger-soft)" stroke="var(--svg-danger)" stroke-width="1.2" stroke-dasharray="4 3" />
+        <text x="335" y="141" font-size="11" font-weight="600" fill="var(--svg-danger)">3B pad</text>
+        <text x="335" y="159" font-size="10" fill="var(--text-muted)">tail</text>
+    </g>
+
+    <!-- Panel 2: #[repr(Rust)] -> 8 bytes (30px per byte => 240px total, x=20..260) -->
+    <rect x="12" y="200" width="376" height="132" rx="12" fill="var(--bg-surface)" stroke="var(--svg-green)" stroke-width="1.6" />
+    <text x="24" y="223" font-family="var(--font-mono)" font-size="12.5" font-weight="700" fill="var(--svg-green)">#[repr(Rust)] -&gt; 8 bytes (reordered)</text>
+    <text x="24" y="240" font-size="11" fill="var(--text-muted)">Trình biên dịch tự xếp field alignment lớn lên trước</text>
+
+    <g font-family="var(--font-mono)" text-anchor="middle">
+        <!-- b: u32 4B (120px) -->
+        <rect x="20" y="254" width="120" height="52" rx="5" fill="var(--svg-green-soft)" stroke="var(--svg-green)" stroke-width="1.6" />
+        <text x="80" y="277" font-size="12" font-weight="700" fill="var(--text-primary)">b (u32)</text>
+        <text x="80" y="295" font-size="10" fill="var(--text-muted)">4B</text>
+
+        <!-- a: 1B (30px) -->
+        <rect x="140" y="254" width="30" height="52" rx="5" fill="var(--svg-green-soft)" stroke="var(--svg-green)" stroke-width="1.6" />
+        <text x="155" y="277" font-size="12" font-weight="700" fill="var(--text-primary)">a</text>
+        <text x="155" y="295" font-size="10" fill="var(--text-muted)">1B</text>
+
+        <!-- c: 1B (30px) -->
+        <rect x="170" y="254" width="30" height="52" rx="5" fill="var(--svg-green-soft)" stroke="var(--svg-green)" stroke-width="1.6" />
+        <text x="185" y="277" font-size="12" font-weight="700" fill="var(--text-primary)">c</text>
+        <text x="185" y="295" font-size="10" fill="var(--text-muted)">1B</text>
+
+        <!-- 2B pad (60px) -->
+        <rect x="200" y="254" width="60" height="52" rx="5" fill="var(--svg-muted-fill)" stroke="var(--border-strong)" stroke-width="1.2" stroke-dasharray="4 3" />
+        <text x="230" y="277" font-size="10.5" font-weight="600" fill="var(--text-secondary)">2B pad</text>
+        <text x="230" y="295" font-size="10" fill="var(--text-muted)">tail</text>
+    </g>
+
+    <!-- Savings Callout -->
+    <rect x="268" y="254" width="110" height="52" rx="7" fill="var(--svg-green-soft)" stroke="var(--svg-green)" stroke-width="1.2" />
+    <text x="323" y="276" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--svg-green)">Giảm 4 bytes</text>
+    <text x="323" y="295" text-anchor="middle" font-size="10.5" fill="var(--text-secondary)">Tối thiểu padding</text>
+</svg>

@@ -40,6 +40,16 @@ export const SOURCE_CODE_LANGS = new Set<string>([
   'diff',
   'ini',
   'glsl',
+  'markdown',
+  'md',
+  'mdx',
+  'capnp',
+  'proto',
+  'protobuf',
+  'ignore',
+  'no_run',
+  'compile_fail',
+  'should_panic',
 ]);
 
 const PLAIN_TEXT_LANGS = new Set<string>(['', 'text', 'txt']);

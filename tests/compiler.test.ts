@@ -170,6 +170,98 @@ describe('SVG Registry & Diagram Validation (diagrams.ts)', () =>
     expect(resolveAsciiDiagramId('rust', ascii2)).toBe('slice-fat-pointer-buffer');
     expect(resolveAsciiDiagramId('rust', '┌──┐\n│hi│\n└──┘')).toBeNull();
   });
+
+  it('loads and validates every SVG in diagrams/rust/ with viewBox width <= 420 and unique marker IDs', () =>
+  {
+    const rustDiagramsDir = resolve(process.cwd(), 'diagrams', 'rust');
+    const svgFiles = readdirSync(rustDiagramsDir).filter((file) => file.endsWith('.svg'));
+    expect(svgFiles.length).toBeGreaterThanOrEqual(17);
+
+    const seenMarkerIds = new Set<string>();
+    for (const file of svgFiles)
+    {
+      const diagramId = file.replace(/\.svg$/, '');
+      const svg = loadDiagramSvg('rust', diagramId);
+      expect(svg, `Expected ${file} to load cleanly`).not.toBeNull();
+      expect(validateSvgViewBox(svg ?? '').ok).toBe(true);
+      expect(svg).toContain('role="img"');
+
+      const markerMatches = [...(svg ?? '').matchAll(/<marker\b[^>]*\bid="([^"]+)"/g)];
+      for (const match of markerMatches)
+      {
+        const markerId = match[1];
+        expect(seenMarkerIds.has(markerId), `Duplicate marker id "${markerId}" in ${file}`).toBe(false);
+        seenMarkerIds.add(markerId);
+      }
+    }
+
+    expect(
+      resolveAsciiDiagramId(
+        'rust',
+        'Stack Frame (s1) Heap Buffer\n│ ptr │ o │ r │ d │ e │ r │\n│ len: 5 │\n│ cap: 5 │'
+      )
+    ).toBe('string-stack-heap-move');
+    expect(
+      resolveAsciiDiagramId(
+        'rust',
+        'Slice &[u8] trên Stack\n│ ptr │ 47 │ 45 │ 54 │ 20 │ .. │ .. │\n│ len: 4 │'
+      )
+    ).toBe('slice-fat-pointer-buffer');
+    expect(
+      resolveAsciiDiagramId(
+        'rust',
+        '&T (Shared / Immutable) &mut T (Exclusive / Mutable)\n│ r1 │ mut_r │\n[ Vùng nhớ T ]'
+      )
+    ).toBe('borrowing-shared-vs-exclusive');
+    expect(
+      resolveAsciiDiagramId(
+        'rust',
+        'struct Sample { a: u8, b: u32, c: u8 }\n#[repr(C)] -> 12 bytes #[repr(Rust)] -> 8 bytes (reordered)\n│ a │ 3B padding │'
+      )
+    ).toBe('struct-repr-c-vs-rust-layout');
+    expect(
+      resolveAsciiDiagramId(
+        'rust',
+        'Stack (Vec<T>, 24 bytes)\n│ ptr: NonNull<T> │\n│ cap: usize (e.g., 5) │\n│ len: usize (e.g., 3) │'
+      )
+    ).toBe('vec-stack-heap-layout');
+    expect(
+      resolveAsciiDiagramId(
+        'rust',
+        'Fat Pointer trên Stack (&dyn Handler / Box<dyn Handler>)\n│ data_ptr │ Concrete Handler State (Heap)\n│ vtable_ptr │'
+      )
+    ).toBe('dyn-handler-fat-pointer');
+    expect(
+      resolveAsciiDiagramId(
+        'rust',
+        '*y ──► *(Deref::deref(&y))\n*y = val ──► *(DerefMut::deref_mut(&mut y)) = val'
+      )
+    ).toBe('deref-derefmut-coercion');
+    expect(
+      resolveAsciiDiagramId(
+        'rust',
+        'Inbound Adapters (RPC / HTTP / CLI)\napp/ (Use Cases & Ports)\ndomain/ (Pure Rust Core: Zero IO)\nOutbound Adapters (DB / Cap\'nP RPC / Mocks)'
+      )
+    ).toBe('hexagonal-architecture-rust');
+    expect(
+      resolveAsciiDiagramId(
+        'rust',
+        '[Cap\'n Proto Inbound] -> [Root Span: inbound_rpc]\n[app::CreateOrder] -> [C++ Payment Service]'
+      )
+    ).toBe('tracing-correlation-propagation');
+    expect(
+      resolveAsciiDiagramId(
+        'rust',
+        'Truyền thống (2 RTT): Promise Pipelining (1 RTT):\nopenSession() SessionCap.getBalance()'
+      )
+    ).toBe('capnp-promise-pipelining-rtt');
+    expect(
+      resolveAsciiDiagramId(
+        'rust',
+        '[Tokio Multi-Thread Workers (Send + Sync)] [Dedicated LocalSet Thread (!Send)]\nCapnpPaymentAdapter (Send + Sync)\nCached payment_service::Client'
+      )
+    ).toBe('capnp-tokio-localset-bridge');
+  });
 });
 
 describe('AST Markdown & HTML Compiler (markdown.ts)', () =>

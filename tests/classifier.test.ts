@@ -132,4 +132,34 @@ describe('classifyFencedBlock', () =>
       lang: 'text',
     });
   });
+
+  it('classifies capnp IDL with arrows and markdown with <-> and tables as source-code', () =>
+  {
+    const capnpBlock = [
+      '@0xa4f291c83e7b1042;',
+      'interface OrderService {',
+      '  createOrder @0 (req :CreateOrderRequest) -> (res :CreateOrderResponse);',
+      '  openSession @1 () -> (session :SessionCap);',
+      '}',
+    ].join('\n');
+
+    expect(classifyFencedBlock('capnp', capnpBlock)).toEqual({
+      kind: 'source-code',
+      lang: 'capnp',
+    });
+
+    const markdownBlock = [
+      '# Rust <-> C++ Interop Guide',
+      '',
+      '| Layer | Role |',
+      '| :--- | :--- |',
+      '| `domain/` | Pure Rust core |',
+      '| `adapters/` | Cap\'n Proto ACL |',
+    ].join('\n');
+
+    expect(classifyFencedBlock('markdown', markdownBlock)).toEqual({
+      kind: 'source-code',
+      lang: 'markdown',
+    });
+  });
 });

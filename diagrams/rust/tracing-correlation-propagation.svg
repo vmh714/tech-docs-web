@@ -1,0 +1,62 @@
+<svg viewBox="0 0 400 462" role="img" aria-label="Luồng lan truyền Tracing Span và request_id từ Cap'n Proto Inbound tới C++ Payment Service" font-family="var(--font-sans)">
+    <defs>
+        <marker id="arrow-trace-accent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+        </marker>
+        <marker id="arrow-trace-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--svg-green)" />
+        </marker>
+        <marker id="arrow-trace-warn" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--callout-warn-border)" />
+        </marker>
+    </defs>
+
+    <!-- Node 1: Cap'n Proto Inbound -->
+    <rect x="24" y="12" width="352" height="52" rx="10" fill="var(--bg-surface)" stroke="var(--border-strong)" stroke-width="1.5" />
+    <text x="200" y="34" text-anchor="middle" font-family="var(--font-mono)" font-size="12.5" font-weight="700" fill="var(--text-primary)">[Cap&apos;n Proto Inbound]</text>
+    <text x="200" y="52" text-anchor="middle" font-size="11" fill="var(--text-muted)">adapters/inbound/ · Nhận request từ Client</text>
+
+    <!-- Arrow 1 -->
+    <path d="M 200 64 L 200 94" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrow-trace-accent)" />
+    <rect x="212" y="69" width="170" height="20" rx="5" fill="var(--accent-soft)" />
+    <text x="297" y="83" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--accent)">extract / gen request_id</text>
+
+    <!-- Node 2: Root Span -->
+    <rect x="24" y="98" width="352" height="56" rx="10" fill="var(--svg-highlight-fill)" stroke="var(--accent)" stroke-width="1.7" />
+    <text x="200" y="121" text-anchor="middle" font-family="var(--font-mono)" font-size="12.5" font-weight="700" fill="var(--accent)">[Root Span: inbound_rpc]</text>
+    <text x="200" y="140" text-anchor="middle" font-size="11" fill="var(--text-secondary)">Gắn Future::instrument(span) an toàn qua .await</text>
+
+    <!-- Arrow 2 -->
+    <path d="M 200 154 L 200 186" fill="none" stroke="var(--svg-green)" stroke-width="2" marker-end="url(#arrow-trace-green)" />
+    <rect x="52" y="159" width="296" height="20" rx="5" fill="var(--svg-green-soft)" />
+    <text x="200" y="173" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--svg-green)">Span inheritance · zero param pollution trong domain/</text>
+
+    <!-- Node 3: app::CreateOrder -->
+    <rect x="24" y="190" width="352" height="56" rx="10" fill="var(--svg-green-soft)" stroke="var(--svg-green)" stroke-width="1.6" />
+    <text x="200" y="213" text-anchor="middle" font-family="var(--font-mono)" font-size="12.5" font-weight="700" fill="var(--svg-green)">[app::CreateOrder]</text>
+    <text x="200" y="232" text-anchor="middle" font-size="11" fill="var(--text-secondary)">Điều phối domain/ · Tự kế thừa request_id từ Span</text>
+
+    <!-- Arrow 3 -->
+    <path d="M 200 246 L 200 276" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrow-trace-accent)" />
+    <rect x="212" y="251" width="166" height="20" rx="5" fill="var(--accent-soft)" />
+    <text x="295" y="265" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--accent)">pass CorrelationContext</text>
+
+    <!-- Node 4: adapters/outbound::PaymentClient -->
+    <rect x="24" y="280" width="352" height="56" rx="10" fill="var(--bg-surface)" stroke="var(--border-strong)" stroke-width="1.5" />
+    <text x="200" y="303" text-anchor="middle" font-family="var(--font-mono)" font-size="12" font-weight="700" fill="var(--text-primary)">[adapters/outbound::PaymentClient]</text>
+    <text x="200" y="322" text-anchor="middle" font-size="11" fill="var(--text-muted)">Đóng gói payload Cap&apos;n Proto outbound</text>
+
+    <!-- Arrow 4 -->
+    <path d="M 200 336 L 200 366" fill="none" stroke="var(--callout-warn-border)" stroke-width="2" marker-end="url(#arrow-trace-warn)" />
+    <rect x="212" y="341" width="166" height="20" rx="5" fill="var(--bg-surface)" stroke="var(--callout-warn-border)" stroke-width="1" />
+    <text x="295" y="355" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--callout-warn-border)">attach C++ RPC header</text>
+
+    <!-- Node 5: C++ Payment Service -->
+    <rect x="24" y="370" width="352" height="54" rx="10" fill="var(--bg-surface)" stroke="var(--callout-warn-border)" stroke-width="1.6" />
+    <text x="200" y="393" text-anchor="middle" font-family="var(--font-mono)" font-size="12.5" font-weight="700" fill="var(--callout-warn-border)">[C++ Payment Service]</text>
+    <text x="200" y="411" text-anchor="middle" font-size="11" fill="var(--text-secondary)">Ghi log cùng request_id để đối chiếu chéo tiến trình</text>
+
+    <!-- Bottom Caption -->
+    <rect x="12" y="434" width="376" height="20" rx="5" fill="var(--bg-card)" stroke="var(--border-subtle)" />
+    <text x="200" y="448" text-anchor="middle" font-size="10.5" fill="var(--text-muted)">End-to-end distributed correlation xuyên Rust ↔ C++</text>
+</svg>

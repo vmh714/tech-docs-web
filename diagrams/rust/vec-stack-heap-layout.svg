@@ -1,0 +1,64 @@
+<svg viewBox="0 0 400 392" role="img" aria-label="Bố cục bộ nhớ Vec&lt;T&gt; 24 bytes trên Stack trỏ tới Heap Buffer với len và cap" font-family="var(--font-sans)">
+    <defs>
+        <marker id="arrow-vec-accent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+        </marker>
+    </defs>
+
+    <!-- Stack Card: Vec<T> -->
+    <rect x="12" y="12" width="376" height="128" rx="12" fill="var(--bg-surface)" stroke="var(--border-strong)" stroke-width="1.5" />
+    <text x="28" y="36" font-size="12.5" font-weight="700" fill="var(--text-primary)">STACK: Vec&lt;T&gt; (24 BYTES · 64-BIT)</text>
+
+    <rect x="24" y="48" width="352" height="26" rx="6" fill="var(--bg-card)" stroke="var(--accent)" stroke-width="1.5" />
+    <text x="36" y="65" font-family="var(--font-mono)" font-size="11.5" font-weight="700" fill="var(--accent)">ptr: NonNull&lt;T&gt;</text>
+    <text x="364" y="65" text-anchor="end" font-family="var(--font-mono)" font-size="11" fill="var(--text-muted)">8B · non-null (NPO)</text>
+
+    <rect x="24" y="80" width="172" height="46" rx="6" fill="var(--bg-card)" stroke="var(--border-subtle)" />
+    <text x="110" y="100" text-anchor="middle" font-family="var(--font-mono)" font-size="12" font-weight="700" fill="var(--svg-green)">cap: 5</text>
+    <text x="110" y="117" text-anchor="middle" font-size="10.5" fill="var(--text-muted)">usize (8 bytes)</text>
+
+    <rect x="204" y="80" width="172" height="46" rx="6" fill="var(--bg-card)" stroke="var(--border-subtle)" />
+    <text x="290" y="100" text-anchor="middle" font-family="var(--font-mono)" font-size="12" font-weight="700" fill="var(--accent)">len: 3</text>
+    <text x="290" y="117" text-anchor="middle" font-size="10.5" fill="var(--text-muted)">usize (8 bytes)</text>
+
+    <!-- Downward Arrow -->
+    <path d="M 62 140 L 62 178" fill="none" stroke="var(--accent)" stroke-width="2.2" marker-end="url(#arrow-vec-accent)" />
+    <rect x="76" y="148" width="152" height="22" rx="5" fill="var(--accent-soft)" />
+    <text x="152" y="163" text-anchor="middle" font-size="11" font-weight="600" fill="var(--accent)">Trỏ tới phần tử đầu [0]</text>
+
+    <!-- Heap Card -->
+    <rect x="12" y="184" width="376" height="196" rx="12" fill="var(--bg-surface)" stroke="var(--border-strong)" stroke-width="1.5" />
+    <text x="28" y="208" font-size="12.5" font-weight="700" fill="var(--text-primary)">HEAP BUFFER (cap * size_of::&lt;T&gt;())</text>
+
+    <!-- 5 Heap Cells: 5 * 62 + 4 * 8 = 342 -> x=29..371 -->
+    <g font-family="var(--font-mono)" text-anchor="middle">
+        <rect x="29" y="222" width="62" height="56" rx="7" fill="var(--svg-highlight-fill)" stroke="var(--accent)" stroke-width="1.6" />
+        <text x="60" y="249" font-size="15" font-weight="700" fill="var(--text-primary)">T0</text>
+        <text x="60" y="267" font-size="10.5" fill="var(--text-muted)">[0]</text>
+
+        <rect x="99" y="222" width="62" height="56" rx="7" fill="var(--svg-highlight-fill)" stroke="var(--accent)" stroke-width="1.6" />
+        <text x="130" y="249" font-size="15" font-weight="700" fill="var(--text-primary)">T1</text>
+        <text x="130" y="267" font-size="10.5" fill="var(--text-muted)">[1]</text>
+
+        <rect x="169" y="222" width="62" height="56" rx="7" fill="var(--svg-highlight-fill)" stroke="var(--accent)" stroke-width="1.6" />
+        <text x="200" y="249" font-size="15" font-weight="700" fill="var(--text-primary)">T2</text>
+        <text x="200" y="267" font-size="10.5" fill="var(--text-muted)">[2]</text>
+
+        <rect x="239" y="222" width="62" height="56" rx="7" fill="var(--svg-muted-fill)" stroke="var(--border-strong)" stroke-dasharray="4 3" />
+        <text x="270" y="249" font-size="12" fill="var(--text-muted)">uninit</text>
+        <text x="270" y="267" font-size="10.5" fill="var(--text-muted)">[3]</text>
+
+        <rect x="309" y="222" width="62" height="56" rx="7" fill="var(--svg-muted-fill)" stroke="var(--border-strong)" stroke-dasharray="4 3" />
+        <text x="340" y="249" font-size="12" fill="var(--text-muted)">uninit</text>
+        <text x="340" y="267" font-size="10.5" fill="var(--text-muted)">[4]</text>
+    </g>
+
+    <!-- Bracket len = 3 -->
+    <path d="M 29 286 L 29 294 L 231 294 L 231 286" fill="none" stroke="var(--accent)" stroke-width="1.6" />
+    <text x="130" y="311" text-anchor="middle" font-family="var(--font-mono)" font-size="11.5" font-weight="700" fill="var(--accent)">len = 3 (đang khởi tạo)</text>
+
+    <!-- Bracket cap = 5 -->
+    <path d="M 29 326 L 29 334 L 371 334 L 371 326" fill="none" stroke="var(--svg-green)" stroke-width="1.6" />
+    <text x="200" y="352" text-anchor="middle" font-family="var(--font-mono)" font-size="11.5" font-weight="700" fill="var(--svg-green)">cap = 5 (vùng đệm đã cấp phát)</text>
+    <text x="200" y="369" text-anchor="middle" font-size="10.5" fill="var(--text-muted)">push() vượt cap kích hoạt realloc() nhân đôi dung lượng</text>
+</svg>

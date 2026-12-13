@@ -1,0 +1,42 @@
+<svg viewBox="0 0 400 364" role="img" aria-label="Cơ chế desugar và chuyển đổi tự động của Deref và DerefMut trên Smart Pointers" font-family="var(--font-sans)">
+    <defs>
+        <marker id="arrow-deref-accent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+        </marker>
+        <marker id="arrow-deref-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--svg-green)" />
+        </marker>
+    </defs>
+
+    <!-- Card 1: Deref (Read / Shared &T) -->
+    <rect x="12" y="12" width="376" height="162" rx="12" fill="var(--bg-surface)" stroke="var(--border-strong)" stroke-width="1.5" />
+    <text x="28" y="36" font-size="12.5" font-weight="700" fill="var(--accent)">1. DEREF — ĐỌC QUA THAM CHIẾU BẤT BIẾN (&amp;T)</text>
+
+    <rect x="118" y="48" width="164" height="32" rx="7" fill="var(--bg-card)" stroke="var(--accent)" stroke-width="1.5" />
+    <text x="200" y="69" text-anchor="middle" font-family="var(--font-mono)" font-size="13" font-weight="700" fill="var(--text-primary)">*y</text>
+
+    <path d="M 200 80 L 200 106" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrow-deref-accent)" />
+    <rect x="214" y="83" width="128" height="18" rx="4" fill="var(--accent-soft)" />
+    <text x="278" y="96" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--accent)">compiler desugar</text>
+
+    <rect x="44" y="112" width="312" height="34" rx="7" fill="var(--svg-highlight-fill)" stroke="var(--accent)" stroke-width="1.6" />
+    <text x="200" y="134" text-anchor="middle" font-family="var(--font-mono)" font-size="12.5" font-weight="700" fill="var(--accent)">*(Deref::deref(&amp;y))</text>
+
+    <text x="200" y="164" text-anchor="middle" font-size="11" fill="var(--text-secondary)">Tạm mượn &amp;T rồi đọc bản sao hoặc truy cập field (0-cost)</text>
+
+    <!-- Card 2: DerefMut (Write / Exclusive &mut T) -->
+    <rect x="12" y="186" width="376" height="166" rx="12" fill="var(--bg-surface)" stroke="var(--border-strong)" stroke-width="1.5" />
+    <text x="28" y="210" font-size="12.5" font-weight="700" fill="var(--svg-green)">2. DEREFMUT — GHI QUA THAM CHIẾU ĐỘC QUYỀN (&amp;mut T)</text>
+
+    <rect x="104" y="222" width="192" height="32" rx="7" fill="var(--bg-card)" stroke="var(--svg-green)" stroke-width="1.5" />
+    <text x="200" y="243" text-anchor="middle" font-family="var(--font-mono)" font-size="13" font-weight="700" fill="var(--text-primary)">*y = val</text>
+
+    <path d="M 200 254 L 200 280" fill="none" stroke="var(--svg-green)" stroke-width="2" marker-end="url(#arrow-deref-green)" />
+    <rect x="214" y="257" width="128" height="18" rx="4" fill="var(--svg-green-soft)" />
+    <text x="278" y="270" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--svg-green)">compiler desugar</text>
+
+    <rect x="28" y="286" width="344" height="34" rx="7" fill="var(--svg-green-soft)" stroke="var(--svg-green)" stroke-width="1.6" />
+    <text x="200" y="308" text-anchor="middle" font-family="var(--font-mono)" font-size="12" font-weight="700" fill="var(--svg-green)">*(DerefMut::deref_mut(&amp;mut y)) = val</text>
+
+    <text x="200" y="339" text-anchor="middle" font-size="11" fill="var(--text-secondary)">Cho phép hạ cấp &amp;mut T → &amp;T · Cấm chiều ngược &amp;T → &amp;mut U</text>
+</svg>
