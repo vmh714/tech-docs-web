@@ -1,8 +1,8 @@
-import { readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Client } from '@libsql/client';
 import { createDbClient } from './client.js';
+import { SCHEMA_SQL } from './schema.js';
 
 /**
  * Splits a SQL script into executable statements on `;` outside string literals,
@@ -146,13 +146,11 @@ export function splitSqlStatements(sql: string): string[]
 }
 
 /**
- * Executes db/schema.sql statements sequentially and idempotently against the given client.
+ * Executes bundled SCHEMA_SQL statements sequentially and idempotently against the given client.
  */
 export async function runMigrations(client: Client): Promise<void>
 {
-  const schemaPath = resolve(dirname(fileURLToPath(import.meta.url)), 'schema.sql');
-  const schemaSql = readFileSync(schemaPath, 'utf-8');
-  const statements = splitSqlStatements(schemaSql);
+  const statements = splitSqlStatements(SCHEMA_SQL);
 
   for (const statement of statements)
   {
@@ -174,10 +172,12 @@ async function main(): Promise<void>
   }
 }
 
-const currentFilePath = resolve(fileURLToPath(import.meta.url));
-const entryFilePath = process.argv[1] ? resolve(process.argv[1]) : '';
+const isCliEntrypoint =
+  import.meta.url.startsWith('file:') &&
+  Boolean(process.argv[1]) &&
+  resolve(fileURLToPath(import.meta.url)) === resolve(process.argv[1]);
 
-if (currentFilePath === entryFilePath)
+if (isCliEntrypoint)
 {
   main().catch((err: unknown) =>
   {

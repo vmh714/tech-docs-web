@@ -1,9 +1,10 @@
-import { existsSync, readdirSync, unlinkSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, unlinkSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Client } from '@libsql/client';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createDbClient } from '../db/client.js';
 import { runMigrations } from '../db/migrate.js';
+import { SCHEMA_SQL } from '../db/schema.js';
 import {
   applySyncBatch,
   getAllHashes,
@@ -282,5 +283,11 @@ describe('Database layer & Vietnamese FTS5 folding', () =>
     const hashes = await getAllHashes(client);
     expect(hashes.docs['rust/01_bo_nho']).toBe('hash-rust/01_bo_nho-v2');
     expect(hashes.docs['rust/02_dieu_khien']).toBeUndefined();
+  });
+
+  it('keeps bundled SCHEMA_SQL synchronized with db/schema.sql', () =>
+  {
+    const fileSql = readFileSync(resolve(process.cwd(), 'db/schema.sql'), 'utf-8');
+    expect(SCHEMA_SQL.replace(/\r\n/g, '\n').trim()).toBe(fileSql.replace(/\r\n/g, '\n').trim());
   });
 });
