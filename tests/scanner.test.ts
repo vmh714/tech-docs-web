@@ -61,7 +61,7 @@ describe('schemas & real sources.config.json validation', () =>
     const configPath = path.resolve(process.cwd(), 'sources.config.json');
     const config = loadSourcesConfig(configPath);
 
-    expect(config.autoDiscover.enabled).toBe(true);
+    expect(config.autoDiscover.enabled).toBe(false);
     expect(config.autoDiscover.defaultCollectionId).toBe('knowledge_notes');
     expect(config.collections.length).toBeGreaterThanOrEqual(6);
     expect(config.collections.find((c) => c.id === 'cpp')?.extraFiles?.[0]?.prepend).toBe(true);

@@ -83,7 +83,7 @@ const lastReadJson = saveLastRead ? JSON.stringify(saveLastRead) : undefined;
         <div class="progress-fill" id="progress-fill"></div>
     </div>
 
-    <Topbar showMenuButton={hasSidebar} showTocButton={hasToc} showBrandOnDesktop={true} />
+    <Topbar showMenuButton={hasSidebar} showBrandOnDesktop={true} />
 
     <div class="drawer-backdrop" id="drawer-backdrop"></div>
 
@@ -462,7 +462,6 @@ const lastReadJson = saveLastRead ? JSON.stringify(saveLastRead) : undefined;
             }
 
             document.getElementById('btn-mob-toc')?.addEventListener('click', toggleTocSheet);
-            document.getElementById('btn-topbar-toc')?.addEventListener('click', toggleTocSheet);
 
             document.getElementById('btn-toc-close')?.addEventListener('click', closeOverlays);
             document.getElementById('drawer-backdrop')?.addEventListener('click', closeOverlays);

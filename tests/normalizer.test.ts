@@ -202,4 +202,108 @@ describe('normalizeMarkdown', () =>
     expect(result.markdown).not.toContain('\n\n\n');
     expect(result.markdown).toContain('```c\nint main(void)\n{\n    return 0;\n}\n```');
   });
+
+  it('tracks blockquote/callout-prefixed code fences without inverting fence parity', () =>
+  {
+    const raw = [
+      '# Callout Fence Parity',
+      '',
+      '> [!NOTE] Ví dụ C++',
+      '> ```cpp',
+      '> # Comment inside fence must not alter H1',
+      '>',
+      '>',
+      '> int x = 42;',
+      '> ```',
+      '',
+      'Văn bản sau callout.',
+      '',
+      '```rust',
+      'fn main() {}',
+      '```',
+    ].join('\n');
+
+    const result = normalizeMarkdown(raw, 'callout_fence.md');
+
+    expect(result.brokenFenceCount).toBe(0);
+    expect(result.title).toBe('Callout Fence Parity');
+    expect(result.markdown).toContain('> ```cpp\n> # Comment inside fence must not alter H1\n>\n>\n> int x = 42;\n> ```');
+    expect(result.markdown).toContain('```rust\nfn main() {}\n```');
+  });
+
+  it('strips generalized stray prose backtick openers while preserving valid fence tags and metadata', () =>
+  {
+    const raw = [
+      '# Stray Prose Openers',
+      '',
+      '``` (Các bản phân phối Linux thường đi kèm trình biên dịch GCC.)',
+      '',
+      '```, bao gồm các hệ thống nhúng và máy chủ.',
+      '',
+      '``` [Lions, 1996] là tài liệu kinh điển về mã nguồn UNIX.',
+      '',
+      '```ts title="foo.ts"',
+      'const value: number = 1;',
+      '```',
+      '',
+      '```diagram id="foo"',
+      'A -> B',
+      '```',
+    ].join('\n');
+
+    const result = normalizeMarkdown(raw, 'stray_prose_openers.md');
+
+    expect(result.brokenFenceCount).toBe(0);
+    expect(result.markdown).toContain('(Các bản phân phối Linux thường đi kèm trình biên dịch GCC.)');
+    expect(result.markdown).toContain(', bao gồm các hệ thống nhúng và máy chủ.');
+    expect(result.markdown).toContain('[Lions, 1996] là tài liệu kinh điển về mã nguồn UNIX.');
+    expect(result.markdown).not.toContain('``` (Các bản');
+    expect(result.markdown).not.toContain('```, bao gồm');
+    expect(result.markdown).not.toContain('``` [Lions, 1996]');
+    expect(result.markdown).toContain('```ts title="foo.ts"\nconst value: number = 1;\n```');
+    expect(result.markdown).toContain('```diagram id="foo"\nA -> B\n```');
+  });
+
+  it('repairs PDF-corrupted preprocessor headings inside fenced C blocks only', () =>
+  {
+    const raw = [
+      '# Preprocessor Repair',
+      '',
+      '```c',
+      '## include <stdio.h>',
+      '## define FOO 1',
+      '',
+      'int main(void)',
+      '{',
+      '    return FOO;',
+      '}',
+      '```',
+    ].join('\n');
+
+    const result = normalizeMarkdown(raw, 'preprocessor_repair.md');
+
+    expect(result.brokenFenceCount).toBe(0);
+    expect(result.markdown).toContain('#include <stdio.h>');
+    expect(result.markdown).toContain('#define FOO 1');
+    expect(result.markdown).not.toContain('## include <stdio.h>');
+    expect(result.markdown).not.toContain('## define FOO 1');
+  });
+
+  it('detects nested language-tagged opening fences inside an already-open fence', () =>
+  {
+    const raw = [
+      '# Nested Fence Detection',
+      '',
+      '```c',
+      'int a = 1;',
+      '',
+      '```cpp',
+      'int b = 2;',
+      '```',
+    ].join('\n');
+
+    const result = normalizeMarkdown(raw, 'nested_fence.md');
+
+    expect(result.brokenFenceCount).toBeGreaterThanOrEqual(1);
+  });
 });

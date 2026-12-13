@@ -1,0 +1,62 @@
+<svg viewBox="0 0 400 356" role="img" aria-label="Ánh xạ vùng bộ nhớ ảo của tiến trình tới một phần tệp mở bằng mmap()" font-family="var(--font-sans)">
+    <defs>
+        <marker id="arrow-mmap-accent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+        </marker>
+        <marker id="arrow-mmap-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--text-muted)" />
+        </marker>
+    </defs>
+
+    <text x="200" y="20" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--text-muted)" letter-spacing="0.7">MEMORY MAPPING: mmap(addr, length, ..., fd, offset)</text>
+
+    <!-- Process Virtual Memory Section -->
+    <text x="210" y="44" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--text-primary)">Process Virtual Memory</text>
+
+    <!-- Up arrow -->
+    <path d="M 28 164 L 28 60" fill="none" stroke="var(--text-muted)" stroke-width="1.4" marker-end="url(#arrow-mmap-muted)" />
+    <text x="28" y="112" text-anchor="middle" font-size="10" fill="var(--text-muted)" transform="rotate(-90 28 112)">Địa chỉ tăng ↑</text>
+
+    <!-- Virtual Memory Stack -->
+    <rect x="148" y="54" width="136" height="22" fill="var(--bg-surface)" stroke="var(--border-strong)" />
+    <rect x="148" y="76" width="136" height="68" fill="var(--svg-highlight-fill)" stroke="var(--accent)" stroke-width="1.7" />
+    <text x="216" y="106" text-anchor="middle" font-size="12" font-weight="700" fill="var(--accent)">mapped</text>
+    <text x="216" y="123" text-anchor="middle" font-size="12" font-weight="700" fill="var(--accent)">region</text>
+    <rect x="148" y="144" width="136" height="22" fill="var(--bg-surface)" stroke="var(--border-strong)" />
+
+    <!-- Address returned by mmap() -->
+    <text x="50" y="138" font-size="10.5" font-weight="600" fill="var(--accent)">address</text>
+    <text x="50" y="152" font-size="10.5" font-weight="600" fill="var(--accent)">returned</text>
+    <text x="50" y="166" font-size="10.5" font-family="var(--font-mono)" fill="var(--accent)">by mmap()</text>
+    <path d="M 106 144 L 145 144" fill="none" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#arrow-mmap-accent)" />
+
+    <!-- Length bracket on right of virtual memory -->
+    <path d="M 290 76 L 300 76 L 300 144 L 290 144" fill="none" stroke="var(--accent)" stroke-width="1.5" />
+    <text x="308" y="114" font-family="var(--font-mono)" font-size="11" font-weight="700" fill="var(--accent)">length</text>
+
+    <!-- Dashed Mapping Connectors from Virtual Memory region to Open File region -->
+    <path d="M 148 144 C 148 188, 134 196, 134 244" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-dasharray="5 3" />
+    <path d="M 284 76 C 350 112, 344 190, 266 244" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-dasharray="5 3" />
+
+    <!-- Open File (fd) Section -->
+    <text x="200" y="232" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--svg-green)">Open File (fd)</text>
+
+    <!-- File blocks horizontal -->
+    <rect x="24" y="244" width="110" height="46" rx="4" fill="var(--bg-surface)" stroke="var(--border-strong)" />
+    <text x="79" y="271" text-anchor="middle" font-size="10.5" fill="var(--text-muted)">(unmapped)</text>
+
+    <rect x="134" y="244" width="132" height="46" fill="var(--svg-green-soft)" stroke="var(--svg-green)" stroke-width="1.7" />
+    <text x="200" y="271" text-anchor="middle" font-size="12" font-weight="700" fill="var(--svg-green)">mapped region</text>
+
+    <rect x="266" y="244" width="110" height="46" rx="4" fill="var(--bg-surface)" stroke="var(--border-strong)" />
+    <text x="321" y="271" text-anchor="middle" font-size="10.5" fill="var(--text-muted)">(unmapped)</text>
+
+    <!-- Offset & Length dimension brackets below file -->
+    <path d="M 24 298 L 24 306 L 132 306 L 132 298" fill="none" stroke="var(--text-muted)" stroke-width="1.4" />
+    <text x="78" y="324" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="600" fill="var(--text-secondary)">offset</text>
+
+    <path d="M 136 298 L 136 306 L 266 306 L 266 298" fill="none" stroke="var(--svg-green)" stroke-width="1.5" />
+    <text x="201" y="324" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="700" fill="var(--svg-green)">length</text>
+
+    <text x="200" y="346" text-anchor="middle" font-size="10.5" fill="var(--text-muted)">offset phải là bội số của kích thước trang (sysconf(_SC_PAGESIZE))</text>
+</svg>

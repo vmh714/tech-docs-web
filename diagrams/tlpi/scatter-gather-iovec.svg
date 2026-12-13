@@ -1,0 +1,70 @@
+<svg viewBox="0 0 400 374" role="img" aria-label="Cấu trúc mảng struct iovec cho Scatter-Gather I/O (readv và writev)" font-family="var(--font-sans)">
+    <defs>
+        <marker id="arrow-iovec-accent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+        </marker>
+        <marker id="arrow-iovec-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--text-muted)" />
+        </marker>
+    </defs>
+
+    <text x="200" y="20" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--text-muted)" letter-spacing="0.7">SCATTER-GATHER I/O · struct iovec</text>
+
+    <!-- Column Headers -->
+    <text x="44" y="44" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="700" fill="var(--text-secondary)">iovcnt</text>
+    <text x="168" y="44" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="700" fill="var(--text-secondary)">iov[] (struct iovec)</text>
+    <text x="335" y="44" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="700" fill="var(--text-secondary)">User Buffers</text>
+
+    <!-- iovcnt box -->
+    <rect x="20" y="56" width="48" height="44" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.6" />
+    <text x="44" y="84" text-anchor="middle" font-family="var(--font-mono)" font-size="16" font-weight="700" fill="var(--accent)">3</text>
+    <path d="M 68 78 L 93 78" fill="none" stroke="var(--text-muted)" stroke-width="1.5" marker-end="url(#arrow-iovec-muted)" />
+
+    <!-- iov[0] -> buffer0 -->
+    <g>
+        <text x="82" y="102" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" font-weight="600" fill="var(--text-muted)">[0]</text>
+        <rect x="96" y="56" width="144" height="72" rx="9" fill="var(--bg-surface)" stroke="var(--border-strong)" stroke-width="1.4" />
+        <text x="108" y="80" font-family="var(--font-mono)" font-size="11.5" font-weight="700" fill="var(--accent)">iov_base</text>
+        <line x1="104" y1="92" x2="232" y2="92" stroke="var(--border-subtle)" />
+        <text x="108" y="114" font-family="var(--font-mono)" font-size="11" fill="var(--text-primary)">iov_len = len0</text>
+
+        <path d="M 240 76 L 284 76" fill="none" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#arrow-iovec-accent)" />
+        <rect x="288" y="56" width="100" height="72" rx="9" fill="var(--svg-highlight-fill)" stroke="var(--accent)" stroke-width="1.5" />
+        <text x="338" y="89" text-anchor="middle" font-family="var(--font-mono)" font-size="12" font-weight="700" fill="var(--text-primary)">buffer0</text>
+        <text x="338" y="110" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" fill="var(--accent)">len0 bytes</text>
+    </g>
+
+    <!-- iov[1] -> buffer1 -->
+    <g>
+        <text x="82" y="192" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" font-weight="600" fill="var(--text-muted)">[1]</text>
+        <rect x="96" y="146" width="144" height="72" rx="9" fill="var(--bg-surface)" stroke="var(--border-strong)" stroke-width="1.4" />
+        <text x="108" y="170" font-family="var(--font-mono)" font-size="11.5" font-weight="700" fill="var(--accent)">iov_base</text>
+        <line x1="104" y1="182" x2="232" y2="182" stroke="var(--border-subtle)" />
+        <text x="108" y="204" font-family="var(--font-mono)" font-size="11" fill="var(--text-primary)">iov_len = len1</text>
+
+        <path d="M 240 166 L 284 166" fill="none" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#arrow-iovec-accent)" />
+        <rect x="288" y="146" width="100" height="72" rx="9" fill="var(--svg-highlight-fill)" stroke="var(--accent)" stroke-width="1.5" />
+        <text x="338" y="179" text-anchor="middle" font-family="var(--font-mono)" font-size="12" font-weight="700" fill="var(--text-primary)">buffer1</text>
+        <text x="338" y="200" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" fill="var(--accent)">len1 bytes</text>
+    </g>
+
+    <!-- iov[2] -> buffer2 -->
+    <g>
+        <text x="82" y="282" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" font-weight="600" fill="var(--text-muted)">[2]</text>
+        <rect x="96" y="236" width="144" height="72" rx="9" fill="var(--bg-surface)" stroke="var(--border-strong)" stroke-width="1.4" />
+        <text x="108" y="260" font-family="var(--font-mono)" font-size="11.5" font-weight="700" fill="var(--accent)">iov_base</text>
+        <line x1="104" y1="272" x2="232" y2="272" stroke="var(--border-subtle)" />
+        <text x="108" y="294" font-family="var(--font-mono)" font-size="11" fill="var(--text-primary)">iov_len = len2</text>
+
+        <path d="M 240 256 L 284 256" fill="none" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#arrow-iovec-accent)" />
+        <rect x="288" y="236" width="100" height="72" rx="9" fill="var(--svg-highlight-fill)" stroke="var(--accent)" stroke-width="1.5" />
+        <text x="338" y="269" text-anchor="middle" font-family="var(--font-mono)" font-size="12" font-weight="700" fill="var(--text-primary)">buffer2</text>
+        <text x="338" y="290" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" fill="var(--accent)">len2 bytes</text>
+    </g>
+
+    <!-- Footer Note -->
+    <rect x="12" y="324" width="376" height="38" rx="8" fill="var(--bg-card)" stroke="var(--border-subtle)" />
+    <text x="200" y="347" text-anchor="middle" font-size="11" fill="var(--text-secondary)">
+        <tspan font-family="var(--font-mono)" font-weight="700" fill="var(--accent)">readv() / writev()</tspan> xử lý tuần tự iov[0] → iov[2] trong 1 syscall
+    </text>
+</svg>

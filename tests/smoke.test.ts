@@ -20,13 +20,13 @@ interface SourcesConfigSmoke
 
 describe('sources.config.json smoke check', () =>
 {
-  it('defines 6 configured collections and enables autoDiscover', () =>
+  it('defines 6 configured collections and disables autoDiscover', () =>
   {
     const configPath = resolve(process.cwd(), 'sources.config.json');
     const raw = readFileSync(configPath, 'utf-8');
     const config = JSON.parse(raw) as SourcesConfigSmoke;
 
-    expect(config.autoDiscover.enabled).toBe(true);
+    expect(config.autoDiscover.enabled).toBe(false);
     expect(config.autoDiscover.defaultCollectionId).toBe('knowledge_notes');
     expect(config.collections).toHaveLength(6);
     expect(config.collections.map((c) => c.id)).toEqual([

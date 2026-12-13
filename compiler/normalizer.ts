@@ -194,9 +194,15 @@ function titleFromFilename(filename: string): string
     .join(' ');
 }
 
+function stripBlockquotePrefix(line: string): string
+{
+  return line.replace(/^(?:\s{0,3}>\s?)+/, '');
+}
+
 function isFenceOpen(line: string): { char: string; len: number } | null
 {
-  const match = line.match(/^\s{0,3}(`{3,}|~{3,})(.*)$/);
+  const stripped = stripBlockquotePrefix(line);
+  const match = stripped.match(/^\s{0,3}(`{3,}|~{3,})(.*)$/);
   if (!match)
   {
     return null;
@@ -214,9 +220,10 @@ function isFenceOpen(line: string): { char: string; len: number } | null
 
 function isFenceClose(line: string, char: string, len: number): boolean
 {
+  const stripped = stripBlockquotePrefix(line);
   const escaped = char === '`' ? '`' : '~';
   const closeRe = new RegExp(`^\\s{0,3}${escaped}{${len},}\\s*$`);
-  return closeRe.test(line);
+  return closeRe.test(stripped);
 }
 
 function stripLeadingNavCallouts(lines: string[]): { lines: string[]; stripped: boolean }
@@ -319,8 +326,40 @@ function stripTopPdfTocTable(lines: string[]): { lines: string[]; stripped: bool
   return { lines: out, stripped };
 }
 
-const STRAY_PROSE_FENCE_RE = /^\s{0,3}`{3,}\s+\[[^\]]+\]/;
-const STRAY_PROSE_PREFIX_RE = /^\s{0,3}`{3,}\s+/;
+const VALID_FENCE_INFO_RE =
+  /^[a-z0-9][a-z0-9_+#.-]{0,19}(?:\s+[a-z_][a-z0-9_-]*=(?:"[^"\r\n]{1,40}"|'[^'\r\n]{1,40}'|[^\s"']{1,40}))?$/i;
+
+function isStrayProseOpener(line: string): boolean
+{
+  const stripped = stripBlockquotePrefix(line);
+  const match = stripped.match(/^\s{0,3}(`{3,})(.*)$/);
+  if (!match)
+  {
+    return false;
+  }
+
+  const info = match[2];
+  if (info.includes('`'))
+  {
+    return false;
+  }
+
+  const trimmed = info.trim();
+  if (trimmed.length === 0)
+  {
+    return false;
+  }
+
+  return !VALID_FENCE_INFO_RE.test(trimmed);
+}
+
+function stripBackticksPreservingBlockquote(line: string): string
+{
+  const bqMatch = line.match(/^((?:\s{0,3}>\s?)*)(.*)$/);
+  const prefix = bqMatch ? bqMatch[1] : '';
+  const rest = bqMatch ? bqMatch[2] : line;
+  return prefix + rest.replace(/^\s{0,3}`{3,}\s*/, '');
+}
 
 function stripStrayProseOpeners(lines: string[]): string[]
 {
@@ -332,9 +371,9 @@ function stripStrayProseOpeners(lines: string[]): string[]
   {
     if (!inFence)
     {
-      if (STRAY_PROSE_FENCE_RE.test(line))
+      if (isStrayProseOpener(line))
       {
-        return line.replace(STRAY_PROSE_PREFIX_RE, '');
+        return stripBackticksPreservingBlockquote(line);
       }
 
       const open = isFenceOpen(line);
@@ -383,7 +422,7 @@ function stripEmptyFencedBlocks(lines: string[]): string[]
         let hasNonWhitespace = false;
         for (let k = i + 1; k < closeIdx; k++)
         {
-          if (lines[k].trim().length > 0)
+          if (stripBlockquotePrefix(lines[k]).trim().length > 0)
           {
             hasNonWhitespace = true;
             break;
@@ -458,12 +497,54 @@ function replaceDeadPageAnchors(lines: string[]): { lines: string[]; count: numb
   return { lines: out, count };
 }
 
+const PREPROCESSOR_IN_FENCE_RE =
+  /^((?:\s{0,3}>\s?)*)##\s*(include|define|ifdef|ifndef|endif|elif|else|undef|pragma)\b(.*)$/i;
+
+function repairPreprocessorLinesInFences(lines: string[]): string[]
+{
+  let inFence = false;
+  let fenceChar = '';
+  let fenceLen = 0;
+
+  return lines.map((line) =>
+  {
+    if (!inFence)
+    {
+      const open = isFenceOpen(line);
+      if (open)
+      {
+        inFence = true;
+        fenceChar = open.char;
+        fenceLen = open.len;
+      }
+      return line;
+    }
+
+    if (isFenceClose(line, fenceChar, fenceLen))
+    {
+      inFence = false;
+      fenceChar = '';
+      fenceLen = 0;
+      return line;
+    }
+
+    return line.replace(
+      PREPROCESSOR_IN_FENCE_RE,
+      (_match, bqPrefix: string, keyword: string, rest: string) =>
+        `${bqPrefix}#${keyword.toLowerCase()}${rest}`
+    );
+  });
+}
+
+const BROKEN_PREPROCESSOR_HEADING_RE = /^##\s*(?:include|define)\b/;
+const NESTED_LANG_FENCE_RE = /^\s{0,3}(?:`{3,}|~{3,})[A-Za-z0-9_+#.-]+/;
+
 function countBrokenFences(lines: string[]): number
 {
   let inFence = false;
   let fenceChar = '';
   let fenceLen = 0;
-  let brokenIncludeCount = 0;
+  let brokenCount = 0;
 
   for (const line of lines)
   {
@@ -478,9 +559,10 @@ function countBrokenFences(lines: string[]): number
         continue;
       }
 
-      if (/^##\s*include\s*</.test(line))
+      const stripped = stripBlockquotePrefix(line);
+      if (BROKEN_PREPROCESSOR_HEADING_RE.test(stripped))
       {
-        brokenIncludeCount++;
+        brokenCount++;
       }
     }
     else if (isFenceClose(line, fenceChar, fenceLen))
@@ -489,9 +571,17 @@ function countBrokenFences(lines: string[]): number
       fenceChar = '';
       fenceLen = 0;
     }
+    else
+    {
+      const stripped = stripBlockquotePrefix(line);
+      if (NESTED_LANG_FENCE_RE.test(stripped))
+      {
+        brokenCount++;
+      }
+    }
   }
 
-  return brokenIncludeCount + (inFence ? 1 : 0);
+  return brokenCount + (inFence ? 1 : 0);
 }
 
 function extractAndNormalizeH1(
@@ -634,10 +724,13 @@ export function normalizeMarkdown(rawMd: string, filename: string): NormalizedMa
   lines = anchorResult.lines;
   const strippedDeadAnchors = anchorResult.count;
 
-  // 7) Detect broken fences outside normal closed code blocks
+  // 7) Repair PDF-corrupted C/C++ preprocessor headings inside fenced code blocks
+  lines = repairPreprocessorLinesInFences(lines);
+
+  // 8) Detect broken fences outside normal closed code blocks
   const brokenFenceCount = countBrokenFences(lines);
 
-  // 8) Extract and normalize H1 title (and update first # Heading in markdown)
+  // 9) Extract and normalize H1 title (and update first # Heading in markdown)
   const h1Result = extractAndNormalizeH1(lines, filename);
   lines = collapseExcessBlankLines(h1Result.lines);
 

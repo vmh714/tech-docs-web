@@ -1,7 +1,7 @@
 {
   "vaultRoot": "c:\\Users\\vuman\\Documents\\Obsidian Vault",
   "autoDiscover": {
-    "enabled": true,
+    "enabled": false,
     "root": "00_Knowledge_Web",
     "defaultCollectionId": "knowledge_notes",
     "title": "Tri Thức Kỹ Thuật",

@@ -39,7 +39,7 @@ Hệ thống mới kế thừa đầy đủ 7 luồng nguồn hiện có trong O
 | `cpp` | C++ Core & Embedded Architecture | `20_Languages_Dev/C++/knowledge_summary/knowledge` (+ `learn_summary.md`) | `numeric` |
 | `cpp_slide` | C++ Training Slides | `20_Languages_Dev/C++/slide` (đệ quy) | `numeric` |
 | `rust` | Rust Systems Programming | `20_Languages_Dev/Rust` (đệ quy) | `numeric` |
-| `knowledge_notes` | Tri Thức Kỹ Thuật (`00_Knowledge_Web`) | `00_Knowledge_Web` (tự động phát hiện) | `numeric` |
+| `knowledge_notes` | Tri Thức Kỹ Thuật (`00_Knowledge_Web`, đã tắt `autoDiscover.enabled = false`) | `00_Knowledge_Web` (tự động phát hiện khi bật) | `numeric` |
 
 ### 3.2 Các dị thường thực tế đã phát hiện & Quy tắc chuẩn hóa
 
@@ -102,7 +102,7 @@ Tổng hợp từ 5 hệ quy chiếu (*Rust Book*, *LearnCpp*, *Crafting Interpr
    - **Loại bỏ nút chuyển Sans/Serif, nút `A-`/`A+` và trường số phút đọc (`~N phút đọc`)** để giữ giao diện đọc sạch sẽ, không nhiễu thị giác.
 3. **Thanh điều hướng tối giản, Bố cục thích ứng & Mobile Thumb-Zone:**
    - **Top Navbar tối giản:** Bên trái chỉ hiển thị icon nút 3 gạch ngang (`☰` — mở ngăn kéo chương trên Mobile, bật/tắt sidebar Focus Mode trên Desktop); bên phải đặt bộ chọn 4 theme (dạng pill trên Desktop, nút gọn mở popover 4 theme trên Mobile). Không nhồi nhét badge/tiêu đề gây chồng chéo trên màn hình nhỏ.
-   - **Đầu ngăn kéo menu dẫn về Trang chủ (`/`)**: Khi mở menu (`☰` trên Mobile hoặc Sidebar trái trên Desktop), mục đầu tiên luôn là liên kết nổi bật **Thư viện chính (`/`)** để chuyển nhanh ra màn hình chọn 7 bộ tài liệu (`TLPI`, `ELDD`, `LDD3`, `C++ Core`, `C++ Slides`, `Rust`, `Tri Thức Kỹ Thuật`), ngay phía trên hộp tên bộ sưu tập và danh sách chương.
+   - **Đầu ngăn kéo menu dẫn về Trang chủ (`/`)**: Khi mở menu (`☰` trên Mobile hoặc Sidebar trái trên Desktop), mục đầu tiên luôn là liên kết nổi bật **Thư viện chính (`/`)** để chuyển nhanh ra màn hình chọn 6 bộ tài liệu (`TLPI`, `ELDD`, `LDD3`, `C++ Core`, `C++ Slides`, `Rust`), ngay phía trên hộp tên bộ sưu tập và danh sách chương.
    - **Desktop:** 3 cột (Sidebar điều hướng \| Cột đọc + Breadcrumb tối giản + Prev/Next \| Sticky Scroll-Spy TOC).
    - **Mobile (`<= 820px`):** Thanh tác vụ dưới đáy gồm 3 nút cân đối (`‹ Trước` | `Mục lục` mở Bottom Sheet đề mục trong bài | `Sau ›`).
 4. **Thành phần kỹ thuật sắc nét & SVG Mobile-First:**

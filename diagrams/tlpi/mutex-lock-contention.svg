@@ -1,0 +1,71 @@
+<svg viewBox="0 0 400 404" role="img" aria-label="Cơ chế đồng bộ hóa Mutex giữa Thread A và Thread B khi tranh chấp tài nguyên dùng chung" font-family="var(--font-sans)">
+    <defs>
+        <marker id="arrow-mutex-accent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+        </marker>
+        <marker id="arrow-mutex-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--svg-green)" />
+        </marker>
+        <marker id="arrow-mutex-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--text-muted)" />
+        </marker>
+    </defs>
+
+    <text x="200" y="20" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--text-muted)" letter-spacing="0.7">MUTEX LOCK CONTENTION TIMELINE</text>
+
+    <!-- Time axis -->
+    <path d="M 20 56 L 20 374" fill="none" stroke="var(--text-muted)" stroke-width="1.5" marker-end="url(#arrow-mutex-muted)" />
+    <text x="20" y="215" text-anchor="middle" font-size="10.5" fill="var(--text-muted)" transform="rotate(-90 20 215)">Thời gian (Time)</text>
+
+    <!-- Lane Headers -->
+    <rect x="44" y="34" width="152" height="32" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5" />
+    <text x="120" y="55" text-anchor="middle" font-size="12" font-weight="700" fill="var(--accent)">Thread A</text>
+
+    <rect x="228" y="34" width="156" height="32" rx="8" fill="var(--bg-surface)" stroke="var(--border-strong)" stroke-width="1.5" />
+    <text x="306" y="55" text-anchor="middle" font-size="12" font-weight="700" fill="var(--text-primary)">Thread B</text>
+
+    <!-- Thread A Timeline -->
+    <rect x="52" y="82" width="136" height="34" rx="7" fill="var(--svg-green-soft)" stroke="var(--svg-green)" stroke-width="1.4" />
+    <text x="120" y="103" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="700" fill="var(--svg-green)">lock mutex M ✓</text>
+
+    <path d="M 120 116 L 120 132" fill="none" stroke="var(--svg-green)" stroke-width="1.8" marker-end="url(#arrow-mutex-green)" />
+
+    <rect x="52" y="136" width="136" height="58" rx="8" fill="var(--svg-highlight-fill)" stroke="var(--accent)" stroke-width="1.5" />
+    <text x="120" y="160" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--text-primary)">Access shared</text>
+    <text x="120" y="178" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--text-primary)">resource</text>
+
+    <path d="M 120 194 L 120 212" fill="none" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#arrow-mutex-accent)" />
+
+    <rect x="52" y="216" width="136" height="34" rx="7" fill="var(--bg-card)" stroke="var(--accent)" stroke-width="1.5" />
+    <text x="120" y="237" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="700" fill="var(--accent)">unlock mutex M</text>
+
+    <path d="M 120 250 L 120 284" fill="none" stroke="var(--text-muted)" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow-mutex-muted)" />
+    <text x="120" y="302" text-anchor="middle" font-size="10.5" fill="var(--text-muted)">Tiếp tục công việc khác</text>
+
+    <!-- Thread B Timeline -->
+    <rect x="238" y="136" width="136" height="34" rx="7" fill="var(--svg-danger-soft)" stroke="var(--svg-danger)" stroke-width="1.4" />
+    <text x="306" y="157" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="700" fill="var(--svg-danger)">lock mutex M</text>
+
+    <!-- Blocked interval -->
+    <line x1="306" y1="170" x2="306" y2="216" stroke="var(--svg-danger)" stroke-width="2.2" stroke-dasharray="4 3" />
+    <rect x="266" y="182" width="80" height="22" rx="5" fill="var(--svg-danger-soft)" stroke="var(--svg-danger)" />
+    <text x="306" y="197" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--svg-danger)">blocks</text>
+
+    <!-- Wakeup arrow from Thread A unlock to Thread B -->
+    <path d="M 188 233 L 234 233" fill="none" stroke="var(--svg-green)" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arrow-mutex-green)" />
+
+    <rect x="238" y="216" width="136" height="38" rx="7" fill="var(--svg-green-soft)" stroke="var(--svg-green)" stroke-width="1.5" />
+    <text x="306" y="233" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--svg-green)">unblocks,</text>
+    <text x="306" y="247" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--svg-green)">lock granted ✓</text>
+
+    <path d="M 306 254 L 306 272" fill="none" stroke="var(--svg-green)" stroke-width="1.8" marker-end="url(#arrow-mutex-green)" />
+
+    <rect x="238" y="276" width="136" height="56" rx="8" fill="var(--svg-highlight-fill)" stroke="var(--accent)" stroke-width="1.5" />
+    <text x="306" y="300" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--text-primary)">Access shared</text>
+    <text x="306" y="318" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--text-primary)">resource</text>
+
+    <path d="M 306 332 L 306 348" fill="none" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#arrow-mutex-accent)" />
+
+    <rect x="238" y="352" width="136" height="34" rx="7" fill="var(--bg-card)" stroke="var(--accent)" stroke-width="1.5" />
+    <text x="306" y="373" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="700" fill="var(--accent)">unlock mutex M</text>
+</svg>

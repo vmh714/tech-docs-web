@@ -1,0 +1,109 @@
+{
+  "hashes": {
+    "48c39afc6e52460bed3138f4542ac2b84f1b1c7ab3853e1addd193f9de71a1ad": "syscall-execution-flow",
+    "bb5285c478a25f1be11586b25322f21bac8364f6128988b7c225f9554ad7bb67": "scatter-gather-iovec",
+    "adeb9c49a39f0083c4aedc1611481c2998f9cae4892ce972e65d990d4de2b5e2": "process-virtual-memory-layout",
+    "e5891fb93a4f1df75235c1ccc234d1f25cb84283a4a7b1cd6b894375ed872298": "malloc-free-list-blocks",
+    "cd4ce56d17818beffc98ebe87cc842857facb663560dfc5a0488fbf50d1dc81f": "disk-partition-filesystem-layout",
+    "e7c2e1869e14cd4b32284b7c01011ccc29df109c575e9d4404193dae238d8466": "signal-sending-permissions",
+    "da8da317479cc65dddb9dfbb0b0c0d5fbf0d7ce16c0c1b20248d8cd22b016dd0": "mutex-lock-contention",
+    "24f7ee81d37a19d09614bb4a67aaf810cf1a071929a5e5e6ae440c6555abb511": "mmap-virtual-memory-file"
+  },
+  "substrings": [
+    {
+      "contains": [
+        "USER MODE",
+        "KERNEL MODE",
+        "glibc wrapper function",
+        "sys_call_table",
+        "sys_execve()"
+      ],
+      "diagramId": "syscall-execution-flow",
+      "title": "Luồng thực thi System Call qua User Mode và Kernel Mode (x86-32)"
+    },
+    {
+      "contains": [
+        "iowcnt",
+        "iov_base",
+        "iov_len = len0",
+        "buffer0",
+        "buffer2"
+      ],
+      "diagramId": "scatter-gather-iovec",
+      "title": "Cấu trúc mảng struct iovec cho Scatter-Gather I/O (readv/writev)"
+    },
+    {
+      "contains": [
+        "Virtual memory address",
+        "0xC0000000",
+        "Program",
+        "0x08048000",
+        "&etext"
+      ],
+      "diagramId": "process-virtual-memory-layout",
+      "title": "Bố cục không gian bộ nhớ ảo của tiến trình Linux (x86-32)"
+    },
+    {
+      "contains": [
+        "Head of free list",
+        "doubly-linked free list via P / N pointers",
+        "Allocated, in-use block (only length header L):"
+      ],
+      "diagramId": "malloc-free-list-blocks",
+      "title": "Danh sách liên kết đôi các khối trống (Free List) và cấu trúc khối malloc()"
+    },
+    {
+      "contains": [
+        "partition",
+        "super-",
+        "i-node",
+        "data blocks"
+      ],
+      "diagramId": "disk-partition-filesystem-layout",
+      "title": "Cấu trúc phân vùng đĩa (Disk Partitions) và bố cục hệ thống tệp Linux"
+    },
+    {
+      "contains": [
+        "Sending process",
+        "Receiving process",
+        "real user ID",
+        "effective user ID",
+        "saved set-user-ID"
+      ],
+      "diagramId": "signal-sending-permissions",
+      "title": "Quy tắc kiểm tra quyền gửi tín hiệu (kill) giữa các tiến trình"
+    },
+    {
+      "contains": [
+        "Thread A",
+        "Thread B",
+        "lock mutex M",
+        "unlock mutex M",
+        "unblocks, lock granted"
+      ],
+      "diagramId": "mutex-lock-contention",
+      "title": "Cơ chế đồng bộ hóa Mutex khi tranh chấp tài nguyên giữa Thread A và Thread B"
+    },
+    {
+      "contains": [
+        "Process virtual",
+        "by mmap()",
+        "Open file (fd)",
+        "offset",
+        "length"
+      ],
+      "diagramId": "mmap-virtual-memory-file",
+      "title": "Ánh xạ vùng bộ nhớ ảo tới tệp mở bằng mmap()"
+    }
+  ],
+  "titles": {
+    "syscall-execution-flow": "Luồng thực thi System Call qua User Mode và Kernel Mode (x86-32)",
+    "scatter-gather-iovec": "Cấu trúc mảng struct iovec cho Scatter-Gather I/O (readv/writev)",
+    "process-virtual-memory-layout": "Bố cục không gian bộ nhớ ảo của tiến trình Linux (x86-32)",
+    "malloc-free-list-blocks": "Danh sách liên kết đôi các khối trống (Free List) và cấu trúc khối malloc()",
+    "disk-partition-filesystem-layout": "Cấu trúc phân vùng đĩa (Disk Partitions) và bố cục hệ thống tệp Linux",
+    "signal-sending-permissions": "Quy tắc kiểm tra quyền gửi tín hiệu (kill) giữa các tiến trình",
+    "mutex-lock-contention": "Cơ chế đồng bộ hóa Mutex khi tranh chấp tài nguyên giữa Thread A và Thread B",
+    "mmap-virtual-memory-file": "Ánh xạ vùng bộ nhớ ảo tới tệp mở bằng mmap()"
+  }
+}

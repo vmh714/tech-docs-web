@@ -21,11 +21,6 @@
         display: none;
     }
 
-    .mobile-only
-    {
-        display: inline-flex;
-    }
-
     .topbar
     {
         padding: 0 12px;
