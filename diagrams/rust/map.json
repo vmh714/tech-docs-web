@@ -1,0 +1,22 @@
+{
+  "hashes": {
+    "de47e31918aecbd4dab85fede9fc39edc19ed7142bcce9c0485f96ef146cfa28": "string-stack-heap-move",
+    "7a3e316a093e75aa81b3a783225d14827b23ca78bf267a7c4c43059d62cfa59f": "slice-fat-pointer-buffer"
+  },
+  "substrings": [
+    {
+      "contains": ["Stack Frame (s1)", "ptr", "len: 4", "cap: 5"],
+      "diagramId": "string-stack-heap-move",
+      "title": "Bố cục bộ nhớ String trên Stack/Heap và Destructive Move"
+    },
+    {
+      "contains": ["Slice &[u8] trên Stack", "ptr", "len: 4", "02 │ A1 │ FF │ 0D"],
+      "diagramId": "slice-fat-pointer-buffer",
+      "title": "Cấu trúc Fat Pointer Slice &[u8] trỏ tới Buffer liên tục"
+    }
+  ],
+  "titles": {
+    "string-stack-heap-move": "Bố cục bộ nhớ String trên Stack/Heap và Destructive Move",
+    "slice-fat-pointer-buffer": "Cấu trúc Fat Pointer Slice &[u8] trỏ tới Buffer liên tục"
+  }
+}

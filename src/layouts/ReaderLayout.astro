@@ -1,0 +1,524 @@
+---
+import 'katex/dist/katex.min.css';
+import '../styles/tokens.css';
+import '../styles/reader.css';
+import '../styles/mobile.css';
+import SearchModal from '../components/SearchModal.astro';
+import Topbar from '../components/Topbar.astro';
+
+interface SearchCollectionOption
+{
+  id: string;
+  tag: string;
+  title: string;
+}
+
+interface LastReadPayload
+{
+  url: string;
+  title: string;
+  collectionTag: string;
+}
+
+interface Props
+{
+  title: string;
+  description?: string;
+  showRightToc?: boolean;
+  collectionsForSearch?: SearchCollectionOption[];
+  saveLastRead?: LastReadPayload | null;
+}
+
+const {
+  title,
+  description = 'Thư viện tài liệu kỹ thuật TechDocs — C++, Rust, Embedded STM32, Linux Kernel & Systems Programming.',
+  showRightToc = true,
+  collectionsForSearch = [],
+  saveLastRead = null,
+} = Astro.props;
+
+const hasSidebar = Astro.slots.has('sidebar');
+const hasToc = showRightToc && Astro.slots.has('toc');
+const lastReadJson = saveLastRead ? JSON.stringify(saveLastRead) : undefined;
+---
+
+<!DOCTYPE html>
+<html lang="vi" data-theme="paper">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+
+    <!-- Anti-FOUC synchronous theme bootstrap -->
+    <script is:inline>
+        (function ()
+        {
+            try
+            {
+                var theme = localStorage.getItem('techdocs_theme') || 'paper';
+                var allowed = ['paper', 'light', 'charcoal', 'navy'];
+                if (allowed.indexOf(theme) === -1)
+                {
+                    theme = 'paper';
+                }
+                document.documentElement.setAttribute('data-theme', theme);
+            }
+            catch (_err)
+            {
+                document.documentElement.setAttribute('data-theme', 'paper');
+            }
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap"
+        rel="stylesheet"
+    />
+</head>
+<body data-last-read={lastReadJson}>
+    <div class="progress-track">
+        <div class="progress-fill" id="progress-fill"></div>
+    </div>
+
+    <Topbar showMenuButton={hasSidebar} showBrandOnDesktop={true} />
+
+    <div class="drawer-backdrop" id="drawer-backdrop"></div>
+
+    <div
+        class:list={[
+            'layout-shell',
+            { 'no-toc': hasSidebar && !hasToc, 'hub-only': !hasSidebar && !hasToc },
+        ]}
+        id="top"
+    >
+        <slot name="sidebar" />
+
+        <main class:list={['article-column', { 'hub-column': !hasSidebar && !hasToc }]}>
+            <slot />
+        </main>
+
+        {hasToc && <slot name="toc" />}
+    </div>
+
+    <slot name="bottom-bar" />
+
+    <SearchModal collections={collectionsForSearch} />
+
+    <script>
+        type ThemeId = 'paper' | 'light' | 'charcoal' | 'navy';
+
+        interface ThemeMeta
+        {
+            label: string;
+            dot: string;
+        }
+
+        (function ()
+        {
+            const THEME_STORAGE_KEY = 'techdocs_theme';
+            const LAST_READ_STORAGE_KEY = 'techdocs_last_read';
+            const THEMES: readonly ThemeId[] = ['paper', 'light', 'charcoal', 'navy'];
+            const THEME_META: Record<ThemeId, ThemeMeta> = {
+                paper: { label: 'Paper', dot: '#F7F4EC' },
+                light: { label: 'Light', dot: '#FCFCFD' },
+                charcoal: { label: 'Charcoal', dot: '#14161A' },
+                navy: { label: 'Navy', dot: '#151B26' },
+            };
+
+            const root = document.documentElement;
+            const themeTrigger = document.getElementById('btn-theme-trigger');
+            const themePopover = document.getElementById('theme-popover');
+            const activeDot = document.getElementById('active-theme-dot');
+            const activeLabel = document.getElementById('active-theme-label');
+            const searchModal = document.getElementById('search-modal');
+            const searchInput = document.getElementById('search-input') as HTMLInputElement | null;
+
+            function isThemeId(value: string | null): value is ThemeId
+            {
+                return value !== null && (THEMES as readonly string[]).includes(value);
+            }
+
+            function setThemePopover(open: boolean): void
+            {
+                if (!themePopover || !themeTrigger)
+                {
+                    return;
+                }
+                themePopover.classList.toggle('open', open);
+                themeTrigger.setAttribute('aria-expanded', String(open));
+            }
+
+            function applyTheme(theme: string | null): void
+            {
+                if (!isThemeId(theme))
+                {
+                    return;
+                }
+                root.setAttribute('data-theme', theme);
+                try
+                {
+                    localStorage.setItem(THEME_STORAGE_KEY, theme);
+                }
+                catch
+                {
+                    // Ignore storage quota or private mode restrictions
+                }
+
+                document.querySelectorAll<HTMLElement>('[data-theme-set]').forEach((btn) =>
+                {
+                    btn.classList.toggle('active', btn.getAttribute('data-theme-set') === theme);
+                });
+
+                const meta = THEME_META[theme];
+                if (activeDot && activeLabel && meta)
+                {
+                    activeDot.style.background = meta.dot;
+                    activeLabel.textContent = meta.label;
+                }
+            }
+
+            function isMobileViewport(): boolean
+            {
+                return window.matchMedia('(max-width: 820px)').matches;
+            }
+
+            function syncBackdrop(): void
+            {
+                const bd = document.getElementById('drawer-backdrop');
+                if (!bd)
+                {
+                    return;
+                }
+                const sidebarOpen = document.getElementById('sidebar-left')?.classList.contains('open') ?? false;
+                const sheetOpen = document.getElementById('toc-sheet')?.classList.contains('open') ?? false;
+                bd.classList.toggle('open', sidebarOpen || sheetOpen);
+            }
+
+            function setMobileDrawer(open: boolean): void
+            {
+                const sb = document.getElementById('sidebar-left');
+                if (sb)
+                {
+                    sb.classList.toggle('open', open);
+                }
+                syncBackdrop();
+            }
+
+            function setTocSheet(open: boolean): void
+            {
+                const sheet = document.getElementById('toc-sheet');
+                if (sheet)
+                {
+                    sheet.classList.toggle('open', open);
+                    sheet.setAttribute('aria-hidden', String(!open));
+                }
+                syncBackdrop();
+            }
+
+            function setSearchModal(open: boolean): void
+            {
+                if (!searchModal)
+                {
+                    return;
+                }
+                searchModal.classList.toggle('open', open);
+                searchModal.setAttribute('aria-hidden', String(!open));
+                if (open && searchInput)
+                {
+                    window.requestAnimationFrame(() =>
+                    {
+                        searchInput.focus();
+                        searchInput.select();
+                    });
+                }
+            }
+
+            function closeOverlays(): void
+            {
+                setMobileDrawer(false);
+                setTocSheet(false);
+                setThemePopover(false);
+                setSearchModal(false);
+                const bd = document.getElementById('drawer-backdrop');
+                if (bd)
+                {
+                    bd.classList.remove('open');
+                }
+            }
+
+            // Initialize persisted theme
+            try
+            {
+                const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
+                applyTheme(isThemeId(savedTheme) ? savedTheme : 'paper');
+            }
+            catch
+            {
+                applyTheme('paper');
+            }
+
+            // Save last read document when provided
+            const lastReadRaw = document.body.getAttribute('data-last-read');
+            if (lastReadRaw)
+            {
+                try
+                {
+                    const parsed: unknown = JSON.parse(lastReadRaw);
+                    if (typeof parsed === 'object' && parsed !== null)
+                    {
+                        const payload = {
+                            ...(parsed as Record<string, unknown>),
+                            savedAt: Date.now(),
+                        };
+                        localStorage.setItem(LAST_READ_STORAGE_KEY, JSON.stringify(payload));
+                    }
+                }
+                catch
+                {
+                    // Ignore malformed payload or storage failure
+                }
+            }
+
+            // Menu button: Mobile -> Slide-over drawer, Desktop -> Focus mode toggle
+            document.getElementById('btn-menu')?.addEventListener('click', () =>
+            {
+                if (isMobileViewport())
+                {
+                    setTocSheet(false);
+                    setThemePopover(false);
+                    const sb = document.getElementById('sidebar-left');
+                    setMobileDrawer(!(sb?.classList.contains('open') ?? false));
+                }
+                else
+                {
+                    document.body.classList.toggle('focus-mode');
+                }
+            });
+
+            // Search open triggers (Topbar button + optional Hub CTA)
+            document.getElementById('btn-search-open')?.addEventListener('click', () =>
+            {
+                setMobileDrawer(false);
+                setTocSheet(false);
+                setThemePopover(false);
+                setSearchModal(true);
+            });
+
+            document.querySelectorAll<HTMLElement>('[data-search-open]').forEach((trigger) =>
+            {
+                trigger.addEventListener('click', () =>
+                {
+                    setMobileDrawer(false);
+                    setTocSheet(false);
+                    setThemePopover(false);
+                    setSearchModal(true);
+                });
+            });
+
+            // Theme controls
+            document.querySelectorAll<HTMLElement>('[data-theme-set]').forEach((btn) =>
+            {
+                btn.addEventListener('click', () =>
+                {
+                    applyTheme(btn.getAttribute('data-theme-set'));
+                    setThemePopover(false);
+                });
+            });
+
+            themeTrigger?.addEventListener('click', (e) =>
+            {
+                e.stopPropagation();
+                setThemePopover(!(themePopover?.classList.contains('open') ?? false));
+            });
+
+            document.addEventListener('click', (e) =>
+            {
+                const target = e.target;
+                if (
+                    target instanceof Node &&
+                    themePopover?.classList.contains('open') &&
+                    !themePopover.contains(target) &&
+                    target !== themeTrigger
+                )
+                {
+                    setThemePopover(false);
+                }
+            });
+
+            // Mobile TOC sheet & backdrop
+            document.getElementById('btn-mob-toc')?.addEventListener('click', () =>
+            {
+                setMobileDrawer(false);
+                setThemePopover(false);
+                const sheet = document.getElementById('toc-sheet');
+                setTocSheet(!(sheet?.classList.contains('open') ?? false));
+            });
+
+            document.getElementById('btn-toc-close')?.addEventListener('click', closeOverlays);
+            document.getElementById('drawer-backdrop')?.addEventListener('click', closeOverlays);
+
+            document
+                .querySelectorAll<HTMLElement>('.toc-sheet-link, .chapter-link, .sidebar-home-link')
+                .forEach((link) =>
+                {
+                    link.addEventListener('click', () =>
+                    {
+                        if (isMobileViewport())
+                        {
+                            closeOverlays();
+                        }
+                    });
+                });
+
+            // Copy buttons inside .code-block
+            document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((btn) =>
+            {
+                btn.addEventListener('click', async () =>
+                {
+                    const codeEl = btn.closest('.code-block')?.querySelector<HTMLElement>('pre code');
+                    const code = codeEl?.innerText ?? codeEl?.textContent ?? '';
+                    if (!code)
+                    {
+                        return;
+                    }
+                    const orig = btn.textContent ?? 'Copy';
+                    try
+                    {
+                        await navigator.clipboard.writeText(code);
+                        btn.textContent = 'Đã chép ✓';
+                        window.setTimeout(() =>
+                        {
+                            btn.textContent = orig;
+                        }, 1400);
+                    }
+                    catch
+                    {
+                        btn.textContent = 'Lỗi chép';
+                        window.setTimeout(() =>
+                        {
+                            btn.textContent = orig;
+                        }, 1400);
+                    }
+                });
+            });
+
+            // Scroll Progress Bar
+            const progressEl = document.getElementById('progress-fill');
+            window.addEventListener(
+                'scroll',
+                () =>
+                {
+                    const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+                    const pct =
+                        maxScroll > 0
+                            ? Math.min(100, Math.max(0, (window.scrollY / maxScroll) * 100))
+                            : 0;
+                    if (progressEl)
+                    {
+                        progressEl.style.width = `${pct.toFixed(1)}%`;
+                    }
+                },
+                { passive: true },
+            );
+
+            // Scroll-Spy TOC (Desktop + Mobile Sheet)
+            const tocLinks = Array.from(
+                document.querySelectorAll<HTMLAnchorElement>('#toc-nav .toc-item, #toc-sheet-body .toc-sheet-link'),
+            );
+            const uniqueIds = Array.from(
+                new Set(
+                    tocLinks
+                        .map((a) => a.getAttribute('href')?.slice(1) ?? '')
+                        .filter((id) => id.length > 0),
+                ),
+            );
+            const headingEls = uniqueIds
+                .map((id) => document.getElementById(id))
+                .filter((el): el is HTMLElement => el !== null);
+
+            if ('IntersectionObserver' in window && headingEls.length > 0)
+            {
+                const observer = new IntersectionObserver(
+                    (entries) =>
+                    {
+                        for (const entry of entries)
+                        {
+                            if (entry.isIntersecting)
+                            {
+                                const id = entry.target.id;
+                                for (const link of tocLinks)
+                                {
+                                    link.classList.toggle('active', link.getAttribute('href') === `#${id}`);
+                                }
+                            }
+                        }
+                    },
+                    { rootMargin: '-64px 0px -70% 0px', threshold: 0.05 },
+                );
+
+                for (const headingEl of headingEls)
+                {
+                    observer.observe(headingEl);
+                }
+            }
+
+            // Keyboard Shortcuts
+            document.addEventListener('keydown', (e) =>
+            {
+                if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k')
+                {
+                    e.preventDefault();
+                    const isOpen = searchModal?.classList.contains('open') ?? false;
+                    if (isOpen)
+                    {
+                        setSearchModal(false);
+                    }
+                    else
+                    {
+                        closeOverlays();
+                        setSearchModal(true);
+                    }
+                    return;
+                }
+
+                if (e.key === 'Escape')
+                {
+                    closeOverlays();
+                    return;
+                }
+
+                const target = e.target;
+                if (
+                    target instanceof HTMLInputElement ||
+                    target instanceof HTMLTextAreaElement ||
+                    target instanceof HTMLSelectElement ||
+                    (target instanceof HTMLElement && target.isContentEditable)
+                )
+                {
+                    return;
+                }
+
+                if (e.metaKey || e.ctrlKey || e.altKey)
+                {
+                    return;
+                }
+
+                if (e.key >= '1' && e.key <= '4')
+                {
+                    applyTheme(THEMES[Number(e.key) - 1] ?? null);
+                }
+                else if (e.key.toLowerCase() === 'f' || e.key === '[')
+                {
+                    if (!isMobileViewport() && document.getElementById('sidebar-left'))
+                    {
+                        document.body.classList.toggle('focus-mode');
+                    }
+                }
+            });
+        })();
+    </script>
+</body>
+</html>

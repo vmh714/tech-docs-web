@@ -1,0 +1,100 @@
+---
+interface Props
+{
+  showMenuButton?: boolean;
+  showBrandOnDesktop?: boolean;
+}
+
+const { showMenuButton = true, showBrandOnDesktop = true } = Astro.props;
+---
+
+<header class="topbar">
+    <div class="topbar-left">
+        {
+            showMenuButton && (
+                <button
+                    class="menu-btn"
+                    id="btn-menu"
+                    type="button"
+                    aria-label="Mở danh mục chương"
+                    title="Danh mục chương / Focus Mode"
+                >
+                    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                        <path
+                            d="M2.5 4.5H15.5M2.5 9H15.5M2.5 13.5H15.5"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linecap="round"
+                        />
+                    </svg>
+                </button>
+            )
+        }
+        {
+            showBrandOnDesktop && (
+                <a class="brand desktop-only" href="/">TechDocs</a>
+            )
+        }
+    </div>
+
+    <div class="topbar-right">
+        <button
+            class="search-trigger-btn"
+            id="btn-search-open"
+            type="button"
+            aria-label="Tìm kiếm tài liệu (Ctrl+K)"
+            title="Tìm kiếm tài liệu (Ctrl+K)"
+        >
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <circle cx="7" cy="7" r="4.8" stroke="currentColor" stroke-width="1.6" />
+                <path d="M10.7 10.7L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+            </svg>
+            <span class="search-trigger-label">Tìm</span>
+            <kbd class="search-kbd">Ctrl+K</kbd>
+        </button>
+
+        <!-- Desktop 4-Theme Selector -->
+        <div class="theme-pills" role="group" aria-label="Chọn giao diện đọc">
+            <button class="theme-pill active" type="button" data-theme-set="paper" title="Paper (1)">
+                <span class="theme-dot" style="background:#F7F4EC"></span>Paper
+            </button>
+            <button class="theme-pill" type="button" data-theme-set="light" title="Light (2)">
+                <span class="theme-dot" style="background:#FCFCFD"></span>Light
+            </button>
+            <button class="theme-pill" type="button" data-theme-set="charcoal" title="Charcoal (3)">
+                <span class="theme-dot" style="background:#14161A"></span>Charcoal
+            </button>
+            <button class="theme-pill" type="button" data-theme-set="navy" title="Navy (4)">
+                <span class="theme-dot" style="background:#151B26"></span>Navy
+            </button>
+        </div>
+
+        <!-- Mobile Compact Theme Trigger + Popover -->
+        <button
+            class="theme-trigger"
+            id="btn-theme-trigger"
+            type="button"
+            aria-expanded="false"
+            aria-haspopup="true"
+            aria-label="Chọn giao diện đọc"
+        >
+            <span class="theme-dot" id="active-theme-dot" style="background:#F7F4EC"></span>
+            <span id="active-theme-label">Paper</span>
+            <span aria-hidden="true">▾</span>
+        </button>
+        <div class="theme-popover" id="theme-popover" role="menu" aria-label="Chọn giao diện đọc">
+            <button class="theme-popover-item active" type="button" data-theme-set="paper" role="menuitem">
+                <span class="theme-dot" style="background:#F7F4EC"></span>Paper
+            </button>
+            <button class="theme-popover-item" type="button" data-theme-set="light" role="menuitem">
+                <span class="theme-dot" style="background:#FCFCFD"></span>Light
+            </button>
+            <button class="theme-popover-item" type="button" data-theme-set="charcoal" role="menuitem">
+                <span class="theme-dot" style="background:#14161A"></span>Charcoal
+            </button>
+            <button class="theme-popover-item" type="button" data-theme-set="navy" role="menuitem">
+                <span class="theme-dot" style="background:#151B26"></span>Navy
+            </button>
+        </div>
+    </div>
+</header>

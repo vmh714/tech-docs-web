@@ -1,0 +1,59 @@
+---
+interface TocHeadingItem
+{
+  level: 2 | 3;
+  id: string;
+  text: string;
+}
+
+interface Props
+{
+  headings: TocHeadingItem[];
+}
+
+const { headings } = Astro.props;
+---
+
+{
+    headings.length > 0 && (
+        <>
+            <!-- Right Sticky TOC (Desktop) -->
+            <aside class="toc-right" aria-label="Mục lục bài viết">
+                <h2 class="toc-heading">Trong bài này</h2>
+                <nav class="toc-nav" id="toc-nav">
+                    {headings.map((item, idx) => (
+                        <a
+                            class:list={['toc-item', { 'lvl-3': item.level === 3, active: idx === 0 }]}
+                            href={`#${item.id}`}
+                        >
+                            {item.text}
+                        </a>
+                    ))}
+                </nav>
+            </aside>
+
+            <!-- Mobile TOC Bottom Sheet -->
+            <section
+                class="toc-sheet"
+                id="toc-sheet"
+                aria-label="Mục lục đề mục bài viết"
+                aria-hidden="true"
+            >
+                <div class="toc-sheet-head">
+                    <span>Mục lục bài viết</span>
+                    <button class="sheet-close" type="button" id="btn-toc-close">Đóng</button>
+                </div>
+                <nav class="toc-sheet-body" id="toc-sheet-body">
+                    {headings.map((item, idx) => (
+                        <a
+                            class:list={['toc-sheet-link', { 'lvl-3': item.level === 3, active: idx === 0 }]}
+                            href={`#${item.id}`}
+                        >
+                            {item.text}
+                        </a>
+                    ))}
+                </nav>
+            </section>
+        </>
+    )
+}

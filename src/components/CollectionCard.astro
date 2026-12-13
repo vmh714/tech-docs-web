@@ -1,0 +1,26 @@
+---
+interface Props
+{
+  id: string;
+  title: string;
+  icon: string;
+  tag: string;
+  description: string;
+  docCount: number;
+}
+
+const { id, title, icon, tag, description, docCount } = Astro.props;
+---
+
+<a class="collection-card" href={`/${id}/`}>
+    <div class="collection-card-top">
+        <span class="collection-card-icon" aria-hidden="true">{icon}</span>
+        <span class="collection-card-tag">{tag}</span>
+    </div>
+    <h2 class="collection-card-title">{title}</h2>
+    <p class="collection-card-desc">{description}</p>
+    <div class="collection-card-foot">
+        <span>{docCount} bài học</span>
+        <span aria-hidden="true">Mở bộ tài liệu →</span>
+    </div>
+</a>

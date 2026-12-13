@@ -1,0 +1,266 @@
+---
+interface SearchCollectionOption
+{
+  id: string;
+  tag: string;
+  title: string;
+}
+
+interface Props
+{
+  collections?: SearchCollectionOption[];
+}
+
+const { collections = [] } = Astro.props;
+---
+
+<div
+    class="search-modal"
+    id="search-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="search-modal-label"
+    aria-hidden="true"
+>
+    <div class="search-dialog">
+        <div class="search-head">
+            <svg
+                class="search-input-icon"
+                width="18"
+                height="18"
+                viewBox="0 0 16 16"
+                fill="none"
+                aria-hidden="true"
+            >
+                <circle cx="7" cy="7" r="4.8" stroke="currentColor" stroke-width="1.6" />
+                <path d="M10.7 10.7L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+            </svg>
+            <input
+                class="search-input"
+                id="search-input"
+                type="search"
+                placeholder="Tìm kiếm kiến thức (VD: bộ nhớ, interrupt, rust)..."
+                aria-label="Từ khóa tìm kiếm"
+                autocomplete="off"
+                spellcheck="false"
+            />
+            <button class="search-close-btn" id="btn-search-close" type="button" aria-label="Đóng tìm kiếm">
+                Esc
+            </button>
+        </div>
+
+        <div class="search-toolbar">
+            <span id="search-modal-label">Tìm kiếm toàn văn (FTS5 · Hỗ trợ có dấu &amp; không dấu)</span>
+            <select class="search-select" id="search-collection" aria-label="Lọc theo bộ sưu tập">
+                <option value="">Tất cả bộ sưu tập</option>
+                {
+                    collections.map((col) => (
+                        <option value={col.id}>
+                            {col.tag} — {col.title}
+                        </option>
+                    ))
+                }
+            </select>
+        </div>
+
+        <div class="search-results" id="search-results" role="region" aria-live="polite">
+            <div class="search-empty">Nhập từ khóa để tìm kiếm bài học trong thư viện...</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    interface SearchResultItem
+    {
+        docId: string;
+        collectionId: string;
+        collectionTag: string;
+        slug: string;
+        title: string;
+        snippet: string;
+        url: string;
+    }
+
+    interface SearchApiResponse
+    {
+        query: string;
+        results: SearchResultItem[];
+    }
+
+    (function ()
+    {
+        const modal = document.getElementById('search-modal');
+        const input = document.getElementById('search-input') as HTMLInputElement | null;
+        const select = document.getElementById('search-collection') as HTMLSelectElement | null;
+        const resultsEl = document.getElementById('search-results');
+        const closeBtn = document.getElementById('btn-search-close');
+
+        if (!modal || !input || !resultsEl)
+        {
+            return;
+        }
+
+        let debounceTimer: number | undefined;
+        let activeController: AbortController | null = null;
+
+        function closeModal(): void
+        {
+            modal?.classList.remove('open');
+            modal?.setAttribute('aria-hidden', 'true');
+        }
+
+        function setEmptyMessage(message: string): void
+        {
+            if (!resultsEl)
+            {
+                return;
+            }
+            resultsEl.textContent = '';
+            const emptyDiv = document.createElement('div');
+            emptyDiv.className = 'search-empty';
+            emptyDiv.textContent = message;
+            resultsEl.appendChild(emptyDiv);
+        }
+
+        function renderResults(items: SearchResultItem[], query: string): void
+        {
+            if (!resultsEl)
+            {
+                return;
+            }
+            resultsEl.textContent = '';
+
+            if (items.length === 0)
+            {
+                setEmptyMessage(`Không tìm thấy kết quả nào cho "${query}".`);
+                return;
+            }
+
+            const fragment = document.createDocumentFragment();
+            for (const item of items)
+            {
+                const anchor = document.createElement('a');
+                anchor.className = 'search-result-item';
+                anchor.href = item.url;
+
+                const meta = document.createElement('div');
+                meta.className = 'search-result-meta';
+                meta.textContent = item.collectionTag;
+
+                const title = document.createElement('div');
+                title.className = 'search-result-title';
+                title.textContent = item.title;
+
+                const snippet = document.createElement('div');
+                snippet.className = 'search-result-snippet';
+                snippet.textContent = item.snippet;
+
+                anchor.appendChild(meta);
+                anchor.appendChild(title);
+                if (item.snippet)
+                {
+                    anchor.appendChild(snippet);
+                }
+
+                anchor.addEventListener('click', () =>
+                {
+                    closeModal();
+                });
+
+                fragment.appendChild(anchor);
+            }
+
+            resultsEl.appendChild(fragment);
+        }
+
+        async function runSearch(): Promise<void>
+        {
+            if (!input)
+            {
+                return;
+            }
+            const query = input.value.trim();
+            const collection = select ? select.value.trim() : '';
+
+            if (activeController)
+            {
+                activeController.abort();
+                activeController = null;
+            }
+
+            if (query.length === 0)
+            {
+                setEmptyMessage('Nhập từ khóa để tìm kiếm bài học trong thư viện...');
+                return;
+            }
+
+            setEmptyMessage('Đang tìm kiếm...');
+            const controller = new AbortController();
+            activeController = controller;
+
+            try
+            {
+                const params = new URLSearchParams();
+                params.set('q', query);
+                params.set('limit', '20');
+                if (collection.length > 0)
+                {
+                    params.set('collection', collection);
+                }
+
+                const res = await fetch(`/api/search?${params.toString()}`, {
+                    signal: controller.signal,
+                    headers: { Accept: 'application/json' },
+                });
+
+                if (!res.ok)
+                {
+                    setEmptyMessage('Không thể thực hiện tìm kiếm lúc này.');
+                    return;
+                }
+
+                const data = (await res.json()) as Partial<SearchApiResponse>;
+                const items = Array.isArray(data.results) ? data.results : [];
+                renderResults(items, query);
+            }
+            catch (err: unknown)
+            {
+                if (err instanceof DOMException && err.name === 'AbortError')
+                {
+                    return;
+                }
+                setEmptyMessage('Lỗi kết nối khi tìm kiếm.');
+            }
+        }
+
+        function scheduleSearch(): void
+        {
+            if (debounceTimer !== undefined)
+            {
+                window.clearTimeout(debounceTimer);
+            }
+            debounceTimer = window.setTimeout(() =>
+            {
+                void runSearch();
+            }, 180);
+        }
+
+        input.addEventListener('input', scheduleSearch);
+        select?.addEventListener('change', () =>
+        {
+            if (input.value.trim().length > 0)
+            {
+                void runSearch();
+            }
+        });
+
+        closeBtn?.addEventListener('click', closeModal);
+        modal.addEventListener('click', (e) =>
+        {
+            if (e.target === modal)
+            {
+                closeModal();
+            }
+        });
+    })();
+</script>

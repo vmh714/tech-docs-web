@@ -1,0 +1,109 @@
+---
+interface SidebarCollection
+{
+  id: string;
+  title: string;
+  tag: string;
+  icon: string;
+}
+
+interface SidebarDoc
+{
+  slug: string;
+  chapterLabel: string;
+  title: string;
+  mode: 'article' | 'standalone';
+}
+
+interface SidebarAllCollection
+{
+  id: string;
+  title: string;
+  icon: string;
+  docCount: number;
+}
+
+interface Props
+{
+  collection?: SidebarCollection;
+  docs?: SidebarDoc[];
+  currentSlug?: string;
+  allCollections?: SidebarAllCollection[];
+}
+
+const { collection, docs = [], currentSlug, allCollections = [] } = Astro.props;
+
+function getDocHref(collectionId: string, doc: SidebarDoc): string
+{
+  if (doc.mode === 'standalone')
+  {
+    return `/standalone/${collectionId}/${doc.slug}`;
+  }
+  return `/${collectionId}/${doc.slug}/`;
+}
+---
+
+<aside class="sidebar-left" id="sidebar-left" aria-label="Danh mục điều hướng">
+    <a class="sidebar-home-link" href="/" title="Quay về trang chủ chọn bộ tài liệu">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path
+                d="M2.5 7.5L8 2.5L13.5 7.5M4 6.5V13.5H12V6.5"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+            />
+        </svg>
+        <span>Thư viện chính</span>
+        {allCollections.length > 0 && <span class="home-hint">{allCollections.length} bộ</span>}
+    </a>
+
+    {
+        collection && (
+            <>
+                <a class="collection-box" href={`/${collection.id}/`}>
+                    <div class="collection-kicker">Bộ sưu tập • {collection.tag}</div>
+                    <div class="collection-name">
+                        {collection.icon ? `${collection.icon} ` : ''}
+                        {collection.title}
+                    </div>
+                </a>
+                {docs.length > 0 && (
+                    <ul class="chapter-list">
+                        {docs.map((doc) => (
+                            <li>
+                                <a
+                                    class:list={['chapter-link', { active: currentSlug === doc.slug }]}
+                                    href={getDocHref(collection.id, doc)}
+                                    aria-current={currentSlug === doc.slug ? 'page' : undefined}
+                                >
+                                    <span class="chap-num">{doc.chapterLabel}</span>
+                                    <span>{doc.title}</span>
+                                </a>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </>
+        )
+    }
+
+    {
+        !collection && allCollections.length > 0 && (
+            <>
+                <div class="sidebar-section-label">Bộ sưu tập</div>
+                <ul class="chapter-list">
+                    {allCollections.map((col) => (
+                        <li>
+                            <a class="chapter-link" href={`/${col.id}/`}>
+                                <span aria-hidden="true">{col.icon}</span>
+                                <span>{col.title}</span>
+                                <span class="sidebar-col-count">{col.docCount}</span>
+                            </a>
+                        </li>
+                    ))}
+                </ul>
+            </>
+        )
+    }
+</aside>

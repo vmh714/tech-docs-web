@@ -1,0 +1,59 @@
+<svg viewBox="0 0 400 318" role="img" aria-label="Sơ đồ Fat Pointer Slice &[u8] trên Stack trỏ tới cửa sổ buffer liên tục">
+    <defs>
+        <marker id="arrow-slice-2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+        </marker>
+    </defs>
+
+    <!-- Stack Fat Pointer Card -->
+    <rect x="12" y="12" width="376" height="108" rx="12" fill="var(--bg-surface)" stroke="var(--border-strong)" stroke-width="1.5" />
+    <text x="28" y="36" font-size="13" font-weight="700" fill="var(--text-primary)">SLICE &amp;[u8] TRÊN STACK</text>
+    <text x="28" y="54" font-size="11.5" fill="var(--text-muted)">Fat Pointer: 16B (64-bit) · 8B (32-bit MCU)</text>
+
+    <rect x="28" y="66" width="194" height="40" rx="7" fill="var(--bg-card)" stroke="var(--accent)" stroke-width="1.5" />
+    <text x="125" y="91" text-anchor="middle" font-family="var(--font-mono)" font-size="12.5" font-weight="600" fill="var(--accent)">ptr: 0x2000_0400</text>
+
+    <rect x="234" y="66" width="138" height="40" rx="7" fill="var(--bg-card)" stroke="var(--border-strong)" />
+    <text x="303" y="91" text-anchor="middle" font-family="var(--font-mono)" font-size="12.5" font-weight="600" fill="var(--text-primary)">len: 4 bytes</text>
+
+    <!-- Downward Arrow to Cell [0] -->
+    <path d="M 125 106 C 125 142, 57 138, 57 170" fill="none" stroke="var(--accent)" stroke-width="2.2" marker-end="url(#arrow-slice-2)" />
+    <rect x="136" y="130" width="96" height="22" rx="5" fill="var(--accent-soft)" />
+    <text x="184" y="145" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--accent)">0-copy view</text>
+
+    <!-- Contiguous Buffer Card -->
+    <rect x="12" y="174" width="376" height="134" rx="12" fill="var(--bg-surface)" stroke="var(--border-strong)" stroke-width="1.5" />
+    <text x="28" y="197" font-size="12.5" font-weight="700" fill="var(--text-primary)">BUFFER LIÊN TỤC (Stack / Heap / .rodata)</text>
+    <text x="28" y="213" font-family="var(--font-mono)" font-size="11" fill="var(--text-muted)">rx_dma_buffer[0..6] @ 0x2000_0400</text>
+
+    <!-- 6 Cells: 6 * 52 + 5 * 6 = 342 -> start x = 29 -->
+    <g font-family="var(--font-mono)" text-anchor="middle">
+        <rect x="29" y="224" width="52" height="50" rx="6" fill="var(--svg-highlight-fill)" stroke="var(--accent)" stroke-width="1.6" />
+        <text x="55" y="249" font-size="14" font-weight="700" fill="var(--text-primary)">02</text>
+        <text x="55" y="266" font-size="10.5" fill="var(--text-muted)">[0]</text>
+
+        <rect x="87" y="224" width="52" height="50" rx="6" fill="var(--svg-highlight-fill)" stroke="var(--accent)" stroke-width="1.6" />
+        <text x="113" y="249" font-size="14" font-weight="700" fill="var(--text-primary)">A1</text>
+        <text x="113" y="266" font-size="10.5" fill="var(--text-muted)">[1]</text>
+
+        <rect x="145" y="224" width="52" height="50" rx="6" fill="var(--svg-highlight-fill)" stroke="var(--accent)" stroke-width="1.6" />
+        <text x="171" y="249" font-size="14" font-weight="700" fill="var(--text-primary)">FF</text>
+        <text x="171" y="266" font-size="10.5" fill="var(--text-muted)">[2]</text>
+
+        <rect x="203" y="224" width="52" height="50" rx="6" fill="var(--svg-highlight-fill)" stroke="var(--accent)" stroke-width="1.6" />
+        <text x="229" y="249" font-size="14" font-weight="700" fill="var(--text-primary)">0D</text>
+        <text x="229" y="266" font-size="10.5" fill="var(--text-muted)">[3]</text>
+
+        <rect x="261" y="224" width="52" height="50" rx="6" fill="var(--svg-muted-fill)" stroke="var(--border-subtle)" />
+        <text x="287" y="249" font-size="14" fill="var(--text-muted)">..</text>
+        <text x="287" y="266" font-size="10.5" fill="var(--text-muted)">[4]</text>
+
+        <rect x="319" y="224" width="52" height="50" rx="6" fill="var(--svg-muted-fill)" stroke="var(--border-subtle)" />
+        <text x="345" y="249" font-size="14" fill="var(--text-muted)">..</text>
+        <text x="345" y="266" font-size="10.5" fill="var(--text-muted)">[5]</text>
+    </g>
+
+    <!-- Borrowed window bracket -->
+    <path d="M 29 280 L 29 287 L 255 287 L 255 280" fill="none" stroke="var(--accent)" stroke-width="1.5" />
+    <text x="142" y="301" text-anchor="middle" font-size="11" font-weight="600" fill="var(--accent)">Vùng slice mượn (len = 4) + bounds check</text>
+</svg>

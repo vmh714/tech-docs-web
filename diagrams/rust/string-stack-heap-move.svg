@@ -1,0 +1,80 @@
+<svg viewBox="0 0 400 412" role="img" aria-label="Sơ đồ Stack Frame và Heap của Rust String khi thực hiện Destructive Move">
+    <defs>
+        <marker id="arrow-accent-1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+        </marker>
+        <marker id="arrow-muted-1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--text-muted)" />
+        </marker>
+    </defs>
+
+    <text x="200" y="20" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--text-muted)" letter-spacing="0.8">STACK FRAME (64-BIT · 24 BYTES)</text>
+
+    <!-- s1 (Moved / Invalidated) -->
+    <g>
+        <rect x="12" y="34" width="166" height="122" rx="10" fill="var(--svg-danger-soft)" stroke="var(--svg-danger)" stroke-width="1.5" stroke-dasharray="5 4" />
+        <text x="24" y="56" font-size="12.5" font-weight="700" fill="var(--svg-danger)">s1 (đã move ✕)</text>
+        <rect x="22" y="66" width="146" height="58" rx="6" fill="var(--bg-card)" stroke="var(--border-subtle)" />
+        <text x="30" y="84" font-family="var(--font-mono)" font-size="11" fill="var(--text-muted)">ptr: 0x6000_1A00</text>
+        <text x="30" y="101" font-family="var(--font-mono)" font-size="11" fill="var(--text-muted)">len: 4  | cap: 5</text>
+        <text x="30" y="117" font-size="10" fill="var(--svg-danger)">Đọc lại = Lỗi biên dịch</text>
+        <text x="95" y="144" text-anchor="middle" font-size="10.5" fill="var(--text-muted)">Không gọi Drop</text>
+    </g>
+
+    <!-- Horizontal Move Arrow s1 -> s2 -->
+    <path d="M 181 95 L 217 95" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrow-accent-1)" />
+    <rect x="176" y="63" width="48" height="20" rx="4" fill="var(--accent-soft)" />
+    <text x="200" y="77" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent)">O(1)</text>
+
+    <!-- s2 (Active Owner) -->
+    <g>
+        <rect x="222" y="34" width="166" height="122" rx="10" fill="var(--svg-green-soft)" stroke="var(--svg-green)" stroke-width="1.8" />
+        <text x="234" y="56" font-size="12.5" font-weight="700" fill="var(--svg-green)">s2 (Owner mới ✓)</text>
+        <rect x="232" y="66" width="146" height="58" rx="6" fill="var(--bg-card)" stroke="var(--border-subtle)" />
+        <text x="240" y="84" font-family="var(--font-mono)" font-size="11" fill="var(--text-primary)">ptr: 0x6000_1A00</text>
+        <text x="240" y="101" font-family="var(--font-mono)" font-size="11" fill="var(--text-secondary)">len: 4  | cap: 5</text>
+        <text x="240" y="117" font-size="10" fill="var(--svg-green)">Chủ sở hữu hợp lệ</text>
+        <text x="305" y="144" text-anchor="middle" font-size="10.5" fill="var(--text-secondary)">Gọi Drop khi hết scope</text>
+    </g>
+
+    <!-- Downward Pointers -->
+    <path d="M 95 156 L 95 224" fill="none" stroke="var(--text-muted)" stroke-width="1.3" stroke-dasharray="4 4" marker-end="url(#arrow-muted-1)" />
+    <circle cx="95" cy="190" r="9" fill="var(--bg-card)" stroke="var(--svg-danger)" stroke-width="1.2" />
+    <text x="95" y="194" text-anchor="middle" font-size="11" font-weight="700" fill="var(--svg-danger)">✕</text>
+
+    <path d="M 305 156 C 305 190, 225 192, 200 226" fill="none" stroke="var(--accent)" stroke-width="2.2" marker-end="url(#arrow-accent-1)" />
+    <rect x="218" y="180" width="152" height="22" rx="5" fill="var(--accent-soft)" />
+    <text x="294" y="195" text-anchor="middle" font-size="11" font-weight="600" fill="var(--accent)">Chỉ copy 24B trên Stack</text>
+
+    <!-- Heap Buffer Card -->
+    <rect x="12" y="232" width="376" height="168" rx="12" fill="var(--bg-surface)" stroke="var(--border-strong)" stroke-width="1.4" />
+    <text x="200" y="255" text-anchor="middle" font-family="var(--font-mono)" font-size="11.5" font-weight="600" fill="var(--text-secondary)">HEAP ALLOCATION · 0x6000_1A00</text>
+
+    <!-- 5 Heap Cells: 5 * 62 + 4 * 8 = 342 -> start x = (400-342)/2 = 29 -->
+    <g font-family="var(--font-mono)" text-anchor="middle">
+        <rect x="29" y="268" width="62" height="58" rx="7" fill="var(--svg-highlight-fill)" stroke="var(--accent)" stroke-width="1.6" />
+        <text x="60" y="297" font-size="17" font-weight="700" fill="var(--text-primary)">'R'</text>
+        <text x="60" y="317" font-size="11" fill="var(--text-muted)">[0]</text>
+
+        <rect x="99" y="268" width="62" height="58" rx="7" fill="var(--svg-highlight-fill)" stroke="var(--accent)" stroke-width="1.6" />
+        <text x="130" y="297" font-size="17" font-weight="700" fill="var(--text-primary)">'u'</text>
+        <text x="130" y="317" font-size="11" fill="var(--text-muted)">[1]</text>
+
+        <rect x="169" y="268" width="62" height="58" rx="7" fill="var(--svg-highlight-fill)" stroke="var(--accent)" stroke-width="1.6" />
+        <text x="200" y="297" font-size="17" font-weight="700" fill="var(--text-primary)">'s'</text>
+        <text x="200" y="317" font-size="11" fill="var(--text-muted)">[2]</text>
+
+        <rect x="239" y="268" width="62" height="58" rx="7" fill="var(--svg-highlight-fill)" stroke="var(--accent)" stroke-width="1.6" />
+        <text x="270" y="297" font-size="17" font-weight="700" fill="var(--text-primary)">'t'</text>
+        <text x="270" y="317" font-size="11" fill="var(--text-muted)">[3]</text>
+
+        <rect x="309" y="268" width="62" height="58" rx="7" fill="var(--svg-muted-fill)" stroke="var(--border-strong)" stroke-dasharray="3 3" />
+        <text x="340" y="297" font-size="16" fill="var(--text-muted)">·</text>
+        <text x="340" y="317" font-size="11" fill="var(--text-muted)">[4]</text>
+    </g>
+
+    <!-- Heap Bracket & Note -->
+    <path d="M 29 336 L 29 344 L 301 344 L 301 336" fill="none" stroke="var(--accent)" stroke-width="1.5" />
+    <text x="165" y="362" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--accent)">len = 4 bytes sử dụng</text>
+    <text x="200" y="384" text-anchor="middle" font-size="11.5" fill="var(--text-muted)">Heap được free đúng 1 lần khi s2 rời scope</text>
+</svg>

@@ -1,0 +1,51 @@
+---
+interface Props
+{
+  prevHref?: string | null;
+  nextHref?: string | null;
+  hasToc?: boolean;
+}
+
+const { prevHref = null, nextHref = null, hasToc = true } = Astro.props;
+---
+
+<nav class="mobile-bottom-bar" aria-label="Điều hướng bài viết">
+    {
+        prevHref ? (
+            <a class="mob-action" href={prevHref}>
+                <span aria-hidden="true">‹</span>
+                <span>Trước</span>
+            </a>
+        ) : (
+            <span class="mob-action disabled" aria-disabled="true">
+                <span aria-hidden="true">‹</span>
+                <span>Trước</span>
+            </span>
+        )
+    }
+
+    <button
+        class:list={['mob-action', { disabled: !hasToc }]}
+        type="button"
+        id="btn-mob-toc"
+        disabled={!hasToc}
+        aria-controls="toc-sheet"
+    >
+        <span aria-hidden="true">☰</span>
+        <span>Mục lục</span>
+    </button>
+
+    {
+        nextHref ? (
+            <a class="mob-action" href={nextHref}>
+                <span>Sau</span>
+                <span aria-hidden="true">›</span>
+            </a>
+        ) : (
+            <span class="mob-action disabled" aria-disabled="true">
+                <span>Sau</span>
+                <span aria-hidden="true">›</span>
+            </span>
+        )
+    }
+</nav>

@@ -1,0 +1,203 @@
+/* ==================================================================
+   1. ANTI-HALATION THEME TOKENS (4 THEMES)
+   ================================================================== */
+:root,
+[data-theme="paper"]
+{
+    --bg-page: #F7F4EC;
+    --bg-surface: #EFECE2;
+    --bg-card: #FBF9F4;
+    --bg-code: #F1EDE3;
+    --bg-code-header: #EAE5D9;
+    --bg-hover: rgba(31, 35, 40, 0.05);
+    --bg-active: rgba(180, 83, 9, 0.11);
+    --text-primary: #1F2328;
+    --text-secondary: #484F58;
+    --text-muted: #656D76;
+    --border-subtle: rgba(31, 35, 40, 0.10);
+    --border-strong: rgba(31, 35, 40, 0.18);
+    --accent: #B45309;
+    --accent-soft: rgba(180, 83, 9, 0.12);
+    --callout-imp-bg: rgba(180, 83, 9, 0.07);
+    --callout-imp-border: #B45309;
+    --callout-info-border: #1D4ED8;
+    --callout-tip-border: #15803D;
+    --callout-warn-border: #D97706;
+    --callout-danger-border: #B91C1C;
+    --svg-muted-fill: #E7E2D4;
+    --svg-highlight-fill: rgba(180, 83, 9, 0.13);
+    --svg-green: #15803D;
+    --svg-green-soft: rgba(21, 128, 61, 0.12);
+    --svg-danger: #B91C1C;
+    --svg-danger-soft: rgba(185, 28, 28, 0.08);
+    --tok-kw: #9A3412;
+    --tok-type: #0F766E;
+    --tok-fn: #1D4ED8;
+    --tok-str: #15803D;
+    --tok-num: #7C2D12;
+    --tok-mac: #6D28D9;
+    --tok-comment: #78716C;
+    --body-weight: 400;
+    --shadow-card: 0 1px 2px rgba(31, 35, 40, 0.04);
+    --shadow-popover: 0 10px 28px rgba(31, 35, 40, 0.14);
+}
+
+[data-theme="light"]
+{
+    --bg-page: #FCFCFD;
+    --bg-surface: #F3F4F6;
+    --bg-card: #FFFFFF;
+    --bg-code: #F6F8FA;
+    --bg-code-header: #EEF1F4;
+    --bg-hover: rgba(17, 24, 39, 0.05);
+    --bg-active: rgba(37, 99, 235, 0.10);
+    --text-primary: #111827;
+    --text-secondary: #374151;
+    --text-muted: #6B7280;
+    --border-subtle: rgba(17, 24, 39, 0.09);
+    --border-strong: rgba(17, 24, 39, 0.17);
+    --accent: #2563EB;
+    --accent-soft: rgba(37, 99, 235, 0.10);
+    --callout-imp-bg: rgba(37, 99, 235, 0.06);
+    --callout-imp-border: #2563EB;
+    --callout-info-border: #2563EB;
+    --callout-tip-border: #15803D;
+    --callout-warn-border: #D97706;
+    --callout-danger-border: #DC2626;
+    --svg-muted-fill: #E5E7EB;
+    --svg-highlight-fill: rgba(37, 99, 235, 0.10);
+    --svg-green: #15803D;
+    --svg-green-soft: rgba(21, 128, 61, 0.10);
+    --svg-danger: #DC2626;
+    --svg-danger-soft: rgba(220, 38, 38, 0.07);
+    --tok-kw: #C026D3;
+    --tok-type: #0D9488;
+    --tok-fn: #2563EB;
+    --tok-str: #16A34A;
+    --tok-num: #D97706;
+    --tok-mac: #7C3AED;
+    --tok-comment: #6B7280;
+    --body-weight: 400;
+    --shadow-card: 0 1px 3px rgba(17, 24, 39, 0.05);
+    --shadow-popover: 0 10px 28px rgba(17, 24, 39, 0.12);
+}
+
+[data-theme="charcoal"]
+{
+    --bg-page: #14161A;
+    --bg-surface: #1B1E24;
+    --bg-card: #181B20;
+    --bg-code: #101216;
+    --bg-code-header: #16191F;
+    --bg-hover: rgba(226, 229, 235, 0.06);
+    --bg-active: rgba(96, 165, 250, 0.14);
+    --text-primary: #E2E5EB;
+    --text-secondary: #B4BCC9;
+    --text-muted: #848D9C;
+    --border-subtle: rgba(226, 229, 235, 0.09);
+    --border-strong: rgba(226, 229, 235, 0.18);
+    --accent: #60A5FA;
+    --accent-soft: rgba(96, 165, 250, 0.14);
+    --callout-imp-bg: rgba(96, 165, 250, 0.08);
+    --callout-imp-border: #60A5FA;
+    --callout-info-border: #60A5FA;
+    --callout-tip-border: #4ADE80;
+    --callout-warn-border: #FBBF24;
+    --callout-danger-border: #F87171;
+    --svg-muted-fill: #22262E;
+    --svg-highlight-fill: rgba(96, 165, 250, 0.15);
+    --svg-green: #4ADE80;
+    --svg-green-soft: rgba(74, 222, 128, 0.12);
+    --svg-danger: #F87171;
+    --svg-danger-soft: rgba(248, 113, 113, 0.10);
+    --tok-kw: #F472B6;
+    --tok-type: #2DD4BF;
+    --tok-fn: #60A5FA;
+    --tok-str: #4ADE80;
+    --tok-num: #FBBF24;
+    --tok-mac: #C084FC;
+    --tok-comment: #6E7687;
+    --body-weight: 380;
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.30);
+    --shadow-popover: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+[data-theme="navy"]
+{
+    --bg-page: #151B26;
+    --bg-surface: #1C2433;
+    --bg-card: #19202D;
+    --bg-code: #111620;
+    --bg-code-header: #171E2B;
+    --bg-hover: rgba(216, 222, 233, 0.06);
+    --bg-active: rgba(136, 192, 208, 0.15);
+    --text-primary: #D8DEE9;
+    --text-secondary: #AEB8CA;
+    --text-muted: #7F8BA1;
+    --border-subtle: rgba(216, 222, 233, 0.10);
+    --border-strong: rgba(216, 222, 233, 0.19);
+    --accent: #88C0D0;
+    --accent-soft: rgba(136, 192, 208, 0.14);
+    --callout-imp-bg: rgba(136, 192, 208, 0.09);
+    --callout-imp-border: #88C0D0;
+    --callout-info-border: #88C0D0;
+    --callout-tip-border: #A3BE8C;
+    --callout-warn-border: #EBCB8B;
+    --callout-danger-border: #BF616A;
+    --svg-muted-fill: #232D3F;
+    --svg-highlight-fill: rgba(136, 192, 208, 0.16);
+    --svg-green: #A3BE8C;
+    --svg-green-soft: rgba(163, 190, 140, 0.14);
+    --svg-danger: #BF616A;
+    --svg-danger-soft: rgba(191, 97, 106, 0.13);
+    --tok-kw: #81A1C1;
+    --tok-type: #8FBCBB;
+    --tok-fn: #88C0D0;
+    --tok-str: #A3BE8C;
+    --tok-num: #EBCB8B;
+    --tok-mac: #B48EAD;
+    --tok-comment: #6D7A92;
+    --body-weight: 380;
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35);
+    --shadow-popover: 0 12px 32px rgba(0, 0, 0, 0.48);
+}
+
+/* ==================================================================
+   2. SHIKI DUAL-THEME CSS VARIABLE RULES
+   ================================================================== */
+:root .astro-code,
+:root .shiki,
+:root .shiki span,
+[data-theme="paper"] .astro-code,
+[data-theme="paper"] .shiki,
+[data-theme="paper"] .shiki span,
+[data-theme="light"] .astro-code,
+[data-theme="light"] .shiki,
+[data-theme="light"] .shiki span
+{
+    color: var(--shiki-light) !important;
+    background-color: transparent !important;
+}
+
+[data-theme="charcoal"] .astro-code,
+[data-theme="charcoal"] .shiki,
+[data-theme="charcoal"] .shiki span,
+[data-theme="navy"] .astro-code,
+[data-theme="navy"] .shiki,
+[data-theme="navy"] .shiki span
+{
+    color: var(--shiki-dark) !important;
+    background-color: transparent !important;
+}
+
+/* ==================================================================
+   3. TYPOGRAPHY & LAYOUT ROOT VARIABLES
+   ================================================================== */
+:root
+{
+    --font-sans: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --reader-size: clamp(15.5px, 0.35vw + 14.5px, 17px);
+    --measure: 68ch;
+    --topbar-h: 52px;
+}

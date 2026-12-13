@@ -1,0 +1,487 @@
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { resolve } from 'node:path';
+import { afterAll, describe, expect, it } from 'vitest';
+import {
+  loadDiagramSvg,
+  resolveAsciiDiagramId,
+  validateSvgViewBox,
+} from '../compiler/diagrams.js';
+import {
+  buildDocLookupMap,
+  compileHtmlSource,
+  compileMarkdown,
+} from '../compiler/markdown.js';
+import { normalizeMarkdown } from '../compiler/normalizer.js';
+import type { CollectionPayload, DocPayload, SourcesConfig } from '../compiler/schemas.js';
+import { compileAllFromVault, syncToLocalDb } from '../compiler/sync.js';
+import { validateCompiledBatch } from '../compiler/validator.js';
+import { createDbClient } from '../db/client.js';
+import { getAllHashes, getDocBySlug, searchDocs } from '../db/repository.js';
+
+const TEST_RUN_ID = `${Date.now()}`;
+const TEMP_DB_NAME = `test-compiler-${TEST_RUN_ID}.db`;
+const TEMP_DB_URL = `file:./.local/${TEMP_DB_NAME}`;
+const TEMP_VAULT_DIR = resolve(process.cwd(), '.local', `test-compiler-vault-${TEST_RUN_ID}`);
+
+const REAL_RUST_02_EXCERPT = `---
+tags:
+  - rust
+  - ownership
+  - borrowing
+aliases:
+  - Phần 2 - Ownership & Borrowing
+---
+
+# PHẦN 2: TRÁI TIM CỦA RUST — OWNERSHIP, BORROWING & SLICES (CHƯƠNG 4)
+
+> [!INFO] Liên kết Lộ trình
+> Trước: [[01_Core_Syntax_Cargo_Memory_Model]] | Tiếp theo: [[99_Missing_Target]]
+
+---
+
+## 2. Ba Quy tắc Ownership & Move Semantics
+
+Xét \`String\` (cấu trúc gồm 3 word trên Stack: \`ptr\`, \`len\`, \`capacity\`; buffer thực tế nằm trên Heap):
+
+\`\`\`text
+Stack Frame (s1)                    Heap
+┌───────────────────┐               ┌───┬───┬───┬───┬───┐
+│ ptr  ─────────────┼──────────────►│ R │ u │ s │ t │   │
+│ len: 4            │               └───┴───┴───┴───┴───┘
+│ cap: 5            │
+└───────────────────┘
+\`\`\`
+
+Chi phí $O(1)$ và căn bậc hai $\\sqrt{x}$ trong KaTeX vẫn hợp lệ.
+
+\`\`\`rust
+fn ownership_transfer()
+{
+    let s1 = String::from("STM32F4");
+    let s2 = s1;
+    println!("{}", s2);
+}
+\`\`\`
+
+> [!IMPORTANT] Ý nghĩa Hệ thống của Aliasing XOR Mutability
+> Quy tắc này loại bỏ đồng thời Data Race khi có $\\ge 2$ luồng.
+
+## 4. Slice Types
+
+\`\`\`text
+Slice &[u8] trên Stack (16 bytes trên 64-bit, 8 bytes trên 32-bit MCU)
+┌──────────────────┐         Buffer liên tục (Stack, Heap, hoặc .rodata Flash)
+│ ptr  ────────────┼────────► ┌────┬────┬────┬────┬────┬────┐
+│ len: 4           │          │ 02 │ A1 │ FF │ 0D │ .. │ .. │
+└──────────────────┘          └────┴────┴────┴────┴────┴────┘
+\`\`\`
+
+\`\`\`text
+src/
+├── main.rs
+└── lib.rs
+\`\`\`
+
+\`\`\`console
+$ cargo test
+running 2 tests
+test result: ok.
+\`\`\`
+
+Xem lại [[01_Core_Syntax_Cargo_Memory_Model|Chương 01]] hoặc [[Non_Existent_Page]].
+
+<script>window.__xss = true;</script>
+`;
+
+afterAll(() =>
+{
+  const localDir = resolve(process.cwd(), '.local');
+  if (existsSync(localDir))
+  {
+    for (const entry of readdirSync(localDir))
+    {
+      if (entry.startsWith(`test-compiler-${TEST_RUN_ID}`))
+      {
+        try
+        {
+          unlinkSync(resolve(localDir, entry));
+        }
+        catch
+        {
+          // Ignore cleanup errors
+        }
+      }
+    }
+  }
+
+  if (existsSync(TEMP_VAULT_DIR))
+  {
+    rmSync(TEMP_VAULT_DIR, { recursive: true, force: true });
+  }
+});
+
+describe('SVG Registry & Diagram Validation (diagrams.ts)', () =>
+{
+  it('enforces Mobile-First viewBox width <= 420 and loads curated Rust SVGs', () =>
+  {
+    expect(validateSvgViewBox('<svg viewBox="0 0 400 412"></svg>')).toEqual({ ok: true, width: 400 });
+    expect(validateSvgViewBox('<svg viewBox="0 0 420 200"></svg>')).toEqual({ ok: true, width: 420 });
+
+    const tooWide = validateSvgViewBox('<svg viewBox="0 0 560 300"></svg>');
+    expect(tooWide.ok).toBe(false);
+    expect(tooWide.width).toBe(560);
+
+    expect(validateSvgViewBox('<svg width="300"></svg>').ok).toBe(false);
+    expect(validateSvgViewBox('<div>not svg</div>').ok).toBe(false);
+
+    const svg1 = loadDiagramSvg('rust', 'string-stack-heap-move');
+    const svg2 = loadDiagramSvg('rust', 'slice-fat-pointer-buffer');
+    expect(svg1).not.toBeNull();
+    expect(svg1).toContain('viewBox="0 0 400 412"');
+    expect(svg2).not.toBeNull();
+    expect(svg2).toContain('viewBox="0 0 400 318"');
+    expect(loadDiagramSvg('rust', 'does-not-exist')).toBeNull();
+  });
+
+  it('resolves Rust ASCII diagrams to curated diagram IDs via map.json', () =>
+  {
+    const ascii1 = `Stack Frame (s1)                    Heap
+┌───────────────────┐               ┌───┬───┬───┬───┬───┐
+│ ptr  ─────────────┼──────────────►│ R │ u │ s │ t │   │
+│ len: 4            │               └───┴───┴───┴───┴───┘
+│ cap: 5            │
+└───────────────────┘`;
+
+    const ascii2 = `Slice &[u8] trên Stack (16 bytes trên 64-bit, 8 bytes trên 32-bit MCU)
+┌──────────────────┐         Buffer liên tục (Stack, Heap, hoặc .rodata Flash)
+│ ptr  ────────────┼────────► ┌────┬────┬────┬────┬────┬────┐
+│ len: 4           │          │ 02 │ A1 │ FF │ 0D │ .. │ .. │
+└──────────────────┘          └────┴────┴────┴────┴────┴────┘`;
+
+    expect(resolveAsciiDiagramId('rust', ascii1)).toBe('string-stack-heap-move');
+    expect(resolveAsciiDiagramId('rust', ascii2)).toBe('slice-fat-pointer-buffer');
+    expect(resolveAsciiDiagramId('rust', '┌──┐\n│hi│\n└──┘')).toBeNull();
+  });
+});
+
+describe('AST Markdown & HTML Compiler (markdown.ts)', () =>
+{
+  it('compiles golden 02_ownership_borrowing_slices.standardized.md with Shiki, KaTeX, Callouts, and Inline SVGs', async () =>
+  {
+    const goldenPath = resolve(
+      process.cwd(),
+      'specs/golden/02_ownership_borrowing_slices.standardized.md'
+    );
+    const goldenMd = readFileSync(goldenPath, 'utf-8');
+
+    const compiled = await compileMarkdown(goldenMd, {
+      collectionId: 'rust',
+      filename: '02_Ownership_Borrowing_Slices.md',
+    });
+
+    expect(compiled.title).toBe('Ownership, Borrowing & Slices');
+    expect(compiled.asciiPendingCount).toBe(0);
+    expect(compiled.canonicalHtml).toContain('<div class="canonical-article"');
+    expect(compiled.canonicalHtml).toContain('<div class="code-block">');
+    expect(compiled.canonicalHtml).toContain('github-light');
+    expect(compiled.canonicalHtml).toContain('github-dark');
+    expect(compiled.canonicalHtml).toContain('data-copy');
+    expect(compiled.canonicalHtml).toContain('class="katex"');
+    expect(compiled.canonicalHtml).toContain('class="callout callout-important"');
+    expect(compiled.canonicalHtml).toContain('class="callout-title"');
+    expect(compiled.canonicalHtml).toContain('class="diagram-card"');
+    expect(compiled.canonicalHtml).toContain('viewBox="0 0 400 412"');
+    expect(compiled.canonicalHtml).toContain('viewBox="0 0 400 318"');
+    expect(compiled.canonicalHtml).not.toMatch(/<!doctype|<html|<head|<body|<script|<iframe|<style/i);
+
+    expect(compiled.headings.length).toBeGreaterThanOrEqual(8);
+    expect(compiled.headings.every((h) => compiled.canonicalHtml.includes(`id="${h.id}"`))).toBe(true);
+    expect(compiled.searchAscii).toContain('ban chat memory-safety');
+  });
+
+  it('auto-replaces Rust ASCII blocks, resolves wikilinks, strips scripts, and classifies trees/terminals', async () =>
+  {
+    const lookupMap = buildDocLookupMap([
+      {
+        collectionId: 'rust',
+        slug: '01_core_syntax_cargo_memory_model',
+        mode: 'article',
+        filename: '01_Core_Syntax_Cargo_Memory_Model.md',
+        sourceRelPath: '20_Languages_Dev/Rust/01_Core_Syntax_Cargo_Memory_Model.md',
+      },
+    ]);
+
+    const normalized = normalizeMarkdown(REAL_RUST_02_EXCERPT, '02_Ownership_Borrowing_Slices.md');
+    expect(normalized.strippedObsidianHeader).toBe(true);
+
+    const compiled = await compileMarkdown(normalized.markdown, {
+      collectionId: 'rust',
+      filename: '02_Ownership_Borrowing_Slices.md',
+      docLookupMap: lookupMap,
+      normalizedTitle: normalized.title,
+    });
+
+    expect(compiled.asciiPendingCount).toBe(0);
+    expect(compiled.canonicalHtml).toContain('viewBox="0 0 400 412"');
+    expect(compiled.canonicalHtml).toContain('viewBox="0 0 400 318"');
+    expect(compiled.canonicalHtml).toContain('<div class="file-tree"><pre>');
+    expect(compiled.canonicalHtml).toContain('<div class="terminal-block"><div class="terminal-head">OUTPUT / SHELL</div><pre>');
+    expect(compiled.canonicalHtml).toContain('href="/rust/01_core_syntax_cargo_memory_model/"');
+    expect(compiled.canonicalHtml).toContain('<span class="doc-missing-badge">Non_Existent_Page</span>');
+    expect(compiled.canonicalHtml).not.toMatch(/<script/i);
+    expect(compiled.canonicalHtml).not.toContain('window.__xss');
+  });
+
+  it('compiles standalone vs article HTML sources via compileHtmlSource', () =>
+  {
+    const standalone = compileHtmlSource(
+      '<!DOCTYPE html><html><head><title>DMA Demo</title></head><body><h1>DMA Ring</h1><script>console.log(1)</script></body></html>',
+      'dma_demo.html',
+      'Embedded'
+    );
+    expect(standalone.mode).toBe('standalone');
+    expect(standalone.title).toBe('DMA Ring');
+    expect(standalone.canonicalHtml).toContain('<script>console.log(1)</script>');
+
+    const article = compileHtmlSource(
+      '<!DOCTYPE html><html><head><title>UART</title><style>body{}</style></head><body><h1>Giao thức UART</h1><h2 id="khung">Khung truyền</h2><p>Dữ liệu nối tiếp</p></body></html>',
+      'uart.html',
+      'Embedded'
+    );
+    expect(article.mode).toBe('article');
+    expect(article.title).toBe('Giao thức UART');
+    expect(article.canonicalHtml).toContain('<div class="canonical-article"');
+    expect(article.canonicalHtml).not.toMatch(/<!doctype|<html|<head|<body|<style|<script/i);
+    expect(article.headings).toEqual([{ level: 2, id: 'khung', text: 'Khung truyền' }]);
+    expect(article.searchAscii).toContain('du lieu noi tiep');
+  });
+});
+
+describe('Contract Validator (validator.ts)', () =>
+{
+  function makeValidCollection(id = 'rust'): CollectionPayload
+  {
+    return {
+      id,
+      title: 'Rust Systems',
+      icon: '🦀',
+      tag: 'Rust',
+      description: 'Rust docs',
+      sortOrder: 0,
+      configHash: 'col-hash-1',
+    };
+  }
+
+  function makeValidDoc(overrides: Partial<DocPayload> = {}): DocPayload
+  {
+    return {
+      id: 'rust/02_ownership',
+      collectionId: 'rust',
+      slug: '02_ownership',
+      docOrder: 0,
+      chapterLabel: '02',
+      title: 'Ownership',
+      tag: 'Rust',
+      mode: 'article',
+      canonicalHtml: '<div class="canonical-article"><h1>Ownership</h1></div>',
+      headings: [],
+      plainText: 'Ownership',
+      searchAscii: 'ownership',
+      sourceRelPath: '02_ownership.md',
+      contentHash: 'doc-hash-1',
+      asciiPendingCount: 0,
+      brokenFenceCount: 0,
+      prevSlug: null,
+      nextSlug: null,
+      ...overrides,
+    };
+  }
+
+  it('rejects forbidden tags, leaked wikilinks, oversized SVGs, and broken internal links', () =>
+  {
+    const col = makeValidCollection();
+    const badDocs: DocPayload[] = [
+      makeValidDoc({
+        id: 'rust/bad_script',
+        slug: 'bad_script',
+        canonicalHtml: '<div class="canonical-article"><h1>X</h1><script>alert(1)</script></div>',
+      }),
+      makeValidDoc({
+        id: 'rust/bad_wiki',
+        slug: 'bad_wiki',
+        canonicalHtml: '<div class="canonical-article"><h1>X</h1><p>See [[Unresolved]]</p></div>',
+      }),
+      makeValidDoc({
+        id: 'rust/bad_svg',
+        slug: 'bad_svg',
+        canonicalHtml: '<div class="canonical-article"><h1>X</h1><svg viewBox="0 0 600 200"></svg></div>',
+      }),
+      makeValidDoc({
+        id: 'rust/bad_href',
+        slug: 'bad_href',
+        canonicalHtml: '<div class="canonical-article"><h1>X</h1><a href="/rust/missing_doc/">Go</a></div>',
+      }),
+    ];
+
+    const report = validateCompiledBatch([col], badDocs);
+    expect(report.ok).toBe(false);
+    expect(report.errors.map((e) => e.code)).toEqual(
+      expect.arrayContaining([
+        'FORBIDDEN_HTML_TAG',
+        'LEAKED_WIKILINK',
+        'SVG_VIEWBOX_INVALID',
+        'BROKEN_INTERNAL_LINK',
+      ])
+    );
+  });
+
+  it('allows KaTeX internal SVGs and reports broken fences as warning unless strict', () =>
+  {
+    const col = makeValidCollection();
+    const doc = makeValidDoc({
+      canonicalHtml:
+        '<div class="canonical-article"><h1>Math</h1>' +
+        '<span class="katex"><span class="katex-html"><svg viewBox="0 0 400000 1080"></svg></span></span>' +
+        '<pre><code>[[kept_in_code]]</code></pre>' +
+        '</div>',
+      brokenFenceCount: 2,
+    });
+
+    const normalReport = validateCompiledBatch([col], [doc]);
+    expect(normalReport.ok).toBe(true);
+    expect(normalReport.warnings.length).toBe(1);
+    expect(normalReport.warnings[0].code).toBe('BROKEN_FENCE');
+
+    const strictReport = validateCompiledBatch([col], [doc], { strict: true });
+    expect(strictReport.ok).toBe(false);
+    expect(strictReport.errors[0].code).toBe('BROKEN_FENCE');
+  });
+});
+
+describe('Vault Compile & Delta Sync Engine (sync.ts)', () =>
+{
+  it('compiles a multi-file fixture vault, passes validation, and performs delta sync + deletes on SQLite', async () =>
+  {
+    const rustDir = resolve(TEMP_VAULT_DIR, 'rust');
+    const notesDir = resolve(TEMP_VAULT_DIR, '00_Knowledge_Web');
+    mkdirSync(rustDir, { recursive: true });
+    mkdirSync(notesDir, { recursive: true });
+
+    writeFileSync(
+      resolve(rustDir, '01_Core_Syntax_Cargo_Memory_Model.md'),
+      '# Core Syntax & Cargo\n\n## 1. Cargo Basics\n\nKhởi tạo dự án Rust nhúng.\n',
+      'utf-8'
+    );
+    writeFileSync(
+      resolve(rustDir, '02_Ownership_Borrowing_Slices.md'),
+      REAL_RUST_02_EXCERPT,
+      'utf-8'
+    );
+    writeFileSync(
+      resolve(rustDir, '03_Extra_Chapter.md'),
+      '# Extra Chapter\n\nNội dung chương phụ để kiểm tra xóa delta.\n',
+      'utf-8'
+    );
+    writeFileSync(
+      resolve(notesDir, 'interactive_uart.html'),
+      '<!DOCTYPE html><html><head><title>UART Visualizer</title></head><body><h1>UART Frame</h1><script>const x = 1;</script></body></html>',
+      'utf-8'
+    );
+
+    const config: SourcesConfig = {
+      vaultRoot: TEMP_VAULT_DIR,
+      autoDiscover: {
+        enabled: true,
+        root: '00_Knowledge_Web',
+        defaultCollectionId: 'knowledge_notes',
+        title: 'Tri Thức Kỹ Thuật',
+        icon: '🧠',
+        tag: 'Tri Thức',
+        description: 'Ghi chú kỹ thuật',
+        sort: 'numeric',
+      },
+      collections: [
+        {
+          id: 'rust',
+          title: 'Rust Systems Programming',
+          icon: '🦀',
+          tag: 'Rust',
+          description: 'Rust nhúng và hệ thống',
+          sourceDir: 'rust',
+          sort: 'numeric',
+          recursive: false,
+          skipFiles: [],
+        },
+      ],
+    };
+
+    const compiled1 = await compileAllFromVault(config);
+    expect(compiled1.validation.ok).toBe(true);
+    expect(compiled1.collections.length).toBe(2);
+    expect(compiled1.docs.length).toBe(4);
+
+    const rust02 = compiled1.docs.find((d) => d.id === 'rust/02_ownership_borrowing_slices');
+    expect(rust02).toBeDefined();
+    expect(rust02?.asciiPendingCount).toBe(0);
+    expect(rust02?.canonicalHtml).toContain('viewBox="0 0 400 412"');
+    expect(rust02?.canonicalHtml).toContain('viewBox="0 0 400 318"');
+    expect(rust02?.prevSlug).toBe('01_core_syntax_cargo_memory_model');
+    expect(rust02?.nextSlug).toBe('03_extra_chapter');
+
+    // 1. Initial sync to temp SQLite DB
+    const sync1 = await syncToLocalDb(compiled1, { dbUrl: TEMP_DB_URL });
+    expect(sync1.upserted).toBe(4);
+    expect(sync1.deleted).toBe(0);
+    expect(sync1.skipped).toBe(0);
+
+    // 2. Second delta sync with no changes -> 0 upserts, all skipped
+    const sync2 = await syncToLocalDb(compiled1, { dbUrl: TEMP_DB_URL });
+    expect(sync2.upserted).toBe(0);
+    expect(sync2.deleted).toBe(0);
+    expect(sync2.skipped).toBe(4);
+    expect(sync2.chunks).toBe(0);
+
+    // 3. Edit 1 file & remove 1 file -> delta sync upserts affected docs and deletes removed doc
+    writeFileSync(
+      resolve(rustDir, '01_Core_Syntax_Cargo_Memory_Model.md'),
+      '# Core Syntax & Cargo\n\n## 1. Cargo Updated\n\nCập nhật nội dung điều khiển ngoại vi.\n',
+      'utf-8'
+    );
+    unlinkSync(resolve(rustDir, '03_Extra_Chapter.md'));
+
+    const compiled2 = await compileAllFromVault(config);
+    expect(compiled2.validation.ok).toBe(true);
+    expect(compiled2.docs.length).toBe(3);
+
+    const sync3 = await syncToLocalDb(compiled2, { dbUrl: TEMP_DB_URL });
+    expect(sync3.deleted).toBe(1);
+    expect(sync3.upserted).toBe(2); // 01 edited + 02 nextSlug changed from 03 -> null
+    expect(sync3.skipped).toBe(1); // interactive_uart untouched
+
+    // Verify DB state and Vietnamese FTS5 search
+    const client = createDbClient(TEMP_DB_URL);
+    try
+    {
+      const hashes = await getAllHashes(client);
+      expect(hashes.docs['rust/03_extra_chapter']).toBeUndefined();
+
+      const updatedDoc = await getDocBySlug(client, 'rust', '01_core_syntax_cargo_memory_model');
+      expect(updatedDoc?.plainText).toContain('Cập nhật nội dung điều khiển ngoại vi');
+
+      const searchRes = await searchDocs(client, { query: 'dieu khien ngoai vi' });
+      expect(searchRes.map((r) => r.docId)).toContain('rust/01_core_syntax_cargo_memory_model');
+    }
+    finally
+    {
+      client.close();
+    }
+  });
+});
