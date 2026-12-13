@@ -1,0 +1,89 @@
+{
+  "vaultRoot": "c:\\Users\\vuman\\Documents\\Obsidian Vault",
+  "autoDiscover": {
+    "enabled": true,
+    "root": "00_Knowledge_Web",
+    "defaultCollectionId": "knowledge_notes",
+    "title": "Tri Thức Kỹ Thuật",
+    "icon": "🧠",
+    "tag": "Tri Thức",
+    "description": "Kho ghi chú và kiến trúc kỹ thuật đồng bộ từ Obsidian Vault",
+    "sort": "numeric"
+  },
+  "collections": [
+    {
+      "id": "tlpi",
+      "title": "The Linux Programming Interface (TLPI)",
+      "icon": "🐧",
+      "tag": "TLPI",
+      "description": "Lập trình hệ thống Linux chuyên sâu (Michael Kerrisk)",
+      "sourceDir": "10_Embedded_Systems/Embedded_Linux/linux_programming_interface_book",
+      "sort": "chapter",
+      "recursive": false,
+      "skipFiles": ["INDEX.md"]
+    },
+    {
+      "id": "eldd",
+      "title": "Essential Linux Device Drivers (ELDD)",
+      "icon": "🔌",
+      "tag": "ELDD",
+      "description": "Kiến trúc & Lập trình Driver Thiết bị Linux (Sreekrishnan Venkateswaran)",
+      "sourceDir": "10_Embedded_Systems/Embedded_Linux/essential_linux_device_drivers_book",
+      "sort": "chapter",
+      "recursive": false,
+      "skipFiles": ["EssentialLinuxDeviceDrivers.md", "INDEX.md"]
+    },
+    {
+      "id": "ldd3",
+      "title": "Linux Device Drivers 3rd Edition (LDD3)",
+      "icon": "🛠️",
+      "tag": "LDD3",
+      "description": "Kinh điển Nhân & Driver Linux (Jonathan Corbet, Greg KH)",
+      "sourceDir": "10_Embedded_Systems/Embedded_Linux/linux_device_drivers_3rd_book",
+      "sort": "chapter",
+      "recursive": false,
+      "skipFiles": ["INDEX.md"]
+    },
+    {
+      "id": "cpp",
+      "title": "C++ Core & Embedded Architecture",
+      "icon": "⚡",
+      "tag": "C++ Core",
+      "description": "C++11/14/17/20, Modern Memory Model, Concurrency, Automotive ECU",
+      "sourceDir": "20_Languages_Dev/C++/knowledge_summary/knowledge",
+      "sort": "numeric",
+      "recursive": false,
+      "skipFiles": [],
+      "extraFiles": [
+        {
+          "path": "20_Languages_Dev/C++/knowledge_summary/learn_summary.md",
+          "slug": "learn_summary",
+          "tag": "C++ Master",
+          "prepend": true
+        }
+      ]
+    },
+    {
+      "id": "cpp_slide",
+      "title": "C++ Training Slides",
+      "icon": "🎞️",
+      "tag": "C++ Slide",
+      "description": "Slide bài giảng C++ & bài tập chuyên sâu",
+      "sourceDir": "20_Languages_Dev/C++/slide",
+      "sort": "numeric",
+      "recursive": true,
+      "skipFiles": []
+    },
+    {
+      "id": "rust",
+      "title": "Rust Systems Programming",
+      "icon": "🦀",
+      "tag": "Rust",
+      "description": "Lộ trình và tài liệu chuyên sâu Rust Systems Programming",
+      "sourceDir": "20_Languages_Dev/Rust",
+      "sort": "numeric",
+      "recursive": true,
+      "skipFiles": []
+    }
+  ]
+}
