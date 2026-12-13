@@ -1124,7 +1124,7 @@ a.collection-box:hover
 
 .table-wrap table:has(> colgroup)
 {
-    table-layout: fixed;
+    table-layout: auto;
 }
 
 .table-wrap table:has(> colgroup > col:nth-child(4))
@@ -1143,6 +1143,8 @@ a.collection-box:hover
     padding: 10px 14px;
     border-bottom: 1px solid var(--border-subtle);
     vertical-align: top;
+    overflow-wrap: normal;
+    word-break: normal;
 }
 
 .table-wrap th
@@ -1153,20 +1155,18 @@ a.collection-box:hover
     font-size: 0.82rem;
     letter-spacing: 0.02em;
     white-space: normal;
-    overflow-wrap: break-word;
     line-height: 1.4;
 }
 
 .table-wrap td
 {
     color: var(--text-secondary);
-    overflow-wrap: break-word;
 }
 
 .table-wrap td code,
 .table-wrap th code
 {
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
 }
 
 .table-wrap tr:last-child td

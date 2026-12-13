@@ -1024,6 +1024,25 @@ function getCellTextLength(cell: Element): number
   return hastToString(cell).replace(/\s+/g, ' ').trim().length;
 }
 
+function getCellMaxWordLength(cell: Element): number
+{
+  const normalized = hastToString(cell).replace(/\s+/g, ' ').trim();
+  if (normalized.length === 0)
+  {
+    return 0;
+  }
+
+  let maxWord = 0;
+  for (const token of normalized.split(' '))
+  {
+    if (token.length > maxWord)
+    {
+      maxWord = token.length;
+    }
+  }
+  return maxWord;
+}
+
 function computeP90(values: number[]): number
 {
   if (values.length === 0)
@@ -1162,10 +1181,11 @@ function ensureTableColgroup(table: Element): void
   {
     const headerCell = headerCells[colIdx];
     const headerLen = headerCell ? getCellTextLength(headerCell) : 0;
+    let maxWordLen = headerCell ? getCellMaxWordLength(headerCell) : 0;
 
     if (!hasBodyRows)
     {
-      weights.push(clampNumber(headerLen, 8, 48));
+      weights.push(clampNumber(headerLen, Math.max(8, Math.min(maxWordLen * 1.15, 18)), 48));
       continue;
     }
 
@@ -1176,18 +1196,25 @@ function ensureTableColgroup(table: Element): void
       if (cell)
       {
         colLengths.push(getCellTextLength(cell));
+        const cellMaxWord = getCellMaxWordLength(cell);
+        if (cellMaxWord > maxWordLen)
+        {
+          maxWordLen = cellMaxWord;
+        }
       }
     }
 
+    const floorWeight = Math.max(8, Math.min(maxWordLen * 1.15, 18));
+
     if (colLengths.length === 0)
     {
-      weights.push(clampNumber(headerLen, 8, 48));
+      weights.push(clampNumber(headerLen, floorWeight, 48));
       continue;
     }
 
     const mean = colLengths.reduce((sum, len) => sum + len, 0) / colLengths.length;
     const p90 = computeP90(colLengths);
-    const bodyWeight = clampNumber(0.5 * mean + 0.5 * p90, 8, 64);
+    const bodyWeight = clampNumber(0.5 * mean + 0.5 * p90, floorWeight, 64);
     const headerNudge = Math.min(headerLen, 24) * 0.18;
     weights.push(bodyWeight + headerNudge);
   }
