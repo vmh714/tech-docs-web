@@ -338,6 +338,57 @@ describe('AST Markdown & HTML Compiler (markdown.ts)', () =>
     expect(report.ok).toBe(true);
     expect(report.errors).toEqual([]);
   });
+
+  it('emits content-balanced <colgroup> column widths summing to 100% regardless of long headers', async () =>
+  {
+    const md = [
+      '# Table Column Sizing',
+      '',
+      '| Very Long Descriptive Configuration Parameter Header Name | Value | Detailed Runtime Behavior & Memory Impact Description |',
+      '| :--- | :--- | :--- |',
+      '| `DMA_EN` | `1` | Enables high-speed DMA burst transfers whenever the peripheral FIFO threshold reaches half capacity across active channels. |',
+      '| `IRQ_EN` | `0` | Disables asynchronous interrupt completion signaling so polling loops can drain buffered descriptors deterministically. |',
+    ].join('\n');
+
+    const compiled = await compileMarkdown(md, {
+      collectionId: 'stm32',
+      filename: 'table_sizing.md',
+    });
+
+    expect(compiled.canonicalHtml).toMatch(/<div class="table-wrap">\s*<table><colgroup>/);
+
+    const colMatches = [...compiled.canonicalHtml.matchAll(/<col style="width:\s*([0-9.]+)%">/g)];
+    expect(colMatches).toHaveLength(3);
+
+    const widths = colMatches.map((m) => Number.parseFloat(m[1]));
+    const totalWidth = widths.reduce((sum, w) => sum + w, 0);
+    expect(totalWidth).toBeCloseTo(100, 5);
+
+    // Short-content columns stay narrower than the long-description column even with a long header
+    expect(widths[0]).toBeLessThan(widths[2]);
+    expect(widths[1]).toBeLessThan(widths[2]);
+
+    const twoColMd = [
+      '# Two Column Sizing',
+      '',
+      '| Very Long Configuration Register Field Identifier Name | Notes |',
+      '| :--- | :--- |',
+      '| `CR1` | Controls primary peripheral enable bit, clock prescaler divider, and hardware flow-control synchronization across bus cycles. |',
+      '| `SR2` | Reports active DMA overrun flags, busy bus detection state, and parity error counters for diagnostic telemetry handlers. |',
+    ].join('\n');
+
+    const compiledTwo = await compileMarkdown(twoColMd, {
+      collectionId: 'stm32',
+      filename: 'two_col_sizing.md',
+    });
+
+    const twoColMatches = [...compiledTwo.canonicalHtml.matchAll(/<col style="width:\s*([0-9.]+)%">/g)];
+    expect(twoColMatches).toHaveLength(2);
+
+    const twoWidths = twoColMatches.map((m) => Number.parseFloat(m[1]));
+    expect(twoWidths[0] + twoWidths[1]).toBeCloseTo(100, 5);
+    expect(twoWidths[0]).toBeLessThan(twoWidths[1]);
+  });
 });
 
 describe('Contract Validator (validator.ts)', () =>

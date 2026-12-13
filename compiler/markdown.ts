@@ -931,6 +931,287 @@ function isTableWrapElement(node: unknown): boolean
   return false;
 }
 
+function isElementTag(node: ElementContent, tagName: string): node is Element
+{
+  return node.type === 'element' && node.tagName.toLowerCase() === tagName;
+}
+
+function getDirectRows(container: Element): Element[]
+{
+  return container.children.filter((child): child is Element => isElementTag(child, 'tr'));
+}
+
+function getRowCells(row: Element): Element[]
+{
+  return row.children.filter(
+    (child): child is Element =>
+      child.type === 'element' &&
+      (child.tagName.toLowerCase() === 'th' || child.tagName.toLowerCase() === 'td')
+  );
+}
+
+function extractTableRows(table: Element): { headerRow: Element | null; bodyRows: Element[] }
+{
+  let thead: Element | null = null;
+  const tbodies: Element[] = [];
+  const directRows: Element[] = [];
+
+  for (const child of table.children)
+  {
+    if (child.type !== 'element')
+    {
+      continue;
+    }
+    const tag = child.tagName.toLowerCase();
+    if (tag === 'thead' && !thead)
+    {
+      thead = child;
+    }
+    else if (tag === 'tbody')
+    {
+      tbodies.push(child);
+    }
+    else if (tag === 'tr')
+    {
+      directRows.push(child);
+    }
+  }
+
+  if (thead)
+  {
+    const theadRows = getDirectRows(thead);
+    return {
+      headerRow: theadRows[0] ?? null,
+      bodyRows: [...tbodies.flatMap((tbody) => getDirectRows(tbody)), ...directRows],
+    };
+  }
+
+  const candidateRows = tbodies.length > 0
+    ? [...tbodies.flatMap((tbody) => getDirectRows(tbody)), ...directRows]
+    : directRows;
+
+  if (candidateRows.length === 0)
+  {
+    return { headerRow: null, bodyRows: [] };
+  }
+
+  const firstCells = getRowCells(candidateRows[0]);
+  const allHeaderCells =
+    firstCells.length > 0 &&
+    firstCells.every((cell) => cell.tagName.toLowerCase() === 'th');
+
+  if (allHeaderCells)
+  {
+    return {
+      headerRow: candidateRows[0],
+      bodyRows: candidateRows.slice(1),
+    };
+  }
+
+  return {
+    headerRow: null,
+    bodyRows: candidateRows,
+  };
+}
+
+function clampNumber(value: number, min: number, max: number): number
+{
+  return Math.min(max, Math.max(min, value));
+}
+
+function getCellTextLength(cell: Element): number
+{
+  return hastToString(cell).replace(/\s+/g, ' ').trim().length;
+}
+
+function computeP90(values: number[]): number
+{
+  if (values.length === 0)
+  {
+    return 0;
+  }
+
+  const sorted = [...values].sort((a, b) => a - b);
+  const pos = 0.9 * (sorted.length - 1);
+  const lower = Math.floor(pos);
+  const upper = Math.ceil(pos);
+  if (lower === upper)
+  {
+    return sorted[lower];
+  }
+
+  const fraction = pos - lower;
+  return sorted[lower] * (1 - fraction) + sorted[upper] * fraction;
+}
+
+function normalizeColumnPercentages(weights: number[]): number[]
+{
+  const colCount = weights.length;
+  if (colCount === 0)
+  {
+    return [];
+  }
+
+  const minPct = Math.max(8, Math.floor(45 / colCount));
+  const maxPct = colCount === 2 ? 78 : 65;
+  const effectiveMin = Math.min(minPct, 100 / colCount);
+  const effectiveMax = Math.max(maxPct, 100 / colCount);
+
+  const fixed = new Array<number | null>(colCount).fill(null);
+  let remainingPct = 100;
+
+  for (let iter = 0; iter < colCount; iter++)
+  {
+    let freeWeightSum = 0;
+    let unfixedCount = 0;
+    for (let i = 0; i < colCount; i++)
+    {
+      if (fixed[i] === null)
+      {
+        freeWeightSum += weights[i];
+        unfixedCount += 1;
+      }
+    }
+
+    if (unfixedCount === 0)
+    {
+      break;
+    }
+
+    let worstIdx = -1;
+    let worstViolation = 0;
+    let clampedValue = 0;
+
+    for (let i = 0; i < colCount; i++)
+    {
+      if (fixed[i] !== null)
+      {
+        continue;
+      }
+
+      const rawPct = freeWeightSum > 0
+        ? (weights[i] / freeWeightSum) * remainingPct
+        : remainingPct / unfixedCount;
+
+      if (rawPct < effectiveMin && effectiveMin - rawPct > worstViolation)
+      {
+        worstViolation = effectiveMin - rawPct;
+        worstIdx = i;
+        clampedValue = effectiveMin;
+      }
+      else if (rawPct > effectiveMax && rawPct - effectiveMax > worstViolation)
+      {
+        worstViolation = rawPct - effectiveMax;
+        worstIdx = i;
+        clampedValue = effectiveMax;
+      }
+    }
+
+    if (worstIdx === -1)
+    {
+      for (let i = 0; i < colCount; i++)
+      {
+        if (fixed[i] === null)
+        {
+          fixed[i] = freeWeightSum > 0
+            ? (weights[i] / freeWeightSum) * remainingPct
+            : remainingPct / unfixedCount;
+        }
+      }
+      break;
+    }
+
+    fixed[worstIdx] = clampedValue;
+    remainingPct -= clampedValue;
+  }
+
+  const rawPcts = fixed.map((val) => val ?? 100 / colCount);
+  const tenths = rawPcts.map((pct) => Math.round(pct * 10));
+  const totalTenths = tenths.reduce((sum, t) => sum + t, 0);
+  tenths[tenths.length - 1] += 1000 - totalTenths;
+
+  return tenths.map((t) => Number((t / 10).toFixed(1)));
+}
+
+function ensureTableColgroup(table: Element): void
+{
+  const hasColgroup = table.children.some((child) => isElementTag(child, 'colgroup'));
+  if (hasColgroup)
+  {
+    return;
+  }
+
+  const { headerRow, bodyRows } = extractTableRows(table);
+  const headerCells = headerRow ? getRowCells(headerRow) : [];
+  const bodyRowCells = bodyRows.map((row) => getRowCells(row));
+  const colCount = Math.max(
+    headerCells.length,
+    ...bodyRowCells.map((cells) => cells.length),
+    0
+  );
+
+  if (colCount < 2)
+  {
+    return;
+  }
+
+  const hasBodyRows = bodyRowCells.length > 0;
+  const weights: number[] = [];
+
+  for (let colIdx = 0; colIdx < colCount; colIdx++)
+  {
+    const headerCell = headerCells[colIdx];
+    const headerLen = headerCell ? getCellTextLength(headerCell) : 0;
+
+    if (!hasBodyRows)
+    {
+      weights.push(clampNumber(headerLen, 8, 48));
+      continue;
+    }
+
+    const colLengths: number[] = [];
+    for (const rowCells of bodyRowCells)
+    {
+      const cell = rowCells[colIdx];
+      if (cell)
+      {
+        colLengths.push(getCellTextLength(cell));
+      }
+    }
+
+    if (colLengths.length === 0)
+    {
+      weights.push(clampNumber(headerLen, 8, 48));
+      continue;
+    }
+
+    const mean = colLengths.reduce((sum, len) => sum + len, 0) / colLengths.length;
+    const p90 = computeP90(colLengths);
+    const bodyWeight = clampNumber(0.5 * mean + 0.5 * p90, 8, 64);
+    const headerNudge = Math.min(headerLen, 24) * 0.18;
+    weights.push(bodyWeight + headerNudge);
+  }
+
+  const percentages = normalizeColumnPercentages(weights);
+  const colElements: Element[] = percentages.map((pct) => ({
+    type: 'element',
+    tagName: 'col',
+    properties: {
+      style: `width: ${pct}%`,
+    },
+    children: [],
+  }));
+
+  const colgroup: Element = {
+    type: 'element',
+    tagName: 'colgroup',
+    properties: {},
+    children: colElements,
+  };
+
+  table.children.unshift(colgroup);
+}
+
 function rehypeWrapTables()
 {
   return (tree: HastRoot): void =>
@@ -951,6 +1232,8 @@ function rehypeWrapTables()
       {
         return;
       }
+
+      ensureTableColgroup(node);
 
       const wrapper: Element = {
         type: 'element',

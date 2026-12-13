@@ -105,6 +105,12 @@
         min-width: 0;
     }
 
+    .table-wrap th,
+    .table-wrap td
+    {
+        padding: 8px 10px;
+    }
+
     .sidebar-left
     {
         position: fixed;

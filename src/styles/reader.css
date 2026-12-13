@@ -1122,6 +1122,21 @@ a.collection-box:hover
     text-align: left;
 }
 
+.table-wrap table:has(> colgroup)
+{
+    table-layout: fixed;
+}
+
+.table-wrap table:has(> colgroup > col:nth-child(4))
+{
+    min-width: 540px;
+}
+
+.table-wrap table:has(> colgroup > col:nth-child(6))
+{
+    min-width: 700px;
+}
+
 .table-wrap th,
 .table-wrap td
 {
@@ -1137,12 +1152,21 @@ a.collection-box:hover
     font-weight: 600;
     font-size: 0.82rem;
     letter-spacing: 0.02em;
-    white-space: nowrap;
+    white-space: normal;
+    overflow-wrap: break-word;
+    line-height: 1.4;
 }
 
 .table-wrap td
 {
     color: var(--text-secondary);
+    overflow-wrap: break-word;
+}
+
+.table-wrap td code,
+.table-wrap th code
+{
+    overflow-wrap: anywhere;
 }
 
 .table-wrap tr:last-child td
