@@ -64,25 +64,25 @@ Qua khảo sát trực tiếp các tệp `.md` gốc trong Vault, Tầng 1 (Comp
 
 ---
 
-## 4. Định hướng Kiến trúc & Quy trình Xuất bản
+## 4. Định hướng Kiến trúc & Quy trình Xuất bản (A + C: One-Way Sync)
 
-```
-[Obsidian Vault / NTFS Junctions]
+```text
+[Obsidian Vault / NTFS Junctions]  ◄── Nguồn chân lý duy nhất (chỉ edit tại máy)
         │  (Read-only ingestion)
         ▼
-[Tầng 1: Compiler CLI — TypeScript + unified/remark/rehype + Shiki + KaTeX + Zod]
-        │  - Strip Obsidian noise (YAML tags/aliases, nav wikilink callouts)
-        │  - AST parsing & validation (0 broken fences, 0 broken links)
-        │  - Emit Canonical HTML + manifest.json + assets
+[Tầng 1: Local Compiler & Lifecycle CLI — TypeScript + unified/remark/rehype + Shiki + KaTeX]
+        │  - docs:add / docs:link / docs:remove / docs:sync
+        │  - Strip Obsidian noise, AST parsing, Contract validation (0 broken links)
+        │  - Đối chiếu SHA-256 -> chỉ đẩy phần thay đổi (Delta)
+        ▼  (HTTPS POST /api/sync/batch + Bearer SYNC_API_KEY)
+[Tầng 2: Backend Sync/Search API + Turso (libSQL Edge + FTS5)]
+        │  - Upsert Canonical HTML, headings, và bảng chỉ mục FTS5 tiếng Việt
+        │  - Git repo hoàn toàn sạch (không commit HTML sinh ra)
         ▼
-[compiled/ — Commit vào Git]
-        │
-        ▼
-[Tầng 2: Static Web Reader — Custom Astro + Pagefind]
-        │  - mode: "article"    -> Render trực tiếp vào DOM (Zero iframe)
-        │  - mode: "standalone" -> Khung cách ly cho HTML+SVG micro-apps tương tác
-        ▼
-[Vercel Production Static Deployment]
+[Tầng 3: Astro SSR Reader trên Vercel]
+           - mode: "article"    -> Render trực tiếp vào DOM (Zero iframe)
+           - mode: "standalone" -> Khung cách ly cho HTML+SVG micro-apps tương tác
+           - Cập nhật nội dung trong 1–2 giây mà không cần rebuild toàn bộ site
 ```
 
 ---
@@ -110,8 +110,8 @@ Tổng hợp từ 5 hệ quy chiếu (*Rust Book*, *LearnCpp*, *Crafting Interpr
    - **Callouts phân tầng ngữ nghĩa:** `NOTE`, `INFO`, `TIP`, `IMPORTANT`, `WARNING`, `CAUTION` với thanh nhấn màu tinh tế.
    - **Inline SVG Diagram Card (Zero Horizontal Scroll):** Toàn bộ sơ đồ thiết kế theo luồng dọc từ trên xuống dưới với `viewBox` rộng tối đa `420` (`width: 100%; min-width: 0; height: auto;`), cỡ chữ lớn (`12px–17px`) và biến CSS theo 4 theme để hiển thị trọn vẹn 100% trên màn hình `360px` mà không phải cuộn ngang hay bấm phóng to.
 5. **Tìm kiếm & Tiện ích cá nhân:**
-   - Tìm kiếm toàn văn tĩnh bằng **Pagefind** (`Cmd/Ctrl + K`), lọc theo bộ sưu tập, hỗ trợ từ khóa tiếng Việt.
-   - Lưu vị trí bài đang đọc gần nhất và trạng thái đã đọc trong `localStorage`.
+   - Tìm kiếm toàn văn qua **SQLite FTS5 Search API (`/api/search`)** (`Cmd/Ctrl + K`), lọc theo bộ sưu tập, hỗ trợ đồng thời truy vấn tiếng Việt có dấu và bỏ dấu (`đ/Đ -> d` folding + `remove_diacritics 2`).
+   - Lưu vị trí bài đang đọc gần nhất và trạng thái đã đọc trong `localStorage` (sẵn nền mở rộng đồng bộ DB đa thiết bị ở v2).
 
 ---
 
@@ -119,26 +119,27 @@ Tổng hợp từ 5 hệ quy chiếu (*Rust Book*, *LearnCpp*, *Crafting Interpr
 
 | Nhóm | Tính năng |
 | :--- | :--- |
-| **MVP v1** | - Compiler CLI chuẩn hóa nguồn Obsidian + validator (`sources.json`, `manifest.json`, broken-link check, fence check).<br>- Trang chủ **Thư viện chính (`/`)** hiển thị thẻ 7 bộ sưu tập, lối tắt "Đọc tiếp gần đây" từ `localStorage` và thanh kích hoạt tìm kiếm toàn văn.<br>- Custom Astro Static Reader tối giản: 4 themes (popover trên Mobile), Top Navbar chỉ với nút `☰` + Theme, đầu menu có nút **Thư viện chính (`/`)**, cỡ chữ `clamp()` tự động, Desktop 3 cột + Focus toggle, Mobile Bottom Bar 3 nút + TOC Bottom Sheet.<br>- Shiki code highlight tĩnh, KaTeX tĩnh, Inline SVG luồng dọc Mobile-first (không cuộn ngang), Callout ngữ nghĩa, File Tree & Terminal Block.<br>- Pagefind Full-Text Search (`Cmd/Ctrl + K`) và lưu lịch sử bài gần nhất.<br>- Bộ kiểm thử Vitest tự động + hướng dẫn quy trình mới trong skill `knowledge-web-publisher`. |
-| **Roadmap v2** | - Ghi chú cá nhân / Highlight đoạn văn lưu local + Export/Import JSON.<br>- Theo dõi % tiến độ hoàn thành theo từng bộ sách.<br>- Chế độ đọc Offline (PWA / Service Worker).<br>- Pipeline hỗ trợ AI chuyển đổi bán tự động hàng loạt ASCII Map còn lại sang SVG chuẩn hóa. |
-| **Non-Goals (v1)** | - Không xây dựng Backend/Database/Đăng nhập người dùng.<br>- Không biên tập nội dung Markdown trực tiếp trên trình duyệt.<br>- Không tự động sửa đè các tệp gốc trong Obsidian Vault khi chưa có bước duyệt thủ công. |
+| **MVP v1** | - Lifecycle & Compiler CLI (`docs:add`, `docs:link`, `docs:remove`, `docs:sync`, `docs:sync --full`, `docs:validate`, `docs:audit`) chuẩn hóa nguồn Obsidian và kiểm định hợp đồng.<br>- Tầng cơ sở dữ liệu **Turso (libSQL + FTS5)** kèm local SQLite parity (`file:./.local/techdocs.db`) và Backend API (`GET /api/health`, `GET /api/sync/hashes`, `POST /api/sync/batch`, `GET /api/search`).<br>- Trang chủ **Thư viện chính (`/`)** hiển thị thẻ các bộ sưu tập từ DB, lối tắt "Đọc tiếp gần đây" từ `localStorage` và hộp tìm kiếm FTS5 (`Cmd/Ctrl + K`).<br>- Custom Astro SSR Reader tối giản: 4 themes (popover trên Mobile), Top Navbar chỉ với nút `☰` + Theme, đầu menu có nút **Thư viện chính (`/`)**, cỡ chữ `clamp()` tự động, Desktop 3 cột + Focus toggle, Mobile Bottom Bar 3 nút + TOC Bottom Sheet.<br>- Shiki code highlight tĩnh lúc biên dịch, KaTeX, Inline SVG luồng dọc Mobile-first (không cuộn ngang), Callout ngữ nghĩa, File Tree & Terminal Block.<br>- Bộ kiểm thử Vitest tự động + hướng dẫn quy trình mới trong skill `knowledge-web-publisher`. |
+| **Roadmap v2** | - Đồng bộ tiến độ đọc, đánh dấu chương đã đọc và bookmark giữa PC và điện thoại thông qua Turso DB.<br>- Ghi chú cá nhân / Highlight đoạn văn lưu DB + Export/Import JSON.<br>- Chế độ đọc Offline (PWA / Service Worker cache bài đã mở).<br>- Pipeline hỗ trợ AI chuyển đổi bán tự động hàng loạt ASCII Map còn lại sang SVG chuẩn hóa. |
+| **Non-Goals (v1)** | - Không xây dựng CMS sửa nội dung Markdown trực tiếp trên web (giữ đồng bộ 1 chiều từ Obsidian để tránh xung đột dữ liệu 2 chiều).<br>- Không dùng plugin Obsidian Git.<br>- Không tự động sửa đè các tệp gốc trong Obsidian Vault khi chưa có bước duyệt thủ công. |
 
 ---
 
 ## 7. Tiêu chí Nghiệm thu Định lượng (Acceptance Criteria)
 
-1. **Chuẩn hóa & Toàn vẹn dữ liệu:**
-   - `100%` tài liệu biên dịch vượt qua Zod Schema validation của `manifest.json`.
-   - `0` liên kết nội bộ bị gãy (broken internal links) trong `compiled/`.
+1. **Chuẩn hóa, Toàn vẹn Dữ liệu & Đồng bộ:**
+   - `100%` tài liệu biên dịch vượt qua Zod Schema validation của Sync Payload và Database.
+   - `0` liên kết nội bộ bị gãy (broken internal links) trên toàn bộ bộ dữ liệu đồng bộ.
    - `0` khối YAML frontmatter Obsidian hay callout wikilink điều hướng rò rỉ ra bài đọc.
    - `100%` khối `<pre><code>` trong tài liệu mẫu chuẩn hóa là mã nguồn thực thụ (không chứa ASCII box hay cây thư mục thô).
+   - Đồng bộ delta (`docs:sync`) chỉ đẩy các bản ghi có `contentHash` thay đổi và tái tạo 100% DB sạch bằng `docs:sync --full`.
 2. **Chất lượng Hiển thị & Đọc thoải mái:**
    - Chuyển đổi mượt cả 4 theme (`Paper`, `Light`, `Charcoal`, `Navy`) với tương phản văn bản đạt tối thiểu WCAG AA (`>= 4.5:1`), không nhấp nháy lúc tải trang (no FOUC).
    - Độ rộng đoạn văn không vượt `72ch` ở mọi kích thước màn hình Desktop.
    - `0px` tràn ngang toàn trang (`scrollWidth <= innerWidth`) trên viewport Mobile `360px`, bao gồm toàn bộ các sơ đồ Inline SVG (hiển thị trọn vẹn 100% không cần cuộn ngang hay modal zoom).
 3. **Hiệu năng & Chất lượng mã:**
-   - `tsc --noEmit`, linter, và toàn bộ bộ test Vitest đạt `100%` pass.
-   - Production build Astro + Pagefind hoàn tất với `0` lỗi và sẵn sàng deploy tĩnh trên Vercel.
+   - `tsc --noEmit`, linter, và toàn bộ bộ test Vitest (bao gồm DB/API tests trên local SQLite) đạt `100%` pass.
+   - Production build Astro SSR (`@astrojs/vercel`) hoàn tất với `0` lỗi.
 
 ---
 

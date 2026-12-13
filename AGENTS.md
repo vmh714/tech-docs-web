@@ -37,16 +37,18 @@ Không viết mã ứng dụng theo lối "vibe coding". Mọi thay đổi kiế
 
 ## 3. Kiến trúc & Tech Stack chuẩn hóa
 
-Hệ thống chia làm **2 tầng độc lập** giao tiếp qua hợp đồng dữ liệu `compiled/`:
+Hệ thống vận hành theo mô hình **A + C (One-Way Local Sync → Edge Database → Astro SSR)** gồm 3 tầng tách bạch:
 
-- **Tầng 1 — Content Compiler CLI (`packages/compiler/`):**
+- **Tầng 1 — Local Content Compiler & Lifecycle CLI (`compiler/`):**
   - Ngôn ngữ: **TypeScript (strict mode)** chạy trên Node.js.
   - Chuẩn hóa Markdown (Obsidian Preprocessor) → AST pipeline (`unified` + `remark-parse` + `remark-gfm` + `remark-math` + `remark-rehype` + `rehype-katex` + Shiki build-time) → Contract Validator (**Zod**).
-  - Kiểm thử: **Vitest** (unit tests cho từng rule chuẩn hóa, parser edge cases, schema validation, broken links).
-- **Tầng 2 — Static Web Reader (`packages/web/`):**
-  - Framework: **Custom Astro Static Site** + TypeScript + CSS Design Tokens thuần (không phụ thuộc CSS framework nặng hay runtime framework thừa).
-  - Tìm kiếm toàn văn: **Pagefind** (index tĩnh lúc build).
-  - Triển khai: **Vercel** (100% static output từ `compiled/` đã kiểm định và commit lên Git).
+  - Bộ lệnh vòng đời nội dung: `docs:add`, `docs:link` (hỗ trợ Windows NTFS Junction), `docs:remove`, `docs:sync` (đẩy delta theo SHA-256), `docs:sync --full` (tái tạo 100% DB từ Obsidian), `docs:validate`, `docs:audit`.
+  - Kiểm thử: **Vitest** (unit tests cho chuẩn hóa, classifier, AST, DB repository và sync API).
+- **Tầng 2 — Backend Sync/Search API & Edge Database (`db/`, `src/pages/api/`):**
+  - Cơ sở dữ liệu: **Turso (`@libsql/client`)** — SQLite Edge kèm **FTS5** (hỗ trợ song song `file:./.local/techdocs.db` cục bộ khi dev/test và `libsql://` trên production mà không đổi mã nguồn).
+  - Giao tiếp 1 chiều qua Sync API xác thực bằng `Bearer SYNC_API_KEY` (`GET /api/sync/hashes`, `POST /api/sync/batch`) và Search API công khai (`/api/search`).
+- **Tầng 3 — Custom Astro SSR Reader (`src/`):**
+  - Framework: **Custom Astro (`output: "server"`, `@astrojs/vercel`)** + TypeScript + CSS Design Tokens thuần (4 theme Anti-Halation, Mobile-First SVGs, Edge HTTP Cache `s-maxage` + `stale-while-revalidate`).
 
 ---
 
@@ -62,12 +64,13 @@ Các hành vi sau bị **NGHIÊM CẤM** trong toàn bộ codebase:
    - **Quy chuẩn SVG Mobile-First:** Mọi Inline SVG phải thiết kế theo luồng dọc từ trên xuống dưới với `viewBox` có chiều rộng `<= 420` và CSS `width: 100%; min-width: 0; height: auto;` để hiển thị trọn vẹn 100% trên màn hình mobile `360px` mà **không cần cuộn ngang** hay phóng to.
    - Cây thư mục (`├──`, `└──`) dùng component `.file-tree`.
    - Nhật ký terminal / đầu ra console dùng component `.terminal-block`.
-4. **Cấm sửa trực tiếp file nguồn trong Obsidian Vault:** Tầng 1 chỉ đọc nguồn (kể cả qua Windows NTFS Junction) và xuất kết quả chuẩn hóa sang `compiled/`, trừ khi có lệnh phê duyệt chỉnh sửa file nguồn rõ ràng.
-5. **Cấm vượt qua Guardrails:** Một Atomic Task chỉ được coi là hoàn thành khi đạt đồng thời:
+4. **Cấm sửa trực tiếp file nguồn trong Obsidian Vault & Cấm đồng bộ ngược từ Web (One-Way Sync):** Tầng 1 chỉ đọc nguồn (kể cả qua Windows NTFS Junction), trừ khi có lệnh phê duyệt chỉnh sửa file nguồn rõ ràng. Obsidian Vault là nguồn chân lý duy nhất; mọi API ghi dữ liệu (`POST /api/sync/batch`) bắt buộc xác thực bằng `Bearer SYNC_API_KEY` (timing-safe comparison) và kiểm định Zod payload.
+5. **Cấm commit HTML biên dịch hay file DB cục bộ vào Git:** Thư mục `.local/` và các file `*.db` phải nằm trong `.gitignore`. Repository Git chỉ lưu mã nguồn, `specs/` và `diagrams/` SVG tuyển chọn; toàn bộ dữ liệu trên Turso DB luôn có thể tái tạo 100% qua `docs:sync --full`.
+6. **Cấm vượt qua Guardrails:** Một Atomic Task chỉ được coi là hoàn thành khi đạt đồng thời:
    - `tsc --noEmit` (0 lỗi)
    - Linter/Formatter pass (0 lỗi)
    - `vitest run` pass 100%
-   - Contract Validator pass trên `compiled/` (0 broken links, schema hợp lệ).
+   - Contract Validator pass trên bộ dữ liệu biên dịch (0 broken links, schema hợp lệ).
 
 ---
 

@@ -6,6 +6,12 @@ dist/
 coverage/
 .tsbuildinfo
 
+# Local SQLite / Turso Dev Databases
+.local/
+*.db
+*.db-wal
+*.db-shm
+
 # Logs & Environment
 .env
 .env.*
