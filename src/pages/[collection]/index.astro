@@ -97,6 +97,16 @@ const collectionsForSearch = allCollections.map((col) => ({
         <div class="article-breadcrumb">
             <a href="/">Thư viện chính</a>
             <span aria-hidden="true">/</span>
+            <span>{collection.category}</span>
+            {
+                collection.subcategory.length > 0 && (
+                    <>
+                        <span aria-hidden="true">/</span>
+                        <span>{collection.subcategory}</span>
+                    </>
+                )
+            }
+            <span aria-hidden="true">/</span>
             <span>{collection.title}</span>
         </div>
 

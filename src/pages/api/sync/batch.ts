@@ -96,6 +96,8 @@ export const POST: APIRoute = async ({ request }) =>
         icon: collection.icon,
         tag: collection.tag,
         description: collection.description,
+        category: collection.category,
+        subcategory: collection.subcategory,
         sortOrder: collection.sortOrder,
         configHash: collection.configHash,
         updatedAt: syncTimestamp,

@@ -114,6 +114,8 @@ describe('Database layer & Vietnamese FTS5 folding', () =>
         icon: '🦀',
         tag: 'Rust',
         description: 'Ownership and &[u8] slices',
+        category: 'Programming Language Knowledge',
+        subcategory: 'Rust',
         sortOrder: 2,
         configHash: 'col-hash-rust-1',
         updatedAt: '2026-12-13T09:00:00.000Z',
@@ -189,13 +191,23 @@ describe('Database layer & Vietnamese FTS5 folding', () =>
 
     const listedCols = await listCollections(client);
     expect(listedCols.map((c) => c.id)).toEqual(['cpp', 'rust']);
+    expect(listedCols[0].category).toBe('General');
+    expect(listedCols[0].subcategory).toBe('');
     expect(listedCols[0].docCount).toBe(1);
     expect(listedCols[0].firstSlug).toBe('01_cpp_intro');
+    expect(listedCols[1].category).toBe('Programming Language Knowledge');
+    expect(listedCols[1].subcategory).toBe('Rust');
     expect(listedCols[1].docCount).toBe(2);
     expect(listedCols[1].firstSlug).toBe('01_bo_nho');
 
     const rustCol = await getCollectionById(client, 'rust');
     expect(rustCol?.title).toBe('Rust Systems');
+    expect(rustCol?.category).toBe('Programming Language Knowledge');
+    expect(rustCol?.subcategory).toBe('Rust');
+
+    const cppCol = await getCollectionById(client, 'cpp');
+    expect(cppCol?.category).toBe('General');
+    expect(cppCol?.subcategory).toBe('');
 
     const rustDocs = await listDocsByCollection(client, 'rust');
     expect(rustDocs.map((d) => d.slug)).toEqual(['01_bo_nho', '02_dieu_khien']);
@@ -283,6 +295,50 @@ describe('Database layer & Vietnamese FTS5 folding', () =>
     const hashes = await getAllHashes(client);
     expect(hashes.docs['rust/01_bo_nho']).toBe('hash-rust/01_bo_nho-v2');
     expect(hashes.docs['rust/02_dieu_khien']).toBeUndefined();
+  });
+
+  it('upgrades a legacy collections table lacking category/subcategory without losing rows', async () =>
+  {
+    const legacyUrl = `file:./.local/test-repo-legacy-${Date.now()}.db`;
+    const legacyClient = createDbClient(legacyUrl);
+
+    try
+    {
+      await legacyClient.execute(`
+        CREATE TABLE collections (
+          id TEXT PRIMARY KEY,
+          title TEXT NOT NULL,
+          icon TEXT NOT NULL,
+          tag TEXT NOT NULL,
+          description TEXT NOT NULL,
+          sort_order INTEGER NOT NULL DEFAULT 0,
+          config_hash TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        )
+      `);
+
+      await legacyClient.execute({
+        sql: `
+          INSERT INTO collections (id, title, icon, tag, description, sort_order, config_hash, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        `,
+        args: ['legacy_tlpi', 'Legacy TLPI', '🐧', 'TLPI', 'Preserved row', 0, 'legacy-hash', '2026-12-01T00:00:00.000Z'],
+      });
+
+      await runMigrations(legacyClient);
+      await runMigrations(legacyClient);
+
+      const migrated = await getCollectionById(legacyClient, 'legacy_tlpi');
+      expect(migrated).not.toBeNull();
+      expect(migrated?.title).toBe('Legacy TLPI');
+      expect(migrated?.description).toBe('Preserved row');
+      expect(migrated?.category).toBe('General');
+      expect(migrated?.subcategory).toBe('');
+    }
+    finally
+    {
+      legacyClient.close();
+    }
   });
 
   it('keeps bundled SCHEMA_SQL synchronized with db/schema.sql', () =>

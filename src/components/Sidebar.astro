@@ -1,10 +1,14 @@
 ---
+import { groupCollectionsByCategory } from '../lib/categories.js';
+
 interface SidebarCollection
 {
   id: string;
   title: string;
   tag: string;
   icon: string;
+  category?: string;
+  subcategory?: string;
 }
 
 interface SidebarDoc
@@ -21,6 +25,8 @@ interface SidebarAllCollection
   title: string;
   icon: string;
   docCount: number;
+  category?: string;
+  subcategory?: string;
 }
 
 interface Props
@@ -41,6 +47,28 @@ function getDocHref(collectionId: string, doc: SidebarDoc): string
   }
   return `/${collectionId}/${doc.slug}/`;
 }
+
+const collectionCategory = collection?.category?.trim() ?? '';
+const collectionSubcategory = collection?.subcategory?.trim() ?? '';
+const collectionKicker =
+  collection && collectionCategory.length > 0
+    ? collectionSubcategory.length > 0
+      ? `${collectionCategory} / ${collectionSubcategory}`
+      : collectionCategory
+    : collection
+      ? `Bộ sưu tập • ${collection.tag}`
+      : '';
+
+const sidebarCategoryGroups =
+  !collection && allCollections.length > 0
+    ? groupCollectionsByCategory(
+        allCollections.map((col) => ({
+          ...col,
+          category: col.category ?? 'General',
+          subcategory: col.subcategory ?? '',
+        })),
+      )
+    : [];
 ---
 
 <aside class="sidebar-left" id="sidebar-left" aria-label="Danh mục điều hướng">
@@ -62,7 +90,7 @@ function getDocHref(collectionId: string, doc: SidebarDoc): string
         collection && (
             <>
                 <a class="collection-box" href={`/${collection.id}/`}>
-                    <div class="collection-kicker">Bộ sưu tập • {collection.tag}</div>
+                    <div class="collection-kicker">{collectionKicker}</div>
                     <div class="collection-name">
                         {collection.icon ? `${collection.icon} ` : ''}
                         {collection.title}
@@ -89,20 +117,33 @@ function getDocHref(collectionId: string, doc: SidebarDoc): string
     }
 
     {
-        !collection && allCollections.length > 0 && (
+        !collection && sidebarCategoryGroups.length > 0 && (
             <>
-                <div class="sidebar-section-label">Bộ sưu tập</div>
-                <ul class="chapter-list">
-                    {allCollections.map((col) => (
-                        <li>
-                            <a class="chapter-link" href={`/${col.id}/`}>
-                                <span aria-hidden="true">{col.icon}</span>
-                                <span>{col.title}</span>
-                                <span class="sidebar-col-count">{col.docCount}</span>
-                            </a>
-                        </li>
-                    ))}
-                </ul>
+                {sidebarCategoryGroups.map((cat) => (
+                    <div class="sidebar-category-group">
+                        <div class="sidebar-section-label">
+                            <span aria-hidden="true">{cat.icon}</span> {cat.name}
+                        </div>
+                        {cat.subcategories.map((sub) => (
+                            <>
+                                {sub.name.length > 0 && (
+                                    <div class="sidebar-sub-label">{sub.name}</div>
+                                )}
+                                <ul class="chapter-list">
+                                    {sub.collections.map((col) => (
+                                        <li>
+                                            <a class="chapter-link" href={`/${col.id}/`}>
+                                                <span aria-hidden="true">{col.icon}</span>
+                                                <span>{col.title}</span>
+                                                <span class="sidebar-col-count">{col.docCount}</span>
+                                            </a>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </>
+                        ))}
+                    </div>
+                ))}
             </>
         )
     }

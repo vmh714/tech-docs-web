@@ -106,6 +106,8 @@ async function runCli(argv: string[]): Promise<void>
     const icon = getStringFlag(flags, 'icon');
     const tag = getStringFlag(flags, 'tag');
     const description = getStringFlag(flags, 'description');
+    const category = getStringFlag(flags, 'category');
+    const subcategory = getStringFlag(flags, 'subcategory');
     const rawSort = getStringFlag(flags, 'sort');
     const sort = rawSort ? SortModeSchema.parse(rawSort) : undefined;
     const recursive = getBooleanFlag(flags, 'recursive');
@@ -117,6 +119,8 @@ async function runCli(argv: string[]): Promise<void>
       icon,
       tag,
       description,
+      category,
+      subcategory,
       sort,
       recursive,
     });
@@ -132,6 +136,8 @@ async function runCli(argv: string[]): Promise<void>
     const icon = getStringFlag(flags, 'icon');
     const tag = getStringFlag(flags, 'tag');
     const description = getStringFlag(flags, 'description');
+    const category = getStringFlag(flags, 'category');
+    const subcategory = getStringFlag(flags, 'subcategory');
     const rawSort = getStringFlag(flags, 'sort');
     const sort = rawSort ? SortModeSchema.parse(rawSort) : undefined;
     const dryRun = getBooleanFlag(flags, 'dry-run');
@@ -143,6 +149,8 @@ async function runCli(argv: string[]): Promise<void>
       icon,
       tag,
       description,
+      category,
+      subcategory,
       sort,
       dryRun,
     });

@@ -19,6 +19,8 @@ export const CollectionSourceSchema = z.object(
   icon: z.string().min(1),
   tag: z.string().min(1),
   description: z.string(),
+  category: z.string().min(1).optional(),
+  subcategory: z.string().optional(),
   sourceDir: z.string().min(1),
   sort: SortModeSchema,
   recursive: z.boolean().default(false),
@@ -36,6 +38,8 @@ export const AutoDiscoverSchema = z.object(
   icon: z.string().min(1),
   tag: z.string().min(1),
   description: z.string(),
+  category: z.string().min(1).optional(),
+  subcategory: z.string().optional(),
   sort: SortModeSchema,
 });
 export type AutoDiscover = z.infer<typeof AutoDiscoverSchema>;
@@ -54,6 +58,8 @@ export const SubCollectionMetaSchema = z.object(
   icon: z.string().min(1).optional(),
   tag: z.string().min(1).optional(),
   description: z.string().optional(),
+  category: z.string().min(1).optional(),
+  subcategory: z.string().optional(),
   sort: SortModeSchema.optional(),
 });
 export type SubCollectionMeta = z.infer<typeof SubCollectionMetaSchema>;
@@ -73,6 +79,8 @@ export const CollectionPayloadSchema = z.object(
   icon: z.string().min(1),
   tag: z.string().min(1),
   description: z.string(),
+  category: z.string().min(1).default('General'),
+  subcategory: z.string().default(''),
   sortOrder: z.number().int().nonnegative(),
   configHash: z.string().min(1),
 });

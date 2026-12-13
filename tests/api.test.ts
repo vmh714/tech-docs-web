@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import type { APIContext } from 'astro';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { getDbClient } from '../db/client.js';
+import { getCollectionById } from '../db/repository.js';
 import { normalizeVietnameseSearchText } from '../src/lib/vietnamese.js';
 import { GET as getHealth } from '../src/pages/api/health.js';
 import { GET as getSearch } from '../src/pages/api/search.js';
@@ -228,8 +229,19 @@ describe('Backend API endpoints (/api/*)', () =>
           icon: '🦀',
           tag: 'Rust',
           description: 'Hệ thống và bộ nhớ an toàn',
+          category: 'Programming Language Knowledge',
+          subcategory: 'Rust',
           sortOrder: 1,
           configHash: 'col-hash-rust-sys-v1',
+        },
+        {
+          id: 'default_notes',
+          title: 'Default Notes',
+          icon: '📝',
+          tag: 'Notes',
+          description: 'Omitted category and subcategory',
+          sortOrder: 2,
+          configHash: 'col-hash-default-notes-v1',
         },
       ],
       upsertDocs: [
@@ -303,11 +315,21 @@ describe('Backend API endpoints (/api/*)', () =>
     expect(hashesBody).toEqual({
       collections: {
         rust_sys: 'col-hash-rust-sys-v1',
+        default_notes: 'col-hash-default-notes-v1',
       },
       docs: {
         'rust_sys/01_bo_nho': 'doc-hash-bo-nho-v1',
       },
     });
+
+    const client = getDbClient();
+    const rustCol = await getCollectionById(client, 'rust_sys');
+    expect(rustCol?.category).toBe('Programming Language Knowledge');
+    expect(rustCol?.subcategory).toBe('Rust');
+
+    const defaultCol = await getCollectionById(client, 'default_notes');
+    expect(defaultCol?.category).toBe('General');
+    expect(defaultCol?.subcategory).toBe('');
 
     const healthRes = await getHealth(
       createApiContext(new Request('http://localhost/api/health')),
@@ -323,7 +345,7 @@ describe('Backend API endpoints (/api/*)', () =>
     expect(healthBody).toEqual({
       ok: true,
       schemaVersion: 1,
-      totalCollections: 1,
+      totalCollections: 2,
       totalDocs: 1,
       lastSyncAt: syncTimestamp,
     });

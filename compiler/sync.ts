@@ -157,6 +157,8 @@ export async function compileAllFromVault(
     icon: c.icon,
     tag: c.tag,
     description: c.description,
+    category: c.category,
+    subcategory: c.subcategory,
     sortOrder: c.sortOrder,
     configHash: c.configHash,
   }));
@@ -336,6 +338,8 @@ function toCollectionRecord(col: CollectionPayload, updatedAt: string): Collecti
     icon: col.icon,
     tag: col.tag,
     description: col.description,
+    category: col.category,
+    subcategory: col.subcategory,
     sortOrder: col.sortOrder,
     configHash: col.configHash,
     updatedAt,

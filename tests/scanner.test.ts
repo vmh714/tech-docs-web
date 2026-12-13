@@ -56,15 +56,33 @@ function tryCreateDirLoop(linkPath: string, targetPath: string): boolean
 
 describe('schemas & real sources.config.json validation', () =>
 {
-  it('validates real sources.config.json via SourcesConfigSchema', () =>
+  it('validates real sources.config.json via SourcesConfigSchema and reflects category/subcategory in ScannedCollection', () =>
   {
     const configPath = path.resolve(process.cwd(), 'sources.config.json');
     const config = loadSourcesConfig(configPath);
 
     expect(config.autoDiscover.enabled).toBe(false);
     expect(config.autoDiscover.defaultCollectionId).toBe('knowledge_notes');
+    expect(config.autoDiscover.category).toBe('Knowledge Notes');
+    expect(config.autoDiscover.subcategory).toBe('');
     expect(config.collections.length).toBeGreaterThanOrEqual(6);
     expect(config.collections.find((c) => c.id === 'cpp')?.extraFiles?.[0]?.prepend).toBe(true);
+
+    const scanned = scanVault(config);
+    expect(
+      scanned.collections.map((c) => ({
+        id: c.id,
+        category: c.category,
+        subcategory: c.subcategory,
+      }))
+    ).toEqual([
+      { id: 'cpp', category: 'Programming Language Knowledge', subcategory: 'C++' },
+      { id: 'cpp_slide', category: 'Programming Language Knowledge', subcategory: 'C++' },
+      { id: 'rust', category: 'Programming Language Knowledge', subcategory: 'Rust' },
+      { id: 'tlpi', category: 'Books', subcategory: 'OS' },
+      { id: 'eldd', category: 'Books', subcategory: 'OS' },
+      { id: 'ldd3', category: 'Books', subcategory: 'OS' },
+    ]);
   });
 
   it('rejects invalid collection IDs and invalid sync payloads', () =>
@@ -238,7 +256,14 @@ describe('walkDirectorySafe & scanVault', () =>
     fs.writeFileSync(path.join(autoDir, '01_arch.html'), '<html><body>Arch</body></html>');
     fs.writeFileSync(
       path.join(subColDir, '_meta.json'),
-      JSON.stringify({ title: 'STM32 Notes', icon: '🔌', tag: 'STM32', sort: 'alpha' })
+      JSON.stringify({
+        title: 'STM32 Notes',
+        icon: '🔌',
+        tag: 'STM32',
+        category: 'Embedded Hardware',
+        subcategory: 'MCU',
+        sort: 'alpha',
+      })
     );
     fs.writeFileSync(path.join(subColDir, 'b_timer.md'), '# Timer\n');
     fs.writeFileSync(path.join(subColDir, 'a_gpio.md'), '# GPIO\n');
@@ -378,6 +403,26 @@ describe('walkDirectorySafe & scanVault', () =>
     const stmDocs = result.docs.filter((d) => d.collectionId === 'stm32_notes');
     expect(stmDocs.map((d) => d.slug)).toEqual(['a_gpio', 'b_timer']);
     expect(stmDocs[0].tag).toBe('STM32');
+
+    const bookCol = result.collections.find((c) => c.id === 'book_col');
+    expect(bookCol?.category).toBe('General');
+    expect(bookCol?.subcategory).toBe('');
+    const stmCol = result.collections.find((c) => c.id === 'stm32_notes');
+    expect(stmCol?.category).toBe('Embedded Hardware');
+    expect(stmCol?.subcategory).toBe('MCU');
+
+    const updatedBookConfig: SourcesConfig =
+    {
+      ...config,
+      collections: config.collections.map((c) => ({
+        ...c,
+        category: 'Books',
+        subcategory: 'OS',
+      })),
+    };
+    const rescan = scanVault(updatedBookConfig);
+    const updatedBookCol = rescan.collections.find((c) => c.id === 'book_col');
+    expect(updatedBookCol?.configHash).not.toBe(bookCol?.configHash);
   });
 });
 
@@ -417,11 +462,15 @@ describe('lifecycle config commands', () =>
       title: 'Embedded Rust',
       icon: '🦀',
       tag: 'EmbRust',
+      category: 'Programming Language Knowledge',
+      subcategory: 'Rust',
       sort: 'numeric',
     });
 
     expect(afterAdd.collections).toHaveLength(1);
     expect(afterAdd.collections[0].id).toBe('embedded_rust');
+    expect(afterAdd.collections[0].category).toBe('Programming Language Knowledge');
+    expect(afterAdd.collections[0].subcategory).toBe('Rust');
     expect(loadSourcesConfig(configPath).collections).toHaveLength(1);
 
     expect(() =>
@@ -518,6 +567,8 @@ describe('lifecycle config commands', () =>
         title: 'DMA Notes',
         icon: '⚡',
         tag: 'DMA',
+        category: 'Embedded Hardware',
+        subcategory: 'STM32',
         dryRun: false,
       });
       expect(live.executed).toBe(true);
@@ -525,6 +576,9 @@ describe('lifecycle config commands', () =>
 
       const scanned = scanVault(loadSourcesConfig(configPath));
       expect(scanned.collections.map((c) => c.id)).toContain('dma_notes');
+      const dmaCol = scanned.collections.find((c) => c.id === 'dma_notes');
+      expect(dmaCol?.category).toBe('Embedded Hardware');
+      expect(dmaCol?.subcategory).toBe('STM32');
       expect(scanned.docs.find((d) => d.collectionId === 'dma_notes')?.slug).toBe('01_dma');
     }
     catch (err)

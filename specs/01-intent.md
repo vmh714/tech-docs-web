@@ -31,15 +31,15 @@ Phiên bản v3 trước đây được xây dựng theo lối chắp vá, dẫn
 
 Hệ thống mới kế thừa đầy đủ 7 luồng nguồn hiện có trong Obsidian Vault (chỉ đọc từ Vault, hỗ trợ Windows NTFS Junction an toàn):
 
-| ID | Tên bộ sưu tập | Đường dẫn nguồn trong Obsidian Vault | Sắp xếp |
-| :--- | :--- | :--- | :--- |
-| `tlpi` | The Linux Programming Interface (TLPI) | `10_Embedded_Systems/Embedded_Linux/linux_programming_interface_book` | `chapter` |
-| `eldd` | Essential Linux Device Drivers (ELDD) | `10_Embedded_Systems/Embedded_Linux/essential_linux_device_drivers_book` | `chapter` |
-| `ldd3` | Linux Device Drivers 3rd Edition (LDD3) | `10_Embedded_Systems/Embedded_Linux/linux_device_drivers_3rd_book` | `chapter` |
-| `cpp` | C++ Core & Embedded Architecture | `20_Languages_Dev/C++/knowledge_summary/knowledge` (+ `learn_summary.md`) | `numeric` |
-| `cpp_slide` | C++ Training Slides | `20_Languages_Dev/C++/slide` (đệ quy) | `numeric` |
-| `rust` | Rust Systems Programming | `20_Languages_Dev/Rust` (đệ quy) | `numeric` |
-| `knowledge_notes` | Tri Thức Kỹ Thuật (`00_Knowledge_Web`, đã tắt `autoDiscover.enabled = false`) | `00_Knowledge_Web` (tự động phát hiện khi bật) | `numeric` |
+| ID | Tên bộ sưu tập | Category | Subcategory | Đường dẫn nguồn trong Obsidian Vault | Sắp xếp |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `cpp` | C++ Core & Embedded Architecture | `Programming Language Knowledge` | `C++` | `20_Languages_Dev/C++/knowledge_summary/knowledge` (+ `learn_summary.md`) | `numeric` |
+| `cpp_slide` | C++ Training Slides | `Programming Language Knowledge` | `C++` | `20_Languages_Dev/C++/slide` (đệ quy) | `numeric` |
+| `rust` | Rust Systems Programming | `Programming Language Knowledge` | `Rust` | `20_Languages_Dev/Rust` (đệ quy) | `numeric` |
+| `tlpi` | The Linux Programming Interface (TLPI) | `Books` | `OS` | `10_Embedded_Systems/Embedded_Linux/linux_programming_interface_book` | `chapter` |
+| `eldd` | Essential Linux Device Drivers (ELDD) | `Books` | `OS` | `10_Embedded_Systems/Embedded_Linux/essential_linux_device_drivers_book` | `chapter` |
+| `ldd3` | Linux Device Drivers 3rd Edition (LDD3) | `Books` | `OS` | `10_Embedded_Systems/Embedded_Linux/linux_device_drivers_3rd_book` | `chapter` |
+| `knowledge_notes` | Tri Thức Kỹ Thuật (`00_Knowledge_Web`, đã tắt `autoDiscover.enabled = false`) | `Knowledge Notes` | `—` | `00_Knowledge_Web` (tự động phát hiện khi bật) | `numeric` |
 
 ### 3.2 Các dị thường thực tế đã phát hiện & Quy tắc chuẩn hóa
 

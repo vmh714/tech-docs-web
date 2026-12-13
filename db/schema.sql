@@ -4,6 +4,8 @@ CREATE TABLE IF NOT EXISTS collections (
     icon TEXT NOT NULL,
     tag TEXT NOT NULL,
     description TEXT NOT NULL,
+    category TEXT NOT NULL DEFAULT 'General',
+    subcategory TEXT NOT NULL DEFAULT '',
     sort_order INTEGER NOT NULL DEFAULT 0,
     config_hash TEXT NOT NULL,
     updated_at TEXT NOT NULL

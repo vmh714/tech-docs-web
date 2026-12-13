@@ -19,6 +19,8 @@ export interface CollectionRecord
   icon: string;
   tag: string;
   description: string;
+  category?: string;
+  subcategory?: string;
   sortOrder: number;
   configHash: string;
   updatedAt: string;
@@ -26,6 +28,8 @@ export interface CollectionRecord
 
 export interface CollectionSummary extends CollectionRecord
 {
+  category: string;
+  subcategory: string;
   docCount: number;
   firstSlug: string | null;
 }
@@ -190,6 +194,8 @@ function mapCollectionSummary(row: Row): CollectionSummary
     icon: asString(row.icon),
     tag: asString(row.tag),
     description: asString(row.description),
+    category: asString(row.category, 'General').trim() || 'General',
+    subcategory: asString(row.subcategory, ''),
     sortOrder: asNumber(row.sort_order),
     configHash: asString(row.config_hash),
     updatedAt: asString(row.updated_at),
@@ -283,6 +289,8 @@ export async function listCollections(client: Client): Promise<CollectionSummary
       c.icon,
       c.tag,
       c.description,
+      c.category,
+      c.subcategory,
       c.sort_order,
       c.config_hash,
       c.updated_at,
@@ -316,6 +324,8 @@ export async function getCollectionById(
         c.icon,
         c.tag,
         c.description,
+        c.category,
+        c.subcategory,
         c.sort_order,
         c.config_hash,
         c.updated_at,
@@ -455,17 +465,21 @@ export async function applySyncBatch(
   {
     for (const collection of batch.collections)
     {
+      const category = collection.category?.trim() || 'General';
+      const subcategory = collection.subcategory?.trim() ?? '';
       await tx.execute({
         sql: `
           INSERT INTO collections (
-            id, title, icon, tag, description, sort_order, config_hash, updated_at
+            id, title, icon, tag, description, category, subcategory, sort_order, config_hash, updated_at
           )
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
           ON CONFLICT(id) DO UPDATE SET
             title = excluded.title,
             icon = excluded.icon,
             tag = excluded.tag,
             description = excluded.description,
+            category = excluded.category,
+            subcategory = excluded.subcategory,
             sort_order = excluded.sort_order,
             config_hash = excluded.config_hash,
             updated_at = excluded.updated_at
@@ -476,6 +490,8 @@ export async function applySyncBatch(
           collection.icon,
           collection.tag,
           collection.description,
+          category,
+          subcategory,
           collection.sortOrder,
           collection.configHash,
           collection.updatedAt,

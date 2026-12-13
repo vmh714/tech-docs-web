@@ -6,6 +6,7 @@ import { listCollections } from '../../db/repository.js';
 import CollectionCard from '../components/CollectionCard.astro';
 import Sidebar from '../components/Sidebar.astro';
 import ReaderLayout from '../layouts/ReaderLayout.astro';
+import { groupCollectionsByCategory } from '../lib/categories.js';
 
 export const prerender = false;
 
@@ -56,7 +57,11 @@ const sidebarCollections = collections.map((col) => ({
   title: col.title,
   icon: col.icon,
   docCount: col.docCount,
+  category: col.category,
+  subcategory: col.subcategory,
 }));
+
+const categoryGroups = groupCollectionsByCategory(collections);
 ---
 
 <ReaderLayout
@@ -98,20 +103,81 @@ const sidebarCollections = collections.map((col) => ({
 
         {
             collections.length > 0 ? (
-                <section aria-label="Danh sách bộ sưu tập">
-                    <div class="collection-grid">
-                        {collections.map((col) => (
-                            <CollectionCard
-                                id={col.id}
-                                title={col.title}
-                                icon={col.icon}
-                                tag={col.tag}
-                                description={col.description}
-                                docCount={col.docCount}
-                            />
+                <>
+                    {categoryGroups.length > 1 && (
+                        <div
+                            class="category-filter-bar"
+                            role="tablist"
+                            aria-label="Lọc theo danh mục"
+                        >
+                            <button
+                                class="category-filter-pill active"
+                                type="button"
+                                data-category-filter="all"
+                                aria-pressed="true"
+                            >
+                                Tất cả ({collections.length})
+                            </button>
+                            {categoryGroups.map((cat) => (
+                                <button
+                                    class="category-filter-pill"
+                                    type="button"
+                                    data-category-filter={cat.slug}
+                                    aria-pressed="false"
+                                >
+                                    {cat.icon} {cat.name} ({cat.totalCollections})
+                                </button>
+                            ))}
+                        </div>
+                    )}
+
+                    <div class="category-list" id="category-list">
+                        {categoryGroups.map((cat) => (
+                            <section
+                                class="category-section"
+                                data-category-section={cat.slug}
+                                aria-label={cat.name}
+                            >
+                                <div class="category-header">
+                                    <div class="category-title-wrap">
+                                        <span class="category-icon" aria-hidden="true">{cat.icon}</span>
+                                        <h2 class="category-title">{cat.name}</h2>
+                                    </div>
+                                    <span class="category-meta">
+                                        {cat.totalCollections} bộ · {cat.totalDocs} bài
+                                    </span>
+                                </div>
+
+                                <div class="subcategory-list">
+                                    {cat.subcategories.map((sub) => (
+                                        <div class="subcategory-block">
+                                            {sub.name.length > 0 && (
+                                                <div class="subcategory-header">
+                                                    <span class="subcategory-badge">{sub.name}</span>
+                                                    <span class="subcategory-count">
+                                                        {sub.collections.length} bộ
+                                                    </span>
+                                                </div>
+                                            )}
+                                            <div class="collection-grid">
+                                                {sub.collections.map((col) => (
+                                                    <CollectionCard
+                                                        id={col.id}
+                                                        title={col.title}
+                                                        icon={col.icon}
+                                                        tag={col.tag}
+                                                        description={col.description}
+                                                        docCount={col.docCount}
+                                                    />
+                                                ))}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </section>
                         ))}
                     </div>
-                </section>
+                </>
             ) : (
                 <div class="callout callout-info">
                     <div class="callout-title">Chưa có bộ tài liệu nào trong cơ sở dữ liệu</div>
@@ -179,6 +245,42 @@ const sidebarCollections = collections.map((col) => ({
             catch
             {
                 // Ignore malformed localStorage state
+            }
+        })();
+
+        (function ()
+        {
+            const filterButtons = Array.from(
+                document.querySelectorAll<HTMLButtonElement>('[data-category-filter]'),
+            );
+            const sections = Array.from(
+                document.querySelectorAll<HTMLElement>('[data-category-section]'),
+            );
+
+            if (filterButtons.length === 0 || sections.length === 0)
+            {
+                return;
+            }
+
+            for (const btn of filterButtons)
+            {
+                btn.addEventListener('click', () =>
+                {
+                    const target = btn.dataset.categoryFilter ?? 'all';
+
+                    for (const item of filterButtons)
+                    {
+                        const isActive = item === btn;
+                        item.classList.toggle('active', isActive);
+                        item.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+                    }
+
+                    for (const section of sections)
+                    {
+                        const slug = section.dataset.categorySection ?? '';
+                        section.hidden = target !== 'all' && slug !== target;
+                    }
+                });
             }
         })();
     </script>

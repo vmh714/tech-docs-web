@@ -305,6 +305,8 @@ describe('AST Markdown & HTML Compiler (markdown.ts)', () =>
           icon: '🐧',
           tag: 'TLPI',
           description: 'TLPI docs',
+          category: 'Books',
+          subcategory: 'OS',
           sortOrder: 0,
           configHash: 'tlpi-hash',
         },
@@ -348,6 +350,8 @@ describe('Contract Validator (validator.ts)', () =>
       icon: '🦀',
       tag: 'Rust',
       description: 'Rust docs',
+      category: 'Programming Language Knowledge',
+      subcategory: 'Rust',
       sortOrder: 0,
       configHash: 'col-hash-1',
     };

@@ -156,6 +156,17 @@ export async function runMigrations(client: Client): Promise<void>
   {
     await client.execute(statement);
   }
+
+  const info = await client.execute('PRAGMA table_info(collections)');
+  const existingCols = new Set(info.rows.map((row) => String(row.name)));
+  if (!existingCols.has('category'))
+  {
+    await client.execute("ALTER TABLE collections ADD COLUMN category TEXT NOT NULL DEFAULT 'General'");
+  }
+  if (!existingCols.has('subcategory'))
+  {
+    await client.execute("ALTER TABLE collections ADD COLUMN subcategory TEXT NOT NULL DEFAULT ''");
+  }
 }
 
 async function main(): Promise<void>

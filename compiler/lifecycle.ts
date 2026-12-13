@@ -20,6 +20,8 @@ export interface AddCollectionInput
   icon?: string;
   tag?: string;
   description?: string;
+  category?: string;
+  subcategory?: string;
   sort?: SortMode;
   recursive?: boolean;
   skipFiles?: string[];
@@ -33,6 +35,8 @@ export interface LinkExternalFolderOptions
   icon?: string;
   tag?: string;
   description?: string;
+  category?: string;
+  subcategory?: string;
   sort?: SortMode;
   dryRun?: boolean;
 }
@@ -105,6 +109,8 @@ export function addCollection(configPath: string, input: AddCollectionInput): So
     icon: input.icon ?? '📚',
     tag: input.tag ?? input.title,
     description: input.description ?? '',
+    ...(input.category !== undefined ? { category: input.category } : {}),
+    ...(input.subcategory !== undefined ? { subcategory: input.subcategory } : {}),
     sourceDir: storedSourceDir,
     sort: input.sort ?? 'numeric',
     recursive: input.recursive ?? false,
@@ -195,6 +201,14 @@ export function linkExternalFolder(
   if (options.description !== undefined)
   {
     metaInput.description = options.description;
+  }
+  if (options.category !== undefined)
+  {
+    metaInput.category = options.category;
+  }
+  if (options.subcategory !== undefined)
+  {
+    metaInput.subcategory = options.subcategory;
   }
   if (options.sort !== undefined)
   {

@@ -45,6 +45,8 @@ export interface ScannedCollection
   icon: string;
   tag: string;
   description: string;
+  category: string;
+  subcategory: string;
   sort: SortMode;
   sortOrder: number;
   sourceDirRel: string;
@@ -117,6 +119,8 @@ function computeCollectionConfigHash(input: {
   icon: string;
   tag: string;
   description: string;
+  category: string;
+  subcategory: string;
   sortOrder: number;
   sort: SortMode;
 }): string
@@ -623,6 +627,8 @@ export function scanVault(config: SourcesConfig): ScanVaultResult
     nextSortOrder += 1;
 
     const sourceDirAbs = path.resolve(vaultRootAbs, col.sourceDir);
+    const category = col.category?.trim() || 'General';
+    const subcategory = col.subcategory?.trim() ?? '';
     collections.push(
     {
       id: col.id,
@@ -630,6 +636,8 @@ export function scanVault(config: SourcesConfig): ScanVaultResult
       icon: col.icon,
       tag: col.tag,
       description: col.description,
+      category,
+      subcategory,
       sort: col.sort,
       sortOrder,
       sourceDirRel: toPosixPath(col.sourceDir),
@@ -641,6 +649,8 @@ export function scanVault(config: SourcesConfig): ScanVaultResult
         icon: col.icon,
         tag: col.tag,
         description: col.description,
+        category,
+        subcategory,
         sortOrder,
         sort: col.sort,
       }),
@@ -674,6 +684,8 @@ export function scanVault(config: SourcesConfig): ScanVaultResult
           usedCollectionIds.add(defId);
           const sortOrder = nextSortOrder;
           nextSortOrder += 1;
+          const defaultCategory = config.autoDiscover.category?.trim() || 'General';
+          const defaultSubcategory = config.autoDiscover.subcategory?.trim() ?? '';
 
           collections.push(
           {
@@ -682,6 +694,8 @@ export function scanVault(config: SourcesConfig): ScanVaultResult
             icon: config.autoDiscover.icon,
             tag: config.autoDiscover.tag,
             description: config.autoDiscover.description,
+            category: defaultCategory,
+            subcategory: defaultSubcategory,
             sort: config.autoDiscover.sort,
             sortOrder,
             sourceDirRel: toPosixPath(config.autoDiscover.root),
@@ -693,6 +707,8 @@ export function scanVault(config: SourcesConfig): ScanVaultResult
               icon: config.autoDiscover.icon,
               tag: config.autoDiscover.tag,
               description: config.autoDiscover.description,
+              category: defaultCategory,
+              subcategory: defaultSubcategory,
               sortOrder,
               sort: config.autoDiscover.sort,
             }),
@@ -773,6 +789,8 @@ export function scanVault(config: SourcesConfig): ScanVaultResult
           const icon = meta.icon ?? '📘';
           const tag = meta.tag ?? title;
           const description = meta.description ?? `Auto-discovered collection from ${toPosixPath(config.autoDiscover.root)}/${entry.name}`;
+          const category = meta.category?.trim() || config.autoDiscover.category?.trim() || 'General';
+          const subcategory = meta.subcategory?.trim() ?? config.autoDiscover.subcategory?.trim() ?? '';
           const sort = meta.sort ?? config.autoDiscover.sort;
           const sortOrder = nextSortOrder;
           nextSortOrder += 1;
@@ -784,6 +802,8 @@ export function scanVault(config: SourcesConfig): ScanVaultResult
             icon,
             tag,
             description,
+            category,
+            subcategory,
             sort,
             sortOrder,
             sourceDirRel: `${toPosixPath(config.autoDiscover.root)}/${entry.name}`,
@@ -795,6 +815,8 @@ export function scanVault(config: SourcesConfig): ScanVaultResult
               icon,
               tag,
               description,
+              category,
+              subcategory,
               sortOrder,
               sort,
             }),

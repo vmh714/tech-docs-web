@@ -9,10 +9,14 @@ interface SourcesConfigSmoke
     enabled: boolean;
     root: string;
     defaultCollectionId: string;
+    category?: string;
+    subcategory?: string;
   };
   collections: Array<{
     id: string;
     title: string;
+    category?: string;
+    subcategory?: string;
     sourceDir: string;
     sort: string;
   }>;
@@ -28,14 +32,30 @@ describe('sources.config.json smoke check', () =>
 
     expect(config.autoDiscover.enabled).toBe(false);
     expect(config.autoDiscover.defaultCollectionId).toBe('knowledge_notes');
+    expect(config.autoDiscover.category).toBe('Knowledge Notes');
+    expect(config.autoDiscover.subcategory).toBe('');
     expect(config.collections).toHaveLength(6);
     expect(config.collections.map((c) => c.id)).toEqual([
-      'tlpi',
-      'eldd',
-      'ldd3',
       'cpp',
       'cpp_slide',
       'rust',
+      'tlpi',
+      'eldd',
+      'ldd3',
+    ]);
+    expect(
+      config.collections.map((c) => ({
+        id: c.id,
+        category: c.category,
+        subcategory: c.subcategory,
+      })),
+    ).toEqual([
+      { id: 'cpp', category: 'Programming Language Knowledge', subcategory: 'C++' },
+      { id: 'cpp_slide', category: 'Programming Language Knowledge', subcategory: 'C++' },
+      { id: 'rust', category: 'Programming Language Knowledge', subcategory: 'Rust' },
+      { id: 'tlpi', category: 'Books', subcategory: 'OS' },
+      { id: 'eldd', category: 'Books', subcategory: 'OS' },
+      { id: 'ldd3', category: 'Books', subcategory: 'OS' },
     ]);
   });
 });

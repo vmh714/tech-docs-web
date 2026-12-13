@@ -98,6 +98,25 @@
         grid-column: auto;
     }
 
+    .category-filter-bar
+    {
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .category-filter-pill
+    {
+        padding: 6px 11px;
+        font-size: 0.8rem;
+    }
+
+    .category-header
+    {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+    }
+
     .collection-grid
     {
         grid-template-columns: minmax(0, 1fr);
