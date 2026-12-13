@@ -229,12 +229,14 @@ async function runCli(argv: string[]): Promise<void>
       return;
     }
 
-    const targetUrl = getStringFlag(flags, 'target') ?? process.env.SYNC_API_URL?.trim();
+    const targetUrl =
+      getStringFlag(flags, 'target') ??
+      (process.env.SYNC_TARGET_URL?.trim() || process.env.SYNC_API_URL?.trim());
     const apiKey = getStringFlag(flags, 'api-key') ?? process.env.SYNC_API_KEY?.trim();
 
     if (!targetUrl || !apiKey)
     {
-      throw new Error('Remote sync requires --target (or SYNC_API_URL) and --api-key (or SYNC_API_KEY), or pass --local');
+      throw new Error('Remote sync requires --target (or SYNC_TARGET_URL) and --api-key (or SYNC_API_KEY), or pass --local');
     }
 
     const summary = await syncToRemoteApi(compiled, {
