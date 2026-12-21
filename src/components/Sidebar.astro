@@ -1,5 +1,6 @@
 ---
 import { groupCollectionsByCategory } from '../lib/categories.js';
+import { cleanDisplayTitle } from '../lib/formatTitle.js';
 
 interface SidebarCollection
 {
@@ -72,6 +73,17 @@ const sidebarCategoryGroups =
 ---
 
 <aside class="sidebar-left" id="sidebar-left" aria-label="Danh mục điều hướng">
+    <div class="sidebar-mobile-head">
+        <span class="sidebar-mobile-title">Danh mục tài liệu</span>
+        <button
+            class="sheet-close"
+            type="button"
+            id="btn-sidebar-close"
+            aria-label="Đóng danh mục"
+        >
+            Đóng
+        </button>
+    </div>
     <a class="sidebar-home-link" href="/" title="Quay về trang chủ chọn bộ tài liệu">
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <path
@@ -106,7 +118,7 @@ const sidebarCategoryGroups =
                                     aria-current={currentSlug === doc.slug ? 'page' : undefined}
                                 >
                                     <span class="chap-num">{doc.chapterLabel}</span>
-                                    <span>{doc.title}</span>
+                                    <span>{cleanDisplayTitle(doc.title)}</span>
                                 </a>
                             </li>
                         ))}

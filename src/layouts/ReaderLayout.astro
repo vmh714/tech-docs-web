@@ -3,15 +3,7 @@ import 'katex/dist/katex.min.css';
 import '../styles/tokens.css';
 import '../styles/reader.css';
 import '../styles/mobile.css';
-import SearchModal from '../components/SearchModal.astro';
 import Topbar from '../components/Topbar.astro';
-
-interface SearchCollectionOption
-{
-  id: string;
-  tag: string;
-  title: string;
-}
 
 interface LastReadPayload
 {
@@ -25,7 +17,6 @@ interface Props
   title: string;
   description?: string;
   showRightToc?: boolean;
-  collectionsForSearch?: SearchCollectionOption[];
   saveLastRead?: LastReadPayload | null;
 }
 
@@ -33,7 +24,6 @@ const {
   title,
   description = 'Thư viện tài liệu kỹ thuật TechDocs — C++, Rust, Embedded STM32, Linux Kernel & Systems Programming.',
   showRightToc = true,
-  collectionsForSearch = [],
   saveLastRead = null,
 } = Astro.props;
 
@@ -46,7 +36,7 @@ const lastReadJson = saveLastRead ? JSON.stringify(saveLastRead) : undefined;
 <html lang="vi" data-theme="paper">
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>{title}</title>
     <meta name="description" content={description} />
@@ -84,7 +74,7 @@ const lastReadJson = saveLastRead ? JSON.stringify(saveLastRead) : undefined;
         <div class="progress-fill" id="progress-fill"></div>
     </div>
 
-    <Topbar showMenuButton={hasSidebar} showBrandOnDesktop={true} />
+    <Topbar showMenuButton={hasSidebar} showBrandOnDesktop={true} showTocButton={hasToc} />
 
     <div class="drawer-backdrop" id="drawer-backdrop"></div>
 
@@ -105,8 +95,6 @@ const lastReadJson = saveLastRead ? JSON.stringify(saveLastRead) : undefined;
     </div>
 
     <slot name="bottom-bar" />
-
-    <SearchModal collections={collectionsForSearch} />
 
     <script>
         type ThemeId = 'paper' | 'light' | 'charcoal' | 'navy';
@@ -145,12 +133,30 @@ const lastReadJson = saveLastRead ? JSON.stringify(saveLastRead) : undefined;
             const themePopover = document.getElementById('theme-popover');
             const activeDot = document.getElementById('active-theme-dot');
             const activeLabel = document.getElementById('active-theme-label');
-            const searchModal = document.getElementById('search-modal');
-            const searchInput = document.getElementById('search-input') as HTMLInputElement | null;
+            const menuBtn = document.getElementById('btn-menu');
+            const tabletTocBtn = document.getElementById('btn-desktop-toc');
+            const mobTocBtn = document.getElementById('btn-mob-toc');
+            const sidebarEl = document.getElementById('sidebar-left');
+            const tocSheetEl = document.getElementById('toc-sheet');
+
             let mermaidApiCache: MermaidApi | null = null;
             let mermaidLoadPromise: Promise<MermaidApi | null> | null = null;
             let lastMermaidTheme: 'dark' | 'default' | null = null;
             let mermaidRenderSeq = 0;
+            let lastTocTriggerEl: HTMLElement | null = null;
+
+            // Ensure every raw <table> inside .prose has a horizontal scroll .table-wrap wrapper
+            document.querySelectorAll<HTMLTableElement>('.prose table').forEach((table) =>
+            {
+                if (table.closest('.table-wrap'))
+                {
+                    return;
+                }
+                const wrapper = document.createElement('div');
+                wrapper.className = 'table-wrap';
+                table.parentNode?.insertBefore(wrapper, table);
+                wrapper.appendChild(table);
+            });
 
             function getMermaidTheme(theme: ThemeId): 'dark' | 'default'
             {
@@ -198,7 +204,6 @@ const lastReadJson = saveLastRead ? JSON.stringify(saveLastRead) : undefined;
                 {
                     return;
                 }
-                lastMermaidTheme = targetTheme;
                 const seq = ++mermaidRenderSeq;
 
                 const mermaid = await loadMermaid();
@@ -232,10 +237,11 @@ const lastReadJson = saveLastRead ? JSON.stringify(saveLastRead) : undefined;
 
                     mermaid.initialize({ startOnLoad: false, theme: targetTheme });
                     await mermaid.run({ nodes: renderNodes });
+                    lastMermaidTheme = targetTheme;
                 }
                 catch
                 {
-                    // Keep fallback source text if Mermaid rendering fails
+                    // Keep fallback source text and allow retry on next theme change
                 }
             }
 
@@ -272,7 +278,12 @@ const lastReadJson = saveLastRead ? JSON.stringify(saveLastRead) : undefined;
 
                 document.querySelectorAll<HTMLElement>('[data-theme-set]').forEach((btn) =>
                 {
-                    btn.classList.toggle('active', btn.getAttribute('data-theme-set') === theme);
+                    const isActive = btn.getAttribute('data-theme-set') === theme;
+                    btn.classList.toggle('active', isActive);
+                    if (btn.classList.contains('theme-popover-item'))
+                    {
+                        btn.setAttribute('aria-checked', String(isActive));
+                    }
                 });
 
                 const meta = THEME_META[theme];
@@ -290,69 +301,123 @@ const lastReadJson = saveLastRead ? JSON.stringify(saveLastRead) : undefined;
                 return window.matchMedia('(max-width: 820px)').matches;
             }
 
-            function syncBackdrop(): void
+            function isNativeTocViewport(): boolean
             {
-                const bd = document.getElementById('drawer-backdrop');
-                if (!bd)
+                return window.matchMedia('(min-width: 1081px)').matches;
+            }
+
+            function syncSidebarInert(): void
+            {
+                if (!sidebarEl)
                 {
                     return;
                 }
-                const sidebarOpen = document.getElementById('sidebar-left')?.classList.contains('open') ?? false;
-                const sheetOpen = document.getElementById('toc-sheet')?.classList.contains('open') ?? false;
-                bd.classList.toggle('open', sidebarOpen || sheetOpen);
+                if (isMobileViewport())
+                {
+                    const open = sidebarEl.classList.contains('open');
+                    if (open)
+                    {
+                        sidebarEl.removeAttribute('inert');
+                    }
+                    else
+                    {
+                        sidebarEl.setAttribute('inert', '');
+                    }
+                    menuBtn?.setAttribute('aria-expanded', String(open));
+                }
+                else
+                {
+                    sidebarEl.removeAttribute('inert');
+                    const expanded = !document.body.classList.contains('focus-mode');
+                    menuBtn?.setAttribute('aria-expanded', String(expanded));
+                }
+            }
+
+            function syncOverlayState(): void
+            {
+                const bd = document.getElementById('drawer-backdrop');
+                const sidebarOpen = isMobileViewport() && (sidebarEl?.classList.contains('open') ?? false);
+                const sheetOpen = !isNativeTocViewport() && (tocSheetEl?.classList.contains('open') ?? false);
+
+                bd?.classList.toggle('open', sidebarOpen || sheetOpen);
+                document.body.classList.toggle('overlay-open', sidebarOpen || sheetOpen);
             }
 
             function setMobileDrawer(open: boolean): void
             {
-                const sb = document.getElementById('sidebar-left');
-                if (sb)
+                if (sidebarEl)
                 {
-                    sb.classList.toggle('open', open);
+                    sidebarEl.classList.toggle('open', open);
                 }
-                syncBackdrop();
+                syncSidebarInert();
+                syncOverlayState();
             }
 
-            function setTocSheet(open: boolean): void
+            function setTocSheet(
+                open: boolean,
+                triggerEl?: HTMLElement | null,
+                restoreFocus = true,
+            ): void
             {
-                const sheet = document.getElementById('toc-sheet');
-                if (sheet)
-                {
-                    sheet.classList.toggle('open', open);
-                    sheet.setAttribute('aria-hidden', String(!open));
-                }
-                syncBackdrop();
-            }
-
-            function setSearchModal(open: boolean): void
-            {
-                if (!searchModal)
+                if (!tocSheetEl)
                 {
                     return;
                 }
-                searchModal.classList.toggle('open', open);
-                searchModal.setAttribute('aria-hidden', String(!open));
-                if (open && searchInput)
+                if (open && isNativeTocViewport())
                 {
+                    return;
+                }
+                const wasOpen = tocSheetEl.classList.contains('open');
+                if (open && triggerEl)
+                {
+                    lastTocTriggerEl = triggerEl;
+                }
+                tocSheetEl.classList.toggle('open', open);
+                tocSheetEl.setAttribute('aria-hidden', String(!open));
+                if (open)
+                {
+                    tocSheetEl.removeAttribute('inert');
+                }
+                else
+                {
+                    tocSheetEl.setAttribute('inert', '');
+                }
+                tabletTocBtn?.setAttribute('aria-expanded', String(open));
+                mobTocBtn?.setAttribute('aria-expanded', String(open));
+                syncOverlayState();
+
+                if (!open && wasOpen && restoreFocus && lastTocTriggerEl && document.contains(lastTocTriggerEl))
+                {
+                    const toFocus = lastTocTriggerEl;
+                    lastTocTriggerEl = null;
                     window.requestAnimationFrame(() =>
                     {
-                        searchInput.focus();
-                        searchInput.select();
+                        toFocus.focus();
                     });
+                }
+                else if (!open)
+                {
+                    lastTocTriggerEl = null;
                 }
             }
 
-            function closeOverlays(): void
+            function closeOverlays(restoreFocus = true): void
             {
                 setMobileDrawer(false);
-                setTocSheet(false);
+                setTocSheet(false, null, restoreFocus);
                 setThemePopover(false);
-                setSearchModal(false);
-                const bd = document.getElementById('drawer-backdrop');
-                if (bd)
-                {
-                    bd.classList.remove('open');
-                }
+                syncOverlayState();
             }
+
+            window.addEventListener('resize', () =>
+            {
+                if (isNativeTocViewport() && tocSheetEl?.classList.contains('open'))
+                {
+                    setTocSheet(false, null, false);
+                }
+                syncSidebarInert();
+                syncOverlayState();
+            });
 
             // Initialize persisted theme
             try
@@ -364,6 +429,8 @@ const lastReadJson = saveLastRead ? JSON.stringify(saveLastRead) : undefined;
             {
                 applyTheme('paper');
             }
+
+            syncSidebarInert();
 
             // Save last read document when provided
             const lastReadRaw = document.body.getAttribute('data-last-read');
@@ -388,42 +455,28 @@ const lastReadJson = saveLastRead ? JSON.stringify(saveLastRead) : undefined;
             }
 
             // Menu button: Mobile -> Slide-over drawer, Desktop -> Focus mode toggle
-            document.getElementById('btn-menu')?.addEventListener('click', () =>
+            menuBtn?.addEventListener('click', () =>
             {
                 if (isMobileViewport())
                 {
-                    setTocSheet(false);
+                    setTocSheet(false, null, false);
                     setThemePopover(false);
-                    const sb = document.getElementById('sidebar-left');
-                    setMobileDrawer(!(sb?.classList.contains('open') ?? false));
+                    setMobileDrawer(!(sidebarEl?.classList.contains('open') ?? false));
                 }
                 else
                 {
                     document.body.classList.toggle('focus-mode');
+                    syncSidebarInert();
                 }
             });
 
-            // Search open triggers (Topbar button + optional Hub CTA)
-            document.getElementById('btn-search-open')?.addEventListener('click', () =>
+            document.getElementById('btn-sidebar-close')?.addEventListener('click', () =>
             {
                 setMobileDrawer(false);
-                setTocSheet(false);
-                setThemePopover(false);
-                setSearchModal(true);
+                menuBtn?.focus();
             });
 
-            document.querySelectorAll<HTMLElement>('[data-search-open]').forEach((trigger) =>
-            {
-                trigger.addEventListener('click', () =>
-                {
-                    setMobileDrawer(false);
-                    setTocSheet(false);
-                    setThemePopover(false);
-                    setSearchModal(true);
-                });
-            });
-
-            // Theme controls
+            // Unified Theme Popover controls (Desktop & Mobile)
             document.querySelectorAll<HTMLElement>('[data-theme-set]').forEach((btn) =>
             {
                 btn.addEventListener('click', () =>
@@ -453,32 +506,42 @@ const lastReadJson = saveLastRead ? JSON.stringify(saveLastRead) : undefined;
                 }
             });
 
-            // Mobile TOC sheet & backdrop
-            function toggleTocSheet(): void
+            // TOC Sheet / Drawer (Tablet 821–1080px & Mobile <= 820px)
+            function toggleTocSheet(triggerEl?: HTMLElement | null): void
             {
+                if (isNativeTocViewport())
+                {
+                    return;
+                }
                 setMobileDrawer(false);
                 setThemePopover(false);
-                const sheet = document.getElementById('toc-sheet');
-                setTocSheet(!(sheet?.classList.contains('open') ?? false));
+                setTocSheet(!(tocSheetEl?.classList.contains('open') ?? false), triggerEl, true);
             }
 
-            document.getElementById('btn-mob-toc')?.addEventListener('click', toggleTocSheet);
+            tabletTocBtn?.addEventListener('click', () => toggleTocSheet(tabletTocBtn));
+            mobTocBtn?.addEventListener('click', () => toggleTocSheet(mobTocBtn));
+            document.getElementById('btn-toc-close')?.addEventListener('click', () => setTocSheet(false, null, true));
+            document.getElementById('drawer-backdrop')?.addEventListener('click', () => closeOverlays(true));
 
-            document.getElementById('btn-toc-close')?.addEventListener('click', closeOverlays);
-            document.getElementById('drawer-backdrop')?.addEventListener('click', closeOverlays);
-
-            document
-                .querySelectorAll<HTMLElement>('.toc-sheet-link, .chapter-link, .sidebar-home-link')
-                .forEach((link) =>
+            // Close sheet on link click without pulling focus back off target heading (CR2-01)
+            document.querySelectorAll<HTMLElement>('.toc-sheet-link').forEach((link) =>
+            {
+                link.addEventListener('click', () =>
                 {
-                    link.addEventListener('click', () =>
-                    {
-                        if (isMobileViewport())
-                        {
-                            closeOverlays();
-                        }
-                    });
+                    setTocSheet(false, null, false);
                 });
+            });
+
+            document.querySelectorAll<HTMLElement>('.chapter-link, .sidebar-home-link').forEach((link) =>
+            {
+                link.addEventListener('click', () =>
+                {
+                    if (isMobileViewport())
+                    {
+                        closeOverlays(false);
+                    }
+                });
+            });
 
             // Copy buttons inside .code-block
             document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((btn) =>
@@ -531,7 +594,7 @@ const lastReadJson = saveLastRead ? JSON.stringify(saveLastRead) : undefined;
                 { passive: true },
             );
 
-            // Scroll-Spy TOC (Desktop + Mobile Sheet)
+            // Scroll-Spy TOC (Native Right Rail + Sheet)
             const tocLinks = Array.from(
                 document.querySelectorAll<HTMLAnchorElement>('#toc-nav .toc-item, #toc-sheet-body .toc-sheet-link'),
             );
@@ -575,25 +638,9 @@ const lastReadJson = saveLastRead ? JSON.stringify(saveLastRead) : undefined;
             // Keyboard Shortcuts
             document.addEventListener('keydown', (e) =>
             {
-                if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k')
-                {
-                    e.preventDefault();
-                    const isOpen = searchModal?.classList.contains('open') ?? false;
-                    if (isOpen)
-                    {
-                        setSearchModal(false);
-                    }
-                    else
-                    {
-                        closeOverlays();
-                        setSearchModal(true);
-                    }
-                    return;
-                }
-
                 if (e.key === 'Escape')
                 {
-                    closeOverlays();
+                    closeOverlays(true);
                     return;
                 }
 
@@ -619,10 +666,16 @@ const lastReadJson = saveLastRead ? JSON.stringify(saveLastRead) : undefined;
                 }
                 else if (e.key.toLowerCase() === 'f' || e.key === '[')
                 {
-                    if (!isMobileViewport() && document.getElementById('sidebar-left'))
+                    if (!isMobileViewport() && sidebarEl)
                     {
                         document.body.classList.toggle('focus-mode');
+                        syncSidebarInert();
                     }
+                }
+                else if (e.key.toLowerCase() === 't' && tocSheetEl && !isNativeTocViewport())
+                {
+                    e.preventDefault();
+                    toggleTocSheet(isMobileViewport() ? mobTocBtn : tabletTocBtn);
                 }
             });
         })();

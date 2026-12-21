@@ -1,4 +1,6 @@
 ---
+import { cleanDisplayTitle } from '../lib/formatTitle.js';
+
 interface TocHeadingItem
 {
   level: 2 | 3;
@@ -17,7 +19,7 @@ const { headings } = Astro.props;
 {
     headings.length > 0 && (
         <>
-            <!-- Right Sticky TOC (Desktop) -->
+            <!-- Native Sticky Right TOC (Desktop > 1080px) -->
             <aside class="toc-right" aria-label="Mục lục bài viết">
                 <h2 class="toc-heading">Trong bài này</h2>
                 <nav class="toc-nav" id="toc-nav">
@@ -26,22 +28,35 @@ const { headings } = Astro.props;
                             class:list={['toc-item', { 'lvl-3': item.level === 3, active: idx === 0 }]}
                             href={`#${item.id}`}
                         >
-                            {item.text}
+                            {cleanDisplayTitle(item.text)}
                         </a>
                     ))}
                 </nav>
             </aside>
 
-            <!-- Mobile TOC Bottom Sheet -->
+            <!-- Selectable TOC Drawer / Bottom Sheet (Tablet 821–1080px & Mobile <= 820px) -->
             <section
                 class="toc-sheet"
                 id="toc-sheet"
+                role="dialog"
+                aria-modal="true"
                 aria-label="Mục lục đề mục bài viết"
                 aria-hidden="true"
+                inert
             >
                 <div class="toc-sheet-head">
-                    <span>Mục lục bài viết</span>
-                    <button class="sheet-close" type="button" id="btn-toc-close">Đóng</button>
+                    <div class="toc-sheet-title-wrap">
+                        <span>Mục lục bài viết</span>
+                        <span class="toc-count-badge">{headings.length}</span>
+                    </div>
+                    <button
+                        class="sheet-close"
+                        type="button"
+                        id="btn-toc-close"
+                        aria-label="Đóng mục lục"
+                    >
+                        Đóng
+                    </button>
                 </div>
                 <nav class="toc-sheet-body" id="toc-sheet-body">
                     {headings.map((item, idx) => (
@@ -49,7 +64,7 @@ const { headings } = Astro.props;
                             class:list={['toc-sheet-link', { 'lvl-3': item.level === 3, active: idx === 0 }]}
                             href={`#${item.id}`}
                         >
-                            {item.text}
+                            {cleanDisplayTitle(item.text)}
                         </a>
                     ))}
                 </nav>

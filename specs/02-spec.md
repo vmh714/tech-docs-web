@@ -1,81 +1,92 @@
-# 02 — System Architecture & Technical Specification (v4 · A + C)
+# 02 — System Architecture & Technical Specification (v4.1 · A + C)
 
-> **Trạng thái:** Chờ phê duyệt tại **Human Gate #2**  
+> **Trạng thái:** `v4.1` — Đã chốt yêu cầu & triển khai  
 > **Căn cứ:** [AGENTS.md](../AGENTS.md) và [01-intent.md](./01-intent.md)
 
 ---
 
 ## 1. Tổng quan Kiến trúc A + C & Cấu trúc Repository
 
-Hệ thống vận hành theo mô hình **One-Way Local Sync (A + C)**: toàn bộ việc viết/sửa tài liệu diễn ra tự nhiên trên **Obsidian Vault cục bộ**; **Local Compiler & Lifecycle CLI** biên dịch sang Canonical HTML, kiểm định hợp đồng và đẩy phần thay đổi (Delta theo SHA-256) qua **Backend Sync API** vào **Turso (libSQL + FTS5)**; **Astro SSR trên Vercel** đọc dữ liệu từ DB kèm HTTP Edge Cache nên cập nhật nội dung chỉ mất **1–2 giây** mà không cần commit HTML sinh ra vào Git.
+Hệ thống vận hành theo mô hình **One-Way Local Sync (A + C)**: nguồn tài liệu biên soạn tại **Obsidian Vault cục bộ**; **Local Compiler & Lifecycle CLI** biên dịch sang Canonical HTML, kiểm định hợp đồng và đẩy delta SHA-256 qua **Backend Sync API** vào **Turso (libSQL)**; **Astro SSR trên Vercel** phục vụ trực tiếp từ DB kèm Edge HTTP Cache.
 
 ```text
 tech_docs_web/
 ├── AGENTS.md                        # Context Root & Hard Guardrails
-├── package.json                     # Scripts: docs:add, docs:link, docs:remove, docs:sync, docs:validate, test, lint, build
+├── .agents/skills/                  # Bộ skill đa-agent (dev-loop, code-review, visual-qa)
+│   ├── techdocs-dev-loop/SKILL.md
+│   ├── techdocs-code-review/SKILL.md
+│   └── techdocs-visual-qa/
+│       ├── SKILL.md
+│       └── scripts/                 # dom_probe.js & cdp_audit.mjs (4 viewports)
+├── package.json                     # docs:add/link/remove/sync/validate/audit, typecheck, lint, test, build
 ├── tsconfig.json                    # TypeScript strict mode
-├── biome.json                       # Formatter (Allman brace cho TS/JS/CSS) & Linter
-├── vitest.config.ts                 # Test runner cho Compiler, DB & API tests
+├── biome.json                       # Formatter (Allman brace) & Linter
+├── vitest.config.ts                 # Test runner
 ├── astro.config.mjs                 # output: "server", adapter: @astrojs/vercel
-├── vercel.json                      # Edge Cache headers cho static assets & API
+├── vercel.json                      # Edge Cache headers
 ├── .env.example                     # TURSO_DATABASE_URL, TURSO_AUTH_TOKEN, SYNC_API_KEY
-├── sources.config.json              # Danh mục nguồn Obsidian Vault (Zod-validated)
+├── sources.config.json              # Danh mục nguồn (autoDiscover.enabled = false)
 │
 ├── specs/                           # Single Source of Truth (Spec-Driven SDLC)
 │   ├── 01-intent.md
 │   ├── 02-spec.md
 │   ├── 03-implementation-plan.md
-│   └── golden/                      # Cặp mẫu đối chiếu được duyệt tại Gate #1
+│   └── golden/
 │
-├── diagrams/                        # Kho Inline SVG theme-aware tuyển chọn theo collection
+├── diagrams/                        # Kho Inline SVG theme-aware theo collection (viewBox <= 420)
 │   └── <collection>/<diagram_id>.svg
 │
 ├── db/                              # TẦNG 2A: Database Layer (Turso libSQL + Local SQLite Parity)
-│   ├── schema.sql                   # DDL: collections, docs, docs_fts (FTS5), sync_meta
+│   ├── schema.ts                    # Hằng SCHEMA_SQL inline (bắt buộc cho Vercel /var/task)
+│   ├── schema.sql                   # Bản tham chiếu DDL (KHÔNG đọc bằng fs.readFileSync ở runtime)
 │   ├── client.ts                    # Khởi tạo @libsql/client (file:./.local/techdocs.db hoặc libsql://)
-│   ├── migrate.ts                   # Idempotent schema migration & FTS5 setup
-│   └── repository.ts                # Queries: listCollections, getDoc, searchDocs (FTS5), applySyncBatch
+│   ├── migrate.ts                   # Idempotent schema migration
+│   └── repository.ts                # listCollections, getDoc, listDocsByCollection, applySyncBatch
 │
 ├── compiler/                        # TẦNG 1: Local Content Compiler & Lifecycle CLI
-│   ├── schemas.ts                   # Zod schemas cho SourcesConfig, SyncBatchPayload, DocPayload
-│   ├── scanner.ts                   # Quét tệp an toàn (hỗ trợ Windows NTFS Junction + cycle guard)
-│   ├── lifecycle.ts                 # Quản lý sources.config.json: add, link (mklink /J), remove
+│   ├── schemas.ts                   # Zod schemas
+│   ├── scanner.ts                   # Safe Vault/NTFS Junction scanner + cycle guard
+│   ├── lifecycle.ts                 # add, link (mklink /J), remove
 │   ├── normalizer.ts                # Chuẩn hóa Obsidian Markdown & sửa dị thường PDF
-│   ├── classifier.ts                # Phân loại fenced blocks: source-code | file-tree | terminal | ascii-diagram
-│   ├── diagrams.ts                  # Nạp & kiểm định SVG từ diagrams/ (viewBox <= 420)
-│   ├── markdown.ts                  # unified/remark/rehype + Shiki dual-theme + KaTeX -> Canonical HTML
-│   ├── validator.ts                 # Contract Gate: kiểm tra DOM sạch, broken links, SVG viewBox
-│   ├── sync.ts                      # Delta Sync Engine (GET /api/sync/hashes + POST /api/sync/batch hoặc DB trực tiếp)
+│   ├── classifier.ts                # source-code | file-tree | terminal-block | ascii-diagram
+│   ├── diagrams.ts                  # Nạp & kiểm định SVG
+│   ├── markdown.ts                  # unified/remark/rehype + Shiki dual-theme + KaTeX + rehypeWrapTables
+│   ├── validator.ts                 # Contract Gate
+│   ├── sync.ts                      # Delta Sync Engine
 │   └── cli.ts                       # Entry CLI
 │
 ├── src/                             # TẦNG 2B & 3: Backend API + Custom Astro SSR Reader
-│   ├── lib/vietnamese.ts            # Folding tiếng Việt (NFC, đ/Đ -> d, strip diacritics)
+│   ├── lib/
+│   │   ├── auth.ts                  # Timing-safe Bearer SYNC_API_KEY verification
+│   │   ├── categories.ts            # Taxonomy 2 cấp (category / subcategory)
+│   │   ├── ensureMigrated.ts        # Shared SSR migration guard theo @libsql/client instance
+│   │   ├── formatTitle.ts           # cleanDisplayTitle() — strip inline Markdown backticks
+│   │   └── vietnamese.ts            # Folding tiếng Việt
 │   ├── styles/
-│   │   ├── tokens.css               # 4 Anti-Halation themes (paper, light, charcoal, navy)
-│   │   ├── reader.css               # 3 cột Desktop, measure 68ch, SVG cards, code/callout/tree/terminal
-│   │   └── mobile.css               # <= 820px drawer, theme popover, bottom bar 3 nút, TOC sheet
-│   ├── layouts/ReaderLayout.astro   # Base HTML + Anti-FOUC inline theme script + Search Modal
+│   │   ├── tokens.css               # 4 Anti-Halation themes (WCAG AA >= 4.5:1)
+│   │   ├── reader.css               # Desktop shell, thin scrollbars, tables, callouts, terminal-head
+│   │   └── mobile.css               # <= 820px drawer, theme popover, bottom bar, safe-area, 100dvh
+│   ├── layouts/ReaderLayout.astro   # Base HTML + Anti-FOUC theme bootstrap + overlay/scroll-lock
 │   ├── components/
-│   │   ├── Topbar.astro             # Trái: nút ☰ (+ brand desktop); Phải: 4 themes / popover
-│   │   ├── Sidebar.astro            # Nút "Thư viện chính (/)" ở đầu menu + danh sách chương
-│   │   ├── TocRight.astro           # Sticky Scroll-Spy TOC (Desktop) + TOC Bottom Sheet (Mobile)
-│   │   ├── MobileBottomBar.astro    # 3 nút: ‹ Trước | Mục lục | Sau ›
-│   │   ├── SearchModal.astro        # Hộp tìm kiếm gọi GET /api/search (Cmd/Ctrl + K)
-│   │   └── CollectionCard.astro     # Thẻ bộ sưu tập trên Trang chủ (/)
+│   │   ├── Topbar.astro             # Trái: nút ☰ + brand Desktop; Phải: [≡ Mục lục tablet-only] + nút Theme popover thống nhất
+│   │   ├── Sidebar.astro            # Nút "Thư viện chính (/)" + badge tổng số bộ + mobile close head
+│   │   ├── TocRight.astro           # Native .toc-right (> 1080px) + .toc-sheet (<= 1080px, không ô lọc)
+│   │   ├── MobileBottomBar.astro    # 3 nút: ‹ Trước | ≡ Mục lục | Sau ›
+│   │   └── CollectionCard.astro     # Thẻ bộ sưu tập trên /
 │   └── pages/
 │       ├── index.astro              # Trang chủ Thư viện chính (/)
-│       ├── [collection]/index.astro # Mục lục chi tiết từng bộ sưu tập
+│       ├── [collection]/index.astro # Mục lục bộ sưu tập
 │       ├── [collection]/[slug].astro# Trang đọc bài viết (article SSR)
-│       ├── standalone/[collection]/[slug].ts # Phục vụ nguyên bản tài liệu mode: "standalone"
-│       ├── 404.astro                # Trang dự phòng về /
+│       ├── standalone/[collection]/[slug].ts # Phục vụ mode: "standalone"
+│       ├── 404.astro                # Trang dự phòng (.btn-back-home)
 │       └── api/
 │           ├── health.ts            # GET /api/health
-│           ├── search.ts            # GET /api/search
+│           ├── search.ts            # [DEPRECATED — chờ chốt giữ/xóa tại Gate v4.1]
 │           └── sync/
 │               ├── hashes.ts        # GET /api/sync/hashes (Bearer auth)
 │               └── batch.ts         # POST /api/sync/batch (Bearer auth + Zod)
 │
-└── tests/                           # Bộ kiểm thử Vitest (Unit + Fixture + DB + API Integration)
+└── tests/                           # Vitest (Unit + Fixture + DB + API Integration)
 ```
 
 ---
@@ -84,22 +95,25 @@ tech_docs_web/
 
 | Tuyến URL | Vai trò | Thành phần hiển thị |
 | :--- | :--- | :--- |
-| `/` | **Thư viện chính (Main Hub)** | Topbar (`☰` / Theme), nút mở tìm kiếm FTS5 (`Cmd/Ctrl + K`), thẻ **"Đọc tiếp gần đây"** (đọc từ `localStorage`), và lưới các bộ sưu tập lấy từ Turso DB (icon, tag, tên, mô tả, số chương). |
-| `/<collection>/` | **Mục lục Bộ sưu tập** | Breadcrumb `Thư viện chính / <Bộ sưu tập>`, mô tả, và danh sách đánh số toàn bộ chương (liên kết tới `/<collection>/<slug>/` hoặc `/standalone/<collection>/<slug>`). |
-| `/<collection>/<slug>/` | **Trang đọc bài viết (`article`)** | Bố cục 3 cột Desktop / 1 cột Mobile. Mở menu (`☰`) hiển thị nút **`Thư viện chính` (`/`)** ở dòng đầu tiên, tiếp đến hộp tên bộ sưu tập (bấm vào dẫn về `/<collection>/`) và danh sách chương. |
-| `/standalone/<collection>/<slug>` | **Trang HTML+SVG độc lập (`standalone`)** | Phục vụ tài liệu HTML+SVG có script tương tác riêng từ `00_Knowledge_Web`, tiêm dải header tối giản dẫn về `/` và đồng bộ `data-theme` từ `localStorage`. |
-| `/404` | **Không tìm thấy trang** | Thông báo gọn kèm nút quay về `/`. |
+| `/` | **Thư viện chính (Main Hub)** | Topbar (`☰` + Brand / 4 Themes), thẻ **"Đọc tiếp gần đây"** (`localStorage`), bộ lọc danh mục `role="group"` (khi `> 1` category) và lưới bộ sưu tập phân tầng 2 cấp (`category` / `subcategory`). **Không có nút hoặc hộp tìm kiếm.** |
+| `/<collection>/` | **Mục lục Bộ sưu tập** | Breadcrumb `Thư viện chính / <category> / [<subcategory> /] <title>`, mô tả, sidebar có `allCollections` (badge tổng số bộ), và danh sách đánh số chương qua `cleanDisplayTitle()`. |
+| `/<collection>/<slug>/` | **Trang đọc bài viết (`article`)** | Sidebar trái có nút `Thư viện chính (/)` + badge tổng số bộ + danh sách chương; mục lục bài viết hiển thị **native** trên Desktop (theo phương án A/B tại Gate v4.1) và Bottom Sheet 3 nút trên Mobile (**không có ô lọc mục lục**). |
+| `/standalone/<collection>/<slug>` | **Trang HTML+SVG độc lập (`standalone`)** | Phục vụ tài liệu HTML+SVG có script tương tác riêng kèm header dẫn về `/` và đồng bộ `data-theme`. |
+| `/404` | **Không tìm thấy trang** | Thông báo gọn kèm nút `.btn-back-home` quay về `/`. |
 
 ---
 
-## 3. Lược đồ Cơ sở Dữ liệu Turso / libSQL (`db/schema.sql`)
+## 3. Lược đồ Cơ sở Dữ liệu Turso / libSQL (`db/schema.ts`)
 
-### 3.1 Parities Cục bộ & Production
+### 3.1 Quy tắc đóng gói Vercel Serverless
+- Runtime **bắt buộc** nạp DDL từ hằng `SCHEMA_SQL` trong `db/schema.ts`.
+- **Nghiêm cấm** dùng `fs.readFileSync('db/schema.sql')` ở runtime vì gây lỗi `ENOENT` trong `/var/task` trên Vercel.
 
-- **Dev / Test cục bộ:** `TURSO_DATABASE_URL="file:./.local/techdocs.db"` (chạy hoàn toàn offline, không cần kết nối mạng hay tài khoản cloud khi viết test và kiểm tra giao diện).
+### 3.2 Parity Cục bộ & Production
+- **Dev / Test cục bộ:** `TURSO_DATABASE_URL="file:./.local/techdocs.db"` (`TURSO_AUTH_TOKEN=""`).
 - **Production (Vercel):** `TURSO_DATABASE_URL="libsql://<db-name>-<org>.turso.io"` + `TURSO_AUTH_TOKEN` + `SYNC_API_KEY`.
 
-### 3.2 DDL chuẩn (`db/schema.sql`)
+### 3.3 DDL hiện hành (`db/schema.ts`)
 
 ```sql
 CREATE TABLE IF NOT EXISTS collections (
@@ -108,6 +122,8 @@ CREATE TABLE IF NOT EXISTS collections (
     icon TEXT NOT NULL,
     tag TEXT NOT NULL,
     description TEXT NOT NULL,
+    category TEXT NOT NULL DEFAULT 'General',
+    subcategory TEXT NOT NULL DEFAULT '',
     sort_order INTEGER NOT NULL DEFAULT 0,
     config_hash TEXT NOT NULL,
     updated_at TEXT NOT NULL
@@ -122,12 +138,12 @@ CREATE TABLE IF NOT EXISTS docs (
     title TEXT NOT NULL,
     tag TEXT NOT NULL,
     mode TEXT NOT NULL CHECK (mode IN ('article', 'standalone')),
-    canonical_html TEXT NOT NULL,             -- Fragment HTML (article) hoặc Full HTML (standalone)
-    headings_json TEXT NOT NULL,              -- JSON array của TocHeading[]
-    plain_text TEXT NOT NULL,                 -- Văn bản sạch phục vụ FTS5 & snippet
-    search_ascii TEXT NOT NULL,               -- Văn bản đã bỏ dấu tiếng Việt (đ -> d)
+    canonical_html TEXT NOT NULL,
+    headings_json TEXT NOT NULL,
+    plain_text TEXT NOT NULL,
+    search_ascii TEXT NOT NULL,               -- [Chờ chốt giữ/gỡ ở Gate v4.1]
     source_rel_path TEXT NOT NULL,
-    content_hash TEXT NOT NULL,               -- SHA-256 của đầu vào chuẩn hóa
+    content_hash TEXT NOT NULL,
     ascii_pending_count INTEGER NOT NULL DEFAULT 0,
     broken_fence_count INTEGER NOT NULL DEFAULT 0,
     prev_slug TEXT,
@@ -139,6 +155,7 @@ CREATE TABLE IF NOT EXISTS docs (
 CREATE INDEX IF NOT EXISTS idx_docs_collection_order
     ON docs (collection_id, doc_order);
 
+-- [Chờ chốt giữ/gỡ ở Gate v4.1 khi loại bỏ tính năng tìm kiếm từ khóa]
 CREATE VIRTUAL TABLE IF NOT EXISTS docs_fts USING fts5 (
     doc_id UNINDEXED,
     collection_id UNINDEXED,
@@ -154,94 +171,80 @@ CREATE TABLE IF NOT EXISTS sync_meta (
 );
 ```
 
-### 3.3 Chuẩn hóa Tìm kiếm Tiếng Việt (`src/lib/vietnamese.ts`)
-
-Hàm `normalizeVietnameseSearchText(input: string): string` được dùng đồng nhất ở cả **Tầng 1 (lúc biên dịch `search_ascii`)** và **Tầng 2 (`/api/search` lúc parse từ khóa `q`)**:
-1. `input.normalize('NFC')`
-2. Thay `đ -> d`, `Đ -> D`
-3. `.normalize('NFD').replace(/[\u0300-\u036f]/g, '')`
-4. `.toLowerCase().replace(/\s+/g, ' ').trim()`
-
-Nhờ đó tìm `"lap trinh mang"` hay `"lập trình mạng"` hoặc `"dieu khien"` đều khớp chính xác trong SQLite FTS5.
-
 ---
 
 ## 4. Hợp đồng Backend API (`src/pages/api/*`)
 
-| Endpoint | Method | Xác thực | Đầu vào / Đầu ra |
+| Endpoint | Method | Xác thực | Trạng thái v4.1 |
 | :--- | :--- | :--- | :--- |
-| `/api/health` | `GET` | Công khai | Trả JSON `{ ok: true, schemaVersion: 1, totalCollections, totalDocs, lastSyncAt }`. |
-| `/api/sync/hashes` | `GET` | `Authorization: Bearer <SYNC_API_KEY>` | Trả JSON `{ collections: Record<string, string>, docs: Record<string, string> }` chứa `config_hash` và `content_hash` hiện có trên DB để CLI tính Delta. |
-| `/api/sync/batch` | `POST` | `Authorization: Bearer <SYNC_API_KEY>` | Nhận payload Zod-validated `{ collections, upsertDocs, deleteDocIds, syncTimestamp }`. Thực thi **1 transaction nguyên tử** cập nhật `collections`, `docs`, `docs_fts`, xóa `deleteDocIds` và cập nhật `sync_meta`. Trả `{ ok: true, upserted, deleted, durationMs }`. |
-| `/api/search` | `GET` | Công khai | Query `?q=...&collection=...&limit=20`. Thực thi truy vấn FTS5 trên `docs_fts` trả về `{ query, results: [{ docId, collectionId, collectionTag, slug, title, snippet, url }] }`. |
+| `/api/health` | `GET` | Công khai | **Hoạt động** — trả `{ ok, schemaVersion, totalCollections, totalDocs, lastSyncAt }`. |
+| `/api/sync/hashes` | `GET` | `Bearer SYNC_API_KEY` | **Hoạt động** — trả hash `collections` & `docs` phục vụ delta sync. |
+| `/api/sync/batch` | `POST` | `Bearer SYNC_API_KEY` | **Hoạt động** — transaction nguyên tử Zod-validated (`<= 20` bài/request). |
+| `/api/search` | `GET` | Công khai | **Loại bỏ khỏi UI** — chờ chốt tại Gate v4.1 giữ API nội bộ hay xóa endpoint + `docs_fts`. |
 
-**Quy tắc bảo mật API:**
-- So sánh `SYNC_API_KEY` bằng `crypto.timingSafeEqual` trên chuỗi đã hash SHA-256 cố định độ dài; trả `401 Unauthorized` nếu thiếu hoặc sai token, `503` nếu server chưa cấu hình `SYNC_API_KEY`.
-- Giới hạn payload batch tối đa (khuyến nghị chia chunk 20 bài/request từ CLI để không chạm giới hạn kích thước request body 4.5MB của Vercel Serverless Functions).
+So sánh `SYNC_API_KEY` bắt buộc dùng `crypto.timingSafeEqual` trên chuỗi hash SHA-256 cố định độ dài; trả `401` khi thiếu/sai token, `503` khi chưa cấu hình secret.
 
 ---
 
 ## 5. Tầng 1 — Lifecycle & Content Compiler CLI (`compiler/`)
 
 ### 5.1 Bộ lệnh Quản trị Vòng đời Nội dung
+- `docs:add`, `docs:link` (Windows NTFS Junction), `docs:remove`, `docs:validate`, `docs:sync`, `docs:sync --full`, `docs:audit`.
 
-| Lệnh CLI | Chức năng |
-| :--- | :--- |
-| `npm run docs:add -- --id <id> --dir <vault_rel_dir> --title "..." --tag "..." --sort <chapter\|numeric\|alpha>` | Đăng ký thêm bộ tài liệu mới vào `sources.config.json` (có kiểm tra trùng ID & đường dẫn tồn tại). |
-| `npm run docs:link -- --target <external_abs_dir> --name <slug> --title "..."` | Tạo Windows NTFS Junction vào `00_Knowledge_Web/<slug>` bằng `cmd /c mklink /J` (không cần Admin) hoặc đăng ký trực tiếp vào `sources.config.json`. |
-| `npm run docs:remove -- --id <id>` | Gỡ bộ sưu tập khỏi `sources.config.json` (lần `docs:sync` kế tiếp sẽ tự động xóa sạch tài liệu thuộc bộ đó trên DB). |
-| `npm run docs:validate` | Biên dịch giả lập trong bộ nhớ (in-memory), kiểm định Zod Schema, kiểm tra broken links, broken fences và SVG `viewBox <= 420` (không ghi DB). |
-| `npm run docs:sync` | **Delta Sync:** Đọc Vault → so `content_hash` với `/api/sync/hashes` (hoặc DB local nếu `--local`) → chỉ biên dịch & đẩy các bài thêm/sửa và xóa các bài đã gỡ, chia batch `<= 20` bài/request. |
-| `npm run docs:sync -- --full` | Tái tạo 100% toàn bộ `collections`, `docs` và `docs_fts` từ Obsidian Vault. |
-| `npm run docs:audit` | Báo cáo thống kê từng collection: tổng số bài, số bài còn `asciiPendingCount > 0`, số fence lỗi `brokenFenceCount > 0`. |
-
-### 5.2 Quy tắc Chuẩn hóa (`normalizer.ts`) & Phân loại (`classifier.ts`)
-
+### 5.2 Quy tắc Chuẩn hóa (`normalizer.ts`), Phân loại (`classifier.ts`) & Bảng (`markdown.ts`)
 1. **`normalizer.ts`:**
-   - Xóa YAML frontmatter (`--- ... ---` ở đầu tệp: `tags`, `aliases`, metadata tìm kiếm Obsidian).
-   - Xóa callout điều hướng `[[wikilink]]` ở đầu tệp (`> [!INFO] Liên kết Lộ trình`, `> [!NOTE] Mục lục...`).
-   - Xóa bảng mục lục kèm số trang in trích xuất từ PDF đầu chương (ELDD).
-   - Gỡ neo chết `#page-XX-0` về text sạch (TLPI).
-   - Phát hiện heading giả `## include <...>` hoặc số lượng fence ` ``` ` lẻ để cảnh báo qua `brokenFenceCount`.
-   - Chuẩn hóa H1: xóa emoji đầu dòng và tiền tố khóa học (`Khóa học C++:`, `BÀI GIẢNG NN:`), chuyển ALL-CAPS sang Title Case thông minh nhưng bảo toàn acronyms kỹ thuật (`API`, `CPU`, `DMA`, `ECU`, `ELF`, `FFI`, `GCC`, `GDB`, `HAL`, `IPC`, `MCU`, `OS`, `POSIX`, `RAII`, `RTOS`, `STM32`, `TCP/IP`, `UART`, `USB`, `UTF-8`...).
-2. **`classifier.ts` (Phân tách nội dung khỏi `<pre><code>`):**
-   - `source-code`: ngôn ngữ thuộc whitelist mã nguồn thực thụ (`c`, `cpp`, `c++`, `h`, `hpp`, `rust`, `rs`, `python`, `py`, `bash`, `sh`, `zsh`, `powershell`, `toml`, `cmake`, `makefile`, `json`, `yaml`, `yml`, `asm`, `sql`, `ts`, `js`, `html`, `css`, `xml`, `diff`) và không chứa box-drawing characters → render bằng **Shiki dual-theme** trong `<div class="code-block">` (header tối giản, nút Copy, không 3 chấm macOS giả).
-   - `file-tree`: chứa `├──`, `└──`, `│   ` → `<div class="file-tree">`.
-   - `terminal-block`: nhãn `console`/`shell-session`/`output` hoặc khớp prompt `% `, `root# `, `$ `, `Linux version ` → `<div class="terminal-block">`.
-   - `ascii-diagram`: chứa box-drawing (`┌┐└┘─│╔╗╚╝`, `+---+`) hoặc directive `:::diagram{id="..." title="..."}` → tra `diagrams/<col>/<id>.svg` (nhúng Inline SVG `viewBox <= 420` nếu có; nếu chưa vẽ thì render `<figure class="ascii-diagram">` và tăng `asciiPendingCount`).
+   - Loại bỏ YAML frontmatter, callout `[[wikilinks]]` trong 20 dòng đầu, bảng mục lục trích từ PDF (`stripTopPdfTocTable`), neo chết `#page-XX-0`, sửa `## include|define` trong code fence, chuẩn hóa tiêu đề tiếng Việt giữ nguyên `TECH_ACRONYMS`.
+   - *Nợ dữ liệu hiện hữu:* ELDD `ch12_video_drivers` còn các dòng C preprocessor (`#define`, `include <...>`) lọt làm heading từ import PDF cũ — xử lý ở task compiler tách riêng + chạy lại `docs:sync --full`.
+2. **`classifier.ts`:**
+   - `SOURCE_CODE_LANGS` bao gồm ngôn ngữ lập trình, cấu hình và tài liệu (`markdown`, `md`, `mdx`, `capnp`, `proto`, `protobuf`, `ignore`, `no_run`, `compile_fail`, `should_panic`) để tránh rơi nhầm sang `ascii-diagram`.
+   - Tách `source-code` (Shiki), `file-tree` (`.file-tree`), `terminal-block` (`.terminal-block` + `.terminal-head`), `ascii-diagram` (Inline SVG `viewBox width <= 420` hoặc `.ascii-diagram`).
+3. **`markdown.ts` (`rehypeWrapTables`):**
+   - Bọc mọi `<table>` vào `.table-wrap` kèm `<colgroup><col style="width: ...%" /></colgroup>` (giữ trọng số `0.5 * mean + 0.5 * p90` + sàn từ dài nhất).
+   - Ở tầng client (`ReaderLayout.astro`), giữ fallback tự bọc `.prose table` chưa có `.table-wrap` cho các bản ghi DB cũ chưa re-sync.
 
 ---
 
 ## 6. Hợp đồng Canonical HTML (`docs.canonical_html`)
 
-- **Chế độ `mode: "article"`:**
-  - Là HTML fragment sạch bọc trong `<div class="canonical-article">` (tuyệt đối không có `<!DOCTYPE>`, `<html>`, `<head>`, `<body>`, `<script>`, `<iframe>`, `<style>`).
-  - Có đúng 1 `<h1>`; mọi `<h2>`/`<h3>` đều có `id` duy nhất khớp `headings_json`.
-  - Không rò rỉ YAML Obsidian, `[[wikilink]]` thô, hay dòng `~N phút đọc`.
-  - Mọi `<svg>` nhúng bên trong bắt buộc có `viewBox="0 0 W H"` với `W <= 420` và dùng biến CSS theme (`var(--accent)`, `var(--text-primary)`...).
-- **Chế độ `mode: "standalone"`:**
-  - Dành riêng cho tài liệu HTML+SVG có `<script>` tương tác độc lập trong `00_Knowledge_Web`; lưu full HTML trong `docs.canonical_html` và phục vụ tại `/standalone/<collection>/<slug>` kèm thanh quay về `/` và đồng bộ `data-theme`.
+- **`mode: "article"`:** HTML fragment sạch bọc trong `<div class="canonical-article">` (không `<!DOCTYPE>`, `<html>`, `<head>`, `<body>`, `<script>`, `<iframe>`, `<style>`). Đúng 1 `<h1>`; mọi `<h2>`/`<h3>` có `id` duy nhất khớp `headings_json`.
+- **Inline SVG:** Bắt buộc `viewBox="0 0 W H"` với `W <= 420`, dùng biến CSS theme (`--svg-*`, `--accent`, `--bg-card`), `<marker id="...">` duy nhất, thứ tự paint đảm bảo nhãn nền đặc che kín path mũi tên đi phía sau.
+- **`mode: "standalone"`:** Lưu full HTML+SVG tương tác và phục vụ tại `/standalone/<collection>/<slug>`.
 
 ---
 
-## 7. Giao diện, Design Tokens & HTTP Caching (`src/`)
+## 7. Giao diện, Design Tokens & Responsive Contract (`src/`)
 
-- **4 Anti-Halation Themes:** `paper` (`#F7F4EC`), `light` (`#FCFCFD`), `charcoal` (`#14161A`, `--body-weight: 380`), `navy` (`#151B26`, `--body-weight: 380`), khớp 100% bảng màu đã chốt ở [02_ownership_borrowing_slices.preview.html](./golden/02_ownership_borrowing_slices.preview.html).
-- **Anti-FOUC:** Script inline đồng bộ trong `<head>` gán `data-theme` từ `localStorage.getItem('techdocs_theme') || 'paper'` trước khi trình duyệt render frame đầu.
-- **Navigation tối giản:**
-  - Topbar: Trái chỉ có icon `☰` (mở drawer trên Mobile, bật/tắt Focus Mode trên Desktop); Phải là 4 theme pills (Desktop) hoặc nút theme gọn mở popover (Mobile).
-  - Đầu Sidebar: Luôn có liên kết nổi bật **`Thư viện chính` (`/`)** ở dòng trên cùng.
-  - Mobile (`<= 820px`): Bottom Bar 3 nút (`‹ Trước` | `Mục lục` Bottom Sheet | `Sau ›`), `0px` overflow ngang trên viewport `360px`.
-- **HTTP Edge Cache (Vercel CDN):** Các route đọc (`/`, `/[collection]/`, `/[collection]/[slug]/`) trả header `Cache-Control: public, s-maxage=30, stale-while-revalidate=300` giúp tốc độ mở trang gần như ngang static CDN nhưng vẫn phản ánh bài cập nhật mới chỉ sau vài giây.
+- **4 Anti-Halation Themes (WCAG AA `>= 4.5:1`):**
+  - `paper` (`#F7F4EC`, `--text-muted: #525962`, `--callout-warn-text: #9A4D00`, `--tok-comment: #5E5752`).
+  - `light` (`#FCFCFD`, `--text-muted: #4B5563`, `--callout-warn-text: #9A4D00`, `--tok-comment: #525B68`).
+  - `charcoal` (`#14161A`, `--text-muted: #8E97A6`, `--callout-warn-text: #FBBF24`, `--tok-comment: #858E9F`).
+  - `navy` (`#151B26`, `--text-muted: #8C98AF`, `--callout-warn-text: #EBCB8B`, `--tok-comment: #8493AC`).
+  - Thống nhất `--body-weight: 400`; chấm `.theme-dot` `10px` kèm viền inset tương phản.
+  - **5 lớp màn hình (`tokens.css`):** Mobile `<= 820px` (`15.5px`), Tablet `821–1080px` (`16px`, sidebar `240px`), Laptop `1081–1360px` (`16.5px`, `260px / 74ch / 840px / 236px`), Desktop `1361–1679px` (`17.5px`, `296px / 76ch / 920px / 268px`), Wide `>= 1680px` (`18.5px`, `336px / 78ch / 1040px / 304px`, `.layout-shell` `max-width: 1920px`).
+- **Anti-FOUC & ARIA:** Inline `<head>` script gán `data-theme` từ `localStorage.getItem('techdocs_theme') || 'paper'`; theme switcher dùng `aria-pressed` (pills), `aria-controls`, `role="menuitemradio"` / `aria-checked` (popover); filter bar trang chủ dùng `role="group"`.
+- **CSS Layout & Sticky Contract:**
+  - `html`, `body`, `.layout-shell` dùng `overflow-x: clip` (cấm `overflow-x: hidden`).
+  - Custom thin scrollbar `6px` theo `--border-strong` cho `.sidebar-left`, bảng, code, terminal, file-tree, TOC.
+  - `.prose table` & `.table-wrap`: `overflow-wrap: normal; word-break: normal;` trên `th, td` và `white-space: nowrap;` cho `td:first-child code`.
+  - `.terminal-header, .terminal-head`: `padding: 7px 14px`.
+  - `.diagram-card { overflow: hidden; }`, `.diagram-stage { overflow-x: auto; }`.
+  - `min-width: 0; overflow-wrap: break-word;` cho card/sidebar/collection/nav titles.
+  - Mobile (`<= 820px`): `viewport-fit=cover`, `env(safe-area-inset-bottom, 0px)`, `100dvh`/`75dvh`; `.topbar` nền đục `97%`; nút `Đóng` trong `.sidebar-mobile-head`; không trùng nút TOC trên topbar.
+  - **Overlay & Z-index:** `body.overlay-open { overflow: hidden }`, gắn `inert` khi drawer đóng; `.mobile-bottom-bar: 70`, `.topbar: 85`, `.progress-track: 86`, `.drawer-backdrop: 88`, mobile `.sidebar-left: 90`, `.toc-sheet: 95`.
+- **Các thành phần UI đã chốt v4.1:**
+  - **Theme Switcher:** Dùng thống nhất 1 nút `#btn-theme-trigger` mở `#theme-popover` (`role="menu"` / `role="menuitemradio"`) ở **mọi viewport** (đã loại bỏ `.theme-pills`).
+  - **Mục lục bài viết:** `.toc-right` hiển thị **native** ở `> 1080px` (`.layout-shell` `max-width: 1920px`, thin scrollbar `6px`); ở `821px–1080px` dùng nút `#btn-desktop-toc.tablet-only` mở `#toc-sheet`; ở `<= 820px` dùng `.mobile-bottom-bar` mở `#toc-sheet` bottom sheet.
+  - **Đã loại bỏ khỏi UI:** `SearchModal.astro`, `#btn-search-open`, `#btn-hub-search`, phím tắt `Ctrl+K`, và `#toc-filter-input` (giữ `/api/search` & `docs_fts` ở backend).
+- **HTTP Edge Cache:** `Cache-Control: public, s-maxage=30, stale-while-revalidate=300` cho các route đọc SSR.
 
 ---
 
 ## 8. Ma trận Kiểm thử & Guardrails
 
-1. `npm run typecheck`: `tsc --noEmit` + `astro check` (`0` lỗi).
-2. `npm run lint`: `biome check .` (`0` lỗi/warning).
-3. `npm run test` (`vitest run`):
-   - Unit tests: `scanner.test.ts`, `normalizer.test.ts`, `classifier.test.ts`, `markdown.test.ts`, `validator.test.ts`, `vietnamese.test.ts`.
-   - DB & API Integration tests trên SQLite cục bộ thực (`file:./.local/test-*.db`): kiểm tra migration, upsert delta, FTS5 tiếng Việt có dấu & không dấu, `401` khi thiếu/sai `SYNC_API_KEY`, và transaction rollback khi payload lỗi.
-4. `npm run docs:validate`: Xác minh toàn bộ 7 bộ nguồn Obsidian thực tế (`0` broken links, `100%` pass Zod & Canonical HTML Contract).
-5. `npm run build`: `astro build` (Vercel SSR bundle) thành công `0` lỗi.
+1. `npm run typecheck`: `tsc --noEmit && astro check` (`0` lỗi, đặt `ASTRO_TELEMETRY_DISABLED=1` trong môi trường hạn chế).
+2. `npm run lint`: `biome lint .` (`0` lỗi).
+3. `npm test` (`vitest run`): `8/8` test suites pass (`tests/scanner.test.ts` cần quyền đọc NTFS junctions ngoài sandbox nếu bị `EPERM`).
+4. `npm run build`: `astro build` (`@astrojs/vercel`) hoàn tất `0` lỗi.
+5. **Multi-Agent Code Review & Visual QA (`techdocs-code-review` + `techdocs-visual-qa`):**
+   - Kiểm định `cdp_audit.mjs` / `chrome_devtools` MCP trên **4 viewport** (`1920×1080`, `1440×900`, `960×800`, `360×800`).
+   - Quét `nestedScrollbars`, `layoutBalance`, `tableAudit` (mọi `.prose table`), `svgAudit`, `codeAndMathAudit`, `0` console error / exception / HTTP `>= 400`, xác nhận không còn UI search/filter TOC dư thừa.

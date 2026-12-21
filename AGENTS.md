@@ -108,3 +108,8 @@ Tóm tắt các quyết định kỹ thuật đã triển khai và ràng buộc 
    - `rust`: `25` docs — `asciiPending=0` (`17` Inline SVGs trong `diagrams/rust/`).
    - Các bộ còn tồn đọng `asciiPending`: `cpp_slide` (`2`), `tlpi` (`59`), `eldd` (`63`), `ldd3` (`34`), `cpp` (`80`).
    - Hạng mục cần xử lý tiếp theo: khử cảnh báo KaTeX `[unknownSymbol]`/`[unicodeTextInMathMode]` cho chữ tiếng Việt trong `$...$`, thay phụ thuộc `:has()` trên bảng bằng class tĩnh song song, viết lại `compileHtmlSource()` bằng `rehype-parse` thay regex, và bổ sung kiểm thử viewport regression trên `360px`.
+
+5. **Bộ Workspace Skills Đa-Agent (`.agents/skills/`):**
+   - [techdocs-dev-loop](.agents/skills/techdocs-dev-loop/SKILL.md): Điều phối vòng lặp khép kín `Coder <-> Reviewer <-> Visual QA` (giữ `conversationId` qua `send_message`, `MAX_ROUNDS = 3`, hỗ trợ chế độ **Review-First**).
+   - [techdocs-code-review](.agents/skills/techdocs-code-review/SKILL.md): Checklist Two-Stage Review (Spec/Hard Guardrails + UI Architecture/A11y) ở chế độ chỉ đọc.
+   - [techdocs-visual-qa](.agents/skills/techdocs-visual-qa/SKILL.md): Kiểm thử trình duyệt thực tế bằng MCP `chrome_devtools` trên Desktop (`1440x900x1`) & Mobile (`360x800x2,mobile,touch`), kèm probe tự động `scripts/dom_probe.js`.
