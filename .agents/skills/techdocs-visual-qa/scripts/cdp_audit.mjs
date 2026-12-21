@@ -476,6 +476,24 @@ async function runAudit()
     await delay(250);
     await runProbe('mobile-360-cpp-table', cppRoute, '360x800', 'paper', '360_cpp_table.png');
 
+    // Mobile 360x800 — Rust roadmap (4-col & 5-col tables)
+    const rustRoadmapRoute = '/rust/00_rust_master_roadmap/';
+    await client.navigate(`${args.baseUrl}${rustRoadmapRoute}`, 600);
+    await client.eval(`document.querySelectorAll('.prose table')[0]?.scrollIntoView({ block: 'center', behavior: 'instant' })`);
+    await delay(250);
+    await runProbe('mobile-360-rust-roadmap-t0', rustRoadmapRoute, '360x800', 'paper', '360_rust_roadmap_t0.png');
+
+    await client.eval(`document.querySelectorAll('.prose table')[1]?.scrollIntoView({ block: 'center', behavior: 'instant' })`);
+    await delay(250);
+    await runProbe('mobile-360-rust-roadmap-table', rustRoadmapRoute, '360x800', 'paper', '360_rust_roadmap_table.png');
+
+    // Mobile 360x800 — Rust core syntax (4-col table)
+    const rustCoreRoute = '/rust/01_core_syntax_cargo_memory_model/';
+    await client.navigate(`${args.baseUrl}${rustCoreRoute}`, 600);
+    await client.eval(`document.querySelectorAll('.prose table')[1]?.scrollIntoView({ block: 'center', behavior: 'instant' })`);
+    await delay(250);
+    await runProbe('mobile-360-rust-core-table', rustCoreRoute, '360x800', 'paper', '360_rust_core_table.png');
+
     report.consoleErrors = client.consoleErrors;
     report.exceptions = client.exceptions;
     report.networkFailures = client.networkFailures;

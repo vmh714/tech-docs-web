@@ -1348,6 +1348,17 @@ a.collection-box:hover
     border-radius: 10px;
     background: var(--bg-card);
     box-shadow: var(--shadow-card);
+    transition: border-color 0.15s ease;
+}
+
+.table-wrap[data-scroll-right="true"]
+{
+    border-right: 2px solid color-mix(in srgb, var(--accent) 48%, var(--border-subtle));
+}
+
+.table-wrap[data-scroll-left="true"]
+{
+    border-left: 2px solid color-mix(in srgb, var(--accent) 48%, var(--border-subtle));
 }
 
 .table-wrap table,
@@ -1371,19 +1382,38 @@ a.collection-box:hover
     background: var(--bg-card);
 }
 
-.table-wrap table:has(> colgroup)
+/* Column-count fallbacks independent of <colgroup> for pre-hydration / legacy DB rows */
+.table-wrap table:not([data-table-sized="true"]):not([data-table-irregular="true"]):has(tr:first-child > :nth-child(3))
 {
-    table-layout: auto;
+    min-width: 460px;
 }
 
-.table-wrap table:has(> colgroup > col:nth-child(4))
+.table-wrap table:not([data-table-sized="true"]):not([data-table-irregular="true"]):has(tr:first-child > :nth-child(4))
 {
-    min-width: 540px;
+    min-width: 580px;
 }
 
-.table-wrap table:has(> colgroup > col:nth-child(6))
+.table-wrap table:not([data-table-sized="true"]):not([data-table-irregular="true"]):has(tr:first-child > :nth-child(5))
 {
     min-width: 700px;
+}
+
+.table-wrap table:not([data-table-sized="true"]):not([data-table-irregular="true"]):has(tr:first-child > :nth-child(6))
+{
+    min-width: 820px;
+}
+
+/* Content-aware sizing applied by src/lib/tableLayout.ts */
+.table-wrap table[data-table-sized="true"]
+{
+    table-layout: fixed;
+    min-width: var(--table-min-w, 100%);
+}
+
+.table-wrap table[data-table-irregular="true"]
+{
+    table-layout: auto;
+    min-width: var(--table-min-w, 100%);
 }
 
 .table-wrap th,
@@ -1394,7 +1424,7 @@ a.collection-box:hover
     padding: 10px 14px;
     border-bottom: 1px solid var(--border-subtle);
     vertical-align: top;
-    overflow-wrap: normal;
+    overflow-wrap: break-word;
     word-break: normal;
 }
 
@@ -1416,20 +1446,13 @@ a.collection-box:hover
     color: var(--text-secondary);
 }
 
-.table-wrap td:first-child code,
-.table-wrap th:first-child code,
-.prose td:first-child code,
-.prose th:first-child code
-{
-    white-space: nowrap;
-}
-
 .table-wrap td code,
 .table-wrap th code,
 .prose td code,
 .prose th code
 {
-    overflow-wrap: break-word;
+    overflow-wrap: anywhere;
+    word-break: normal;
 }
 
 .table-wrap tr:last-child td,

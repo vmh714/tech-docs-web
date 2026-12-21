@@ -206,22 +206,103 @@
     .map(([id, count]) => ({ id, count }));
 
   // Table Audit (scan ALL .prose tables so unwrapped tables are caught!)
+  const extractVisibleCellText = (cell) =>
+  {
+    const parts = [];
+    const walk = (node) =>
+    {
+      if (node.nodeType === 3)
+      {
+        if (node.nodeValue)
+        {
+          parts.push(node.nodeValue);
+        }
+        return;
+      }
+      if (node.nodeType !== 1)
+      {
+        return;
+      }
+      if (node.classList?.contains('katex-mathml'))
+      {
+        return;
+      }
+      for (const child of node.childNodes)
+      {
+        walk(child);
+      }
+    };
+    walk(cell);
+    return parts.join('').replace(/\s+/g, ' ').trim();
+  };
+
   const proseTables = Array.from(document.querySelectorAll('.prose table'));
   const tableAudit = proseTables.map((table, idx) =>
   {
     const wrap = table.closest('.table-wrap');
-    const colCount = table.querySelectorAll('thead th, thead td').length || (table.querySelector('tr')?.children.length ?? 0);
+    const firstRow = table.querySelector('thead tr:first-child') || table.querySelector('tr:first-child');
+    const firstRowCells = firstRow ? Array.from(firstRow.children) : [];
+    const colCount = firstRowCells.length;
+    const colWidths = firstRowCells.map((cell) => Math.round(cell.getBoundingClientRect().width));
+    const nonZeroColWidths = colWidths.filter((w) => w > 0);
+    const minColWidth = nonZeroColWidths.length > 0 ? Math.min(...nonZeroColWidths) : 0;
     const hasColgroup = Boolean(table.querySelector(':scope > colgroup'));
+    const bodyRows = Array.from(table.querySelectorAll('tbody tr'));
+    let crushedProseCols = 0;
+
+    for (let colIdx = 0; colIdx < colCount; colIdx++)
+    {
+      const renderedW = colWidths[colIdx] ?? 0;
+      if (renderedW === 0 || renderedW >= 145)
+      {
+        continue;
+      }
+      let maxVisibleLen = 0;
+      for (const row of bodyRows)
+      {
+        const cell = row.children[colIdx];
+        if (!cell)
+        {
+          continue;
+        }
+        const len = extractVisibleCellText(cell).length;
+        if (len > maxVisibleLen)
+        {
+          maxVisibleLen = len;
+        }
+      }
+      if (maxVisibleLen >= 45)
+      {
+        crushedProseCols++;
+      }
+    }
+
+    let cellOverflowCount = 0;
+    for (const cell of table.querySelectorAll('th, td'))
+    {
+      if (cell.scrollWidth > cell.clientWidth + 3)
+      {
+        cellOverflowCount++;
+      }
+    }
+
     const wRect = (wrap || table).getBoundingClientRect();
     const tRect = table.getBoundingClientRect();
     return {
       index: idx,
       cols: colCount,
+      sized: table.dataset.tableSized === 'true',
+      irregular: table.dataset.tableIrregular === 'true',
       hasTableWrap: Boolean(wrap),
       hasColgroup,
+      colWidths,
+      minColWidth,
+      crushedProseCols,
+      cellOverflowCount,
       wrapWidth: Math.round(wRect.width),
       tableWidth: Math.round(tRect.width),
       scrollsInternally: wrap ? wrap.scrollWidth > wrap.clientWidth + 1 : false,
+      scrollRightAffordance: wrap ? wrap.dataset.scrollRight === 'true' : false,
       wrapOverflowsViewport: wRect.right > vw + 1
     };
   });

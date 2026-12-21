@@ -112,6 +112,7 @@
     .prose table
     {
         font-size: 0.84rem;
+        line-height: 1.48;
     }
 
     .table-wrap th,
@@ -119,13 +120,21 @@
     .prose th,
     .prose td
     {
-        padding: 7px 9px;
+        padding: 8px 10px;
     }
 
     .table-wrap th,
     .prose th
     {
-        font-size: 0.76rem;
+        font-size: 0.77rem;
+        line-height: 1.35;
+    }
+
+    .table-wrap td code,
+    .table-wrap th code
+    {
+        font-size: 0.86em;
+        padding: 1px 4px;
     }
 
     .sidebar-mobile-head

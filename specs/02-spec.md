@@ -61,6 +61,7 @@ tech_docs_web/
 │   │   ├── categories.ts            # Taxonomy 2 cấp (category / subcategory)
 │   │   ├── ensureMigrated.ts        # Shared SSR migration guard theo @libsql/client instance
 │   │   ├── formatTitle.ts           # cleanDisplayTitle() — strip inline Markdown backticks
+│   │   ├── tableLayout.ts           # Content-aware responsive table column sizing & scroll-edge affordance
 │   │   └── vietnamese.ts            # Folding tiếng Việt
 │   ├── styles/
 │   │   ├── tokens.css               # 4 Anti-Halation themes (WCAG AA >= 4.5:1)
@@ -225,7 +226,7 @@ So sánh `SYNC_API_KEY` bắt buộc dùng `crypto.timingSafeEqual` trên chuỗ
 - **CSS Layout & Sticky Contract:**
   - `html`, `body`, `.layout-shell` dùng `overflow-x: clip` (cấm `overflow-x: hidden`).
   - Custom thin scrollbar `6px` theo `--border-strong` cho `.sidebar-left`, bảng, code, terminal, file-tree, TOC.
-  - `.prose table` & `.table-wrap`: `overflow-wrap: normal; word-break: normal;` trên `th, td` và `white-space: nowrap;` cho `td:first-child code`.
+  - `.prose table` & `.table-wrap`: hybrid content-aware sizing via `src/lib/tableLayout.ts` (`table-layout: fixed` + `--table-min-w` + `<colgroup>` cho bảng đều, giữ `table-layout: auto` + `data-table-irregular="true"` cho bảng có `colspan`/`rowspan`/ragged rows); fallback CSS theo `tr:first-child > :nth-child(3..6)` không phụ thuộc `<colgroup>`; `overflow-wrap: break-word; word-break: normal;` trên `th, td` (bỏ `white-space: nowrap` ở `td:first-child code`); chỉ báo cạnh cuộn ngang `data-scroll-left` / `data-scroll-right`.
   - `.terminal-header, .terminal-head`: `padding: 7px 14px`.
   - `.diagram-card { overflow: hidden; }`, `.diagram-stage { overflow-x: auto; }`.
   - `min-width: 0; overflow-wrap: break-word;` cho card/sidebar/collection/nav titles.

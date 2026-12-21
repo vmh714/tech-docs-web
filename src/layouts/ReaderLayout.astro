@@ -97,6 +97,8 @@ const lastReadJson = saveLastRead ? JSON.stringify(saveLastRead) : undefined;
     <slot name="bottom-bar" />
 
     <script>
+        import { enhanceProseTables } from '../lib/tableLayout';
+
         type ThemeId = 'paper' | 'light' | 'charcoal' | 'navy';
 
         interface ThemeMeta
@@ -145,18 +147,8 @@ const lastReadJson = saveLastRead ? JSON.stringify(saveLastRead) : undefined;
             let mermaidRenderSeq = 0;
             let lastTocTriggerEl: HTMLElement | null = null;
 
-            // Ensure every raw <table> inside .prose has a horizontal scroll .table-wrap wrapper
-            document.querySelectorAll<HTMLTableElement>('.prose table').forEach((table) =>
-            {
-                if (table.closest('.table-wrap'))
-                {
-                    return;
-                }
-                const wrapper = document.createElement('div');
-                wrapper.className = 'table-wrap';
-                table.parentNode?.insertBefore(wrapper, table);
-                wrapper.appendChild(table);
-            });
+            // Wrap, size, and bind scroll-edge affordances on every .prose table
+            enhanceProseTables(document);
 
             function getMermaidTheme(theme: ThemeId): 'dark' | 'default'
             {
