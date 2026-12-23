@@ -24,7 +24,7 @@ interface SourcesConfigSmoke
 
 describe('sources.config.json smoke check', () =>
 {
-  it('defines 6 configured collections and disables autoDiscover', () =>
+  it('defines 7 configured collections and disables autoDiscover', () =>
   {
     const configPath = resolve(process.cwd(), 'sources.config.json');
     const raw = readFileSync(configPath, 'utf-8');
@@ -34,7 +34,7 @@ describe('sources.config.json smoke check', () =>
     expect(config.autoDiscover.defaultCollectionId).toBe('knowledge_notes');
     expect(config.autoDiscover.category).toBe('Knowledge Notes');
     expect(config.autoDiscover.subcategory).toBe('');
-    expect(config.collections).toHaveLength(6);
+    expect(config.collections).toHaveLength(7);
     expect(config.collections.map((c) => c.id)).toEqual([
       'cpp',
       'cpp_slide',
@@ -42,6 +42,7 @@ describe('sources.config.json smoke check', () =>
       'tlpi',
       'eldd',
       'ldd3',
+      'rust_basics',
     ]);
     expect(
       config.collections.map((c) => ({
@@ -56,6 +57,7 @@ describe('sources.config.json smoke check', () =>
       { id: 'tlpi', category: 'Books', subcategory: 'OS' },
       { id: 'eldd', category: 'Books', subcategory: 'OS' },
       { id: 'ldd3', category: 'Books', subcategory: 'OS' },
+      { id: 'rust_basics', category: 'Programming Language Knowledge', subcategory: 'Rust' },
     ]);
   });
 });

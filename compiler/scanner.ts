@@ -343,7 +343,8 @@ export function sortScannedEntries<T extends SortableEntry>(entries: readonly T[
 export function walkDirectorySafe(
   rootDir: string,
   recursive: boolean,
-  skipFiles: string[] = []
+  skipFiles: string[] = [],
+  skipDirs: string[] = []
 ): WalkedFile[]
 {
   const resolvedRoot = path.resolve(rootDir);
@@ -379,6 +380,7 @@ export function walkDirectorySafe(
   }
 
   const skipSet = new Set(skipFiles.map((item) => toPosixPath(item)));
+  const skipDirSet = new Set(skipDirs.map((item) => toPosixPath(item).replace(/^\/+|\/+$/g, '')));
   const visitedRealDirs = new Set<string>();
   const collected: WalkedFile[] = [];
 
@@ -440,7 +442,7 @@ export function walkDirectorySafe(
 
       if (stat.isDirectory())
       {
-        if (recursive)
+        if (recursive && !skipDirSet.has(entry.name) && !skipDirSet.has(entryRel))
         {
           walk(entryAbs, entryRel);
         }
@@ -544,7 +546,7 @@ function buildPendingDocsForCollection(
 ): PendingCollectionDoc[]
 {
   const sourceDirAbs = path.resolve(vaultRootAbs, collection.sourceDir);
-  const walked = walkDirectorySafe(sourceDirAbs, collection.recursive, collection.skipFiles);
+  const walked = walkDirectorySafe(sourceDirAbs, collection.recursive, collection.skipFiles, collection.skipDirs);
 
   const byRealPath = new Map<string, PendingCollectionDoc>();
 

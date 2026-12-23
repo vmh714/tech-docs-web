@@ -639,6 +639,7 @@ describe('Vault Compile & Delta Sync Engine (sync.ts)', () =>
           sort: 'numeric',
           recursive: false,
           skipFiles: [],
+          skipDirs: [],
         },
       ],
     };

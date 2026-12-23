@@ -537,7 +537,7 @@ function repairPreprocessorLinesInFences(lines: string[]): string[]
 }
 
 const BROKEN_PREPROCESSOR_HEADING_RE = /^##\s*(?:include|define)\b/;
-const NESTED_LANG_FENCE_RE = /^\s{0,3}(?:`{3,}|~{3,})[A-Za-z0-9_+#.-]+/;
+const NESTED_LANG_FENCE_RE = /^\s{0,3}(`{3,}|~{3,})[A-Za-z0-9_+#.-]+/;
 
 function countBrokenFences(lines: string[]): number
 {
@@ -574,9 +574,14 @@ function countBrokenFences(lines: string[]): number
     else
     {
       const stripped = stripBlockquotePrefix(line);
-      if (NESTED_LANG_FENCE_RE.test(stripped))
+      const nestedMatch = NESTED_LANG_FENCE_RE.exec(stripped);
+      if (nestedMatch)
       {
-        brokenCount++;
+        const innerMarker = nestedMatch[1];
+        if (innerMarker[0] === fenceChar && innerMarker.length >= fenceLen)
+        {
+          brokenCount++;
+        }
       }
     }
   }

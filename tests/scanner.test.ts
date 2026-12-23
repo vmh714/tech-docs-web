@@ -82,6 +82,7 @@ describe('schemas & real sources.config.json validation', () =>
       { id: 'tlpi', category: 'Books', subcategory: 'OS' },
       { id: 'eldd', category: 'Books', subcategory: 'OS' },
       { id: 'ldd3', category: 'Books', subcategory: 'OS' },
+      { id: 'rust_basics', category: 'Programming Language Knowledge', subcategory: 'Rust' },
     ]);
   });
 
@@ -297,6 +298,12 @@ describe('walkDirectorySafe & scanVault', () =>
       'ch02_core.md',
       'nested/ch03_deep.md',
     ]);
+
+    const skippedDir = walkDirectorySafe(bookDir, true, ['INDEX.md'], ['nested']);
+    expect(skippedDir.map((f) => f.relPath)).toEqual([
+      'ch01_intro.md',
+      'ch02_core.md',
+    ]);
   });
 
   it('prevents infinite loops across directory symlink/junction cycles', () =>
@@ -369,6 +376,7 @@ describe('walkDirectorySafe & scanVault', () =>
           sort: 'chapter',
           recursive: false,
           skipFiles: ['INDEX.md'],
+          skipDirs: [],
           extraFiles:
           [
             {

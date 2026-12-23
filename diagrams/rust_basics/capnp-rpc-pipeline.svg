@@ -1,0 +1,59 @@
+<svg viewBox="0 0 400 398" role="img" aria-label="Sơ đồ luồng xử lý capnp-rpc từ TcpStream qua TwopartyVatNetwork và RpcSystem tới order_service::Server">
+  <defs>
+    <marker id="arrow-rpc-1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+    </marker>
+    <marker id="arrow-rpc-2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--svg-green)" />
+    </marker>
+  </defs>
+
+  <!-- Outer LocalSet Boundary -->
+  <rect x="12" y="12" width="376" height="374" rx="12" fill="var(--bg-surface)" stroke="var(--border-strong)" stroke-width="1.5" />
+  <rect x="28" y="24" width="204" height="22" rx="5" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="0.9" />
+  <text x="130" y="39" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" font-weight="700" fill="var(--accent)">LocalSet (!Send)</text>
+  <text x="370" y="39" text-anchor="end" font-family="var(--font-mono)" font-size="10.5" fill="var(--text-muted)">TCP_NODELAY = true</text>
+
+  <!-- Stage 1: TcpStream -->
+  <rect x="28" y="58" width="344" height="58" rx="9" fill="var(--bg-card)" stroke="var(--border-strong)" stroke-width="1.4" />
+  <rect x="40" y="74" width="24" height="24" rx="12" fill="var(--accent-soft)" />
+  <text x="52" y="90" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--accent)">1</text>
+  <text x="76" y="81" font-family="var(--font-mono)" font-size="12" font-weight="700" fill="var(--text-primary)">TcpStream::into_split()</text>
+  <text x="76" y="100" font-size="10.5" fill="var(--text-muted)">Tách Read + Write · nối với tokio_util::compat</text>
+
+  <!-- Arrow 1 -->
+  <line x1="200" y1="116" x2="200" y2="138" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrow-rpc-1)" />
+  <rect x="212" y="118" width="154" height="19" rx="4" fill="var(--accent-soft)" />
+  <text x="289" y="131" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" font-weight="600" fill="var(--accent)">compat / compat_write</text>
+
+  <!-- Stage 2: TwopartyVatNetwork -->
+  <rect x="28" y="142" width="344" height="58" rx="9" fill="var(--bg-card)" stroke="var(--border-strong)" stroke-width="1.4" />
+  <rect x="40" y="158" width="24" height="24" rx="12" fill="var(--accent-soft)" />
+  <text x="52" y="174" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--accent)">2</text>
+  <text x="76" y="165" font-family="var(--font-mono)" font-size="12" font-weight="700" fill="var(--text-primary)">TwopartyVatNetwork</text>
+  <text x="76" y="184" font-size="10.5" fill="var(--text-muted)">Quản lý framing 2 chiều · Side::Server / Client</text>
+
+  <!-- Arrow 2 -->
+  <line x1="200" y1="200" x2="200" y2="222" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrow-rpc-1)" />
+  <rect x="212" y="202" width="136" height="19" rx="4" fill="var(--accent-soft)" />
+  <text x="280" y="215" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" font-weight="600" fill="var(--accent)">Box::new(network)</text>
+
+  <!-- Stage 3: RpcSystem -->
+  <rect x="28" y="226" width="344" height="60" rx="9" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5" />
+  <rect x="40" y="243" width="24" height="24" rx="12" fill="var(--bg-card)" />
+  <text x="52" y="259" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--accent)">3</text>
+  <text x="76" y="250" font-family="var(--font-mono)" font-size="11.5" font-weight="700" fill="var(--accent)">RpcSystem::new(net, Some(cli))</text>
+  <text x="76" y="269" font-size="10.5" fill="var(--text-secondary)">Chạy nền qua spawn_local(rpc) · disconnector</text>
+
+  <!-- Arrow 3 -->
+  <line x1="200" y1="286" x2="200" y2="308" stroke="var(--svg-green)" stroke-width="2" marker-end="url(#arrow-rpc-2)" />
+  <rect x="212" y="288" width="136" height="19" rx="4" fill="var(--svg-green-soft)" />
+  <text x="280" y="301" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" font-weight="600" fill="var(--svg-green)">dispatch method</text>
+
+  <!-- Stage 4: order_service::Server -->
+  <rect x="28" y="312" width="344" height="58" rx="9" fill="var(--svg-green-soft)" stroke="var(--svg-green)" stroke-width="1.5" />
+  <rect x="40" y="328" width="24" height="24" rx="12" fill="var(--bg-card)" />
+  <text x="52" y="344" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--svg-green)">4</text>
+  <text x="76" y="335" font-family="var(--font-mono)" font-size="12" font-weight="700" fill="var(--svg-green)">order_service::Server</text>
+  <text x="76" y="354" font-size="10.5" fill="var(--text-primary)">get_order / list_orders · Promise::from_future</text>
+</svg>

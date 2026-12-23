@@ -306,4 +306,25 @@ describe('normalizeMarkdown', () =>
 
     expect(result.brokenFenceCount).toBeGreaterThanOrEqual(1);
   });
+
+  it('allows valid 3-backtick code fences nested inside 4-backtick outer fences', () =>
+  {
+    const raw = [
+      '# Valid Four-Backtick Fence',
+      '',
+      '````markdown',
+      '```rust',
+      'fn main()',
+      '{',
+      '    assert_eq!(2 + 2, 4);',
+      '}',
+      '```',
+      '````',
+    ].join('\n');
+
+    const result = normalizeMarkdown(raw, 'four_backtick_fence.md');
+
+    expect(result.brokenFenceCount).toBe(0);
+    expect(result.markdown).toContain('````markdown\n```rust');
+  });
 });

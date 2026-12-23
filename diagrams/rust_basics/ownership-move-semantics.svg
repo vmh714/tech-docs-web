@@ -1,0 +1,58 @@
+<svg viewBox="0 0 400 416" role="img" aria-label="Sơ đồ Move Semantics chuyển quyền sở hữu từ s1 sang s2 trên Stack và Heap">
+  <defs>
+    <marker id="arrow-move-1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--svg-green)" />
+    </marker>
+    <marker id="arrow-move-2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+    </marker>
+  </defs>
+
+  <!-- Card 1: Before Move -->
+  <rect x="12" y="12" width="376" height="140" rx="12" fill="var(--bg-surface)" stroke="var(--border-strong)" stroke-width="1.5" />
+  <text x="28" y="35" font-size="12.5" font-weight="700" fill="var(--text-primary)">1. TRƯỚC KHI MOVE</text>
+  <text x="28" y="53" font-family="var(--font-mono)" font-size="11" font-weight="600" fill="var(--accent)">let s1 = String::from("hello");</text>
+
+  <text x="104" y="74" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--text-muted)">STACK</text>
+  <text x="306" y="74" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--text-muted)">HEAP</text>
+
+  <rect x="28" y="82" width="152" height="54" rx="8" fill="var(--svg-green-soft)" stroke="var(--svg-green)" stroke-width="1.5" />
+  <text x="104" y="104" text-anchor="middle" font-size="12" font-weight="700" fill="var(--svg-green)">s1 (owner)</text>
+  <text x="104" y="122" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" fill="var(--text-secondary)">ptr | len=5 | cap=5</text>
+
+  <line x1="180" y1="109" x2="234" y2="109" stroke="var(--svg-green)" stroke-width="2" marker-end="url(#arrow-move-1)" />
+
+  <rect x="240" y="82" width="132" height="54" rx="8" fill="var(--bg-card)" stroke="var(--border-strong)" stroke-width="1.4" />
+  <text x="306" y="105" text-anchor="middle" font-family="var(--font-mono)" font-size="12.5" font-weight="700" fill="var(--text-primary)">"hello"</text>
+  <text x="306" y="123" text-anchor="middle" font-size="10.5" fill="var(--text-muted)">5 bytes UTF-8</text>
+
+  <!-- Transition: Move -->
+  <line x1="200" y1="152" x2="200" y2="164" stroke="var(--accent)" stroke-width="2" />
+  <rect x="86" y="165" width="228" height="32" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.4" />
+  <text x="200" y="185" text-anchor="middle" font-family="var(--font-mono)" font-size="11.5" font-weight="700" fill="var(--accent)">let s2 = s1;  // MOVE!</text>
+  <line x1="200" y1="197" x2="200" y2="210" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrow-move-2)" />
+
+  <!-- Card 2: After Move -->
+  <rect x="12" y="214" width="376" height="190" rx="12" fill="var(--bg-surface)" stroke="var(--border-strong)" stroke-width="1.5" />
+  <text x="28" y="237" font-size="12.5" font-weight="700" fill="var(--text-primary)">2. SAU KHI MOVE (copy 3 word Stack)</text>
+  <text x="28" y="254" font-size="10.5" fill="var(--text-muted)">Không copy Heap — chặn double-free khi Drop</text>
+
+  <text x="104" y="274" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--text-muted)">STACK</text>
+  <text x="306" y="274" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--text-muted)">HEAP</text>
+
+  <!-- s1 invalidated -->
+  <rect x="28" y="282" width="152" height="46" rx="8" fill="var(--svg-danger-soft)" stroke="var(--svg-danger)" stroke-width="1.3" stroke-dasharray="4 3" />
+  <text x="104" y="302" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--svg-danger)">s1 (vô hiệu)</text>
+  <text x="104" y="319" text-anchor="middle" font-size="10.5" fill="var(--svg-danger)">E0382 nếu dùng lại</text>
+
+  <!-- s2 new owner -->
+  <rect x="28" y="338" width="152" height="54" rx="8" fill="var(--svg-green-soft)" stroke="var(--svg-green)" stroke-width="1.5" />
+  <text x="104" y="360" text-anchor="middle" font-size="12" font-weight="700" fill="var(--svg-green)">s2 (owner mới)</text>
+  <text x="104" y="378" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" fill="var(--text-secondary)">ptr | len=5 | cap=5</text>
+
+  <path d="M 180 365 C 210 365, 208 336, 234 336" fill="none" stroke="var(--svg-green)" stroke-width="2" marker-end="url(#arrow-move-1)" />
+
+  <rect x="240" y="308" width="132" height="56" rx="8" fill="var(--bg-card)" stroke="var(--accent)" stroke-width="1.5" />
+  <text x="306" y="332" text-anchor="middle" font-family="var(--font-mono)" font-size="12.5" font-weight="700" fill="var(--text-primary)">"hello"</text>
+  <text x="306" y="350" text-anchor="middle" font-size="10.5" fill="var(--text-muted)">1 owner duy nhất</text>
+</svg>

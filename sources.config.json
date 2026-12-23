@@ -58,7 +58,12 @@
       "sourceDir": "20_Languages_Dev/Rust",
       "sort": "numeric",
       "recursive": true,
-      "skipFiles": []
+      "skipFiles": [
+        "LESSON_STYLE_TEMPLATE.md"
+      ],
+      "skipDirs": [
+        "lessons"
+      ]
     },
     {
       "id": "tlpi",
@@ -71,7 +76,9 @@
       "sourceDir": "10_Embedded_Systems/Embedded_Linux/linux_programming_interface_book",
       "sort": "chapter",
       "recursive": false,
-      "skipFiles": ["INDEX.md"]
+      "skipFiles": [
+        "INDEX.md"
+      ]
     },
     {
       "id": "eldd",
@@ -84,7 +91,10 @@
       "sourceDir": "10_Embedded_Systems/Embedded_Linux/essential_linux_device_drivers_book",
       "sort": "chapter",
       "recursive": false,
-      "skipFiles": ["EssentialLinuxDeviceDrivers.md", "INDEX.md"]
+      "skipFiles": [
+        "EssentialLinuxDeviceDrivers.md",
+        "INDEX.md"
+      ]
     },
     {
       "id": "ldd3",
@@ -97,7 +107,22 @@
       "sourceDir": "10_Embedded_Systems/Embedded_Linux/linux_device_drivers_3rd_book",
       "sort": "chapter",
       "recursive": false,
-      "skipFiles": ["INDEX.md"]
+      "skipFiles": [
+        "INDEX.md"
+      ]
+    },
+    {
+      "id": "rust_basics",
+      "title": "Rust Basics",
+      "icon": "🦀",
+      "tag": "Rust Basics",
+      "description": "Giáo án Rust thực chiến dễ hiểu theo thứ tự Rustlings đến Production Service (Tokio, Cap'n Proto, Hexagonal, FFI)",
+      "category": "Programming Language Knowledge",
+      "subcategory": "Rust",
+      "sourceDir": "00_Knowledge_Web/rust_basics",
+      "sort": "numeric",
+      "recursive": false,
+      "skipFiles": []
     }
   ]
 }

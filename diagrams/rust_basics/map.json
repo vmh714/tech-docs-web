@@ -1,0 +1,49 @@
+{
+  "hashes": {},
+  "substrings": [
+    {
+      "contains": ["Array / Vec:", "slice = &a[1..4]", "ptr -> 20", "len = 3"],
+      "diagramId": "slice-fat-pointer",
+      "title": "Cấu trúc Fat Pointer Slice &[i32] trỏ tới đoạn liên tiếp [1..4] không copy"
+    },
+    {
+      "contains": ["let s1 = String::from(\"hello\");", "let s2 = s1;  // MOVE!", "s1 (vô hiệu)"],
+      "diagramId": "ownership-move-semantics",
+      "title": "Move Semantics: chuyển quyền sở hữu từ s1 sang s2 trên Stack, giữ nguyên vùng nhớ Heap"
+    },
+    {
+      "contains": ["&str (String Slice - mượn)", "String (Owned - sở hữu trên Heap)", ".rodata"],
+      "diagramId": "str-vs-string-layout",
+      "title": "So sánh bố cục bộ nhớ của &str (2 word mượn) và String (3 word sở hữu trên Heap)"
+    },
+    {
+      "contains": ["Executor", "Future (State Machine)", "Reactor (epoll)", "waker.wake()", "Poll::Ready(data)"],
+      "diagramId": "async-executor-reactor-waker",
+      "title": "Chu trình phối hợp Executor ↔ Future (State Machine) ↔ Reactor (epoll) qua Waker"
+    },
+    {
+      "contains": ["Inbound Adapters", "app/ (Use Cases & Ports)", "domain/ (Pure Rust:", "Outbound Adapters"],
+      "diagramId": "hexagonal-architecture-rust",
+      "title": "Kiến trúc Hexagonal: cô lập domain/ và app/ giữa Inbound và Outbound Adapters"
+    },
+    {
+      "contains": ["Tokio Multi-Thread Workers (Send)", "LocalSet Thread (!Send)", "Gửi Cmd + oneshot::Sender", "oneshot::Receiver"],
+      "diagramId": "tokio-localset-bridge",
+      "title": "Bridge Pattern nối Tokio Multi-Thread (Send) với LocalSet (!Send) qua mpsc + oneshot"
+    },
+    {
+      "contains": ["TcpStream (split thành Read + Write)", "TwopartyVatNetwork", "RpcSystem::new", "order_service::Server"],
+      "diagramId": "capnp-rpc-pipeline",
+      "title": "Luồng xử lý capnp-rpc trong LocalSet từ TcpStream tới order_service::Server"
+    }
+  ],
+  "titles": {
+    "slice-fat-pointer": "Cấu trúc Fat Pointer Slice &[i32] trỏ tới đoạn liên tiếp [1..4] không copy",
+    "ownership-move-semantics": "Move Semantics: chuyển quyền sở hữu từ s1 sang s2 trên Stack, giữ nguyên vùng nhớ Heap",
+    "str-vs-string-layout": "So sánh bố cục bộ nhớ của &str (2 word mượn) và String (3 word sở hữu trên Heap)",
+    "async-executor-reactor-waker": "Chu trình phối hợp Executor ↔ Future (State Machine) ↔ Reactor (epoll) qua Waker",
+    "hexagonal-architecture-rust": "Kiến trúc Hexagonal: cô lập domain/ và app/ giữa Inbound và Outbound Adapters",
+    "tokio-localset-bridge": "Bridge Pattern nối Tokio Multi-Thread (Send) với LocalSet (!Send) qua mpsc + oneshot",
+    "capnp-rpc-pipeline": "Luồng xử lý capnp-rpc trong LocalSet từ TcpStream tới order_service::Server"
+  }
+}

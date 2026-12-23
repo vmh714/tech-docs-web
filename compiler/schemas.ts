@@ -25,6 +25,7 @@ export const CollectionSourceSchema = z.object(
   sort: SortModeSchema,
   recursive: z.boolean().default(false),
   skipFiles: z.array(z.string()).default([]),
+  skipDirs: z.array(z.string()).default([]),
   extraFiles: z.array(ExtraFileSchema).optional(),
 });
 export type CollectionSource = z.infer<typeof CollectionSourceSchema>;

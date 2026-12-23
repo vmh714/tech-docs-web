@@ -1,0 +1,62 @@
+<svg viewBox="0 0 400 346" role="img" aria-label="Sơ đồ cấu trúc Fat Pointer Slice trỏ tới đoạn liên tiếp của Array hoặc Vec">
+  <defs>
+    <marker id="arrow-slice-1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+    </marker>
+  </defs>
+
+  <!-- Upper Card: Stack Fat Pointer -->
+  <rect x="12" y="12" width="376" height="110" rx="12" fill="var(--bg-surface)" stroke="var(--border-strong)" stroke-width="1.5" />
+  <text x="28" y="35" font-size="12.5" font-weight="700" fill="var(--text-primary)">STACK: slice = &amp;a[1..4]</text>
+  <text x="28" y="52" font-size="10.5" fill="var(--text-muted)">Fat pointer &amp;[i32] · 2 word (16 bytes trên 64-bit)</text>
+
+  <rect x="28" y="64" width="186" height="44" rx="7" fill="var(--bg-card)" stroke="var(--accent)" stroke-width="1.5" />
+  <text x="121" y="82" text-anchor="middle" font-size="10.5" fill="var(--text-muted)">con trỏ đầu (ptr)</text>
+  <text x="121" y="99" text-anchor="middle" font-family="var(--font-mono)" font-size="11.5" font-weight="600" fill="var(--accent)">ptr → &amp;a[1]</text>
+
+  <rect x="226" y="64" width="146" height="44" rx="7" fill="var(--bg-card)" stroke="var(--border-strong)" stroke-width="1.2" />
+  <text x="299" y="82" text-anchor="middle" font-size="10.5" fill="var(--text-muted)">độ dài (len)</text>
+  <text x="299" y="99" text-anchor="middle" font-family="var(--font-mono)" font-size="12" font-weight="600" fill="var(--text-primary)">len = 3</text>
+
+  <!-- Lower Card: Array / Vec Memory -->
+  <rect x="12" y="168" width="376" height="166" rx="12" fill="var(--bg-surface)" stroke="var(--border-strong)" stroke-width="1.5" />
+  <text x="28" y="192" font-size="12" font-weight="700" fill="var(--text-primary)">ARRAY / VEC</text>
+  <text x="150" y="192" font-size="10.5" fill="var(--text-muted)">5 phần tử i32 liền kề (không copy)</text>
+
+  <!-- Highlight frame around slice cells [1..4] -->
+  <rect x="94" y="212" width="212" height="76" rx="8" fill="var(--svg-highlight-fill)" stroke="var(--accent)" stroke-width="1.3" stroke-dasharray="4 3" />
+
+  <!-- Cell 0 (inactive) -->
+  <rect x="30" y="220" width="60" height="42" rx="6" fill="var(--svg-muted-fill)" stroke="var(--border-subtle)" stroke-width="1" />
+  <text x="60" y="246" text-anchor="middle" font-family="var(--font-mono)" font-size="12.5" fill="var(--text-muted)">10</text>
+  <text x="60" y="279" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" fill="var(--text-muted)">[0]</text>
+
+  <!-- Cell 1 (active) -->
+  <rect x="99" y="220" width="64" height="42" rx="6" fill="var(--bg-card)" stroke="var(--accent)" stroke-width="1.5" />
+  <text x="131" y="246" text-anchor="middle" font-family="var(--font-mono)" font-size="13" font-weight="700" fill="var(--text-primary)">20</text>
+  <text x="131" y="279" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" font-weight="600" fill="var(--accent)">[1]</text>
+
+  <!-- Cell 2 (active) -->
+  <rect x="168" y="220" width="64" height="42" rx="6" fill="var(--bg-card)" stroke="var(--accent)" stroke-width="1.5" />
+  <text x="200" y="246" text-anchor="middle" font-family="var(--font-mono)" font-size="13" font-weight="700" fill="var(--text-primary)">30</text>
+  <text x="200" y="279" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" font-weight="600" fill="var(--accent)">[2]</text>
+
+  <!-- Cell 3 (active) -->
+  <rect x="237" y="220" width="64" height="42" rx="6" fill="var(--bg-card)" stroke="var(--accent)" stroke-width="1.5" />
+  <text x="269" y="246" text-anchor="middle" font-family="var(--font-mono)" font-size="13" font-weight="700" fill="var(--text-primary)">40</text>
+  <text x="269" y="279" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" font-weight="600" fill="var(--accent)">[3]</text>
+
+  <!-- Cell 4 (inactive) -->
+  <rect x="310" y="220" width="60" height="42" rx="6" fill="var(--svg-muted-fill)" stroke="var(--border-subtle)" stroke-width="1" />
+  <text x="340" y="246" text-anchor="middle" font-family="var(--font-mono)" font-size="12.5" fill="var(--text-muted)">50</text>
+  <text x="340" y="279" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" fill="var(--text-muted)">[4]</text>
+
+  <!-- Summary Pill -->
+  <rect x="74" y="299" width="252" height="24" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="0.9" />
+  <text x="200" y="315" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--accent)">nice_slice: len = 3 → [20, 30, 40]</text>
+
+  <!-- Connector Arrow drawn on top: clears left title & right subtitle -->
+  <path d="M 121 108 C 121 142, 131 154, 131 208" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrow-slice-1)" />
+  <rect x="148" y="134" width="128" height="22" rx="5" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="0.8" />
+  <text x="212" y="149" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--accent)">0-copy view (mượn)</text>
+</svg>
